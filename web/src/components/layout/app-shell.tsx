@@ -40,6 +40,9 @@ export function AppShell() {
   const [theme, setTheme] = useLocalStorageState<ThemeKey>(THEME_STORAGE_KEY, 'dark', isThemeKey);
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
+    // La barre d'état du téléphone suit le thème, comme l'en-tête.
+    document.querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', theme === 'light' ? '#F8F8FA' : '#1B1A1F');
   }, [theme]);
 
   return (

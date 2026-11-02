@@ -9,6 +9,10 @@
  * ============================================================================*/
 
 :root {
+  /* ⚠️ LE SOMBRE EST LE THÈME DE BASE, et le navigateur doit le savoir : sans
+     `color-scheme`, les listes déroulantes et les sélecteurs de date natifs
+     sortent clairs dans un écran noir. Le clair le redit plus bas. */
+  color-scheme: dark;
   --radius: 0.625rem;
 
   --background: oklch(0.16 0.005 270);
@@ -254,7 +258,7 @@
        pas — ce qui compte ici, ce sont les chiffres, réglés plus bas. */
   }
 
-  body { margin: 0; min-height: 100vh; }
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; }
 
   /* ⚠️ LES TITRES PRENNENT LA CONDENSÉE, tous, et c'est le cœur du parti pris.
      Le tracking négatif venait du réglage par défaut d'Inter ; une condensée se
@@ -334,5 +338,76 @@
 @media (hover: none) {
   [class*="group-hover:opacity-100"] {
     opacity: 1 !important;
+  }
+}
+
+/* ===========================================================================
+ * LE TÉLÉPHONE — ce qui sépare « un site dans un navigateur » d'une appli
+ * installée. Chaque règle est globale : posée une fois, elle vaut pour le
+ * bouton qui n'existe pas encore.
+ * =========================================================================== */
+
+html {
+  /* Le flash gris du navigateur au toucher n'est pas un retour, c'est un
+     parasite : le retour, c'est l'enfoncement ci-dessous. */
+  -webkit-tap-highlight-color: transparent;
+  /* Sans lui, iOS gonfle le texte en paysage. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Un appui long ne doit pas sélectionner le libellé d'un bouton, et un double
+   toucher ne doit pas attendre 300 ms pour savoir si c'est un zoom. */
+button,
+[role="button"],
+summary {
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* ⚠️ LE RETOUR À L'APPUI, INSTANTANÉ, SUR TOUT CE QUI SE PRESSE. Un bouton qui
+   ne bouge pas sous le doigt paraît mort jusqu'à la réponse du serveur.
+   `scale`, pas `transform` : les déplacements (`translate-*`) restent intacts,
+   et aucune classe `scale-*` n'existe dans l'app. `:where` garde la
+   spécificité à zéro, donc une classe peut toujours l'emporter. */
+:where(button, [role="button"]):active:not(:disabled) {
+  scale: 0.97;
+}
+
+@media (pointer: coarse) {
+  /* ⚠️ 16 px MINIMUM dans un champ : en dessous, iOS zoome la page à la mise au
+     point, et l'écran part de travers au milieu d'une séance. Hors `@layer`
+     pour passer devant les classes `text-[11px]` posées çà et là. */
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+
+  /* Un volet qui défile ne doit pas emporter la page derrière lui quand on
+     arrive en bout de liste. */
+  .overflow-y-auto,
+  .overflow-auto {
+    overscroll-behavior: contain;
+  }
+}
+
+/* ⚠️ « RÉDUIRE LES ANIMATIONS » NE VEUT PAS DIRE AUCUN RETOUR : on garde les
+   fondus, qui aident à comprendre, et on retire ce qui bouge — glissements et
+   zooms des volets, fenêtres et popovers (variables de tw-animate-css). */
+@media (prefers-reduced-motion: reduce) {
+  /* `!important` : les classes `data-[state=open]:slide-in-from-bottom` ont
+     une spécificité plus haute, et l'emporteraient sans lui. */
+  [data-state] {
+    --tw-enter-translate-x: 0 !important;
+    --tw-enter-translate-y: 0 !important;
+    --tw-exit-translate-x: 0 !important;
+    --tw-exit-translate-y: 0 !important;
+    --tw-enter-scale: 1 !important;
+    --tw-exit-scale: 1 !important;
+  }
+  :where(button, [role="button"]):active:not(:disabled) {
+    scale: 1;
   }
 }
