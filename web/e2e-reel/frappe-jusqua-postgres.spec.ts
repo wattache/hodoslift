@@ -14,7 +14,7 @@ import { arbre, modeCoach, nettoyer, poserUnMacro, seConnecter } from './aides';
  *  déclenche dans un vrai navigateur, ni que le PATCH atteint Postgres.
  *
  *  ⚠️ CE QU'ELLE TRAVERSE, ET QU'AUCUN AUTRE TEST NE TRAVERSE ENSEMBLE : la
- *  cellule qui ne valide qu'au BLUR, les 400 ms de debounce en temps réel, le
+ *  cellule qui envoie à la FRAPPE, les 400 ms de debounce en temps réel, le
  *  `PATCH /exercises/{id}`, et la colonne. Si l'un des quatre lâche, une frappe
  *  de coach disparaît en silence — le pire défaut de ce produit, et le plus
  *  difficile à croire sur parole.
@@ -40,10 +40,11 @@ test('taper une charge dans la séance l’écrit en base', async ({ page }) => 
   await expect(charge).toBeVisible({ timeout: 15_000 });
 
   await charge.fill('102.5');
-  // ⚠️ LA CELLULE NE VALIDE QU'AU BLUR, pas à chaque frappe — c'est ce qui évite
-  // un PATCH par caractère. Sans ce geste, rien ne part et la spec attendrait
-  // pour toujours une écriture que personne n'a demandée.
-  await charge.blur();
+  // ⚠️ SANS QUITTER LA CASE. La cellule validait au seul blur : une charge
+  // tapée puis l'onglet fermé ne partait jamais (cas d'Aubin, 30/10, une charge
+  // de Willi « disparue »). Elle part désormais à chaque frappe, et la file
+  // regroupe la rafale. Sans ce changement, la spec attend pour toujours.
+  await expect(charge).toBeFocused();
 
   // ⚠️ ON INTERROGE LA BASE, PAS L'ÉCRAN. L'écran affiche la valeur dès la
   // frappe — c'est le principe de l'édition optimiste — donc le lire ne
