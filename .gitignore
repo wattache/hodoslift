@@ -51,3 +51,6 @@ infra/.terraform/
 # --- api -------------------------------------------------------------------
 # Le binaire d'un `go build` lancé à la main ; l'image le construit elle-même.
 api/api
+
+# Graphe de connaissance local (graphify) : 19 Mo, reconstruit entier à chaque passage.
+graphify-out/
