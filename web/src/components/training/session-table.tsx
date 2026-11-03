@@ -285,7 +285,9 @@ export function SessionTable(props: SessionTableProps) {
                   const badgeClass = "shrink-0 font-display text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground";
                   const hasFreeRest = isFreeRest(ex.rest);
                   const setCount = parseInt(ex.sets ?? '', 10);
-                  const exerciseKey = `${session.id || session.name}:${i}`;
+                  // Par l'identité de la ligne, pas son rang : réordonner ou
+                  // dupliquer déplaçait la série active sur une autre ligne.
+                  const exerciseKey = `${session.id || session.name}:${ex.id ?? i}`;
                   const activeSet = activeSetByExercise[exerciseKey] || 0;
                   const setPills = Number.isFinite(setCount) && setCount > 1
                     ? Array.from({ length: setCount }, (_, idx) => idx + 1)
@@ -482,7 +484,7 @@ export function SessionTable(props: SessionTableProps) {
                       {/* Méta secondaire (muted, labels discrets, valeurs vides omises) */}
                       {ex.tempo && (
                         <span>
-                          <span className="text-muted-foreground/70">· tempo </span>
+                          <span className="text-muted-foreground">· tempo </span>
                           <span className="font-semibold text-metric">{ex.tempo}</span>
                         </span>
                       )}
@@ -492,23 +494,23 @@ export function SessionTable(props: SessionTableProps) {
                           disparaître. */}
                       {mt !== null && (
                         <span title={t("session.mecanotransduction")}>
-                          <span className="text-muted-foreground/70">· mt </span>
+                          <span className="text-muted-foreground">· mt </span>
                           <span className="font-semibold text-serie-poids">{mt}</span>
                         </span>
                       )}
                       {ex.rest && !hasFreeRest && !enGroupe && (
                         <span>
-                          <span className="text-muted-foreground/70">· repos </span>
+                          <span className="text-muted-foreground">· repos </span>
                           <span className="font-semibold text-metric">{formatRest(ex.rest)}</span>
                         </span>
                       )}
                       {(ex.aimedRPE || ex.feltRPE) && (
                         <span className="text-muted-foreground">
-                          <span className="text-muted-foreground/70">· rpe </span>
+                          <span className="text-muted-foreground">· rpe </span>
                           <span className="font-medium" style={aimedRPEColor ? { color: aimedRPEColor } : undefined}>{ex.aimedRPE || "—"}</span>
                           {ex.feltRPE && (
                             <>
-                              <span className="text-muted-foreground/70" aria-hidden> → </span>
+                              <span className="text-muted-foreground" aria-hidden> → </span>
                               <span className="font-semibold" style={feltRPEColor ? { color: feltRPEColor } : undefined}>{ex.feltRPE}</span>
                             </>
                           )}

@@ -156,8 +156,10 @@ export function FigureDuCorps({ choisies, suivies = {}, onChoisir, nomChoisi, co
                        setSurvole({ nom: libelle, x: r.x + r.width / 2, y: r.y });
                      }}
                      onBlur={() => setSurvole(null)}
-                     className={cn('outline-none focus-visible:opacity-80',
-                                   interactif && 'cursor-pointer')}
+                     // ⚠️ LE FOCUS SE VOIT : un liseré de la couleur de l'anneau
+                     // sur le tracé (`group-focus-visible` sur le `<path>`), pas
+                     // une opacité — qui disait « état », pas « ici ».
+                     className={cn('group outline-none', interactif && 'cursor-pointer')}
                      style={{
                        // ⚠️ TROIS ÉTATS, TROIS COULEURS — et l'opacité ne suffit
                        // pas à les dire : un même or à deux opacités se lit
@@ -177,7 +179,7 @@ export function FigureDuCorps({ choisies, suivies = {}, onChoisir, nomChoisi, co
                         sans se confondre avec « je viens de la choisir » : même
                         or, à mi-teinte. */}
                     <path d={d} stroke="transparent" strokeWidth={14}
-                          className="transition-opacity hover:opacity-100" />
+                          className="transition-opacity hover:opacity-100 group-focus-visible:[stroke:var(--ring)] group-focus-visible:[stroke-width:6px]" />
                   </g>
                   );
                 });

@@ -135,12 +135,16 @@ export function DouleursSuivies({ athleteId, canWrite }: Props) {
             {/* ⚠️ UNE FEUILLE SUR TÉLÉPHONE, UNE COLONNE SUR GRAND ÉCRAN — le même
                 formulaire, deux places, et le même que dans le volet de séance. */}
             {formulaire && (
-              <div className="fixed inset-x-0 bottom-0 z-40 flex max-h-[62vh] flex-col gap-3
+              <div style={{ bottom: 'var(--barre-basse, 0px)' }}
+                   className="fixed inset-x-0 z-40 flex max-h-[62vh] flex-col gap-3 lg:!bottom-auto
                               overflow-y-auto rounded-t-2xl border-t border-gold bg-card p-4
                               pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl
                               lg:static lg:max-h-none lg:rounded-xl lg:border lg:p-4
                               lg:z-auto lg:pb-4 lg:shadow-none">
-                <DeclarerOuNoter key={selection.join('|')} athleteId={athleteId} zones={selection}
+                {/* ⚠️ PAS DE `key` SUR LA SÉLECTION : remonter le formulaire à
+                    chaque zone touchée effaçait le nom, la note et le
+                    commentaire déjà tapés. */}
+                <DeclarerOuNoter athleteId={athleteId} zones={selection}
                                  vivantes={vivantes} jour={todayIso()} prefere={prefere}
                                  onFini={fermer} onAnnuler={fermer} />
               </div>

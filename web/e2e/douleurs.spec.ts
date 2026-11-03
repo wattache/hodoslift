@@ -544,3 +544,27 @@ test.describe('téléphone', () => {
     expect(deborde).toBe(false);
   });
 });
+
+test('ajouter une zone à une déclaration en cours garde ce qu’on a tapé', async ({ page }) => {
+  /** Le formulaire était remonté à chaque zone touchée : nom, note et
+   *  commentaire disparaissaient. MUTATION QUI ROUGIT : remettre
+   *  `key={selection.join('|')}` sur `DeclarerOuNoter`. */
+  await ouvrir(page);
+  await zone(page, 'Pectoraux droite').click();
+  await page.getByLabel(/appeler cette douleur|call this/i).fill('Mon pec');
+  await page.getByRole('group', { name: /Intensité|Intensity/ }).getByRole('button', { name: /^7\/10/ }).click();
+  await zone(page, 'Pectoraux gauche').click();
+  await expect(page.getByLabel(/appeler cette douleur|call this/i)).toHaveValue('Mon pec');
+  await expect(page.getByRole('button', { name: /Suivre cette douleur \(7\/10\)|Track this pain \(7\/10\)/ })).toBeVisible();
+});
+
+test('un muscle qui a le focus clavier se voit', async ({ page }) => {
+  /** ~90 zones en `outline-none` sans rien d'autre : on tabulait à l'aveugle.
+   *  MUTATION QUI ROUGIT : retirer `group-focus-visible:[stroke:…]`. */
+  await ouvrir(page);
+  const cible = zone(page, 'Pectoraux droite');
+  await cible.focus();
+  const trait = await cible.locator('path').first().evaluate(e => getComputedStyle(e).stroke);
+  expect(trait).not.toBe('rgba(0, 0, 0, 0)');
+  expect(trait).not.toBe('transparent');
+});

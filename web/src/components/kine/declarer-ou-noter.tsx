@@ -153,9 +153,10 @@ export function DeclarerOuNoter({ athleteId, zones, vivantes, jour, exercice, pr
     setEntrainement(duJour?.entrainement ?? undefined);
   };
 
-  // Les zones changent sous le formulaire : la douleur attendue peut changer.
-  const cleZones = zones.join('|');
-  useEffect(() => { reprendre(attendue); }, [cleZones, attendue]); // eslint-disable-line react-hooks/exhaustive-deps
+  // ⚠️ SEULEMENT QUAND LA DOULEUR ATTENDUE CHANGE, pas à chaque zone touchée :
+  // ajouter une zone à une déclaration en cours gardait tout ce qui était tapé
+  // sauf ici, où l'intensité et le commentaire étaient remis à zéro.
+  useEffect(() => { reprendre(attendue); }, [attendue]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const occupe = declarer.isPending || noter.isPending;
 
