@@ -374,8 +374,10 @@ function Interrupteur({ checked, disabled, onChange, label }: {
             className={cn('flex h-11 w-14 shrink-0 items-center justify-center outline-none focus-visible:ring-1 focus-visible:ring-gold',
                           disabled && 'cursor-not-allowed opacity-60')}>
       <span className={cn('relative h-7 w-12 rounded-full transition-colors', checked ? 'bg-gold' : 'bg-muted')}>
-        <span className={cn('absolute top-1 h-5 w-5 rounded-full shadow transition-all',
-                            checked ? 'left-6 bg-background' : 'left-1 bg-muted-foreground/70')} />
+        {/* `translate`, pas `left` : une position de mise en page ne s'anime pas
+            sans recalcul à chaque image. */}
+        <span className={cn('absolute left-1 top-1 h-5 w-5 rounded-full shadow transition-transform duration-150 ease-ui',
+                            checked ? 'translate-x-5 bg-background' : 'bg-muted-foreground/70')} />
       </span>
     </button>
   );

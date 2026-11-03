@@ -246,11 +246,11 @@ function EventsManager({ athleteId, events, canEdit, draft, setDraft }: {
           lieu d'une ligne de la liste, hors de l'écran au téléphone. */}
       <DialogPrimitive.Root open={draft !== null} onOpenChange={o => { if (!o) setDraft(null); }}>
         <DialogPrimitive.Portal>
-          <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/70 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+          <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/70 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 ease-ui duration-150" />
           {draft && (
             <DialogPrimitive.Content
               data-brouillon-debut={draft.startDate} data-brouillon-fin={draft.endDate}
-              className="fixed left-1/2 top-1/2 z-50 flex w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-xl border border-border/80 bg-card p-5 shadow-[0_24px_60px_rgba(0,0,0,0.45)] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95">
+              className="fixed left-1/2 top-1/2 z-50 flex w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-xl border border-border/80 bg-card p-5 shadow-[0_24px_60px_rgba(0,0,0,0.45)] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 ease-ui duration-150">
               <div className="flex items-start justify-between gap-3">
                 <DialogPrimitive.Title className="text-sm font-semibold">
                   {draft.id ? t('calendar.modifierLEvenement') : t('calendar.nouvelEvenement')}

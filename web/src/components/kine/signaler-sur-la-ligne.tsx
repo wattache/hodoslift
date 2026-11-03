@@ -69,10 +69,11 @@ export function SignalerSurLaLigne({ athleteId, ligne, jour, peutEcrire }: Props
                           className="max-h-[92dvh] overflow-y-auto rounded-t-2xl border-gold p-4
                                      pb-[calc(1rem+env(safe-area-inset-bottom))]
                                      sm:mx-auto sm:max-w-3xl sm:rounded-t-2xl">
-              {ouvert && (
-                <Volet athleteId={athleteId} ligne={ligne} jour={leJour} douleurs={douleurs}
-                       onFini={() => setOuvert(false)} />
-              )}
+              {/* ⚠️ SANS GARDE `ouvert &&` : le contenu disparaissait dès la
+                  demande de fermeture, et le volet glissait VIDE pendant
+                  200 ms. Radix démonte à la fin de l'animation. */}
+              <Volet athleteId={athleteId} ligne={ligne} jour={leJour} douleurs={douleurs}
+                     onFini={() => setOuvert(false)} />
             </SheetContent>
           </Sheet>
         </>

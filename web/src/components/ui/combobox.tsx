@@ -304,7 +304,7 @@ function Contenu({ children }: { children: React.ReactNode }) {
           e.preventDefault();
           (e.currentTarget as HTMLElement).querySelector('input')?.focus();
         }}
-        className="z-50 w-[max(var(--radix-popover-trigger-width),15rem)] overflow-hidden rounded-lg border border-border bg-card shadow-xl data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
+        className="z-50 w-[max(var(--radix-popover-trigger-width),15rem)] overflow-hidden rounded-lg border border-border bg-card shadow-xl data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:zoom-out-95 origin-(--radix-popover-content-transform-origin) ease-ui duration-150"
       >
         {children}
       </PopoverPrimitive.Content>

@@ -543,7 +543,7 @@ function FicheDeCompetition({ competition: c, aujourdhui, onOuvrir, aGauche, sty
       </PopoverPrimitive.Trigger>
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content side="bottom" align={aGauche ? 'end' : 'start'} sideOffset={6}
-                                  className="z-50 w-[248px] rounded-lg border border-border bg-card p-3 shadow-lg">
+                                  className="z-50 w-[248px] rounded-lg border border-border bg-card p-3 shadow-lg data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 origin-(--radix-popover-content-transform-origin) ease-ui duration-150">
           <div className="flex items-center gap-2">
             <span aria-hidden>⚔️</span>
             <span className="font-display text-[14px] font-bold leading-tight">{c.nom}</span>

@@ -68,6 +68,21 @@ const DocumentationView = lazy(() => import('@/views/documentation').then(m => (
 const LibraryView = lazy(() => import('@/views/library').then(m => ({ default: m.LibraryView })));
 const AdminView = lazy(() => import('@/views/admin').then(m => ({ default: m.AdminView })));
 
+/** Les toasts suivent le thème de l'écran — ils restaient sombres en clair.
+ *  Lu sur `<html data-theme>`, que `AppShell` pose : un seul endroit décide. */
+function ToasterDuTheme() {
+  const [theme, setTheme] = useState<'dark' | 'light'>(() =>
+    document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+  useEffect(() => {
+    const obs = new MutationObserver(() =>
+      setTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'));
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => obs.disconnect();
+  }, []);
+  return <Toaster richColors position="bottom-right" theme={theme}
+                  mobileOffset={{ bottom: 'calc(var(--barre-basse, 0px) + 16px)' }} />;
+}
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -263,7 +278,7 @@ function Application() {
         <AthleteSelectionProvider>
           <ConfirmProvider>
             <RouterProvider router={router} />
-            <Toaster richColors position="bottom-right" theme="dark" mobileOffset={{ bottom: 'calc(var(--barre-basse, 0px) + 16px)' }} />
+            <ToasterDuTheme />
           </ConfirmProvider>
         </AthleteSelectionProvider>
       </AuthGate>

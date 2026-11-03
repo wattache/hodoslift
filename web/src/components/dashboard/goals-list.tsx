@@ -273,7 +273,7 @@ function GoalRowView({ goal, ecart, onToggle }: {
           onClick={() => onToggle?.()}
           disabled={!onToggle}
           className={cn(
-            'mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-all',
+            'mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-[background-color,border-color,box-shadow]',
             done
               ? 'border-gold bg-gold text-gold-foreground shadow-[0_0_12px_-2px_var(--gold)]'
               : 'border-border hover:border-gold/60',

@@ -160,6 +160,10 @@
 }
 
 @theme inline {
+  /* ⚠️ UNE SEULE COURBE POUR CE QUI APPARAÎT : forte au départ, douce à
+     l'arrivée. Le `ease` par défaut est mou, et chaque fenêtre en avait une
+     différente. `ease-ui` partout, 150 à 300 ms, jamais `ease-in` à l'entrée. */
+  --ease-ui: cubic-bezier(0.23, 1, 0.32, 1);
   /* ---------------------------------------------------------------------- *
    * TYPOGRAPHIE — trois rôles, et c'est une DÉCISION, plus un défaut.
    *

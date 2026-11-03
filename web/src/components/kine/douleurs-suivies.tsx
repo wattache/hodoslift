@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { DeclarerOuNoter, ZonesEnPuces } from '@/components/kine/declarer-ou-noter';
 import { FigureDuCorps } from '@/components/kine/figure-du-corps';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useDouleurs, useModifierDouleur, useNoterDouleur } from '@/api/hooks/use-douleurs';
 import type { Douleur } from '@/api/types';
 import { HistoireDeLaDouleur } from '@/components/kine/histoire-douleur';
@@ -63,7 +64,8 @@ export function DouleursSuivies({ athleteId, canWrite }: Props) {
   };
   const retirer = (z: string) => sujet && setSujet({ ...sujet, zones: sujet.zones.filter(x => x !== z) });
 
-  if (isLoading) return <p className="text-sm text-muted-foreground">{t('suiviKine.chargement')}</p>;
+  // À la hauteur de l'écran à venir : un texte d'une ligne faisait sauter la page.
+  if (isLoading) return <Skeleton className="h-[70vh] rounded-2xl" aria-label={t('suiviKine.chargement')} />;
 
   const formulaire = canWrite && !sujet && selection.length > 0;
   const choisies = sujet ? sujet.zones : selection;

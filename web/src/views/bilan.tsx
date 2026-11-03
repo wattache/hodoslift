@@ -252,8 +252,8 @@ export function BilanView() {
 
         <div className="h-1 w-full overflow-hidden rounded-full bg-border">
           <div
-            className="h-full rounded-full bg-primary transition-[width] duration-300"
-            style={{ width: `${Math.round(100 * bilan.testsRenseignes / Math.max(bilan.testsTotal, 1))}%` }}
+            className="h-full w-full origin-left rounded-full bg-primary transition-transform duration-300 ease-ui"
+            style={{ transform: `scaleX(${bilan.testsRenseignes / Math.max(bilan.testsTotal, 1)})` }}
           />
         </div>
       </header>

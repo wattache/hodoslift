@@ -56,7 +56,7 @@ export function ObjectifsPastille({ objectifs, mouvement }: {
           sideOffset={4}
           collisionPadding={12}
           aria-label={t('training.objectifsTechniquesSur', { mouvement })}
-          className="z-50 max-h-[var(--radix-popover-content-available-height)] w-[min(20rem,calc(100vw-1.5rem))] overflow-y-auto rounded-lg border border-border bg-card p-2 shadow-[0_12px_32px_rgba(0,0,0,0.28)]"
+          className="data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 origin-(--radix-popover-content-transform-origin) ease-ui duration-150 z-50 max-h-[var(--radix-popover-content-available-height)] w-[min(20rem,calc(100vw-1.5rem))] overflow-y-auto rounded-lg border border-border bg-card p-2 shadow-[0_12px_32px_rgba(0,0,0,0.28)]"
         >
           <p className="mb-1.5 border-b border-border/60 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
             {t('training.objectifsTechniquesSur', { mouvement })}

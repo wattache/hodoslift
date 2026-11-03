@@ -204,7 +204,7 @@ export function DailyChart({ jours, logs, formePoints }: Props) {
       <svg
         ref={svgRef}
         viewBox={`0 0 ${W} ${H}`}
-        className="h-56 w-full touch-none sm:h-64"
+        className="h-56 w-full touch-pan-y sm:h-64"
         onPointerMove={pointe}
         onPointerLeave={() => setSurvol(null)}
       >

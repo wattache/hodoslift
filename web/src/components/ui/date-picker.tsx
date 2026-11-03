@@ -128,6 +128,8 @@ export function DatePicker({
             "shadow-[0_20px_50px_rgba(0,0,0,0.45)]",
             "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
             "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
+            // Le calendrier part du CHAMP qui l'ouvre, pas de son centre.
+            "origin-(--radix-popover-content-transform-origin) ease-ui duration-150",
           )}
         >
           <React.Suspense fallback={<div className="h-[232px] w-[232px]" aria-hidden />}>

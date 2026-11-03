@@ -80,7 +80,7 @@ function ImagesDemo({ resultat }: { resultat: BilanResultat }) {
                 aria-expanded={grande}
                 aria-label={traduire('suiviKine.demonstrationN', { n: i + 1, libelle: resultat.testLibelle })}
                 className={cn(
-                  'block overflow-hidden rounded-md border border-border transition-all hover:border-primary/50',
+                  'block overflow-hidden rounded-md border border-border transition-colors hover:border-primary/50',
                   grande && 'w-full',
                 )}
               >

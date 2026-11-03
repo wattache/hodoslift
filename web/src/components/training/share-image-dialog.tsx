@@ -99,10 +99,10 @@ export function ShareImageDialog({ render, fileName, title, triggerTitle, classN
       </DialogPrimitive.Trigger>
 
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 ease-ui duration-150" />
         <DialogPrimitive.Content
           onClick={e => e.stopPropagation()}
-          className="fixed left-1/2 top-1/2 z-50 flex max-h-[92dvh] w-[min(92vw,26rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-y-auto rounded-xl border border-border bg-card p-4 shadow-2xl data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
+          className="fixed left-1/2 top-1/2 z-50 flex max-h-[92dvh] w-[min(92vw,26rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-y-auto rounded-xl border border-border bg-card p-4 shadow-2xl data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 ease-ui duration-150"
         >
           <div className="flex items-center justify-between gap-2">
             <DialogPrimitive.Title className="text-sm font-semibold">{t('share.title')}</DialogPrimitive.Title>
