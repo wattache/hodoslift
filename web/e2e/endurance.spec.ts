@@ -42,7 +42,7 @@ test("l'athlète compte ses tours d'AMRAP au pied du groupe", async ({ page }) =
   await ouvrirLEndurance(page);
   const tours = page.getByLabel('Tours réalisés');
   await expect(tours).toHaveText('7');
-  await page.getByRole('button', { name: '+', exact: true }).click();
+  await page.getByRole('button', { name: 'Un tour de plus' }).click();
   await expect(tours).toHaveText('8');
 });
 

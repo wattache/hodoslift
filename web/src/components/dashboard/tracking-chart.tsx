@@ -128,10 +128,10 @@ function Tooltip({ w, leftPct, volumeMode, oneRmKg, courbes }: {
      volumeTenuPuisPrevu(w, volumeMode)],
     [i18n.t("misc.sessionsCount"), `${w.sessions}`],
     ...(w.fails > 0
-      ? [[i18n.t("misc.failures"), `${w.fails}${w.failsAtMax > 0 ? ` (dont ${w.failsAtMax} au top set)` : ""}`] as [string, string]]
+      ? [[i18n.t("misc.failures"), `${w.fails}${w.failsAtMax > 0 ? i18n.t("charts.dontAuTopSet", { count: w.failsAtMax }) : ""}`] as [string, string]]
       : []),
-    ["RPE ressenti", w.feltRpe != null ? w.feltRpe.toFixed(1) : "—"],
-    ["RPE prescrit", w.aimedRpe != null ? w.aimedRpe.toFixed(1) : "—"],
+    [i18n.t("charts.rpeRessenti"), w.feltRpe != null ? w.feltRpe.toFixed(1) : "—"],
+    [i18n.t("charts.rpePrescrit"), w.aimedRpe != null ? w.aimedRpe.toFixed(1) : "—"],
   ];
   return (
     <div
@@ -678,7 +678,7 @@ function MacroRecap({ weeks, volumeMode }: { weeks: TrackingWeek[]; volumeMode: 
                 {delta != null && delta !== 0 && (
                   <div className={cn("mt-1 text-[11px] font-medium",
                     delta > 0 ? "text-[var(--success)]" : "text-muted-foreground")}>
-                    {delta > 0 ? "+" : "−"}{fmtKg(Math.abs(delta))} au top set
+                    {delta > 0 ? "+" : "−"}{fmtKg(Math.abs(delta))} {i18n.t("charts.auTopSet")}
                   </div>
                 )}
               </div>
@@ -758,7 +758,7 @@ export function TrackingChart({ athleteId }: { athleteId: string }) {
   const [hover, setHover] = useState<string | null>(null);
 
   const { data, isLoading: loading, isPlaceholderData, error: queryError } = useTracking(athleteId || null, exercise);
-  const error = queryError ? (queryError instanceof Error ? queryError.message : "Erreur de chargement") : null;
+  const error = queryError ? (queryError instanceof Error ? queryError.message : i18n.t("misc.erreurChargement")) : null;
 
   // brokkr peut retomber sur un autre mouvement (celui demandé n'existe pas
   // pour cet athlète) : on aligne le sélecteur sur sa réponse.

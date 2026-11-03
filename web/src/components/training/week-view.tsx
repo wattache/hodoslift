@@ -786,7 +786,7 @@ function FormRating({ value, onChange }: { value: number | null; onChange: (v: n
             key={n}
             type="button"
             onClick={() => onChange(value === n ? null : n)}
-            aria-label={`Forme ${n}/5`}
+            aria-label={t('session.formeSur5', { n })}
             /* ⚠️ PAS D'`aria-pressed` ICI. Une note de 1 à 5 est un choix
                UNIQUE, pas cinq bascules indépendantes : l'annoncer ainsi ferait
                lire « bouton 3 sur 5, enfoncé » à côté de quatre autres boutons

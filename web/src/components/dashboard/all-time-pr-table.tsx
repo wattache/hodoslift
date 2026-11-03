@@ -217,7 +217,7 @@ export function AllTimePrTable({
                         <PrValue pr={pr} isHeaviest={isHeaviest} />
                         <ManualPrInput
                           value={manualOverride}
-                          label={`Record manuel ${m} ${r} rep${r > 1 ? "s" : ""}`}
+                          label={t("charts.recordManuel", { mouvement: m, count: r })}
                           onCommit={(weight) => {
                             onUpdateManualPR?.(m, r, weight);
                           }}
@@ -276,6 +276,7 @@ function PrValue({ pr, isHeaviest }: { pr: MergedPR | null; isHeaviest: boolean 
 }
 
 function SourceLabel({ pr }: { pr: MergedPR }) {
+  const { t } = useTranslation();
   if (pr.source === "competition") {
     return (
       <div className="flex max-w-40 items-center justify-center gap-1 text-[11px] text-success" title={pr.compName}>
@@ -290,7 +291,7 @@ function SourceLabel({ pr }: { pr: MergedPR }) {
     return (
       <div className="flex items-center justify-center gap-1 text-[11px] text-muted-foreground">
         <Pencil className="h-2.5 w-2.5 text-gold" />
-        <span>historique</span>
+        <span>{t("charts.historique")}</span>
       </div>
     );
   }

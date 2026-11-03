@@ -581,7 +581,7 @@ export function SessionTable(props: SessionTableProps) {
                         "flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent",
                         hasNote && "bg-gold/10 text-gold hover:bg-gold/15",
                       )}
-                      title={hasNote ? "Voir notes" : t("session.ajouterUneNote")}
+                      title={hasNote ? t("session.voirNotes") : t("session.ajouterUneNote")}
                     >
                       {isOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                     </button>

@@ -575,10 +575,10 @@ export function TrainingView() {
                 /* Bloc + semaine seulement : le nom du macro est souvent long
                    (« ROAD TO 100 ») et poussait la semaine hors du bandeau. Il
                    ne situe pas la séance mieux que le bloc. */
-                shareContext={[block?.name || (block ? `Bloc ${block.blockNumber}` : ""), week.name || `Semaine ${week.weekNumber}`].filter(Boolean).join(" · ")}
+                shareContext={[block?.name || (block ? t('periodization.blocN', { n: block.blockNumber }) : ""), week.name || t('periodization.semaineN', { n: week.weekNumber })].filter(Boolean).join(" · ")}
                 /* L'image d'un exercice couvre TOUT le bloc : y afficher la
                    semaine courante mentirait sur la portée de la courbe. */
-                shareBlock={block?.name || (block ? `Bloc ${block.blockNumber}` : "")}
+                shareBlock={block?.name || (block ? t('periodization.blocN', { n: block.blockNumber }) : "")}
                 onFeltRPEChange={(id, ei, value) => {
                   const si = sessionIndexOf(id);
                   if (si >= 0) editor.updateExercise(si, ei, 'feltRPE', value);

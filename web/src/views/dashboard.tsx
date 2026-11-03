@@ -273,11 +273,11 @@ export function DashboardView() {
 
       {sel.canView && program.macro && program.block && program.week && (
         <CycleCard
-          macroLabel={program.macro.name || `Macro ${program.macro.macroNumber}`}
+          macroLabel={program.macro.name || t('periodization.macroN', { n: program.macro.macroNumber })}
           macroAuto={!program.macro.name}
-          blockLabel={program.block.name || `Bloc ${program.block.blockNumber}`}
+          blockLabel={program.block.name || t('periodization.blocN', { n: program.block.blockNumber })}
           blockAuto={!program.block.name}
-          weekLabel={program.week.name || `S${program.week.weekNumber}`}
+          weekLabel={program.week.name || t('blocTableau.semaineN', { n: program.week.weekNumber })}
           startDate={program.week.startDate}
           endDate={program.week.endDate}
           objectives={program.block.objectives}

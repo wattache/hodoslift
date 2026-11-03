@@ -279,7 +279,7 @@ function GoalRowView({ goal, ecart, onToggle }: {
               : 'border-border hover:border-gold/60',
             !onToggle && 'cursor-default hover:border-border',
           )}
-          title={onToggle ? (done ? 'Marquer non atteint' : 'Marquer atteint') : 'Lecture seule'}
+          title={onToggle ? (done ? t('goals.marquerNonAtteint') : t('goals.marquerAtteint')) : t('goals.lectureSeule')}
         >
           {done && <Check className="h-3 w-3" strokeWidth={3} />}
         </button>
