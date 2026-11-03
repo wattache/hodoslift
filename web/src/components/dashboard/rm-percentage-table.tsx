@@ -161,7 +161,7 @@ export function RmPercentageTable({ oneRM, saisi = oneRM, onUpdateOneRM, athlete
             saute, il ne se traduit pas et ne se met pas à l'échelle. */}
         <h3 className="flex flex-wrap items-baseline gap-x-2.5 font-display text-[19px] font-bold uppercase tracking-[0.01em] text-gold">
           {t('charts.tableRm')}
-          <span className="font-mono text-[10px] font-normal uppercase tracking-[0.16em] text-muted-foreground">
+          <span className="font-mono text-[11px] font-normal uppercase tracking-[0.16em] text-muted-foreground">
             {t('charts.pourcentDu1rm')} · kg
           </span>
         </h3>
@@ -195,7 +195,7 @@ export function RmPercentageTable({ oneRM, saisi = oneRM, onUpdateOneRM, athlete
           <table className="w-full font-mono text-xs tabular-nums">
             <thead>
               {/* Mono espacé : ce sont des étiquettes de grille, pas de la prose. */}
-              <tr className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+              <tr className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
                 <th className="px-3 py-2 text-left font-normal">RM</th>
                 {PRINCIPAL_MOVEMENTS.map((m) => (
                   <th key={m} className="px-3 py-2 text-center font-normal">
@@ -212,7 +212,7 @@ export function RmPercentageTable({ oneRM, saisi = oneRM, onUpdateOneRM, athlete
                                             // La ligne des 1RM porte la donnée SAISIE ; les autres en
                                             // sont déduites. Elle se détache franchement.
                                             isMax && "bg-gold/10")}>
-                    <td className={cn("px-3 py-1.5 text-left", isMax ? "font-bold text-foreground" : "text-muted-foreground")}>
+                    <td className={cn("whitespace-nowrap px-3 py-1.5 text-left", isMax ? "font-bold text-foreground" : "text-muted-foreground")}>
                       {isMax ? "1RM" : `${p} %`}
                     </td>
                     {PRINCIPAL_MOVEMENTS.map((m) => {
@@ -262,7 +262,7 @@ export function RmPercentageTable({ oneRM, saisi = oneRM, onUpdateOneRM, athlete
                 <button
                   type="button"
                   onClick={() => setEditMode(true)}
-                  className="ml-auto flex h-8 items-center gap-1 rounded-md px-2 font-mono text-[10px] uppercase tracking-wider text-gold transition-colors hover:bg-gold/10"
+                  className="ml-auto flex h-8 items-center gap-1 rounded-md px-2 font-mono text-[11px] uppercase tracking-wider text-gold transition-colors hover:bg-gold/10"
                 >
                   {t('goals.edit')} <Pencil className="h-3 w-3" />
                 </button>
@@ -288,11 +288,11 @@ export function RmPercentageTable({ oneRM, saisi = oneRM, onUpdateOneRM, athlete
                   )}
                 >
                   <div className="flex items-start justify-between gap-1.5">
-                    <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                    <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
                       {libelle}
                     </span>
                     {faitFoi && (
-                      <span className="shrink-0 rounded bg-gold px-1 font-mono text-[9px] font-bold uppercase tracking-wider text-gold-foreground">
+                      <span className="shrink-0 rounded bg-gold px-1 font-mono text-[11px] font-bold uppercase tracking-wider text-gold-foreground">
                         {t("charts.officiel")}
                       </span>
                     )}
@@ -301,14 +301,14 @@ export function RmPercentageTable({ oneRM, saisi = oneRM, onUpdateOneRM, athlete
                     <>
                       <p className="mt-0.5 font-display text-2xl font-bold tabular-nums text-gold">
                         {valeur}
-                        <span className="ml-1 text-[10px] font-normal uppercase tracking-wider text-muted-foreground">kg</span>
+                        <span className="ml-1 text-[11px] font-normal uppercase tracking-wider text-muted-foreground">kg</span>
                       </p>
                       {/* ⚠️ UN TOTAL DIT CE QU'IL ADDITIONNE. « Avec pull-up » et
                           « avec chin-up » ne nomment que ce qui les DISTINGUE ;
                           sans la composition, on ne sait pas ce qu'il y a dans
                           les trois autres places — ni pourquoi le SBD n'a rien à
                           voir avec eux. */}
-                      <p className="font-mono text-[10px] text-muted-foreground">
+                      <p className="font-mono text-[11px] text-muted-foreground">
                         {composition[cle]}
                       </p>
                     </>
@@ -337,7 +337,7 @@ export function RmPercentageTable({ oneRM, saisi = oneRM, onUpdateOneRM, athlete
               Elles sont donc dedans, sous leur titre. Le nombre ne change plus
               tout seul : on voit ce qu'on additionne. */}
           <div className="rounded-lg border border-dashed border-border/70 px-3 py-2">
-            <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+            <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
               {t('charts.totalLibre')}
             </div>
             <div className="mt-1.5 flex flex-wrap gap-1">
@@ -361,7 +361,7 @@ export function RmPercentageTable({ oneRM, saisi = oneRM, onUpdateOneRM, athlete
                     aria-label={t(on ? "charts.mouvementComptePourTotal" : "charts.mouvementRetireDuTotal",
                                   { mouvement: MOVEMENT_LABELS[m] })}
                     className={cn(
-                      "rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider transition-colors",
+                      "rounded px-1.5 py-0.5 font-mono text-[11px] font-semibold tracking-wider transition-colors",
                       on && !sansValeur && "bg-gold text-gold-foreground",
                       on && sansValeur && "border border-dashed border-gold/50 text-gold",
                       !on && !sansValeur && "border border-border bg-background/60 text-muted-foreground hover:text-foreground",
@@ -375,9 +375,9 @@ export function RmPercentageTable({ oneRM, saisi = oneRM, onUpdateOneRM, athlete
             </div>
             <p className="mt-1.5 font-display text-2xl font-bold tabular-nums">
               {total}
-              <span className="ml-1 text-[10px] font-normal uppercase tracking-wider text-muted-foreground">kg</span>
+              <span className="ml-1 text-[11px] font-normal uppercase tracking-wider text-muted-foreground">kg</span>
             </p>
-            <p className="text-[10px] leading-snug text-muted-foreground">{t('charts.totalLibreAide')}</p>
+            <p className="text-[11px] leading-snug text-muted-foreground">{t('charts.totalLibreAide')}</p>
           </div>
         </aside>
       </div>

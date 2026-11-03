@@ -53,7 +53,7 @@ export function Annonce({ attempts, ai, canWrite, onChange }: {
                         choisi ? 'border-gold bg-gold/15 text-gold' : 'border-border bg-muted/30 text-foreground',
                         !possible && !choisi && 'opacity-40')}>
                 <span className={cn('text-lg font-semibold tabular-nums', !propre && !choisi && 'text-muted-foreground')}>{plan[d.id] > 0 ? plan[d.id] : '—'}</span>
-                <span className="text-[10px]">{d.label}</span>
+                <span className="text-[11px]">{d.label}</span>
               </button>
             </div>
           );
@@ -64,7 +64,7 @@ export function Annonce({ attempts, ai, canWrite, onChange }: {
                   aria-label={t('competition.annonceHorsPlan', { charge: attempt.weight })}
                   className="flex h-[54px] min-w-12 flex-col items-center justify-center rounded-lg border border-gold bg-gold/15 px-2 font-mono text-gold">
             <span className="text-lg font-semibold tabular-nums">{attempt.weight}</span>
-            <span className="text-[10px]">{ecartAuR}</span>
+            <span className="text-[11px]">{ecartAuR}</span>
           </button>
         ) : (
           <button type="button" onClick={() => setLibreOuverte(o => !o)} aria-expanded={libreOuverte}

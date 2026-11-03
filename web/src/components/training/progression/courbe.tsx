@@ -99,7 +99,7 @@ function CourbeDeCharge({ points, courante }: { points: ProgressionPoint[]; cour
                 <>
                   <span aria-hidden className="absolute h-[8px] w-[8px] -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.6px] border-muted-foreground bg-card"
                         style={{ left, top: y(p.kg) }} />
-                  <span data-prescrit-charge className="absolute whitespace-nowrap font-mono text-[10px] tabular-nums text-muted-foreground"
+                  <span data-prescrit-charge className="absolute whitespace-nowrap font-mono text-[11px] tabular-nums text-muted-foreground"
                         style={{ left: `calc(${left} - 8px)`, top: y(p.kg), transform: 'translate(-100%, -50%)' }}>
                     {kg(p.kg)}
                   </span>
@@ -166,7 +166,7 @@ function RangeeDeLecture({ libelle, points, lire, attribut }: {
 }) {
   return (
     <div className="grid" style={{ gridTemplateColumns: cols(points.length), alignItems: 'last baseline' }}>
-      <span className="font-mono text-[9.5px] uppercase tracking-[0.1em] text-muted-foreground"
+      <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-muted-foreground"
             style={{ gridColumn: 1 }}>
         {libelle}
       </span>

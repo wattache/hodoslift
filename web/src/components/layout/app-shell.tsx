@@ -66,7 +66,7 @@ export function AppShell() {
             <SelecteurAthlete />
             <div className="h-5 w-px shrink-0 bg-border" />
             <HeaderTitle />
-            <span className="ml-auto hidden shrink-0 font-mono text-[10.5px] tracking-[0.1em] text-muted-foreground md:inline" aria-hidden>
+            <span className="ml-auto hidden shrink-0 font-mono text-[11px] tracking-[0.1em] text-muted-foreground md:inline" aria-hidden>
               ⌘K
             </span>
             <BoutonChrono />
@@ -126,7 +126,7 @@ function HeaderTitle() {
  *  parce que « Kiné » et « Coach » désignent des PUBLICS différents — c'est ce
  *  que garde `nav-kine.test.ts`. */
 const LIBELLE_SECTION =
-  "h-6 px-2 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground";
+  "h-6 px-2 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground";
 
 /** `label` optionnel : sans lui, la section rend ses entrées sans titre. */
 function NavSection({ label, entries, className }: {
@@ -290,7 +290,7 @@ function AppSidebar({ theme, onToggleTheme }: { theme: ThemeKey; onToggleTheme: 
       </SidebarContent>
       {/* Le numéro de l'app, et au survol le commit exact qu'on regarde. */}
       <SidebarFooter className="px-4 pb-3 pt-0 group-data-[collapsible=icon]:hidden">
-        <span className="font-mono text-[10px] text-gold" title={import.meta.env.VITE_GIT_SHA}>
+        <span className="font-mono text-[11px] text-gold" title={import.meta.env.VITE_GIT_SHA}>
           v{import.meta.env.VITE_APP_VERSION}
         </span>
       </SidebarFooter>

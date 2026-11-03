@@ -109,7 +109,7 @@ export function Palmares({ palmares }: { palmares: PalmaresDoc }) {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-y border-border/50 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                  <tr className="border-y border-border/50 font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
                     <th className="px-4 py-2 text-left font-normal sm:px-5">{t("palmares.competition")}</th>
                     <th className="hidden px-3 py-2 text-right font-normal sm:table-cell">{t("palmares.date")}</th>
                     <th className="px-3 py-2 text-right font-normal">{t("palmares.total")}</th>

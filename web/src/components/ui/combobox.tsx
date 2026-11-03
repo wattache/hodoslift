@@ -267,7 +267,7 @@ export function ComboboxMultiple({
           {/* Le compte n'apparaît qu'à partir de deux : sur une ligne unique il
               ne dirait rien que le libellé ne dise déjà. */}
           {values.length > 1 && (
-            <span className="shrink-0 rounded-sm bg-gold/15 px-1 text-[10px] font-semibold text-gold tabular-nums">
+            <span className="shrink-0 rounded-sm bg-gold/15 px-1 text-[11px] font-semibold text-gold tabular-nums">
               {values.length}
             </span>
           )}

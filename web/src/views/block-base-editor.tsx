@@ -787,7 +787,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border/60 px-4 py-4">
           <div className="min-w-0">
             <div className="mb-1 flex items-center gap-2">
-              <span className="rounded-md border border-gold/35 bg-gold/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-gold">
+              <span className="rounded-md border border-gold/35 bg-gold/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-gold">
                 BASE
               </span>
               <span className="truncate text-xs text-muted-foreground">{t("base.trameDuBloc")}</span>
@@ -838,7 +838,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
         tone="blue"
         action={
           <div className="flex items-center gap-2">
-            <span className="hidden font-mono text-[10px] uppercase tracking-wider text-muted-foreground sm:inline">
+            <span className="hidden font-mono text-[11px] uppercase tracking-wider text-muted-foreground sm:inline">
               {t("base.dureeDuCycle")}
             </span>
             <div className="flex items-center gap-1">
@@ -886,7 +886,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
             défilement horizontal — à 390 px, quatre colonnes doivent tenir. */}
         <div className="rounded-lg border border-border">
           <table className="w-full table-fixed text-sm">
-            <thead className="bg-muted/30 text-[10px] uppercase tracking-wider text-muted-foreground">
+            <thead className="bg-muted/30 text-[11px] uppercase tracking-wider text-muted-foreground">
               <tr>
                 <th className="w-[4.5rem] px-2 py-2 text-left font-medium sm:w-24 sm:px-3">{t("base.jour")}</th>
                 {movements.map(m => (
@@ -929,7 +929,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
                     {/* ⚠️ « REPOS » SE DÉDUIT, IL NE SE SAISIT PAS : une ligne sans
                         tier EST un jour de repos, et un interrupteur de plus
                         aurait créé un second état à tenir d'accord avec celui-ci. */}
-                    {repos && <span className="block text-[10px] leading-tight text-muted-foreground">{t("base.repos")}</span>}
+                    {repos && <span className="block text-[11px] leading-tight text-muted-foreground">{t("base.repos")}</span>}
                   </td>
                   {movements.map(m => {
                     const selectedTier = d.tiers[m];
@@ -966,7 +966,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
                 séance, et rien à l'écran ne le disait. */}
             <tfoot className="border-t border-border bg-muted/20">
               <tr>
-                <td className="px-2 py-2 font-mono text-[10px] uppercase tracking-wider text-muted-foreground sm:px-3">
+                <td className="px-2 py-2 font-mono text-[11px] uppercase tracking-wider text-muted-foreground sm:px-3">
                   {t("base.surLeCycle")}
                 </td>
                 {movements.map(m => {
@@ -977,13 +977,13 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
                     <td key={m} className="px-1 py-2 sm:px-2">
                       <div className="flex flex-wrap items-center justify-center gap-1">
                         {par.length === 0
-                          ? <span className="text-[10px] text-muted-foreground">{t("base.jamais")}</span>
+                          ? <span className="text-[11px] text-muted-foreground">{t("base.jamais")}</span>
                           : par.map(({ tier, n }) => {
                             const tone = TIER_TONES[tier as 1 | 2 | 3];
                             return (
                               <span key={tier}
                                     aria-label={t("base.foisEnTier", { count: n, tier: t(`base.tier${tier}`) })}
-                                    className={cn('rounded-full border px-1.5 text-[10px] font-medium tabular-nums', tone.border, tone.text)}>
+                                    className={cn('rounded-full border px-1.5 text-[11px] font-medium tabular-nums', tone.border, tone.text)}>
                                 {n}×
                               </span>
                             );
@@ -1000,7 +1000,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-muted-foreground">
           {([1, 2, 3] as const).map(tier => (
             <span key={tier} className="flex items-center gap-1.5">
-              <span className={cn('flex h-5 w-5 items-center justify-center rounded-full border text-[10px] font-semibold',
+              <span className={cn('flex h-5 w-5 items-center justify-center rounded-full border text-[11px] font-semibold',
                                   TIER_TONES[tier].border, TIER_TONES[tier].text, tier === 3 && 'border-dashed')}>
                 {tier}
               </span>
@@ -1011,7 +1011,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
         </div>
         {/* Granularité (pas d'arrondi des incréments, en kg) par mouvement */}
         <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card/50 p-2">
-          <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{t("base.granulariteKg")}</span>
+          <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{t("base.granulariteKg")}</span>
           {movements.map(m => (
             <label key={m} className="flex items-center gap-1.5 rounded-md border border-border/70 bg-background/45 px-2 py-1 text-[11px] text-muted-foreground">
               {m.slice(0, 6)}
@@ -1064,7 +1064,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
                     <span className="h-2 w-2 rounded-full bg-muted-foreground/50" aria-hidden />
                     <span className="truncate text-sm font-semibold text-foreground">{movement}</span>
                   </div>
-                  <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                  <div className="text-[11px] uppercase tracking-wider text-muted-foreground">
                     {t('base.principesCount', { count: rows.length })}
                   </div>
                 </div>
@@ -1132,7 +1132,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
           <div data-accessoire-brouillon
                className="mb-3 rounded-lg border border-gold bg-gold/10 p-2 shadow-[0_0_0_3px_color-mix(in_oklab,var(--gold)_18%,transparent)]">
             <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 px-1">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-gold">{t('base.nouvelAccessoire')}</span>
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-gold">{t('base.nouvelAccessoire')}</span>
               <span className="text-[11px] text-muted-foreground">{t('base.nouvelAccessoireAide', { jour: libelleDuJour(brouillonAcc.day) })}</span>
             </div>
             <AccessoryRow a={brouillonAcc} lib={lib} jours={joursDuCycle(cycle)} libelleDuJour={libelleDuJour} sortedRenforcement={sortedRenforcement}
@@ -1179,7 +1179,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
               return (
                 <div key={i}>
                   {showDayHeader && (
-                    <div className="mb-1 mt-2 px-1 text-[10px] font-semibold uppercase tracking-wider first:mt-0"
+                    <div className="mb-1 mt-2 px-1 text-[11px] font-semibold uppercase tracking-wider first:mt-0"
                          style={{ color: couleurDuJour(a.day) }}>
                       {a.day ? libelleDuJour(a.day) : t("misc.noDay")}
                     </div>
@@ -1226,7 +1226,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
                               onClick={() => updateAccessory(i, 'unbroken', !a.unbroken)}
                               title={a.unbroken ? t("session.lacherAvantLaSuivante") : t("session.sansLacherAvecLaSuivante")}
                               className={cn(
-                                'rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider transition-colors',
+                                'rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider transition-colors',
                                 a.unbroken
                                   ? 'border-gold/40 bg-gold/10 text-gold hover:bg-gold/20'
                                   : 'border-dashed border-border text-muted-foreground hover:border-gold/40 hover:text-gold',
@@ -1240,7 +1240,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
                               : a.groupKind === 'dropset' ? t("session.delierLeGroupe") : t("base.defaireLeBiSet")}
                             onClick={() => toggleAccessoryGroup(i)}
                             className={cn(
-                              'flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider transition-colors',
+                              'flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider transition-colors',
                               estOuvertureDeGroupe
                                 ? 'border-gold/40 bg-gold/10 text-gold hover:bg-gold/20'
                                 : 'border-dashed border-border text-muted-foreground hover:border-gold/40 hover:text-gold',
@@ -1328,7 +1328,7 @@ function SummaryPill({ icon, label, value }: { icon: React.ReactNode; label: str
       <span className="text-gold">{icon}</span>
       <div className="leading-tight">
         <div className="font-mono text-sm font-semibold tabular-nums text-foreground">{value}</div>
-        <div className="text-[9px] uppercase tracking-wider text-muted-foreground">{label}</div>
+        <div className="text-[11px] uppercase tracking-wider text-muted-foreground">{label}</div>
       </div>
     </div>
   );
@@ -1370,7 +1370,7 @@ function SectionShell({
           </span>
           <div className="min-w-0">
             <h3 className={cn('truncate text-xs font-semibold uppercase tracking-wider', sectionTone.text)}>{title}</h3>
-            {meta && <p className="text-[10px] text-muted-foreground">{meta}</p>}
+            {meta && <p className="text-[11px] text-muted-foreground">{meta}</p>}
           </div>
         </div>
         {action}
@@ -1525,7 +1525,7 @@ function AccessoryRow({ a, lib, jours, libelleDuJour, sortedRenforcement, ouvreL
       {/* ⚠️ LA NATURE SE CHOISIT ICI, PAS À LA CRÉATION — le geste de la semaine
           (FRE-36), repris à l'identique (FRE-149). */}
       {ouvreLeGroupe && (
-        <ChoixDeNature nature={nature} taille={tailleDuGroupe} onChange={onSetGroupKind} className="text-[9px]" />
+        <ChoixDeNature nature={nature} taille={tailleDuGroupe} onChange={onSetGroupKind} className="text-[11px]" />
       )}
       <Field label={t("base.jour")}>
         <select value={a.day} onChange={e => onUpdate('day', e.target.value)}
@@ -1690,7 +1690,7 @@ const selCls = 'h-7 rounded-md border border-border bg-background px-1 text-xs o
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="flex flex-col gap-0.5">
-      <span className="text-[9px] uppercase tracking-wider text-muted-foreground">{label}</span>
+      <span className="text-[11px] uppercase tracking-wider text-muted-foreground">{label}</span>
       {children}
     </label>
   );

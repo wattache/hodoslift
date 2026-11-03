@@ -210,7 +210,7 @@ export function TrackerView() {
                       <Icon className="h-3.5 w-3.5" style={{ color: m.color }} />
                     </span>
                     <span className="text-xs font-medium">{t(m.labelKey)}</span>
-                    <span className="text-[10px] text-muted-foreground">({m.unit})</span>
+                    <span className="text-[11px] text-muted-foreground">({m.unit})</span>
                   </div>
                   <MetricInput value={val} step={m.step} max={m.max} onCommit={n => commit(m.key, n)} />
                 </div>

@@ -67,7 +67,7 @@ export function SeriesParLift({ lignes }: { lignes: TrackingSetsByMovement[] }) 
     <section className="overflow-hidden rounded-xl border border-border/80 bg-card">
       <header className="flex items-baseline justify-between gap-2 border-b border-border/60 px-4 py-2.5">
         <h3 className="text-sm font-semibold text-gold">{t("charts.seriesParSemaine")}</h3>
-        <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+        <span className="text-[11px] uppercase tracking-wider text-muted-foreground">
           {t("charts.faitSurPrescrit")}
         </span>
       </header>

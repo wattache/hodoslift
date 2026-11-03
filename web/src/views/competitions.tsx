@@ -143,7 +143,7 @@ function CompetitionList({ title, comps, canDelete, onOpen, onDelete }: {
 }) {
   return (
     <section>
-      <h2 className="mb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{title}</h2>
+      <h2 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{title}</h2>
       <div className="overflow-hidden rounded-xl border border-border/80 bg-card shadow-[0_16px_42px_rgba(0,0,0,0.16)] divide-y divide-border/70">
         {comps.map(c => (
           <CompetitionRow key={c.id} comp={c} canDelete={canDelete} onOpen={() => onOpen(c.id)} onDelete={() => onDelete(c)} />

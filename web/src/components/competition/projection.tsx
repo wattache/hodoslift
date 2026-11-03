@@ -10,7 +10,7 @@ import type { Participant } from './types';
 export function ProjectionInline({ projection, score }: { projection?: Participant['projection']; score: number }) {
   if (!projection || TIER_DEFS.every(d => projection[d.id] === score)) return null;
   return (
-    <div className="mt-0.5 flex justify-end gap-1 whitespace-nowrap font-mono text-[10px] tabular-nums text-muted-foreground"
+    <div className="mt-0.5 flex justify-end gap-1 whitespace-nowrap font-mono text-[11px] tabular-nums text-muted-foreground"
          aria-label={i18n.t('competition.projection')}>
       {TIER_DEFS.map(d => (
         <span key={d.id} title={i18n.t(d.full)}>

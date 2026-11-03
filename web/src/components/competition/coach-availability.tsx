@@ -75,7 +75,7 @@ export function CoachAvailabilitySection({ competitionId }: { competitionId: str
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-[10px] uppercase tracking-wider text-muted-foreground">
+            <tr className="text-[11px] uppercase tracking-wider text-muted-foreground">
               <th className="px-4 py-2 text-left font-medium">{t('availability.coach')}</th>
               {days.map(day => (
                 <th key={day} className="px-3 py-2 text-center font-medium">{formatShort(day)}</th>

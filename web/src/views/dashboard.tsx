@@ -224,7 +224,7 @@ export function DashboardView() {
           le programme, c'est-à-dire après ce qu'elle sert à interpréter. */}
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         <section className="relative overflow-hidden rounded-xl border border-border/80 bg-card p-4 shadow-[0_14px_36px_rgba(0,0,0,0.16)] before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-gold before:content-['']">
-          <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+          <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
             {t('dashboard.meilleurTotal')}
           </span>
           <div className="mt-1.5 flex flex-wrap items-baseline gap-x-4 gap-y-1">
@@ -239,7 +239,7 @@ export function DashboardView() {
             {/* Le libellé AVANT la valeur : « RIS 65.42 » se lit comme une unité,
                 « 65.42 RIS » comme un nombre qu'on doit ensuite nommer. */}
             <span className="flex items-baseline gap-1.5">
-              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+              <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
                 {t('dashboard.ris')}
               </span>
               <span className="font-display text-2xl font-bold leading-none tabular-nums">
@@ -347,7 +347,7 @@ function CycleCard({
     <section className="rounded-xl border border-border/80 bg-card/95 p-5 shadow-[0_14px_36px_rgba(0,0,0,0.16)] ring-1 ring-gold/10">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+          <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
             <span className="h-1.5 w-1.5 rounded-full bg-gold" aria-hidden />
             <span>{t('dashboard.program')}</span>
           </div>
@@ -394,7 +394,7 @@ function CycleCard({
 
       <div className="mt-4 border-t border-border/60 pt-4">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+          <span className="text-[11px] uppercase tracking-wider text-muted-foreground">
             {t('objectives.title')}
           </span>
           <CompteurAtteints objectives={objectives} />
@@ -425,7 +425,7 @@ function CycleCard({
               ))}
             </ul>
             {objectives.length > 4 && (
-              <p className="mt-1.5 px-1 font-mono text-[10px] text-muted-foreground lg:hidden">
+              <p className="mt-1.5 px-1 font-mono text-[11px] text-muted-foreground lg:hidden">
                 {t('views.nAutres', { count: objectives.length - 4 })}
               </p>
             )}

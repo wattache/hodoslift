@@ -130,7 +130,7 @@ export function LibraryView() {
           >
             {t(onglet.labelKey)}
             <span className={cn(
-              'rounded-full px-1.5 py-0.5 font-mono text-[10px] tabular-nums',
+              'rounded-full px-1.5 py-0.5 font-mono text-[11px] tabular-nums',
               tab === onglet.id ? 'bg-gold-foreground/10 text-gold-foreground' : 'bg-muted text-muted-foreground',
             )}>
               {counts[onglet.id]}
@@ -251,7 +251,7 @@ function SupportsSelector({ lifts, supports, onChange }: {
             onClick={() => toggle(name)}
             disabled={!onChange}
             className={cn(
-              'rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-semibold transition-colors',
+              'rounded-md border px-1.5 py-0.5 font-mono text-[11px] font-semibold transition-colors',
               active
                 ? 'border-gold/35 bg-gold/15 text-gold'
                 : 'border-border/80 bg-muted/20 text-muted-foreground',

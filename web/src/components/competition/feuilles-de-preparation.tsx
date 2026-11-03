@@ -46,7 +46,7 @@ export function FeuillesDePreparation({ participants, flightNames, maxAttempts, 
                 </div>
                 <div className="text-right">
                   <div className="font-mono text-lg font-bold tabular-nums text-gold">{p.score}</div>
-                  <div className="text-[9px] uppercase tracking-wider text-muted-foreground">{t('competition.totalKg')}</div>
+                  <div className="text-[11px] uppercase tracking-wider text-muted-foreground">{t('competition.totalKg')}</div>
                   <ProjectionInline projection={p.projection} score={p.score} />
                   <RisInline ris={p.ris ?? null} bodyweight={p.bodyweight} gender={p.gender} />
                 </div>
@@ -54,7 +54,7 @@ export function FeuillesDePreparation({ participants, flightNames, maxAttempts, 
               <div className="overflow-x-auto p-3">
                 <table className="w-full">
                   <thead>
-                    <tr className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                    <tr className="text-[11px] uppercase tracking-wider text-muted-foreground">
                       <th className="px-2 py-1 text-left font-medium">{t('session.mouvement')}</th>
                       {Array.from({ length: maxAttempts }, (_, k) => <th key={k} className="px-2 py-1 text-center font-medium">{t('competition.essaiN', { n: k + 1 })}</th>)}
                     </tr>
@@ -89,7 +89,7 @@ export function FeuillesDePreparation({ participants, flightNames, maxAttempts, 
 function RisInline({ ris, bodyweight, gender }: { ris: number | null; bodyweight?: number; gender?: RisGender }) {
   const raison = i18n.t(!bodyweight ? 'misc.missingWeight' : !gender ? 'misc.missingGender' : 'misc.noValidRep');
   return (
-    <div className={cn('mt-0.5 text-[10px] uppercase tracking-wider', ris === null ? 'text-muted-foreground' : 'text-gold')}
+    <div className={cn('mt-0.5 text-[11px] uppercase tracking-wider', ris === null ? 'text-muted-foreground' : 'text-gold')}
          title={ris === null ? i18n.t('competition.risNonCalculable', { raison }) : 'RIS - Relative Index for Streetlifting'}>
       RIS <span className="font-mono font-semibold tabular-nums">{formatRis(ris)}</span>
     </div>
@@ -140,7 +140,7 @@ function TierAttemptCell({ attempt, inheritedTiers, plancher, onChange }: {
           <div key={t.id} className={cn('flex items-center gap-1', locked && !isSel && 'opacity-40')}>
             <button type="button" onClick={() => toggleSelect(t.id as Tier)} disabled={enBaisse}
               title={enBaisse ? i18n.t('competition.annonceEnBaisse', { plancher }) : i18n.t(t.full)}
-              className={cn('flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] font-bold', isSel ? 'bg-gold text-gold-foreground' : 'border border-border text-muted-foreground', enBaisse && 'cursor-not-allowed opacity-40')}>
+              className={cn('flex h-5 w-5 shrink-0 items-center justify-center rounded text-[11px] font-bold', isSel ? 'bg-gold text-gold-foreground' : 'border border-border text-muted-foreground', enBaisse && 'cursor-not-allowed opacity-40')}>
               {t.label}
             </button>
             {locked ? (

@@ -47,7 +47,7 @@ export function PoidsParSemaine({ athleteId, peutPoser }: { athleteId: string; p
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         {/* LE DÉPART — posé ou à poser. */}
         <div data-depart className="rounded-lg border border-border px-3 py-2">
-          <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{t('poids.depart')}</div>
+          <div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{t('poids.depart')}</div>
           {edition ? (
             <FormulaireDepart
               athleteId={athleteId}
@@ -78,7 +78,7 @@ export function PoidsParSemaine({ athleteId, peutPoser }: { athleteId: string; p
 
         {/* LA CIBLE — déduite de la compétition, jamais saisie. */}
         <div data-cible className="rounded-lg border border-border px-3 py-2">
-          <div className="flex items-center gap-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+          <div className="flex items-center gap-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
             <Flag className="h-3 w-3" aria-hidden /> {t('poids.cible')}
           </div>
           {data.cible ? (
@@ -132,12 +132,12 @@ function FormulaireDepart({ athleteId, initial, onAnnuler, onPoser }: {
   return (
     <form className="mt-2 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (valide) onPoser({ kg: valeur, date }); }}>
       <label className="flex flex-col gap-1">
-        <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{t('poids.kg')}</span>
+        <span className="text-[11px] uppercase tracking-wider text-muted-foreground">{t('poids.kg')}</span>
         <Input type="number" inputMode="decimal" step="0.1" min="1" max="400" value={kgSaisi} onChange={(e) => setKg(e.target.value)}
                aria-label={t('poids.depart')} className="h-8 w-24 font-mono" autoFocus />
       </label>
       <label className="flex flex-col gap-1">
-        <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{t('poids.dateDuDepart')}</span>
+        <span className="text-[11px] uppercase tracking-wider text-muted-foreground">{t('poids.dateDuDepart')}</span>
         <DatePicker value={date} max={todayIso()} title={t('poids.dateDuDepart')} className="h-8 text-sm"
                     onChange={(v) => { setDate(v); setDateChoisie(true); }} />
       </label>
@@ -159,7 +159,7 @@ export function TableauDesSemaines({ donnees, className }: { donnees: PoidsSemai
   if (donnees.semaines.length === 0 || donnees.semaines.every(s => s.jours === 0)) {
     return <p className={cn('text-[12px] text-muted-foreground', className)}>{t('poids.aucunePesee')}</p>;
   }
-  const th = 'px-2 py-1.5 text-left text-[10px] font-medium uppercase tracking-wider text-muted-foreground';
+  const th = 'px-2 py-1.5 text-left text-[11px] font-medium uppercase tracking-wider text-muted-foreground';
   // `whitespace-nowrap` : « 7 pesées » coupé sur deux lignes se lit comme deux
   // chiffres. La table défile plutôt.
   const td = 'whitespace-nowrap px-2 py-1.5 font-mono text-[13px] tabular-nums';
@@ -181,7 +181,7 @@ export function TableauDesSemaines({ donnees, className }: { donnees: PoidsSemai
               <td className={cn(td, 'text-muted-foreground')}>{jour(s.du)} → {jour(s.au)}</td>
               <td className={cn(td, 'text-right')}>
                 <span data-moyenne className={cn('font-semibold', s.moyenne == null && 'text-muted-foreground')}>{kg(s.moyenne)}</span>
-                {s.jours > 0 && <span className="ml-1 text-[10px] text-muted-foreground">{t('poids.jours', { count: s.jours })}</span>}
+                {s.jours > 0 && <span className="ml-1 text-[11px] text-muted-foreground">{t('poids.jours', { count: s.jours })}</span>}
               </td>
               <td className={cn(td, 'text-right')}>
                 <span data-ecart className={cn('font-semibold', teinte(s.ecartKg))}>{signe(s.ecartKg, ' kg')}</span>

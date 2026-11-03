@@ -56,7 +56,7 @@ const FORMATS = ["", "EMOM", "AMRAP", "CLUSTER"];
 const COLONNES = "grid-cols-[24px_minmax(200px,1fr)_minmax(108px,0.5fr)_78px_76px_52px_84px_116px_60px_minmax(80px,0.35fr)_104px_34px]";
 const LARGEUR_MIN = "min-w-[1100px]";
 
-const LIBELLE = "mb-1 block font-display text-[10px] uppercase tracking-[0.14em] text-muted-foreground";
+const LIBELLE = "mb-1 block font-display text-[11px] uppercase tracking-[0.14em] text-muted-foreground";
 
 export function TableauCoach({
   session, onUpdateField, onSetExerciseKind, onRemoveExercise, onDuplicateExercise, onMoveExercise,
@@ -164,7 +164,7 @@ export function TableauCoach({
         {cible && i === cibles[cibles.length - 1] && recopie && (
           <span
             role="status"
-            className="pointer-events-none absolute right-0 top-full z-30 mt-2 whitespace-nowrap rounded-sm bg-gold px-1.5 py-0.5 font-mono text-[10px] font-semibold text-background"
+            className="pointer-events-none absolute right-0 top-full z-30 mt-2 whitespace-nowrap rounded-sm bg-gold px-1.5 py-0.5 font-mono text-[11px] font-semibold text-background"
           >
             {t("session.recopieVers", { valeur: String(session.exercises[recopie.depuis]?.[champ] ?? ""), count: cibles.length })}
           </span>
@@ -191,7 +191,7 @@ export function TableauCoach({
     // Les flèches du clavier passent de case en case, comme dans la BASE (FRE-180).
     <div onKeyDown={naviguerAuClavier} className="overflow-x-auto [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin]">
       <div className={LARGEUR_MIN}>
-      <div className={cn("grid items-center gap-1.5 border-y border-border/70 px-3 py-1.5 font-display text-[10px] uppercase tracking-[0.14em] text-muted-foreground/70", COLONNES)}>
+      <div className={cn("grid items-center gap-1.5 border-y border-border/70 px-3 py-1.5 font-display text-[11px] uppercase tracking-[0.14em] text-muted-foreground/70", COLONNES)}>
         <span />
         <span>{t("session.exercice")}</span>
         <span>{t("session.variantes")}</span>
@@ -291,7 +291,7 @@ export function TableauCoach({
 
                 {/* ⚠️ DANS UN EMOM EN ROTATION, LA MINUTE REMPLACE LE NUMÉRO (FRE-116). */}
                 {enGroupe && natureDuGroupe === "emom" ? (
-                  <span className="font-display text-[10px] font-bold uppercase tracking-[0.1em] text-metric">
+                  <span className="font-display text-[11px] font-bold uppercase tracking-[0.1em] text-metric">
                     {debutDansLEmom(session.exercises.slice(0, i).filter(o => o.groupId === ex.groupId).length,
                       tempsDuGroupe("emom", membres, ex.sets, ex.clusterMode))}
                   </span>
@@ -322,10 +322,10 @@ export function TableauCoach({
                           : <Combobox value={ex.name} options={nameOptions ?? []} label={t("session.exercice")} placeholder={t("session.exercice")} onCommit={(v) => onUpdateField(i, "name", v)} />}
                       </div>
                       {!isTraining(ex) && ex.kind && ex.kind !== "training" && (
-                        <span className="shrink-0 font-display text-[10px] font-bold uppercase tracking-[0.12em] text-gold">{badgeKind(ex.kind, t)}</span>
+                        <span className="shrink-0 font-display text-[11px] font-bold uppercase tracking-[0.12em] text-gold">{badgeKind(ex.kind, t)}</span>
                       )}
                       {enGroupe && isGroupStart && (
-                        <span className={cn("shrink-0 font-display text-[10px] font-bold uppercase tracking-[0.12em]", estChronometre(natureDuGroupe) ? "text-metric" : "text-gold")}>
+                        <span className={cn("shrink-0 font-display text-[11px] font-bold uppercase tracking-[0.12em]", estChronometre(natureDuGroupe) ? "text-metric" : "text-gold")}>
                           {libelleGroupe(membres, natureDuGroupe)}
                         </span>
                       )}
@@ -391,7 +391,7 @@ export function TableauCoach({
                   <button
                     type="button"
                     onClick={() => onUpdateField(i, "repsUnit", ex.repsUnit === "sec" ? "count" : "sec")}
-                    className={cn("h-7 w-8 shrink-0 rounded-md border text-[9px] font-semibold uppercase tracking-wide",
+                    className={cn("h-7 w-8 shrink-0 rounded-md border text-[11px] font-semibold uppercase tracking-wide",
                       ex.repsUnit === "sec" ? "border-gold/35 bg-gold/10 text-gold" : "border-border bg-background text-muted-foreground hover:text-foreground")}
                     title={t("session.basculerEntreRepetitionsRep")}
                   >
@@ -410,7 +410,7 @@ export function TableauCoach({
                       className={cn("font-semibold text-gold", verrouille && "border-[var(--warning)]/60")}
                     />)}
                   </div>
-                  <span className="shrink-0 text-[9px] text-muted-foreground">kg</span>
+                  <span className="shrink-0 text-[11px] text-muted-foreground">kg</span>
                   <button
                     type="button"
                     onClick={() => onUpdateField(i, "weightLocked", !verrouille)}
@@ -490,7 +490,7 @@ export function TableauCoach({
                       aria-pressed={!!ex.unbroken}
                       onClick={() => onUpdateField(i, "unbroken", !ex.unbroken)}
                       title={ex.unbroken ? t("session.lacherAvantLaSuivante") : t("session.sansLacherAvecLaSuivante")}
-                      className={cn("pointer-events-auto absolute right-1/2 top-1/2 mr-5 -translate-y-1/2 rounded-sm border px-1.5 py-0.5 font-display text-[10px] font-bold uppercase tracking-[0.08em] shadow-sm transition-colors",
+                      className={cn("pointer-events-auto absolute right-1/2 top-1/2 mr-5 -translate-y-1/2 rounded-sm border px-1.5 py-0.5 font-display text-[11px] font-bold uppercase tracking-[0.08em] shadow-sm transition-colors",
                         ex.unbroken ? "border-gold/35 bg-gold/15 text-gold hover:bg-gold/25" : "border-dashed border-border bg-card text-muted-foreground hover:border-gold/35 hover:text-foreground")}
                     >
                       {t("session.unbroken")}
@@ -557,7 +557,7 @@ export function TableauCoach({
           );
         })}
       </div>
-      <div className="flex items-center justify-between px-3 py-2 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+      <div className="flex items-center justify-between px-3 py-2 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
         <span>{t("session.lignesEtTonnage", { count: session.exercises.length, tonnage: formatKg(session.exercises.reduce((s, e) => s + exerciseTonnage(e), 0)) })}</span>
       </div>
       </div>

@@ -373,7 +373,7 @@ export function TrainingView() {
                   type="button"
                   onClick={() => setOutilsOuverts(v => !v)}
                   aria-expanded={outilsOuverts}
-                  className="flex items-center gap-2 font-display text-[10px] uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:text-foreground"
+                  className="flex items-center gap-2 font-display text-[11px] uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:text-foreground"
                 >
                   <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', outilsOuverts && 'rotate-180')} />
                   {t('training.gerer')}
@@ -778,7 +778,7 @@ function EditRow({ label, name, fallback, onRename, onDelete, confirmExtra, cont
 
   return (
     <div className="flex items-center gap-1 rounded-md bg-muted/20 px-1.5 py-1">
-      <span className="w-14 shrink-0 text-[9px] font-medium uppercase tracking-wider text-muted-foreground">{label}</span>
+      <span className="w-14 shrink-0 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{label}</span>
       {draft !== null ? (
         <>
           <Input

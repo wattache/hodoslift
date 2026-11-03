@@ -336,7 +336,7 @@ export function CoachProfileView() {
                   valeur ? 'border-gold/30 bg-gold/5' : 'border-border opacity-50',
                 )}
               >
-                <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</dt>
+                <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">{label}</dt>
                 <dd className="font-mono text-sm tabular-nums">{valeur ? `${valeur} kg` : '—'}</dd>
               </div>
             );

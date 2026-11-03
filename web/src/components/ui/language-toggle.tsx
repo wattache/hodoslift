@@ -33,7 +33,7 @@ export function LanguageToggle({ className, onSwitched }: { className?: string; 
       )}
     >
       <Languages className="h-4 w-4" />
-      <span className="text-[10px] font-semibold uppercase tracking-wider">{current}</span>
+      <span className="text-[11px] font-semibold uppercase tracking-wider">{current}</span>
     </button>
   );
 }

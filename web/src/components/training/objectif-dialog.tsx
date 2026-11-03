@@ -72,7 +72,7 @@ export function ObjectifDialog({
           <form className="flex flex-col gap-3" onSubmit={e => { e.preventDefault(); onSave(o); }}>
             {fige && (
               <div data-ligne-de-l-objectif className="rounded-md border border-border/70 bg-muted/40 px-3 py-2">
-                <div className="font-display text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                <div className="font-display text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
                   {t("objectives.depuisLaLigne", { ligne: ligneSource })}
                 </div>
                 <div className="mt-0.5 font-mono text-xs">
@@ -185,7 +185,7 @@ export function Champ({ libelle, className, children }: {
 }) {
   return (
     <label className={cn("block min-w-0", className)}>
-      <span className="mb-1 block font-display text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+      <span className="mb-1 block font-display text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
         {libelle}
       </span>
       {children}

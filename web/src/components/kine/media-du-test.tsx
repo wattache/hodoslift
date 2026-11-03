@@ -167,7 +167,7 @@ export function MediaDuTest({ test, onChoisir }: {
                     >
                       <Vignette url={m.url} alt={m.legende ?? ''} className="h-14 w-20" />
                       {rang >= 0 && (
-                        <span className="absolute left-1 top-1 grid h-4 w-4 place-items-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">
+                        <span className="absolute left-1 top-1 grid h-4 w-4 place-items-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground">
                           {rang + 1}
                         </span>
                       )}

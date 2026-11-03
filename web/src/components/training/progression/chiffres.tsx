@@ -10,7 +10,7 @@ import { chargeEcrite, ecartsDeCharge, pasEncoreFaite, rpeEcrit, signe, volumeEc
 export function RenduChiffres({ points, courante }: { points: ProgressionPoint[]; courante: number }) {
   const { t } = useTranslation();
   const ecarts = ecartsDeCharge(points);
-  const libelle = 'font-mono text-[9.5px] uppercase tracking-[0.1em] text-muted-foreground';
+  const libelle = 'font-mono text-[11px] uppercase tracking-[0.1em] text-muted-foreground';
   const cellule = 'text-center font-mono text-[13px] leading-tight tabular-nums';
   return (
     <div className="grid gap-y-2" style={{ gridTemplateColumns: `minmax(48px, auto) repeat(${points.length}, minmax(0, 1fr))` }}>

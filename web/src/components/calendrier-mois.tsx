@@ -49,7 +49,7 @@ export function CalendrierMois({ blocs, evenements, aujourdhui, peutSaisir, onSa
 
       <div role="grid" aria-label={titre} className="grid grid-cols-7 gap-px overflow-hidden rounded-lg border border-border/60 bg-border/60">
         {enTetes.map((nom, i) => (
-          <div key={i} role="columnheader" className="bg-card py-1 text-center font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{nom}</div>
+          <div key={i} role="columnheader" className="bg-card py-1 text-center font-mono text-[11px] uppercase tracking-wider text-muted-foreground">{nom}</div>
         ))}
         {jours.map(jour => {
           const horsDuMois = jour.slice(0, 7) !== mois.slice(0, 7);
@@ -73,13 +73,13 @@ export function CalendrierMois({ blocs, evenements, aujourdhui, peutSaisir, onSa
                 <button key={e.id} type="button"
                         onClick={() => (e.competitionId ? onCompetition(e.competitionId) : onEvenement(e.id))}
                         title={e.nom}
-                        className={cn('relative truncate rounded px-1 text-left text-[10px] leading-4',
+                        className={cn('relative truncate rounded px-1 text-left text-[11px] leading-4',
                           e.nature === 'competition' ? 'bg-gold/15 text-gold' : 'bg-muted text-foreground')}>
                   {/* Au téléphone, l'emoji seul : sept colonnes ne laissent pas la place d'un nom. */}
                   {e.emoji}<span className="hidden sm:inline"> {e.nom}</span>
                 </button>
               ))}
-              {ceJour.length > 2 && <span className="pointer-events-none relative px-1 text-[10px] text-muted-foreground">+{ceJour.length - 2}</span>}
+              {ceJour.length > 2 && <span className="pointer-events-none relative px-1 text-[11px] text-muted-foreground">+{ceJour.length - 2}</span>}
             </div>
           );
         })}

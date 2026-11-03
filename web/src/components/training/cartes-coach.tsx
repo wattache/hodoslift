@@ -105,19 +105,19 @@ export function CartesCoach({
                                   className="h-9 text-base font-medium" onCommit={(v) => onUpdateField(i, "name", v)} />}
                   </div>
                   {afficherVariantes(ex.variant) && (
-                    <span className="shrink-0 font-display text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{afficherVariantes(ex.variant)}</span>
+                    <span className="shrink-0 font-display text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{afficherVariantes(ex.variant)}</span>
                   )}
                   {!isTraining(ex) && ex.kind && ex.kind !== "training" && (
-                    <span className="shrink-0 font-display text-[10px] font-bold uppercase tracking-[0.12em] text-gold">{badgeKind(ex.kind, t)}</span>
+                    <span className="shrink-0 font-display text-[11px] font-bold uppercase tracking-[0.12em] text-gold">{badgeKind(ex.kind, t)}</span>
                   )}
                   {enGroupe && isGroupStart && (
-                    <span className={cn("shrink-0 font-display text-[10px] font-bold uppercase tracking-[0.12em]", estChronometre(natureDuGroupe) ? "text-metric" : "text-gold")}>
+                    <span className={cn("shrink-0 font-display text-[11px] font-bold uppercase tracking-[0.12em]", estChronometre(natureDuGroupe) ? "text-metric" : "text-gold")}>
                       {libelleGroupe(membres, natureDuGroupe)}
                     </span>
                   )}
-                  {ex.format && <span className="shrink-0 font-display text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{ex.format}{formatBadgeSuffix(ex)}</span>}
+                  {ex.format && <span className="shrink-0 font-display text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{ex.format}{formatBadgeSuffix(ex)}</span>}
                 </div>
-                <div className={cn("mt-0.5 truncate font-mono text-[10px]", reel ? (reel.ecart ? "text-[var(--warning)]" : "text-success") : "text-muted-foreground/60")}>
+                <div className={cn("mt-0.5 truncate font-mono text-[11px]", reel ? (reel.ecart ? "text-[var(--warning)]" : "text-success") : "text-muted-foreground/60")}>
                   {reel ? `${t("session.fait")} ${reel.texte}${reel.detail ? ` · ${reel.detail}` : ""}` : t("session.pasEncoreFait")}
                 </div>
               </div>
@@ -139,7 +139,7 @@ export function CartesCoach({
                     {onDuplicateExercise && (
                       <Item disabled={!enLigne} aria-label={t("session.dupliquerLaLigne", { nom: ex.name || t("session.sansNom") })}
                             onClick={() => void onDuplicateExercise(i)}>
-                        {t("session.dupliquer")}{!enLigne && <span className="block text-[10px] text-muted-foreground">{t("training.disponibleAuRetourDuReseau")}</span>}
+                        {t("session.dupliquer")}{!enLigne && <span className="block text-[11px] text-muted-foreground">{t("training.disponibleAuRetourDuReseau")}</span>}
                       </Item>
                     )}
                     {onToggleGroup && (isGroupStart || peutLier || peutEtendre) && (
@@ -266,7 +266,7 @@ function Tuile({ libelle, valeur, on, or, grow, disabled, title, onClick }: {
               on ? "border-gold bg-gold/10" : "border-border bg-background",
               disabled && "cursor-not-allowed opacity-60")}>
       <span className={cn("font-mono text-[17px] font-semibold tabular-nums", or ? "text-gold" : "text-foreground")}>{valeur}</span>
-      <span className="font-display text-[10px] font-bold uppercase tracking-[0.1em] text-muted-foreground">{libelle}</span>
+      <span className="font-display text-[11px] font-bold uppercase tracking-[0.1em] text-muted-foreground">{libelle}</span>
     </button>
   );
 }

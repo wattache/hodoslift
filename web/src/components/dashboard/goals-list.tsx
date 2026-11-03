@@ -234,7 +234,7 @@ export function GoalsList({ goals: initialGoals, onReplace, mouvements,
                   <span className="font-display text-[13px] font-bold uppercase tracking-[0.01em] text-gold">
                     {mouvement}
                   </span>
-                  <span className="font-mono text-[10px] text-muted-foreground">
+                  <span className="font-mono text-[11px] text-muted-foreground">
                     {t('goals.nObjectifs', { count: liste.length })}
                     {rm !== null && ` · ${t('goals.rmCourant', { kg: rm })}`}
                   </span>
@@ -298,7 +298,7 @@ function GoalRowView({ goal, ecart, onToggle }: {
               {parseInt(sets, 10) > 1 ? `${sets}×` : ''}
               {reps} <span className="text-muted-foreground">@</span>{' '}
               <span className="font-bold">{weight}</span>
-              <span className="text-[10px] text-muted-foreground">kg</span>
+              <span className="text-[11px] text-muted-foreground">kg</span>
             </span>
             {done && <Trophy className="h-3 w-3 text-gold" />}
 
@@ -336,7 +336,7 @@ function GoalRowView({ goal, ecart, onToggle }: {
         </div>
 
         <div className="flex shrink-0 flex-col items-end text-right">
-          <span className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+          <span className="flex items-center gap-1 text-[11px] uppercase tracking-wider text-muted-foreground">
             <Calendar className="h-2.5 w-2.5" />
             {done ? t('goals.atteintLe', { date: formatShort(goal.achievedAt!) })
               : t('goals.depuisLe', { date: formatShort(goal.createdAt) })}
@@ -401,7 +401,7 @@ function GoalRowEdit({ goal, mouvements, onChange, onRemove }: {
         <NumInput value={goal.reps} label={t('goals.reps')} onChange={v => onChange({ reps: v })} />
         <span className="text-muted-foreground">@</span>
         <NumInput value={goal.weight} label={t('goals.charge')} onChange={v => onChange({ weight: v })} width={56} />
-        <span className="text-[10px] text-muted-foreground">kg</span>
+        <span className="text-[11px] text-muted-foreground">kg</span>
 
         <button
           type="button"

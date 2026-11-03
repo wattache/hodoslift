@@ -66,13 +66,13 @@ export function CaseDEssai({ nom, mouvement, attempts, ai, duTourAffiche, select
             <span className={cn('font-mono tabular-nums leading-none', d.id === 'realistic' ? 'text-base font-semibold' : 'text-xs')}>
               {plan[d.id] > 0 ? plan[d.id] : '—'}
             </span>
-            <span className="font-mono text-[9px] leading-none">{d.label}</span>
+            <span className="font-mono text-[11px] leading-none">{d.label}</span>
           </span>
         ))}
       </div>
       <div className="flex flex-col items-center gap-0.5 sm:hidden">
         <span className="font-mono text-base font-semibold tabular-nums leading-none">{plan.realistic > 0 ? plan.realistic : '—'}</span>
-        <span className="whitespace-nowrap font-mono text-[9px] leading-none opacity-60">
+        <span className="whitespace-nowrap font-mono text-[11px] leading-none opacity-60">
           {plan.pessimistic > 0 ? plan.pessimistic : '—'} P · {plan.optimistic > 0 ? plan.optimistic : '—'} O
         </span>
       </div>
@@ -81,7 +81,7 @@ export function CaseDEssai({ nom, mouvement, attempts, ai, duTourAffiche, select
     <>
       <span className={cn('font-mono font-semibold tabular-nums leading-none', grande ? 'text-base' : 'text-xs')}>{charge > 0 ? charge : '—'}</span>
       {lettre && (
-        <span className={cn('font-mono text-[9px] leading-none', tier || libre ? 'text-gold' : 'opacity-60')}>{lettre}</span>
+        <span className={cn('font-mono text-[11px] leading-none', tier || libre ? 'text-gold' : 'opacity-60')}>{lettre}</span>
       )}
     </>
   );

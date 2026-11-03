@@ -180,7 +180,7 @@ export function HistoireDeLaDouleur({ athleteId, douleurId }: Props) {
                       pas « repos » : les relevés d'avant cette colonne n'ont
                       jamais eu l'occasion de répondre. */}
                   {l.entrainement != null && (
-                    <span className={cn('rounded border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider',
+                    <span className={cn('rounded border px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider',
                                         l.entrainement ? 'border-gold/60 text-gold' : 'border-[#7FA58C]/60 text-[#7FA58C]')}>
                       {l.entrainement ? t('douleurs.jourEntraine') : t('douleurs.jourSans')}
                     </span>
@@ -189,8 +189,8 @@ export function HistoireDeLaDouleur({ athleteId, douleurId }: Props) {
                 <span className="flex items-baseline gap-1 rounded-md border border-border px-2 py-0.5"
                       style={{ color: couleurDIntensite(l.intensite) }}>
                   <span className="font-mono text-sm font-semibold tabular-nums">{l.intensite}</span>
-                  <span className="font-mono text-[10px] text-muted-foreground">/10</span>
-                  <span className="text-[10px] font-semibold uppercase">{t(cleDIntensite(l.intensite))}</span>
+                  <span className="font-mono text-[11px] text-muted-foreground">/10</span>
+                  <span className="text-[11px] font-semibold uppercase">{t(cleDIntensite(l.intensite))}</span>
                 </span>
               </div>
               {/* Sur quelle ligne de séance — c'est ce que le kiné vient croiser

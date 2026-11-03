@@ -132,7 +132,7 @@ export function ObjectifsTechniquesPanel({ athleteId, objectifs, mouvements, peu
           {peutEcrire && poserOuvert && (
             <div className="mb-3 flex flex-wrap items-end gap-2 rounded-md border border-border bg-background/40 p-2.5">
               <div className="min-w-[10rem]">
-                <label className="mb-1 block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                <label className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
                   {t('session.mouvement')}
                 </label>
                 {/* ⚠️ LISTE FERMÉE, adossée à la bibliothèque : le serveur refuse
@@ -143,7 +143,7 @@ export function ObjectifsTechniquesPanel({ athleteId, objectifs, mouvements, peu
                           placeholder={t('suiviKine.choisirPlaceholder')} onCommit={setMouvement} />
               </div>
               <div className="min-w-[14rem] flex-1">
-                <label className="mb-1 block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                <label className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
                   {t('training.objectif')}
                 </label>
                 <input
@@ -183,7 +183,7 @@ export function ObjectifsTechniquesPanel({ athleteId, objectifs, mouvements, peu
                       <p className="text-[11px] font-semibold uppercase tracking-wider text-gold">{nom}</p>
                       {/* ⚠️ LE GROUPE PORTE SON COMPTE. Sans lui, « combien me
                           reste-t-il sur le squat » se compte à l'œil. */}
-                      <p className="font-mono text-[10px] text-muted-foreground">
+                      <p className="font-mono text-[11px] text-muted-foreground">
                         {t('training.nEnCours', { count: enCours.length })}
                         {regles.length > 0 && ` · ${t('training.nRegles', { count: regles.length })}`}
                       </p>
@@ -206,7 +206,7 @@ export function ObjectifsTechniquesPanel({ athleteId, objectifs, mouvements, peu
                         bloc. */}
                     {regles.length > 0 && (
                       <>
-                        <p className="mb-1 mt-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        <p className="mb-1 mt-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                           {t('training.regles')}
                         </p>
                         <ul className="flex flex-col gap-1.5">

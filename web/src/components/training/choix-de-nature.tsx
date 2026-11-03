@@ -26,7 +26,7 @@ export function ChoixDeNature({ nature, taille, onChange, className }: {
       title={t("session.natureDuGroupe")}
       onChange={(e) => onChange(e.target.value as NatureDeGroupe)}
       className={cn(
-        "cursor-pointer appearance-none rounded-sm border border-gold/35 bg-card px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-gold shadow-sm outline-none transition-colors hover:bg-gold/15 focus:border-gold",
+        "cursor-pointer appearance-none rounded-sm border border-gold/35 bg-card px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.08em] text-gold shadow-sm outline-none transition-colors hover:bg-gold/15 focus:border-gold",
         className,
       )}
     >

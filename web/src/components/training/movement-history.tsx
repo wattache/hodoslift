@@ -124,7 +124,7 @@ function BadgeFormat({ carte }: { carte: HistoryCard }) {
   if (!texte) return null;
   const minute = carte.points.every(p => !p.formatEcrit || formatMinute(p.formatEcrit.split(" ")[0]));
   return (
-    <span className={cn("ml-1.5 inline-block whitespace-nowrap rounded border px-1 font-mono text-[10px] leading-4 align-middle",
+    <span className={cn("ml-1.5 inline-block whitespace-nowrap rounded border px-1 font-mono text-[11px] leading-4 align-middle",
                         minute ? "border-metric/40 text-metric" : "border-gold/40 text-gold")}>
       {texte}
     </span>
@@ -177,7 +177,7 @@ function CaseSemaine({ p }: { p: ProgressionPoint }) {
                           charge.ecart ? "text-gold" : vide ? "text-muted-foreground" : "text-foreground")}>
         {charge.texte || aide || "—"}
       </span>
-      <span className="text-center font-mono text-[10.5px] tabular-nums sm:whitespace-nowrap">
+      <span className="text-center font-mono text-[11px] tabular-nums sm:whitespace-nowrap">
         <span className={volume.includes("→") ? "text-gold" : "text-muted-foreground"}>{volume}</span>
         {" · "}
         {vide
@@ -185,7 +185,7 @@ function CaseSemaine({ p }: { p: ProgressionPoint }) {
           : <span style={rpe.couleur ? { color: rpe.couleur } : undefined}>{rpe.texte}</span>}
       </span>
       {repos.prescrit && (
-        <span className="whitespace-nowrap font-mono text-[10px] text-gold">
+        <span className="whitespace-nowrap font-mono text-[11px] text-gold">
           {t("training.reposEcart", { prescrit: String(repos.prescrit), reel: String(repos.reel) })}
         </span>
       )}
@@ -393,7 +393,7 @@ function LigneDeBloc({ bloc, ouverte, basculer, colonnes }: {
             <tr>
               <th scope="col" className="w-[236px]" aria-label={t("training.creneau")} />
               {Array.from({ length: colonnes }, (_, k) => (
-                <th key={k} scope="col" className="py-1 text-center font-mono text-[10px] font-normal text-muted-foreground">
+                <th key={k} scope="col" className="py-1 text-center font-mono text-[11px] font-normal text-muted-foreground">
                   S{k + 1}
                 </th>
               ))}
@@ -424,7 +424,7 @@ function LigneDeBloc({ bloc, ouverte, basculer, colonnes }: {
                     return (
                       <td key={k} className="py-1 text-center align-top sm:py-2 sm:last:pr-3">
                         {p && !semaineVide(p) && <>
-                          <span className="block font-mono text-[10px] text-muted-foreground sm:hidden">{p.label}</span>
+                          <span className="block font-mono text-[11px] text-muted-foreground sm:hidden">{p.label}</span>
                           <CaseSemaine p={p} />
                         </>}
                       </td>

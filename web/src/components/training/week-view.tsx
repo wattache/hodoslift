@@ -385,7 +385,7 @@ function BandeauDesSeances({ seances, ouverte, onChoisir }: {
                 vert→ambre→rouge est déjà la convention de l'app partout
                 ailleurs, et une rangée de badges est exactement l'endroit où
                 l'on balaie sans lire. */}
-            <span className="flex w-full items-center justify-between font-mono text-[10px] tabular-nums text-muted-foreground">
+            <span className="flex w-full items-center justify-between font-mono text-[11px] tabular-nums text-muted-foreground">
               <span>{faits}/{s.exercises.length}</span>
               {moyenne !== null ? (
                 <span className="rounded px-1.5 py-0.5 font-semibold text-gold-foreground"
@@ -608,7 +608,7 @@ function SessionCard({
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-baseline gap-x-2">
               <span className="min-w-0 max-w-full truncate text-sm font-semibold">{session.name}</span>
-              <span className="shrink-0 whitespace-nowrap text-[10px] uppercase tracking-wider text-muted-foreground">
+              <span className="shrink-0 whitespace-nowrap text-[11px] uppercase tracking-wider text-muted-foreground">
                 {done}/{total} {t("session.exos")}
               </span>
               {/* LE TROU DE SAISIE QUI COMPTE (FRE-160) : du travail noté sans
@@ -618,7 +618,7 @@ function SessionCard({
                   majorité des séances n'a rien à dire, et c'est la condition
                   pour que le compteur reste lu. */}
               {session.lignesSansRessenti > 0 && (
-                <span className="shrink-0 whitespace-nowrap text-[10px] uppercase tracking-wider text-[var(--warning)]"
+                <span className="shrink-0 whitespace-nowrap text-[11px] uppercase tracking-wider text-[var(--warning)]"
                       title={t("session.sansRessentiAide")}>
                   · {t("session.sansRessenti", { count: session.lignesSansRessenti })}
                 </span>
@@ -637,7 +637,7 @@ function SessionCard({
           <div className="hidden shrink-0 grid-cols-2 gap-4 text-right sm:grid">
             <div>
               <div className="font-mono text-xs font-semibold tabular-nums text-gold">{formatKg(ton)}</div>
-              <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{t("week.tonnageUnit")}</div>
+              <div className="text-[11px] uppercase tracking-wider text-muted-foreground">{t("week.tonnageUnit")}</div>
               {/* ⚠️ LE TONNAGE SE COMPARE (refonte des écrans, 09/2026). Quatre nombres alignés ne se
                   lisent qu'un par un ; la barre les met à l'échelle du plus gros
                   jour de la semaine, et l'écart se voit sans être calculé. */}
@@ -651,7 +651,7 @@ function SessionCard({
               <div className="font-mono text-xs font-semibold tabular-nums" style={averageRPE !== null ? { color: accentColor } : undefined}>
                 {formatAverageRPE(averageRPE)}
               </div>
-              <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{t('charts.rpeMoy')}</div>
+              <div className="text-[11px] uppercase tracking-wider text-muted-foreground">{t('charts.rpeMoy')}</div>
             </div>
           </div>
         </div>
@@ -779,7 +779,7 @@ function FormRating({ value, onChange }: { value: number | null; onChange: (v: n
   const { t } = useTranslation();
   return (
     <div className="mb-2.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-      <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{t("week.formeDuJour")}</span>
+      <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{t("week.formeDuJour")}</span>
       <div className="flex gap-1">
         {[1, 2, 3, 4, 5].map((n) => (
           <button
@@ -807,7 +807,7 @@ function FormRating({ value, onChange }: { value: number | null; onChange: (v: n
         ))}
       </div>
       {value !== null && (
-        <span className="font-mono text-[10px] lowercase text-muted-foreground/70">
+        <span className="font-mono text-[11px] lowercase text-muted-foreground/70">
           {t("week.reCliquerEfface")}
         </span>
       )}

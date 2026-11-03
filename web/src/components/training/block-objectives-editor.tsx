@@ -126,13 +126,13 @@ export function CarteObjectif({ o, peutEcrire, onBasculerAtteint }: {
               {o.exercise || "—"}
             </span>
             {o.format && (
-              <span className={cn("rounded border px-1 font-mono text-[9px] uppercase leading-4",
+              <span className={cn("rounded border px-1 font-mono text-[11px] uppercase leading-4",
                                   formatMinute(o.format) ? "border-metric/40 text-metric" : "border-gold/40 text-gold")}>
                 {formatComplet(o)}
               </span>
             )}
           </div>
-          {sousTitre && <div className="truncate font-mono text-[10px] uppercase text-muted-foreground">{sousTitre}</div>}
+          {sousTitre && <div className="truncate font-mono text-[11px] uppercase text-muted-foreground">{sousTitre}</div>}
         </div>
         {/* La coche garde ses 44 px au doigt par la zone cliquable, pas par le
             carré dessiné. */}
@@ -167,7 +167,7 @@ export function CarteObjectif({ o, peutEcrire, onBasculerAtteint }: {
         <span aria-hidden className="block h-1.5 rounded-full border border-dashed border-border" />
       )}
 
-      <div className="flex min-h-4 items-baseline justify-between gap-2 font-mono text-[10.5px] tabular-nums">
+      <div className="flex min-h-4 items-baseline justify-between gap-2 font-mono text-[11px] tabular-nums">
         {etat === "atteint" ? (
           <span className="text-gold">{t("objectives.atteintLe", { date: formatShort(o.atteintLe!) })}</span>
         ) : etat === "sans_cible" ? (

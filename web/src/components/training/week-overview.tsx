@@ -97,7 +97,7 @@ export function WeekOverview({ week }: Props) {
               {/* L'en-tête de colonnes : ce qui remplace les pastilles. Il n'est
                   écrit qu'une fois par séance, au lieu d'être répété sur chaque
                   valeur de chaque ligne — vingt libellés en moins par séance. */}
-              <div className={cn(GRILLE, "border-y border-border/70 py-1 font-display text-[10px] uppercase tracking-[0.14em] text-muted-foreground/70")}>
+              <div className={cn(GRILLE, "border-y border-border/70 py-1 font-display text-[11px] uppercase tracking-[0.14em] text-muted-foreground/70")}>
                 <span aria-hidden />
                 <span>{t("session.mouvement")}</span>
                 <span className="text-right">{t("session.series")}</span>
@@ -144,11 +144,11 @@ export function WeekOverview({ week }: Props) {
                           {champsDuGroupe(nature, groupSize, exercise, leReposSeSaisit(nature) ? rest : "").map((c) => (
                             <span key={c.libelle} className="flex items-baseline gap-1">
                               <span className="font-mono text-[11px] font-semibold text-foreground">{c.valeur}</span>
-                              <span className="font-display text-[9px] font-bold uppercase tracking-[0.12em] text-muted-foreground">{c.libelle}</span>
+                              <span className="font-display text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">{c.libelle}</span>
                             </span>
                           ))}
                           {nature === "amrap" && (
-                            <span className="font-display text-[9px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                            <span className="font-display text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                               {exercise.toursRealises !== null
                                 ? t("session.nTours", { n: exercise.toursRealises })
                                 : t("session.maxDeTours")}
@@ -161,7 +161,7 @@ export function WeekOverview({ week }: Props) {
                       <li className={cn(GRILLE, "relative pt-1.5")}>
                         <span className="absolute bottom-0 left-[0.55rem] top-0 w-[3px] bg-gold/60" aria-hidden />
                         <span aria-hidden />
-                        <span className="font-display text-[10px] font-bold uppercase tracking-[0.12em] text-gold">
+                        <span className="font-display text-[11px] font-bold uppercase tracking-[0.12em] text-gold">
                           {t("session.sansLacherMouvements", { n: chaineSansLacher(session.exercises, exerciseIndex)!.mouvements })}
                         </span>
                       </li>
@@ -211,12 +211,12 @@ export function WeekOverview({ week }: Props) {
                               Étiquette au trait, plus pastille pleine : elle
                               qualifie le mouvement, elle ne le concurrence pas. */}
                           {!isTraining(exercise) && exercise.kind && exercise.kind !== "training" && (
-                            <span className="shrink-0 font-display text-[10px] font-bold uppercase tracking-[0.12em] text-gold/80">
+                            <span className="shrink-0 font-display text-[11px] font-bold uppercase tracking-[0.12em] text-gold/80">
                               {badgeKind(exercise.kind, t)}
                             </span>
                           )}
                           {exercise.format && (
-                            <span className="shrink-0 font-display text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                            <span className="shrink-0 font-display text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                               {exercise.format}
                               {formatBadgeSuffix(exercise)}
                             </span>

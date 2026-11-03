@@ -234,7 +234,7 @@ function Pied({ suivants }: { suivants: DossierDuGuichet[] }) {
         {suivants.slice(0, 4).map(d => (
           <AthleteAvatar key={cleDe(d)} initials={athleteInitials(d.athlete)}
                          alt={`${d.athlete.firstName} ${d.athlete.lastName}`}
-                         className={cn('h-7 w-7 border-2 border-background font-mono text-[10px]',
+                         className={cn('h-7 w-7 border-2 border-background font-mono text-[11px]',
                                        d.type === 'douleur' && 'border-destructive/60')} />
         ))}
       </span>
@@ -345,7 +345,7 @@ function CarteSeance({ d, position, onVu, onOuvrir, onPlusTard, enCours }: {
             <span className="font-mono text-xs tabular-nums text-muted-foreground">
               {x.seriesTenues != null && x.seriesTotal != null && `${x.seriesTenues}/${x.seriesTotal}`}
             </span>
-            <span className="font-mono text-sm font-semibold tabular-nums text-gold">{x.charge ?? '—'}<span className="ml-0.5 text-[10px] font-normal text-muted-foreground">kg</span></span>
+            <span className="font-mono text-sm font-semibold tabular-nums text-gold">{x.charge ?? '—'}<span className="ml-0.5 text-[11px] font-normal text-muted-foreground">kg</span></span>
             {/* Le RPE de la ligne : ambre au-dessus du visé de la séance, le
                 même mot que le cadre de la mesure — pas un second barème. */}
             <span className={cn('w-8 text-right font-mono text-sm font-semibold tabular-nums',
@@ -358,7 +358,7 @@ function CarteSeance({ d, position, onVu, onOuvrir, onPlusTard, enCours }: {
 
       {d.retours.length > 0 && (
         <div className="mt-4 flex gap-3 rounded-md border-l-2 border-gold/60 bg-muted/30 px-3 py-2">
-          <p className="shrink-0 pt-0.5 font-mono text-[10px] uppercase tracking-[0.16em] text-gold">{t('guichet.retourDeLAthlete')}</p>
+          <p className="shrink-0 pt-0.5 font-mono text-[11px] uppercase tracking-[0.16em] text-gold">{t('guichet.retourDeLAthlete')}</p>
           <div className="min-w-0">
             {d.retours.map((r, i) => <p key={i} className="text-sm leading-snug">{r}</p>)}
           </div>
@@ -379,9 +379,9 @@ function Mesure({ libelle, sousLibelle, style, children }: {
 }) {
   return (
     <div className="rounded-md bg-muted/40 px-3 py-2" style={style}>
-      <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">{libelle}</dt>
+      <dt className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">{libelle}</dt>
       <dd className="mt-0.5 font-display text-[24px] font-bold leading-none">{children}</dd>
-      {sousLibelle && <dd className="mt-0.5 hidden font-mono text-[10px] text-muted-foreground sm:block">{sousLibelle}</dd>}
+      {sousLibelle && <dd className="mt-0.5 hidden font-mono text-[11px] text-muted-foreground sm:block">{sousLibelle}</dd>}
     </div>
   );
 }
@@ -427,7 +427,7 @@ function CarteDouleur({ d, position, onVu, onAdapter, onPlusTard, enCours }: {
                   jour ne se traite pas comme une douleur qui s'installe. Le
                   compte vient du serveur, où la règle vit. */}
               {douleur.recurrente && (
-                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-destructive">
+                <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-destructive">
                   {t('douleurs.recurrente', { count: douleur.logs })}
                 </span>
               )}
@@ -443,7 +443,7 @@ function CarteDouleur({ d, position, onVu, onAdapter, onPlusTard, enCours }: {
       </dl>
 
       <div className="mt-4 rounded-md bg-muted/40 px-3 py-2 text-sm">
-        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">{t('guichet.seanceDuJour')}</span>
+        <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">{t('guichet.seanceDuJour')}</span>
         <p className="mt-0.5 font-semibold">{d.seanceDuJour?.name ?? <span className="font-normal text-muted-foreground">{t('guichet.aucuneSeanceCeJour')}</span>}</p>
       </div>
 

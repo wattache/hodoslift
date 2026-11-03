@@ -156,7 +156,7 @@ export function SelecteurAthlete() {
         className="flex h-10 min-w-0 items-center gap-2.5 rounded-md px-1.5 text-left hover:bg-muted"
       >
         <AthleteAvatar initials={initiales(selected)}
-                       className="h-7 w-7 border-gold/70 bg-transparent font-mono text-[10px]" />
+                       className="h-7 w-7 border-gold/70 bg-transparent font-mono text-[11px]" />
         <span className="min-w-0 truncate font-display text-[17px] font-bold uppercase tracking-[0.05em]">
           {nom(selected)}
         </span>
@@ -180,7 +180,7 @@ export function SelecteurAthlete() {
             className="flex h-10 min-w-0 max-w-full items-center gap-2.5 rounded-md border border-gold/70 bg-gold/10 pl-1.5 pr-2.5 text-left transition-colors hover:bg-gold/15"
           >
             <AthleteAvatar initials={initiales(selected)}
-                           className="h-7 w-7 border-gold/70 bg-transparent font-mono text-[10px]" />
+                           className="h-7 w-7 border-gold/70 bg-transparent font-mono text-[11px]" />
             <span className="min-w-0 truncate font-display text-[17px] font-bold uppercase tracking-[0.05em] text-gold">
               {nom(selected)}
             </span>
@@ -197,7 +197,7 @@ export function SelecteurAthlete() {
             className="flex min-w-0 items-center gap-2.5 pl-1.5 pr-2.5 text-left transition-colors hover:bg-gold/15"
           >
             <AthleteAvatar initials={initiales(selected)}
-                           className="h-7 w-7 border-gold/70 bg-transparent font-mono text-[10px]" />
+                           className="h-7 w-7 border-gold/70 bg-transparent font-mono text-[11px]" />
             <span className="min-w-0 truncate font-display text-[17px] font-bold uppercase tracking-[0.05em] text-gold">
               {nom(selected)}
             </span>
@@ -243,7 +243,7 @@ export function SelecteurAthlete() {
             </div>
           </div>
 
-          <p className="px-3.5 pb-2 pt-2.5 font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+          <p className="px-3.5 pb-2 pt-2.5 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
             {libelleCompte}
           </p>
 
@@ -268,7 +268,7 @@ export function SelecteurAthlete() {
                     )}>
                   <AthleteAvatar
                     initials={initiales(a)}
-                    className={cn('h-[30px] w-[30px] bg-secondary font-mono text-[10px]',
+                    className={cn('h-[30px] w-[30px] bg-secondary font-mono text-[11px]',
                                   actif ? 'border-gold/70 text-gold' : 'border-border text-foreground',
                                   /* L'archivé se DESSINE en pointillé — jamais une opacité. */
                                   !actif && a.archiveLe && 'border-dashed text-muted-foreground')} />
@@ -279,7 +279,7 @@ export function SelecteurAthlete() {
                         : <span key={k}>{m.texte}</span>)}
                     </span>
                     {a.archiveLe && (
-                      <span className="font-mono text-[10.5px] text-muted-foreground">{t('selecteur.archive')}</span>
+                      <span className="font-mono text-[11px] text-muted-foreground">{t('selecteur.archive')}</span>
                     )}
                   </span>
                   <span className="hidden font-mono text-[11px] text-muted-foreground md:inline" aria-hidden>
@@ -294,12 +294,12 @@ export function SelecteurAthlete() {
           </ul>
 
           <div className="flex items-center justify-between gap-3 border-t border-border px-3.5 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] md:pb-2.5">
-            <span className="hidden font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground md:inline">
+            <span className="hidden font-mono text-[11px] uppercase tracking-[0.1em] text-muted-foreground md:inline">
               {t('selecteur.aides')}
             </span>
             {archives.length > 0 && (
               <button type="button" onClick={() => setVoirArchives(v => !v)} aria-expanded={voirArchives}
-                      className="ml-auto h-9 rounded-md px-2 font-mono text-[10px] uppercase tracking-[0.1em] text-gold hover:bg-gold/10 md:h-7">
+                      className="ml-auto h-9 rounded-md px-2 font-mono text-[11px] uppercase tracking-[0.1em] text-gold hover:bg-gold/10 md:h-7">
                 {voirArchives
                   ? t('views.masquerArchives')
                   : t('views.voirArchives', { count: archives.length })}

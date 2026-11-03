@@ -94,8 +94,8 @@ export function ExerciseProgressionCard({
           colonne étroite (le pli), la droite de l'en-tête passe à la ligne. */}
       <div className="mb-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <div className="min-w-0">
-          <div className="truncate text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{resolvedTitle}</div>
-          {subtitle && <div className="mt-0.5 truncate text-[10px] text-muted-foreground">{subtitle}</div>}
+          <div className="truncate text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{resolvedTitle}</div>
+          {subtitle && <div className="mt-0.5 truncate text-[11px] text-muted-foreground">{subtitle}</div>}
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <TrajectoireDeCharge points={points} />
@@ -124,7 +124,7 @@ export function ExerciseProgressionCard({
             <div className="overflow-hidden rounded-md border border-border/70 bg-muted/20
                             px-2.5 py-2 text-[11px] leading-snug text-foreground/90"
                  style={{ boxShadow: 'inset 3px 0 0 var(--gold)' }}>
-              <div className="mb-0.5 font-display text-[10px] uppercase tracking-wider text-gold">
+              <div className="mb-0.5 font-display text-[11px] uppercase tracking-wider text-gold">
                 {last.label}
               </div>
               {last.feedback}

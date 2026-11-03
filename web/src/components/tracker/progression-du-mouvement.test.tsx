@@ -117,7 +117,7 @@ describe('les six cartes', () => {
   it('les barres partent de zéro vers un plafond rond, une courbe se cadre sur ses valeurs', () => {
     const { container } = rendre(muscleUp());
     const graduations = (cle: string) =>
-      [...container.querySelector(`[data-carte="${cle}"]`)!.querySelectorAll('.font-mono.text-\\[9px\\] span')]
+      [...container.querySelector(`[data-carte="${cle}"]`)!.querySelectorAll('.font-mono.text-\\[11px\\] span')]
         .map((s) => s.textContent!.replace(/[\s\u202f\u00a0]/g, ' ')).slice(0, 3);
     expect(graduations('tonnage')).toEqual(['1 500', '750', '0']);
     expect(graduations('intensite')).toEqual(['82', '81', '80']);

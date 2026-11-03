@@ -77,7 +77,7 @@ export default function DatePickerPanel({
         nav: "absolute inset-x-0 top-0 flex h-6 items-center justify-between",
         month_grid: "w-full border-collapse",
         weekdays: "flex",
-        weekday: "flex h-6 w-8 items-center justify-center text-[10px] font-medium text-muted-foreground",
+        weekday: "flex h-6 w-8 items-center justify-center text-[11px] font-medium text-muted-foreground",
         week: "flex",
         // ⚠️ LA TAILLE EST SUR LA CELLULE, PAS SEULEMENT SUR SON BOUTON.
         //

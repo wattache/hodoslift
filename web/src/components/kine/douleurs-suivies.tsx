@@ -328,7 +328,7 @@ function CarteDouleur({ douleur, canWrite, athleteId, edition, onModifierLesZone
                            edition ? 'border-2 border-gold bg-gold/5' : 'border-border bg-card')}>
       <header className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="rounded border border-gold/60 bg-gold/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-gold">
+          <span className="rounded border border-gold/60 bg-gold/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-gold">
             {t('douleurs.enCoursBadge')}
           </span>
           <BadgeDeFraicheur derniere={douleur.derniere?.date} />
@@ -352,7 +352,7 @@ function CarteDouleur({ douleur, canWrite, athleteId, edition, onModifierLesZone
           </div>
           {valeur != null && (
             <div className="shrink-0 text-right" data-dernier-releve>
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                 {t('douleurs.dernierReleve')}
               </p>
               {/* Le libellé SOUS le chiffre : « insupportable » en polonais fait

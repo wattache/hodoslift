@@ -15,7 +15,7 @@ export function SignatureDeStructure() {
   // Rien tant que la structure n'est pas connue : un nom par défaut serait celui
   // d'une AUTRE structure pour qui n'est pas chez French Forge.
   if (!courante) return null;
-  return <span className="truncate text-[10px] text-sidebar-foreground/45">by {courante.nom}</span>;
+  return <span className="truncate text-[11px] text-sidebar-foreground/45">by {courante.nom}</span>;
 }
 
 /** OÙ L'ON EST — LE LOGO DE LA STRUCTURE, ET LE CHANGEMENT (FRE-13).
@@ -39,7 +39,7 @@ export function ChoixDeStructure() {
       <LogoDeStructure slug={courante.slug} className="h-7 w-7" />
       <span className="flex min-w-0 flex-1 flex-col text-left leading-tight group-data-[collapsible=icon]:hidden">
         <span className="truncate text-xs font-semibold text-sidebar-foreground">{courante.nom}</span>
-        <span className="truncate text-[10px] text-sidebar-foreground/50"><Roles structure={courante} /></span>
+        <span className="truncate text-[11px] text-sidebar-foreground/50"><Roles structure={courante} /></span>
       </span>
     </>
   );
@@ -65,7 +65,7 @@ export function ChoixDeStructure() {
           sideOffset={6}
           className="z-50 w-64 rounded-xl border border-border/80 bg-card p-1.5 shadow-[0_20px_50px_rgba(0,0,0,0.45)] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 origin-(--radix-popover-content-transform-origin) ease-ui duration-150"
         >
-          <p className="px-2 pb-1.5 pt-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+          <p className="px-2 pb-1.5 pt-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
             {t('structure.titre')}
           </p>
           <ul role="listbox" aria-label={t('structure.changer')} className="flex flex-col gap-0.5">

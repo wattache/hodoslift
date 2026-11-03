@@ -62,7 +62,7 @@ const CLE_DU_TYPE: Record<TypeDeBloc, string> = {
   deload: 'periodization.typeDecharge',
 };
 
-const ETIQUETTE = 'font-display text-[10px] font-bold uppercase tracking-[0.12em]';
+const ETIQUETTE = 'font-display text-[11px] font-bold uppercase tracking-[0.12em]';
 
 /* --------------------------------------------------------------------------- */
 /* L'écran                                                                      */
@@ -307,7 +307,7 @@ function Frise({ lignes, axe, evenements, aujourdhui, onCompetition, onBloc }: {
                       {l.nom || t('periodization.macroN', { n: l.numero })}
                     </span>
                   </div>
-                  <div className="font-mono text-[10px] text-muted-foreground">{plage(l.debut, l.fin)}</div>
+                  <div className="font-mono text-[11px] text-muted-foreground">{plage(l.debut, l.fin)}</div>
                 </Gouttiere>
                 <div className="relative h-14" style={{ width: largeur }}>
                   {l.blocs.map((b, i) => {
@@ -331,7 +331,7 @@ function Frise({ lignes, axe, evenements, aujourdhui, onCompetition, onBloc }: {
                             return (
                               <span key={s.numero}
                                     title={`S${s.numero} · ${plage(s.debut, s.fin)} · ${t('periodization.nJours', { count: s.duree })}`}
-                                    className={cn('absolute bottom-0 flex h-[18px] items-center justify-center border-l border-border/60 font-mono text-[10px]',
+                                    className={cn('absolute bottom-0 flex h-[18px] items-center justify-center border-l border-border/60 font-mono text-[11px]',
                                                   s.courante ? 'bg-gold/20 font-semibold text-gold'
                                                     : s.duree !== 7 ? 'text-gold' : 'text-muted-foreground')}
                                     style={{ left: px(sx), width: sl }}>
@@ -538,7 +538,7 @@ function FicheDeCompetition({ competition: c, aujourdhui, onOuvrir, aGauche, sty
           <span aria-hidden className="h-2 w-2 shrink-0 rounded-full"
                 style={{ backgroundColor: passee ? 'var(--muted-foreground)' : 'var(--destructive)' }} />
           <span className="max-w-[160px] truncate font-medium">{c.nom}</span>
-          <span className="font-mono text-[10px] text-muted-foreground">{jourCourt(c.debut)}</span>
+          <span className="font-mono text-[11px] text-muted-foreground">{jourCourt(c.debut)}</span>
         </button>
       </PopoverPrimitive.Trigger>
       <PopoverPrimitive.Portal>
@@ -624,7 +624,7 @@ function Zoom({ lignes, peutSaisir, onSaisir, aujourdhui, onBloc }: {
             {lignes.map(l => l.nature === 'trou' ? (
               <div key={`trou-${l.debut}`} className="grid grid-cols-[200px_1fr_72px] items-center border-b border-border/40 px-4 py-2">
                 <span className="font-mono text-[11px] text-muted-foreground">{t('periodization.horsProgramme')}</span>
-                <span className="flex h-7 w-fit items-center whitespace-nowrap rounded border border-dashed border-border px-2 font-mono text-[10px] text-muted-foreground"
+                <span className="flex h-7 w-fit items-center whitespace-nowrap rounded border border-dashed border-border px-2 font-mono text-[11px] text-muted-foreground"
                       style={{ minWidth: l.duree * PAS_JOUR - 4 }}>
                   {t('periodization.nJoursHorsProgramme', { count: l.duree })} — {plage(l.debut, l.fin)}
                 </span>
@@ -641,13 +641,13 @@ function Zoom({ lignes, peutSaisir, onSaisir, aujourdhui, onBloc }: {
                             className="truncate text-[13px] font-semibold hover:text-gold">{nomDuBloc(l.bloc)}</button>
                     <span className={cn('font-mono text-[11px]', l.semaine.courante ? 'text-gold' : 'text-muted-foreground')}>S{l.semaine.numero}</span>
                     {/* La durée ÉCRITE, en or quand elle sort du format de 7 jours. */}
-                    <span className={cn('rounded-sm border px-1 font-mono text-[10px]',
+                    <span className={cn('rounded-sm border px-1 font-mono text-[11px]',
                                         l.semaine.duree !== 7 ? 'border-gold/60 text-gold' : 'border-border text-muted-foreground')}>
                       {t('periodization.nJours', { count: l.semaine.duree })}
                     </span>
                   </div>
-                  <div className="font-mono text-[10px] text-muted-foreground">{plage(l.semaine.debut, l.semaine.fin)}</div>
-                  <div className="text-[10px] text-muted-foreground">{t(CLE_DU_TYPE[l.bloc.type])}</div>
+                  <div className="font-mono text-[11px] text-muted-foreground">{plage(l.semaine.debut, l.semaine.fin)}</div>
+                  <div className="text-[11px] text-muted-foreground">{t(CLE_DU_TYPE[l.bloc.type])}</div>
                 </div>
                 <div className="flex gap-1" style={{ width: l.jours.length * PAS_JOUR - 4 }}>
                   {l.jours.map(j => {
@@ -662,14 +662,14 @@ function Zoom({ lignes, peutSaisir, onSaisir, aujourdhui, onBloc }: {
                                             j.aujourdhui && 'border-2 !border-gold',
                                             choisi && 'ring-2 ring-gold')}
                               style={{ backgroundColor: teinte(couleur, j.indisponible ? 30 : 16), borderColor: teinte(couleur, 50) }}>
-                        <span className={cn('font-display text-[9px] font-bold leading-none', j.weekEnd ? 'text-muted-foreground' : 'text-foreground')}>
+                        <span className={cn('font-display text-[11px] font-bold leading-none', j.weekEnd ? 'text-muted-foreground' : 'text-foreground')}>
                           {lettreDuJour(j.iso)}
                         </span>
                         <span className={cn('mt-0.5 font-mono text-[11px] leading-none', j.aujourdhui ? 'font-semibold text-gold' : 'text-foreground')}>
                           {Number(j.iso.slice(8))}
                         </span>
                         {j.evenements.length > 0 && (
-                          <span aria-hidden className="absolute -bottom-1.5 text-[9px] leading-none">{j.evenements[0].emoji}</span>
+                          <span aria-hidden className="absolute -bottom-1.5 text-[11px] leading-none">{j.evenements[0].emoji}</span>
                         )}
                       </button>
                     );
@@ -679,7 +679,7 @@ function Zoom({ lignes, peutSaisir, onSaisir, aujourdhui, onBloc }: {
                   {l.evenements.map(e => (
                     <span key={e.id} title={e.nom} className="whitespace-nowrap">
                       {e.emoji}{dureeEnJours(e.debut, e.fin) > 1 && (
-                        <span className="ml-1 font-mono text-[10px] text-muted-foreground">{t('periodization.nJours', { count: dureeEnJours(e.debut, e.fin) })}</span>
+                        <span className="ml-1 font-mono text-[11px] text-muted-foreground">{t('periodization.nJours', { count: dureeEnJours(e.debut, e.fin) })}</span>
                       )}
                     </span>
                   ))}
@@ -691,7 +691,7 @@ function Zoom({ lignes, peutSaisir, onSaisir, aujourdhui, onBloc }: {
       )}
       {horsFormat > 0 && (
         <p className="flex items-center gap-2 px-4 py-2.5 text-[11px] text-muted-foreground">
-          <span className="rounded-sm border border-gold/60 px-1 font-mono text-[10px] text-gold">{t('periodization.horsFormat')}</span>
+          <span className="rounded-sm border border-gold/60 px-1 font-mono text-[11px] text-gold">{t('periodization.horsFormat')}</span>
           {t('periodization.dureeHorsFormat', { count: horsFormat, total: semaines.length })}
         </p>
       )}

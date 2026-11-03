@@ -91,7 +91,7 @@ export function AjouterAvecMenu({
             <Plus className="h-3 w-3" /> {label} vide
           </button>
           {sources.length > 0 && (
-            <div className="mt-1 border-t border-border/60 px-2 pb-1 pt-2 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+            <div className="mt-1 border-t border-border/60 px-2 pb-1 pt-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
               {titreSources}
             </div>
           )}

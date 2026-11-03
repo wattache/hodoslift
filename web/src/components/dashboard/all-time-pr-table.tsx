@@ -127,7 +127,7 @@ export function AllTimePrTable({
               LE DISAIT. Une convention de couleur sans légende n'est pas une
               convention : c'est une décoration que le lecteur interprète comme il
               peut. Deux pastilles, une fois, en tête de tableau. */}
-          <span className="flex flex-wrap items-center gap-x-3 gap-y-1 font-normal text-[10px] text-muted-foreground">
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1 font-normal text-[11px] text-muted-foreground">
             <span className="flex items-center gap-1">
               <span className="h-2 w-2 rounded-sm bg-gold" aria-hidden /> {t('charts.enCompetition')}
             </span>
@@ -138,7 +138,7 @@ export function AllTimePrTable({
         </h3>
         <div className="flex items-center gap-3">
         {replier && (
-          <span className="hidden font-mono text-[10px] text-muted-foreground sm:block">
+          <span className="hidden font-mono text-[11px] text-muted-foreground sm:block">
             {t('charts.colonnesRepliees', {
               mouvements: mouvementsVides.map(m => MOVEMENT_LABELS[m]).join(' · '),
             })}
@@ -171,7 +171,7 @@ export function AllTimePrTable({
       <div className="overflow-x-auto">
         <table className="w-full font-mono text-xs tabular-nums">
           <thead>
-            <tr className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+            <tr className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
               <th className="w-16 px-3 py-2 text-left font-normal">Reps</th>
               {colonnes.map((m) => (
                 <th key={m} className="px-3 py-2 text-center font-normal">
@@ -183,7 +183,7 @@ export function AllTimePrTable({
                   <button
                     type="button"
                     onClick={() => setColonnesRepliees(false)}
-                    className="h-8 rounded px-2 font-mono text-[10px] uppercase tracking-wider text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                    className="h-8 rounded px-2 font-mono text-[11px] uppercase tracking-wider text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                   >
                     +{mouvementsVides.length} {t('charts.repliees')}
                   </button>
@@ -268,7 +268,7 @@ function PrValue({ pr, isHeaviest }: { pr: MergedPR | null; isHeaviest: boolean 
       <div className="flex items-baseline justify-center gap-1 font-mono text-[17px] font-bold leading-none text-gold">
         {isHeaviest && <Trophy className="h-3 w-3 self-center" />}
         <span>{formatWeight(pr.weight)}</span>
-        <span className="text-[10px] font-normal text-muted-foreground">kg</span>
+        <span className="text-[11px] font-normal text-muted-foreground">kg</span>
       </div>
       <SourceLabel pr={pr} />
     </div>
@@ -278,7 +278,7 @@ function PrValue({ pr, isHeaviest }: { pr: MergedPR | null; isHeaviest: boolean 
 function SourceLabel({ pr }: { pr: MergedPR }) {
   if (pr.source === "competition") {
     return (
-      <div className="flex max-w-40 items-center justify-center gap-1 text-[10px] text-success" title={pr.compName}>
+      <div className="flex max-w-40 items-center justify-center gap-1 text-[11px] text-success" title={pr.compName}>
         <Trophy className="h-2.5 w-2.5 shrink-0" />
         <span className="break-words">{pr.compName}</span>
         {pr.date && <span className="shrink-0 text-muted-foreground">· {formatShort(pr.date)}</span>}
@@ -288,7 +288,7 @@ function SourceLabel({ pr }: { pr: MergedPR }) {
 
   if (pr.source === "manual") {
     return (
-      <div className="flex items-center justify-center gap-1 text-[10px] text-muted-foreground">
+      <div className="flex items-center justify-center gap-1 text-[11px] text-muted-foreground">
         <Pencil className="h-2.5 w-2.5 text-gold" />
         <span>historique</span>
       </div>
@@ -298,14 +298,14 @@ function SourceLabel({ pr }: { pr: MergedPR }) {
   const detail = formatTrainingDetail(pr);
   const variant = (pr.variant ?? "").trim();
   return (
-    <div className="flex max-w-40 flex-col items-center gap-0.5 text-[10px] text-muted-foreground" title={pr.location}>
+    <div className="flex max-w-40 flex-col items-center gap-0.5 text-[11px] text-muted-foreground" title={pr.location}>
       <div className="flex items-center justify-center gap-1">
         <Dumbbell className="h-2.5 w-2.5 shrink-0 text-foreground/70" />
         <span>{detail || pr.location}</span>
         {pr.date && <span className="shrink-0">· {formatShort(pr.date)}</span>}
       </div>
       {variant && (
-        <span className="rounded bg-muted/50 px-1 py-px text-[9px] uppercase leading-tight tracking-wide text-foreground/70">
+        <span className="rounded bg-muted/50 px-1 py-px text-[11px] uppercase leading-tight tracking-wide text-foreground/70">
           {variant}
         </span>
       )}

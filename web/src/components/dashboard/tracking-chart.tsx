@@ -144,7 +144,7 @@ function Tooltip({ w, leftPct, volumeMode, oneRmKg, courbes }: {
       <div className="mb-1 flex items-baseline justify-between border-b border-border/60 pb-1">
         <span className="text-[11px] font-semibold">{fmtWeek(w.week)}</span>
         {w.macroNumber != null && (
-          <span className="text-[9px] font-semibold text-gold">
+          <span className="text-[11px] font-semibold text-gold">
             M{w.macroNumber}{w.blockNumber != null ? `B${w.blockNumber}` : ""}
           </span>
         )}
@@ -152,7 +152,7 @@ function Tooltip({ w, leftPct, volumeMode, oneRmKg, courbes }: {
       {parCourbe.length > 0 && (
         <div className="mb-1 border-b border-border/60 pb-1">
           {parCourbe.map(({ cle, couleur, libelle, s }) => (
-            <div key={cle} className="flex items-baseline justify-between gap-2 text-[10px] leading-relaxed">
+            <div key={cle} className="flex items-baseline justify-between gap-2 text-[11px] leading-relaxed">
               <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
                 <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: couleur }} />
                 <span className="truncate">{libelle}</span>
@@ -166,7 +166,7 @@ function Tooltip({ w, leftPct, volumeMode, oneRmKg, courbes }: {
         </div>
       )}
       {rows.map(([k, v]) => (
-        <div key={k} className="flex justify-between gap-2 text-[10px] leading-relaxed">
+        <div key={k} className="flex justify-between gap-2 text-[11px] leading-relaxed">
           <span className="text-muted-foreground">{k}</span>
           <span className="font-mono text-foreground">{v}</span>
         </div>
@@ -491,7 +491,7 @@ function RpeStrip({ weeks, hover, onHover }: {
 
   return (
     <div className="overflow-x-auto">
-      <div className="mt-1 flex items-baseline gap-2 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+      <div className="mt-1 flex items-baseline gap-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
         <span>{t("charts.rpeRessentiPleinVs")}</span>
         {avgGap != null && (
           <span className={cn("normal-case tracking-normal",
@@ -661,9 +661,9 @@ function MacroRecap({ weeks, volumeMode }: { weeks: TrackingWeek[]; volumeMode: 
               <div key={b.key} className="min-w-[150px] flex-1 rounded-lg border border-border bg-background/40 p-2.5">
                 <div className="flex items-baseline justify-between">
                   <span className="text-xs font-semibold">{b.label}</span>
-                  <span className="text-[10px] text-muted-foreground">{i18n.t("charts.semAbrege", { count: b.weeks })}</span>
+                  <span className="text-[11px] text-muted-foreground">{i18n.t("charts.semAbrege", { count: b.weeks })}</span>
                 </div>
-                <div className="mt-1.5 grid grid-cols-2 gap-x-2 gap-y-0.5 text-[10px] text-muted-foreground">
+                <div className="mt-1.5 grid grid-cols-2 gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
                   <span>{i18n.t('charts.max')}</span>
                   <span className="text-right font-mono text-foreground">{b.maxKg != null ? `${Math.round(b.maxKg)} kg` : "—"}</span>
                   <span>{i18n.t('charts.volume')}</span>
@@ -676,7 +676,7 @@ function MacroRecap({ weeks, volumeMode }: { weeks: TrackingWeek[]; volumeMode: 
                   <span className="text-right font-mono text-foreground">{b.rpeN ? (b.rpe! / b.rpeN).toFixed(1) : "—"}</span>
                 </div>
                 {delta != null && delta !== 0 && (
-                  <div className={cn("mt-1 text-[10px] font-medium",
+                  <div className={cn("mt-1 text-[11px] font-medium",
                     delta > 0 ? "text-[var(--success)]" : "text-muted-foreground")}>
                     {delta > 0 ? "+" : "−"}{fmtKg(Math.abs(delta))} au top set
                   </div>
@@ -699,7 +699,7 @@ function Card({ title, hint, children }: { title: string; hint: string; children
   return (
     <div className="rounded-lg border border-border bg-background/40 p-3">
       <div className="text-[11px] font-semibold">{title}</div>
-      <div className="mb-1 text-[10px] text-muted-foreground">{hint}</div>
+      <div className="mb-1 text-[11px] text-muted-foreground">{hint}</div>
       {children}
     </div>
   );
@@ -861,7 +861,7 @@ export function TrackingChart({ athleteId }: { athleteId: string }) {
         </div>
       )}
 
-      <div className="mb-2 flex flex-wrap items-center gap-3 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+      <div className="mb-2 flex flex-wrap items-center gap-3 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
         {allumees.length === 0 && (
           <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: C_MAX }} /> {i18n.t("charts.maxLoad")}</span>
         )}
@@ -894,7 +894,7 @@ export function TrackingChart({ athleteId }: { athleteId: string }) {
         <button
           type="button"
           onClick={() => setVolumeOverride(volumeMode === "tonnage" ? "reps" : "tonnage")}
-          className="ml-auto rounded border border-border px-1.5 py-0.5 text-[10px] normal-case tracking-normal hover:bg-accent"
+          className="ml-auto rounded border border-border px-1.5 py-0.5 text-[11px] normal-case tracking-normal hover:bg-accent"
           title={t("charts.leTonnageIgnoreLe")}
         >
           {i18n.t("charts.viewAs", { mode: volumeMode === "tonnage" ? i18n.t("charts.modeReps") : i18n.t("charts.modeTonnage") })}
@@ -936,7 +936,7 @@ export function TrackingChart({ athleteId }: { athleteId: string }) {
       )}
 
       {data?.lastSessionDate && (
-        <p className="mt-2 text-right text-[10px] text-muted-foreground">
+        <p className="mt-2 text-right text-[11px] text-muted-foreground">
           {/* La clé `dataUpTo` porte DÉJÀ « · les séances les plus récentes
               peuvent manquer ». Cette ligne le réajoutait en dur : doublon en
               français, et phrase française collée à une phrase anglaise quand

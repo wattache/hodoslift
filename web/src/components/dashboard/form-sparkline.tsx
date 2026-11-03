@@ -84,10 +84,10 @@ export function FormSparkline({ points, days = 30 }: Props) {
   return (
     <div className="overflow-hidden rounded-xl border border-border/80 bg-card p-4 shadow-[0_14px_36px_rgba(0,0,0,0.16)]">
       <div className="flex items-baseline justify-between">
-        <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+        <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
           {t('dashboard.dailyForm')}
         </span>
-        <span className="text-[10px] text-muted-foreground tabular-nums">
+        <span className="text-[11px] text-muted-foreground tabular-nums">
           {t('dashboard.daysAvg', { days, avg: avg.toFixed(1) })}
         </span>
       </div>
@@ -127,7 +127,7 @@ export function FormSparkline({ points, days = 30 }: Props) {
       </svg>
       {/* Une sparkline sans axe ne dit pas dans quel sens elle se lit. Deux
           bornes suffisent — le détail vit dans le Tracker. */}
-      <div className="mt-1 flex justify-between font-mono text-[10px] text-muted-foreground">
+      <div className="mt-1 flex justify-between font-mono text-[11px] text-muted-foreground">
         <span>{t('dashboard.ilYaNJours', { count: days })}</span>
         <span>{t('dashboard.aujourdhui')}</span>
       </div>

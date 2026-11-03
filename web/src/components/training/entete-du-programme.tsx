@@ -126,7 +126,7 @@ export function EnteteDuProgramme({ macros, week, selectedMacroId, selectedBlock
           traitement égal avec les blocs, on ne savait pas lequel des deux
           étages on regardait. */}
       <div className="flex items-center gap-1.5 overflow-x-auto bg-background/55 px-[18px] pb-2 pt-2.5">
-        <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground"
+        <span className="shrink-0 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground"
               aria-hidden>
           {t('training.macro')}
         </span>
@@ -230,7 +230,7 @@ export function EnteteDuProgramme({ macros, week, selectedMacroId, selectedBlock
           préfixe et les pastilles. */}
       {semaines.length > 0 && (
         <div className="flex min-w-0 items-center gap-2">
-          <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground"
+          <span className="shrink-0 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground"
                 aria-hidden>
             {t('training.semaine')}
           </span>
@@ -347,19 +347,19 @@ function EnteteDeSemaine({ week, coachMode, onChangerLaFin }: {
       </div>
       <div className="flex items-end gap-6 pb-[3px]">
         <div>
-          <div className="font-display text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+          <div className="font-display text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
             {t("week.sessionsUnit")}
           </div>
           <div className="mt-1 font-mono text-[22px] leading-none">{(week.sessions ?? []).length}</div>
         </div>
         <div>
-          <div className="font-display text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+          <div className="font-display text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
             {t("week.tonnageUnit")}
           </div>
           <div className="mt-1 font-mono text-[22px] font-medium leading-none text-gold">{formatKg(totalTon)}</div>
         </div>
         <div>
-          <div className="font-display text-[10px] uppercase tracking-[0.16em] text-muted-foreground">{t('base.rpe')}</div>
+          <div className="font-display text-[11px] uppercase tracking-[0.16em] text-muted-foreground">{t('base.rpe')}</div>
           <div className="mt-1 font-mono text-[22px] leading-none"
                style={weekRPEColor ? { color: weekRPEColor } : undefined}>
             {formatAverageRPE(averageRPE)}

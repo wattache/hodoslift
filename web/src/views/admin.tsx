@@ -336,7 +336,7 @@ function Avatar({ p, taille }: { p: Personne; taille: string }) {
 
 function Badges({ p }: { p: Personne }) {
   const { t } = useTranslation();
-  const badge = 'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium';
+  const badge = 'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium';
   return (
     <>
       {p.fiche && <span className={cn(badge, 'bg-muted text-muted-foreground')}><Dumbbell className="h-2.5 w-2.5" /> {t('admin.athlete')}</span>}

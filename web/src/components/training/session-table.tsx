@@ -109,7 +109,7 @@ function TuileDuReel({ libelle, children, pied }: {
      où y pose le curseur. */
   return (
     <label className="block min-w-0 cursor-text rounded-lg border border-gold/40 bg-muted px-2 py-1 focus-within:border-gold sm:px-3 sm:py-2.5">
-      <span className="block max-w-full truncate font-display text-[10px] uppercase tracking-[0.14em] text-foreground/90">
+      <span className="block max-w-full truncate font-display text-[11px] uppercase tracking-[0.14em] text-foreground/90">
         {libelle}
       </span>
       {children}
@@ -282,7 +282,7 @@ export function SessionTable(props: SessionTableProps) {
                   // du mouvement ; la condensée en petites capitales espacées
                   // qualifie sans peser. Une seule constante ici → le changement
                   // porte sur les cinq badges de cette vue d'un coup.
-                  const badgeClass = "shrink-0 font-display text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground";
+                  const badgeClass = "shrink-0 font-display text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground";
                   const hasFreeRest = isFreeRest(ex.rest);
                   const setCount = parseInt(ex.sets ?? '', 10);
                   // Par l'identité de la ligne, pas son rang : réordonner ou
@@ -354,11 +354,11 @@ export function SessionTable(props: SessionTableProps) {
                     leReposSeSaisit(natureDuGroupe) && !hasFreeRest && ex.rest ? formatRest(ex.rest) : "").map((c) => (
                     <span key={c.libelle} className="flex items-baseline gap-1">
                       <span className="font-mono text-sm font-semibold text-foreground">{c.valeur}</span>
-                      <span className="font-display text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">{c.libelle}</span>
+                      <span className="font-display text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">{c.libelle}</span>
                     </span>
                   ))}
                   {natureDuGroupe === "amrap" && (
-                    <span className="font-display text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                    <span className="font-display text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                       {t("session.maxDeTours")}
                     </span>
                   )}
@@ -370,7 +370,7 @@ export function SessionTable(props: SessionTableProps) {
               {chaine?.debut && (
                 <div className="relative px-3 pt-1">
                   <span className="absolute left-0 top-0 h-full w-[3px] bg-gold/70" aria-hidden />
-                  <span className="ml-8 font-display text-[10px] font-bold uppercase tracking-[0.12em] text-gold">
+                  <span className="ml-8 font-display text-[11px] font-bold uppercase tracking-[0.12em] text-gold">
                     {t("session.sansLacherMouvements", { n: chaine.mouvements })}
                   </span>
                 </div>
@@ -472,7 +472,7 @@ export function SessionTable(props: SessionTableProps) {
                       {/* Le chiffre d'une ligne de groupe porte son unité (2a) :
                           « 3 » seul ne disait pas ce qu'il compte. */}
                       {enGroupe && ex.repsUnit !== "sec" && (ex.reps || "").trim() && (
-                        <span className="font-display text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                        <span className="font-display text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                           {t("session.reps")}
                         </span>
                       )}
@@ -614,7 +614,7 @@ export function SessionTable(props: SessionTableProps) {
                           className="rounded-md bg-background/60 px-2.5 py-2 leading-snug text-foreground/90"
                           style={{ boxShadow: "inset 3px 0 0 var(--metric)" }}
                         >
-                          <span className="mr-1.5 font-display text-[10px] uppercase tracking-[0.14em] text-metric">
+                          <span className="mr-1.5 font-display text-[11px] uppercase tracking-[0.14em] text-metric">
                             {t("session.noteCoach")}
                           </span>
                           {ex.coachNote}
@@ -663,7 +663,7 @@ export function SessionTable(props: SessionTableProps) {
                               }}
                               aria-pressed={parSerie}
                               className={cn(
-                                "inline-flex h-7 items-center rounded-md border px-2 font-display text-[11px] uppercase tracking-[0.12em] transition-colors sm:h-6 sm:text-[10px]",
+                                "inline-flex h-7 items-center rounded-md border px-2 font-display text-[11px] uppercase tracking-[0.12em] transition-colors sm:h-6 sm:text-[11px]",
                                 parSerie
                                   ? "border-transparent bg-gold font-semibold text-gold-foreground"
                                   : "border-border bg-muted text-foreground hover:border-gold/35",
@@ -698,7 +698,7 @@ export function SessionTable(props: SessionTableProps) {
                                         }));
                                       }}
                                       className={cn(
-                                        "inline-flex h-10 items-center gap-1.5 rounded-full border px-2.5 font-mono text-sm transition-colors sm:h-6 sm:px-2 sm:text-[10px]",
+                                        "inline-flex h-10 items-center gap-1.5 rounded-full border px-2.5 font-mono text-sm transition-colors sm:h-6 sm:px-2 sm:text-[11px]",
                                         active
                                           ? "border-gold text-foreground"
                                           : "border-border text-muted-foreground hover:border-gold/35 hover:text-foreground",
@@ -845,7 +845,7 @@ export function SessionTable(props: SessionTableProps) {
                               n: effectiveSet,
                             })}
                             pied={parSerieOuvert && ex.repsDone ? (
-                              <div className="mt-0.5 font-mono text-[10px] text-muted-foreground">
+                              <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">
                                 {t("session.moyenneCourte", { valeur: ex.repsDone })}
                               </div>
                             ) : undefined}
@@ -884,7 +884,7 @@ export function SessionTable(props: SessionTableProps) {
                               n: effectiveSet,
                             })}
                             pied={parSerieOuvert && ex.weightDone ? (
-                              <div className="mt-0.5 font-mono text-[10px] text-muted-foreground">
+                              <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">
                                 {t("session.moyenneCourte", { valeur: ex.weightDone })}
                               </div>
                             ) : undefined}
@@ -940,10 +940,10 @@ export function SessionTable(props: SessionTableProps) {
                         {(
                           <div className="w-full">
                             <div className="mb-1 flex items-baseline gap-1.5">
-                              <span className="font-display text-[11px] uppercase tracking-[0.14em] text-muted-foreground sm:text-[10px]">
+                              <span className="font-display text-[11px] uppercase tracking-[0.14em] text-muted-foreground sm:text-[11px]">
                                 {t("session.feedbackAthlete")}
                               </span>
-                              <span className="font-mono text-[10px] lowercase text-muted-foreground">
+                              <span className="font-mono text-[11px] lowercase text-muted-foreground">
                                 {t("session.facultatif")}
                               </span>
                             </div>
@@ -978,7 +978,7 @@ export function SessionTable(props: SessionTableProps) {
                                              shareBlock={shareBlock} titre={t("session.surCeBloc")} />
                       ) : (
                         <>
-                          <div className="mb-2 font-display text-[11px] uppercase tracking-[0.14em] text-muted-foreground sm:text-[10px]">
+                          <div className="mb-2 font-display text-[11px] uppercase tracking-[0.14em] text-muted-foreground sm:text-[11px]">
                             {t("session.surCeBloc")}
                           </div>
                           <p className="rounded-md border border-dashed border-border px-2.5 py-3 text-center text-[11px] italic text-muted-foreground">
@@ -997,7 +997,7 @@ export function SessionTable(props: SessionTableProps) {
               {fermeLeGroupe && (natureDuGroupe === "amrap" ? (
                 <div className="flex items-center gap-2 px-3 pb-2 pt-1.5">
                   <span className="h-[3px] w-3 bg-metric" aria-hidden />
-                  <span className="font-display text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                  <span className="font-display text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                     {t("session.toursBoucles")}
                   </span>
                   {athleteEdit ? (
@@ -1020,7 +1020,7 @@ export function SessionTable(props: SessionTableProps) {
               ) : talonDuGroupe(natureDuGroupe, ex, leReposSeSaisit(natureDuGroupe) && !hasFreeRest && ex.rest ? formatRest(ex.rest) : "", tailleDuGroupe) && (
                 <div className="flex items-center gap-2 px-3 pb-2 pt-1.5">
                   <span className={cn("h-[3px] w-3", natureDuGroupe === "emom" ? "bg-metric" : "bg-gold/70")} aria-hidden />
-                  <span className="font-display text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                  <span className="font-display text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                     {talonDuGroupe(natureDuGroupe, ex, leReposSeSaisit(natureDuGroupe) && !hasFreeRest && ex.rest ? formatRest(ex.rest) : "", tailleDuGroupe)}
                   </span>
                 </div>

@@ -101,7 +101,7 @@ function Graphe({ weeks, mesure, texteFenetre, aria }: {
   return (
     <div className="grid grid-cols-[30px_minmax(0,1fr)] gap-1">
       {/* Les graduations : trois nombres ronds, en retrait. */}
-      <div className="relative font-mono text-[9px] text-muted-foreground" aria-hidden>
+      <div className="relative font-mono text-[11px] text-muted-foreground" aria-hidden>
         {[hi, mid, lo].map((g) => (
           <span key={g} className="absolute right-0 -translate-y-1/2" style={{ top: pct(y(g), VH) }}>
             {nombre(g, g % 1 === 0 ? 0 : 1)}
@@ -148,7 +148,7 @@ function Graphe({ weeks, mesure, texteFenetre, aria }: {
         {bandes.map((b) => {
           const libelle = libelleDeBande(b);
           return libelle ? (
-            <span key={`l-${b.from}`} className="absolute top-0 -translate-x-1/2 font-mono text-[9px] font-semibold text-muted-foreground"
+            <span key={`l-${b.from}`} className="absolute top-0 -translate-x-1/2 font-mono text-[11px] font-semibold text-muted-foreground"
                   style={{ left: pct(slot * (b.from + (b.to - b.from + 1) / 2), VW) }} aria-hidden>
               {libelle}
             </span>
@@ -166,7 +166,7 @@ function Graphe({ weeks, mesure, texteFenetre, aria }: {
         ))}
         {/* La fenêtre sans mesure se NOMME, dès qu'elle est assez large pour le lire. */}
         {fenetres.filter((f) => (f.to - f.from + 1) / n >= 0.14).map((f) => (
-          <span key={`t-${f.from}`} className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap font-mono text-[9px] text-warning"
+          <span key={`t-${f.from}`} className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap font-mono text-[11px] text-warning"
                 style={{ left: pct(slot * (f.from + (f.to - f.from + 1) / 2), VW) }}>
             {texteFenetre}
           </span>
@@ -205,12 +205,12 @@ function Chiffre({ titre, valeur, unite, pied, alerte }: {
   return (
     <div data-chiffre className={cn('flex min-w-0 flex-col gap-0.5 rounded-lg border px-3 py-2',
       alerte ? 'border-warning/60' : 'border-border')}>
-      <span className="font-display text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">{titre}</span>
+      <span className="font-display text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">{titre}</span>
       <span className="flex items-baseline gap-1.5">
         <span className={cn('font-mono text-xl font-semibold leading-tight', alerte && 'text-warning')}>{valeur}</span>
         {unite && <span className="font-mono text-[11px] text-muted-foreground">{unite}</span>}
       </span>
-      <span className={cn('font-mono text-[10px] leading-tight', alerte ? 'text-warning' : 'text-muted-foreground')}>{pied}</span>
+      <span className={cn('font-mono text-[11px] leading-tight', alerte ? 'text-warning' : 'text-muted-foreground')}>{pied}</span>
     </div>
   );
 }
@@ -264,7 +264,7 @@ function Selecteur({ data, courant, onChoisir }: {
           </button>
         ))}
       </div>
-      <span className="ml-auto font-mono text-[10px] text-muted-foreground">
+      <span className="ml-auto font-mono text-[11px] text-muted-foreground">
         {t('tracker.progression.semaines', { count: weeks.length, du: jour(weeks[0].week), au: jour(weeks[weeks.length - 1].week) })}
       </span>
     </div>
@@ -317,29 +317,29 @@ function Carte({ mesure, weeks, auPoidsDuCorps }: { mesure: Mesure; weeks: Track
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
         <h3 className="font-display text-[12px] font-bold uppercase tracking-[0.08em]">{titre}</h3>
         {fin && (
-          <span data-pastille className="ml-auto font-mono text-[9px] text-warning">
+          <span data-pastille className="ml-auto font-mono text-[11px] text-warning">
             {texteDeRaison(t, fin)}
           </span>
         )}
       </div>
-      <p className="text-[10.5px] leading-snug text-muted-foreground">
+      <p className="text-[11px] leading-snug text-muted-foreground">
         {t(`tracker.progression.cartes.${mesure.cle}.quoi`, { lest: auPoidsDuCorps ? t('tracker.progression.enLest') : '' })}
       </p>
       <Graphe weeks={weeks} mesure={mesure} texteFenetre={t('tracker.progression.pasDestimation')}
               aria={`${titre} — ${t('tracker.progression.semaines', { count: weeks.length, du: jour(weeks[0].week), au: jour(weeks[weeks.length - 1].week) })}`} />
-      <div className="flex justify-between pl-[34px] font-mono text-[9px] text-muted-foreground" aria-hidden>
+      <div className="flex justify-between pl-[34px] font-mono text-[11px] text-muted-foreground" aria-hidden>
         <span>{jour(weeks[0].week)}</span>
         <span>{jour(weeks[weeks.length - 1].week)}</span>
       </div>
       {/* « Chez toi » : UNE phrase, pas deux. */}
       {c && (
-        <p data-chez-toi className="text-[10.5px] leading-snug text-foreground/85">
+        <p data-chez-toi className="text-[11px] leading-snug text-foreground/85">
           {t('tracker.progression.chezToi', {
             debut: `${nombre(c.debut, mesure.decimales)}${unite}`, fin: `${nombre(c.fin, mesure.decimales)}${unite}`, count: c.n,
           })}
         </p>
       )}
-      <details className="text-[10.5px] text-muted-foreground">
+      <details className="text-[11px] text-muted-foreground">
         <summary className="cursor-pointer select-none hover:text-foreground">{t('tracker.progression.commentLeLire')}</summary>
         <p className="mt-1 leading-snug">{t(`tracker.progression.cartes.${mesure.cle}.lire`)}</p>
       </details>
@@ -368,7 +368,7 @@ function Refaits({ refaits, auPoidsDuCorps }: { refaits: TrackingResponse['refai
           <li key={`${forme(r)}-${r.sets}-${r.reps}-${r.lestKg}`} data-refait
               className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 border-t border-border/40 py-1.5 sm:grid-cols-[112px_minmax(80px,120px)_minmax(0,1fr)_auto_44px]">
             <span className="font-mono text-[11px]">{nombre(r.sets)}×{nombre(r.reps)} @ {nombre(r.lestKg, r.lestKg % 1 ? 2 : 0)} kg</span>
-            <span className="truncate font-mono text-[10px] text-muted-foreground">{forme(r)}</span>
+            <span className="truncate font-mono text-[11px] text-muted-foreground">{forme(r)}</span>
             <div className="relative col-span-2 h-3 sm:col-span-1" aria-hidden>
               <div className="absolute left-1/2 top-0 h-3 w-px bg-border" />
               <div className="absolute top-[3px] h-1.5 rounded-sm" style={{
@@ -377,7 +377,7 @@ function Refaits({ refaits, auPoidsDuCorps }: { refaits: TrackingResponse['refai
                 width: `${(50 * Math.abs(r.delta)) / maxDelta}%`,
               }} />
             </div>
-            <span className="font-mono text-[10px] text-muted-foreground sm:text-right">
+            <span className="font-mono text-[11px] text-muted-foreground sm:text-right">
               {jour(premier.date)} @{nombre(premier.rpe, premier.rpe % 1 ? 1 : 0)} → {jour(dernier.date)} @{nombre(dernier.rpe, dernier.rpe % 1 ? 1 : 0)}
             </span>
             <span data-delta className="text-right font-mono text-[12px] font-semibold" style={{ color: couleur }}>
@@ -391,7 +391,7 @@ function Refaits({ refaits, auPoidsDuCorps }: { refaits: TrackingResponse['refai
   const entete = (
     <>
       <span className="font-display text-[12px] font-bold uppercase tracking-[0.08em]">{t('tracker.progression.refaits.titre')}</span>
-      <span className="text-[10.5px] text-muted-foreground">{t('tracker.progression.refaits.sousTitre', { lest: auPoidsDuCorps ? t('tracker.progression.enLest') : '' })}</span>
+      <span className="text-[11px] text-muted-foreground">{t('tracker.progression.refaits.sousTitre', { lest: auPoidsDuCorps ? t('tracker.progression.enLest') : '' })}</span>
     </>
   );
   return (
@@ -400,7 +400,7 @@ function Refaits({ refaits, auPoidsDuCorps }: { refaits: TrackingResponse['refai
       {refaits.length < 3 ? (
         <details>
           <summary className="flex cursor-pointer flex-wrap items-baseline gap-x-2">{entete}
-            <span className="ml-auto font-mono text-[10px] text-muted-foreground">{t('tracker.progression.refaits.deplier', { count: refaits.length })}</span>
+            <span className="ml-auto font-mono text-[11px] text-muted-foreground">{t('tracker.progression.refaits.deplier', { count: refaits.length })}</span>
           </summary>
           {lignes}
         </details>
@@ -410,7 +410,7 @@ function Refaits({ refaits, auPoidsDuCorps }: { refaits: TrackingResponse['refai
           <div className="mt-2">{lignes}</div>
         </>
       )}
-      <p className="mt-2 text-[10.5px] text-muted-foreground">{t('tracker.progression.refaits.legende')}</p>
+      <p className="mt-2 text-[11px] text-muted-foreground">{t('tracker.progression.refaits.legende')}</p>
     </section>
   );
 }
