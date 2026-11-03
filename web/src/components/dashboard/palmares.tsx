@@ -10,8 +10,8 @@ import { cn } from "@/lib/utils";
 
 const MEDAILLE: Record<number, { emoji: string; ton: string }> = {
   1: { emoji: "🥇", ton: "border-gold/50 bg-gold/10 text-gold" },
-  2: { emoji: "🥈", ton: "border-slate-400/40 bg-slate-400/10 text-foreground" },
-  3: { emoji: "🥉", ton: "border-orange-700/50 bg-orange-700/10 text-orange-300" },
+  2: { emoji: "🥈", ton: "border-border bg-muted text-foreground" },
+  3: { emoji: "🥉", ton: "border-[var(--warning)]/50 bg-[var(--warning)]/10 text-[var(--warning)]" },
 };
 
 /** PALMARÈS & RECORDS — ses meilleurs singles, son total aux quatre places, et

@@ -19,9 +19,9 @@ import i18n from "@/i18n";
  * comparer), plutôt qu'affichés à zéro.
  * ============================================================ */
 
-const C_HARD = "#EF4444";  // plus dur que prévu
-const C_EASY = "#22C55E";  // de la marge
-const C_OK = "#64748B";    // bien calibré
+const C_HARD = "var(--destructive)";  // plus dur que prévu
+const C_EASY = "var(--success)";  // de la marge
+const C_OK = "var(--muted-foreground)";    // bien calibré
 
 const SEUIL = 0.3;         // en deçà, l'écart n'est pas signifiant
 
@@ -69,7 +69,7 @@ export function RpeCalibration({ blocks }: { blocks: RpeBlock[] }) {
       </p>
 
       <div className="overflow-x-auto">
-        <svg viewBox={`0 0 ${W} ${H}`} className="h-48 w-full">
+        <svg viewBox={`0 0 ${W} ${H}`} className="h-48 w-full min-w-[40rem]">
           {/* Mêmes repères de phase que les graphes du dessus : bande alternée
               par bloc, trait doré au changement de MACRO — sans ça, rien ne
               montre que M1B1 et M1B2 appartiennent au même cycle. */}

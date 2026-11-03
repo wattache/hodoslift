@@ -535,6 +535,7 @@ export function SessionTable(props: SessionTableProps) {
                     {mode === "coach" && (
                       <select
                         value={ex.feltRPE ?? ''}
+                        aria-label={t("session.rpeReel")}
                         onChange={(e) => onFeltRPEChange?.(i, e.target.value)}
                         className="h-7 w-16 rounded-md border border-border bg-background pl-1.5 pr-0.5 text-[11px] font-mono outline-none focus:border-gold"
                         style={{
@@ -949,6 +950,7 @@ export function SessionTable(props: SessionTableProps) {
                             {athleteEdit ? (
                               <NoteArea
                                 value={ex.athleteFeedback}
+                                label={t("session.feedbackAthlete")}
                                 placeholder={t("session.commentCaSEst")}
                                 onCommit={(v) => onUpdateField(i, "athleteFeedback", v)}
                               />
@@ -1000,14 +1002,14 @@ export function SessionTable(props: SessionTableProps) {
                   </span>
                   {athleteEdit ? (
                     <span className="ml-auto flex items-center gap-1.5">
-                      <button type="button" aria-label="−"
+                      <button type="button" aria-label={t("session.tourEnMoins")}
                         disabled={!ex.toursRealises}
                         onClick={() => onUpdateField!(i, "toursRealises", ex.toursRealises ? ex.toursRealises - 1 : null)}
                         className="flex h-9 w-9 items-center justify-center rounded-md border border-border font-mono text-base text-foreground hover:border-gold/35 disabled:text-muted-foreground">−</button>
                       <span className="w-8 text-center font-mono text-lg font-semibold text-gold" aria-label={t("session.toursRealises")}>
                         {ex.toursRealises ?? "—"}
                       </span>
-                      <button type="button" aria-label="+"
+                      <button type="button" aria-label={t("session.tourEnPlus")}
                         onClick={() => onUpdateField!(i, "toursRealises", (ex.toursRealises ?? 0) + 1)}
                         className="flex h-9 w-9 items-center justify-center rounded-md border border-gold/35 font-mono text-base text-gold hover:bg-gold/15">+</button>
                     </span>

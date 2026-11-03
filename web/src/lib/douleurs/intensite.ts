@@ -17,12 +17,14 @@
 
 /** Les seuils, du plus bas au plus haut. Le premier dont `max` couvre la valeur
  *  gagne — donc l'ordre compte, et il est croissant. */
+/** ⚠️ DES JETONS (`index.css`), PAS DES HEX : le thème clair les assombrit, sans
+ *  quoi « gênant » en jaune sur blanc faisait 1,6:1 de contraste. */
 const PALIERS = [
-  { max: 0, couleur: '#7FA58C', cle: 'pasMal' },
-  { max: 3, couleur: '#E6C77A', cle: 'genant' },
-  { max: 6, couleur: '#E08A3C', cle: 'limitant' },
-  { max: 8, couleur: '#D65A4A', cle: 'fort' },
-  { max: 10, couleur: '#D65A4A', cle: 'insupportable' },
+  { max: 0, couleur: 'var(--douleur-pas-mal)', cle: 'pasMal' },
+  { max: 3, couleur: 'var(--douleur-genant)', cle: 'genant' },
+  { max: 6, couleur: 'var(--douleur-limitant)', cle: 'limitant' },
+  { max: 8, couleur: 'var(--douleur-fort)', cle: 'fort' },
+  { max: 10, couleur: 'var(--douleur-fort)', cle: 'insupportable' },
 ] as const;
 
 /** ⚠️ L'OR DE LA SÉLECTION N'EST PAS CELUI DU PALIER 1–3, et c'est la seule

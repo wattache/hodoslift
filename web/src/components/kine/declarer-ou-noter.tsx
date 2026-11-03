@@ -256,7 +256,7 @@ export function DeclarerOuNoter({ athleteId, zones, vivantes, jour, exercice, pr
         </button>
         <button type="button" onClick={() => void envoyer()}
                 disabled={occupe || (!douleur && !nom.trim())}
-                className="min-h-12 rounded-lg bg-gold px-4 py-2 text-xs font-semibold uppercase leading-tight tracking-wider text-[#131316] disabled:opacity-40">
+                className="min-h-12 rounded-lg bg-gold px-4 py-2 text-xs font-semibold uppercase leading-tight tracking-wider text-gold-foreground disabled:opacity-40">
           ✓ {douleur ? t('douleurs.enregistrerLaNote', { valeur: intensite })
                      : t('douleurs.suivreAvecNote', { valeur: intensite })}
         </button>

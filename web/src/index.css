@@ -81,6 +81,12 @@
   --serie-calories: oklch(0.57 0.18 20);
   --success: oklch(0.72 0.16 155);
   --warning: oklch(0.78 0.15 75);
+  /* ⚠️ L'ÉCHELLE DE DOULEUR EN JETONS, PAS EN HEX : posée en TEXTE sur fond
+     clair, « gênant » jaune faisait 1,6:1. Le clair les assombrit plus bas. */
+  --douleur-pas-mal: #7FA58C;
+  --douleur-genant: #E6C77A;
+  --douleur-limitant: #E08A3C;
+  --douleur-fort: #D65A4A;
 
   /* Accent métriques temps (tempo / repos) — bleu froid, distinct de l'or
      (charge) et du vert/ambre/rouge (RPE). */
@@ -145,6 +151,10 @@
   --serie-forme:    oklch(0.62 0.14 160);
   --serie-sommeil:  oklch(0.58 0.16 305);
   --serie-calories: oklch(0.64 0.15 20);
+  --douleur-pas-mal: #3F7A54;
+  --douleur-genant: #8A6412;
+  --douleur-limitant: #A84A0E;
+  --douleur-fort: #B4302A;
   --success: oklch(0.55 0.16 155);
   --warning: oklch(0.62 0.16 75);
   --metric: oklch(0.5 0.16 245);

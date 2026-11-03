@@ -22,12 +22,13 @@ interface Props {
 }
 
 /** Cellule 1RM éditable (commit au blur). */
-function OneRMCell({ value, onCommit }: { value: number; onCommit: (n: number) => void }) {
+function OneRMCell({ value, label, onCommit }: { value: number; label: string; onCommit: (n: number) => void }) {
   const [draft, setDraft] = useState(String(value || ""));
   useEffect(() => { setDraft(String(value || "")); }, [value]);
   return (
     <input
       value={draft}
+      aria-label={label}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={() => { const n = parseFloat(draft.replace(",", ".")); if (!Number.isNaN(n) && n !== value) onCommit(n); }}
       onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
@@ -222,7 +223,7 @@ export function RmPercentageTable({ oneRM, saisi = oneRM, onUpdateOneRM, athlete
                           className={cn("px-3 py-1.5 text-center", isMax && "text-[13px] font-bold text-gold")}
                         >
                           {isMax && canEdit && editMode ? (
-                            <OneRMCell value={saisi[MOVEMENT_TO_ORM[m]] ?? 0} onCommit={(n) => onUpdateOneRM?.(MOVEMENT_TO_ORM[m], n)} />
+                            <OneRMCell value={saisi[MOVEMENT_TO_ORM[m]] ?? 0} label={`1RM ${m}`} onCommit={(n) => onUpdateOneRM?.(MOVEMENT_TO_ORM[m], n)} />
                           ) : orm > 0 ? (
                             round05((orm * p) / 100)
                           ) : (

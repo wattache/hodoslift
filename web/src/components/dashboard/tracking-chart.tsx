@@ -31,7 +31,7 @@ const C_MAX = COULEURS_DE_SUIVI.intensite;  // gold — charge max (ligne)
 const C_AT_MAX = COULEURS_DE_SUIVI.lourd;   // bleu — tonnage au top set (barre)
 const C_TOTAL = COULEURS_DE_SUIVI.volume;   // ardoise — volume total (barre)
 const C_RPE = COULEURS_DE_SUIVI.rpe;        // violet — RPE ressenti (bandeau)
-const C_FAIL = "#EF4444";     // rouge — série échouée (« FAIL »)
+const C_FAIL = "var(--destructive)";     // rouge — série échouée (« FAIL »)
 
 /** UNE COURBE PAR COMBINAISON (FRE-182) — la palette catégorielle VALIDÉE
  *  d'`index.css` (`--serie-*`), pas des couleurs choisies ici. Cinq teintes, donc
@@ -251,7 +251,7 @@ function Chart({ weeks, volumeMode, hover, onHover, oneRmKg, courbes }: {
         <Tooltip w={weeks[hoverIdx]} leftPct={(xCenter(hoverIdx) / W) * 100}
                  volumeMode={volumeMode} oneRmKg={oneRmKg} courbes={courbes} />
       )}
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-80 w-full"
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-80 w-full min-w-[40rem]"
            onMouseLeave={() => onHover(null)}>
         {/* Bandes de bloc : une nuance sur deux, + libellé M/B */}
         {bands.map((b, i) => {
@@ -501,7 +501,7 @@ function RpeStrip({ weeks, hover, onHover }: {
           </span>
         )}
       </div>
-      <svg viewBox={`0 0 ${W} ${HS}`} className="h-28 w-full"
+      <svg viewBox={`0 0 ${W} ${HS}`} className="h-28 w-full min-w-[40rem]"
            onMouseLeave={() => onHover(null)}>
         {/* Mêmes repères de phase que le graphe du dessus : bandes alternées,
             trait doré au changement de MACRO, pointillé au changement de BLOC. */}

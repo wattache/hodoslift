@@ -267,7 +267,7 @@ function BoutonsDEdition({ zones, occupe, onTerminer, onAnnuler }: {
   return (
     <div className="flex gap-2">
       <button type="button" onClick={onTerminer} disabled={!zones.length || occupe}
-              className="h-11 flex-1 rounded-lg bg-gold px-4 text-sm font-semibold text-[#131316] disabled:opacity-40 lg:flex-none">
+              className="h-11 flex-1 rounded-lg bg-gold px-4 text-sm font-semibold text-gold-foreground disabled:opacity-40 lg:flex-none">
         {t('douleurs.termine')}
       </button>
       <button type="button" onClick={onAnnuler}
@@ -405,7 +405,7 @@ function CarteDouleur({ douleur, canWrite, athleteId, edition, onModifierLesZone
       <div className="mt-4 flex flex-col gap-2 border-t border-border pt-4">
         {canWrite && !ouvert && !edition && (
           <button type="button" onClick={() => setOuvert(true)}
-                  className="flex h-12 items-center justify-center gap-2 rounded-lg bg-gold px-4 text-sm font-semibold uppercase tracking-wider text-[#131316]">
+                  className="flex h-12 items-center justify-center gap-2 rounded-lg bg-gold px-4 text-sm font-semibold uppercase tracking-wider text-gold-foreground">
             <Plus className="h-4 w-4" aria-hidden />
             {dejaAujourdhui ? t('douleurs.corrigerAujourdhui') : t('douleurs.noterAujourdhui')}
           </button>
@@ -448,7 +448,7 @@ function CarteDouleur({ douleur, canWrite, athleteId, edition, onModifierLesZone
             <button type="button"
                     onClick={() => void onNoter(intensite, commentaire.trim() || null, entraine)
                       .then(() => setOuvert(false))}
-                    className="h-11 rounded-lg bg-gold px-4 text-sm font-semibold text-[#131316]">
+                    className="h-11 rounded-lg bg-gold px-4 text-sm font-semibold text-gold-foreground">
               {dejaAujourdhui ? t('douleurs.corrigerLaNote') : t('suiviKine.enregistrer')}
             </button>
             <button type="button" onClick={() => setOuvert(false)}

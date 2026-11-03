@@ -105,7 +105,7 @@ export function SeriesParLift({ lignes }: { lignes: TrackingSetsByMovement[] }) 
                     <td
                       key={m}
                       className={cn("px-3 py-1.5 text-center",
-                        manque > 0 ? "text-amber-500" : "text-foreground")}
+                        manque > 0 ? "text-[var(--warning)]" : "text-foreground")}
                       title={manque > 0
                         ? t("charts.seriesNonFaites", { count: manque, mouvement: m })
                         : t("charts.seriesTenues", { count: l.setsDone, mouvement: m })}

@@ -373,6 +373,7 @@ function GoalRowEdit({ goal, mouvements, onChange, onRemove }: {
         <div className="relative flex items-center gap-1">
           <select
             value={goal.exercise}
+            aria-label={t('goals.exercice')}
             onChange={e => onChange({ exercise: e.target.value })}
             className={cn(
               'appearance-none bg-transparent pr-5 font-mono text-xs font-bold uppercase tracking-wider outline-none',
@@ -395,11 +396,11 @@ function GoalRowEdit({ goal, mouvements, onChange, onRemove }: {
           <ChevronDown className="pointer-events-none -ml-5 h-3 w-3 text-muted-foreground" />
         </div>
 
-        <NumInput value={goal.sets} onChange={v => onChange({ sets: v })} />
+        <NumInput value={goal.sets} label={t('goals.series')} onChange={v => onChange({ sets: v })} />
         <span className="text-muted-foreground">×</span>
-        <NumInput value={goal.reps} onChange={v => onChange({ reps: v })} />
+        <NumInput value={goal.reps} label={t('goals.reps')} onChange={v => onChange({ reps: v })} />
         <span className="text-muted-foreground">@</span>
-        <NumInput value={goal.weight} onChange={v => onChange({ weight: v })} width={56} />
+        <NumInput value={goal.weight} label={t('goals.charge')} onChange={v => onChange({ weight: v })} width={56} />
         <span className="text-[10px] text-muted-foreground">kg</span>
 
         <button
@@ -416,6 +417,7 @@ function GoalRowEdit({ goal, mouvements, onChange, onRemove }: {
 
       <input
         type="text"
+        aria-label={t('goals.motivation')}
         value={goal.motivation}
         onChange={e => onChange({ motivation: e.target.value })}
         placeholder={t('goals.motivation')}
@@ -425,9 +427,10 @@ function GoalRowEdit({ goal, mouvements, onChange, onRemove }: {
   );
 }
 
-function NumInput({ value, onChange, width = 40 }: { value: string; onChange: (v: string) => void; width?: number }) {
+function NumInput({ value, label, onChange, width = 40 }: { value: string; label: string; onChange: (v: string) => void; width?: number }) {
   return (
     <input
+      aria-label={label}
       inputMode="decimal"
       value={value}
       onChange={e => onChange(e.target.value)}
