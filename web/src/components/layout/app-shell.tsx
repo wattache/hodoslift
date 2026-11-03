@@ -111,7 +111,7 @@ function HeaderTitle() {
   const titre = Object.entries(titres).find(([path]) => pathname.startsWith(path))?.[1] ?? courante?.nom ?? '';
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col leading-tight">
+    <div className="flex min-w-16 flex-1 flex-col leading-tight">
       <h1 className="truncate text-sm font-semibold tracking-tight">{titre}</h1>
     </div>
   );

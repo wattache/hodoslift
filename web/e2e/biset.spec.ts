@@ -57,12 +57,12 @@ test('la valeur saisie se propage aux deux lignes du bi-set', async ({ page }) =
   // séance pèse 1,4 t ; à 7 sur les DEUX lignes du bi-set elle passe à 2,3 t.
   // Si la propagation manquait, seule la première ligne changerait et on
   // obtiendrait 1,9 t — un test qui sait donc échouer sur le bon défaut.
-  await expect(page.getByText('1.4 t').first()).toBeVisible();
+  await expect(page.getByText('1,4 t').first()).toBeVisible();
 
   await page.getByLabel('Séries').last().fill('7');
   await page.getByLabel('Séries').last().blur();
 
-  await expect(page.getByText('2.3 t').first()).toBeVisible();
+  await expect(page.getByText('2,3 t').first()).toBeVisible();
 });
 
 test('le bi-set s’affiche comme un BLOC, dans Détail et dans Aperçu', async ({ page }) => {

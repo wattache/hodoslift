@@ -342,13 +342,15 @@ function EventsManager({ athleteId, events, canEdit, draft, setDraft }: {
                 )}
               >
                 <Dumbbell className="h-3.5 w-3.5" />
-                {ev.canTrain === false ? 'Repos' : null}
+                {ev.canTrain === false ? t('session.repos') : null}
               </span>
               {/* ⚠️ UNE COMPÉTITION HÉRITÉE SE LIT ET SE SUPPRIME, ELLE NE
                   S'ÉDITE PLUS : le serveur refuse ce type à l'écriture, et
                   l'ouvrir « en autre » réécrirait ce que l'athlète a noté. */}
               {canEdit && !estModifiable(ev) && (
-                <span className="shrink-0 text-[11px] text-muted-foreground">{t('calendar.competitionDansSonOnglet')}</span>
+                <span className="min-w-0 truncate text-[11px] text-muted-foreground" title={t('calendar.competitionDansSonOnglet')}>
+                  {t('calendar.competitionDansSonOnglet')}
+                </span>
               )}
               {canEdit && (
                 <>

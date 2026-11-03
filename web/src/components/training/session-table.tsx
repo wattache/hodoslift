@@ -429,7 +429,8 @@ export function SessionTable(props: SessionTableProps) {
                           nom se lit à bout de bras, l'appareil posé sur un banc :
                           14 px y sont trop petits. Le coach, lui, garde sa
                           densité au-dessus de `sm`. */}
-                      <span className="min-w-0 truncate text-base font-medium leading-snug sm:text-sm">
+                      <span className="min-w-0 break-words text-base font-medium leading-snug sm:truncate sm:text-sm"
+                            title={ex.name || undefined}>
                         {suiteDeDescentes
                           ? <span className="text-muted-foreground/50" title={t("session.memeExerciceQueLaDescente")}>↑</span>
                           : (ex.name || "—")}

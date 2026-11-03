@@ -197,7 +197,7 @@ export function HistoireDeLaDouleur({ athleteId, douleurId }: Props) {
                   avec l'intensité : « ça tire aux dips, pas au squat ». */}
               <SurLaLigne exercices={l.exercices} />
               {l.commentaire && (
-                <p className="border-l-2 border-gold/40 pl-3 text-xs italic text-muted-foreground">
+                <p className="border-l-2 border-gold/40 pl-3 text-xs italic text-muted-foreground [overflow-wrap:anywhere]">
                   « {l.commentaire} »
                 </p>
               )}

@@ -328,11 +328,13 @@ function CarteDouleur({ douleur, canWrite, athleteId, edition, onModifierLesZone
           <BadgeDeFraicheur derniere={douleur.derniere?.date} />
         </div>
         <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h3 className="flex items-center gap-2 text-xl font-semibold uppercase tracking-tight">
-              <span className="truncate">{douleur.nom}</span>
+          <div className="min-w-0 flex-1">
+            {/* ⚠️ DEUX LIGNES ET UNE INFOBULLE, PAS UNE COUPE : « Mon épaule
+                qui tire jusqu'au coude » doit rester lisible à côté du relevé. */}
+            <h3 className="flex items-start gap-2 text-xl font-semibold uppercase tracking-tight">
+              <span className="line-clamp-2 min-w-0" title={douleur.nom}>{douleur.nom}</span>
               {/* La pastille dit l'intensité avant qu'on ait lu quoi que ce soit. */}
-              <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full"
+              <span aria-hidden className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full"
                     style={{ backgroundColor: couleur ?? 'var(--muted-foreground)' }} />
             </h3>
             <p className="font-mono text-[11px] text-muted-foreground" title={nomDesZones(douleur.zones, t)}>
@@ -347,9 +349,13 @@ function CarteDouleur({ douleur, canWrite, athleteId, edition, onModifierLesZone
               <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                 {t('douleurs.dernierReleve')}
               </p>
-              <p className="flex items-baseline justify-end gap-1" style={{ color: couleur }}>
-                <span className="font-mono text-3xl font-semibold leading-none tabular-nums">{valeur}</span>
-                <span className="font-mono text-xs text-muted-foreground">/10</span>
+              {/* Le libellé SOUS le chiffre : « insupportable » en polonais fait
+                  190 px à côté, et ne laissait plus rien au nom. */}
+              <p className="flex flex-col items-end" style={{ color: couleur }}>
+                <span className="flex items-baseline gap-1">
+                  <span className="font-mono text-3xl font-semibold leading-none tabular-nums">{valeur}</span>
+                  <span className="font-mono text-xs text-muted-foreground">/10</span>
+                </span>
                 <span className="text-[11px] font-semibold uppercase">{t(cleDIntensite(valeur))}</span>
               </p>
             </div>
@@ -358,7 +364,7 @@ function CarteDouleur({ douleur, canWrite, athleteId, edition, onModifierLesZone
       </header>
 
       {!histoire && douleur.derniere?.commentaire && (
-        <p className="mt-3 border-l-2 border-gold/40 pl-3 text-xs italic text-muted-foreground">
+        <p className="mt-3 border-l-2 border-gold/40 pl-3 text-xs italic text-muted-foreground [overflow-wrap:anywhere]">
           « {douleur.derniere.commentaire} »
         </p>
       )}

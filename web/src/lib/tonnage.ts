@@ -1,4 +1,5 @@
 import type { ExerciseEditing, SessionEditing } from '@/api/types';
+import i18n from '@/i18n';
 import { isTraining } from "@/lib/exercise-kind";
 import { effectiveWeight } from "@/lib/weight";
 
@@ -28,6 +29,7 @@ export function sessionTonnage(s: SessionEditing): number {
 
 
 export function formatKg(kg: number): string {
-  if (kg >= 1000) return `${(kg / 1000).toFixed(1)} t`;
+  // Dans la langue de l'écran : « 12,5 t » en français, pas « 12.5 t ».
+  if (kg >= 1000) return `${new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 }).format(kg / 1000)} t`;
   return `${Math.round(kg)} kg`;
 }

@@ -2,7 +2,8 @@ import type { Athlete, AthleteDirectoryEntry, Competition } from '@/api/types';
 import { todayIso } from '@/lib/dates';
 
 export function athleteInitials(a: Pick<Athlete, 'firstName' | 'lastName'>): string {
-  return `${a.firstName[0] ?? ''}${a.lastName[0] ?? ''}`.toUpperCase() || '?';
+  // `Array.from` : un prénom qui commence par un émoji donnait « � ».
+  return `${Array.from(a.firstName)[0] ?? ''}${Array.from(a.lastName)[0] ?? ''}`.toUpperCase() || '?';
 }
 
 export function athleteFullName(a: Pick<Athlete, 'firstName' | 'lastName'>): string {

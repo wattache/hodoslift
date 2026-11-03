@@ -177,7 +177,7 @@ function CaseSemaine({ p }: { p: ProgressionPoint }) {
                           charge.ecart ? "text-gold" : vide ? "text-muted-foreground" : "text-foreground")}>
         {charge.texte || aide || "—"}
       </span>
-      <span className="whitespace-nowrap font-mono text-[10.5px] tabular-nums">
+      <span className="text-center font-mono text-[10.5px] tabular-nums sm:whitespace-nowrap">
         <span className={volume.includes("→") ? "text-gold" : "text-muted-foreground"}>{volume}</span>
         {" · "}
         {vide
@@ -404,8 +404,8 @@ function LigneDeBloc({ bloc, ouverte, basculer, colonnes }: {
               const retour = [...creneau.points].reverse().find(p => p.feedback.trim());
               return (
                 <tr key={creneau.key} aria-label={trajectoireEnMots(creneau.points, t)}
-                    className="grid grid-cols-4 gap-y-1 border-t border-border/40 px-2.5 py-2 first:border-t-0 sm:table-row">
-                  <th scope="row" className="col-span-4 py-1 pr-3 text-left align-top font-normal sm:w-[236px] sm:py-2 sm:pl-3">
+                    className="grid grid-cols-3 gap-y-1 border-t border-border/40 px-2.5 py-2 first:border-t-0 sm:table-row">
+                  <th scope="row" className="col-span-3 py-1 pr-3 text-left align-top font-normal sm:w-[236px] sm:py-2 sm:pl-3">
                     {/* Créneau unique : jour, variante, tempo et trajectoire sont
                         déjà sur la ligne repliée — on ne les répète pas. */}
                     <div className="text-[12.5px] font-medium">

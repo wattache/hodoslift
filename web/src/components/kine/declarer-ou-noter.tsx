@@ -236,9 +236,12 @@ export function DeclarerOuNoter({ athleteId, zones, vivantes, jour, exercice, pr
         )}
         <textarea value={commentaire} onChange={e => setCommentaire(e.target.value)}
                   placeholder={t('douleurs.commentairePlaceholder')} maxLength={500} rows={2}
+                  // La zone grandit avec le texte : 500 caractères sur 2 lignes
+                  // en cachaient 8.
+                  style={{ fieldSizing: 'content' } as React.CSSProperties}
                   aria-label={t('douleurs.commentaire')}
                   // 16 px minimum : en dessous, iOS zoome à la mise au point.
-                  className="min-h-16 resize-none rounded-lg border border-border bg-background px-3 py-2 text-base" />
+                  className="max-h-40 min-h-16 resize-none rounded-lg border border-border bg-background px-3 py-2 text-base" />
       </div>
 
       {erreur && <p role="alert" className="text-xs text-destructive">{erreur}</p>}
@@ -252,7 +255,7 @@ export function DeclarerOuNoter({ athleteId, zones, vivantes, jour, exercice, pr
         </button>
         <button type="button" onClick={() => void envoyer()}
                 disabled={occupe || (!douleur && !nom.trim())}
-                className="h-12 truncate rounded-lg bg-gold px-4 text-xs font-semibold uppercase tracking-wider text-[#131316] disabled:opacity-40">
+                className="min-h-12 rounded-lg bg-gold px-4 py-2 text-xs font-semibold uppercase leading-tight tracking-wider text-[#131316] disabled:opacity-40">
           ✓ {douleur ? t('douleurs.enregistrerLaNote', { valeur: intensite })
                      : t('douleurs.suivreAvecNote', { valeur: intensite })}
         </button>

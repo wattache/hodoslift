@@ -606,9 +606,9 @@ function SessionCard({
             <Dumbbell className="h-3.5 w-3.5" />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="flex items-baseline gap-2">
-              <span className="truncate text-sm font-semibold">{session.name}</span>
-              <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+            <div className="flex flex-wrap items-baseline gap-x-2">
+              <span className="min-w-0 max-w-full truncate text-sm font-semibold">{session.name}</span>
+              <span className="shrink-0 whitespace-nowrap text-[10px] uppercase tracking-wider text-muted-foreground">
                 {done}/{total} {t("session.exos")}
               </span>
               {/* LE TROU DE SAISIE QUI COMPTE (FRE-160) : du travail noté sans
@@ -618,7 +618,7 @@ function SessionCard({
                   majorité des séances n'a rien à dire, et c'est la condition
                   pour que le compteur reste lu. */}
               {session.lignesSansRessenti > 0 && (
-                <span className="text-[10px] uppercase tracking-wider text-[var(--warning)]"
+                <span className="shrink-0 whitespace-nowrap text-[10px] uppercase tracking-wider text-[var(--warning)]"
                       title={t("session.sansRessentiAide")}>
                   · {t("session.sansRessenti", { count: session.lignesSansRessenti })}
                 </span>

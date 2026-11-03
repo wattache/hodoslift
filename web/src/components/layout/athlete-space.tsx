@@ -144,7 +144,7 @@ export function AthleteSpace() {
   const estSuivi = Boolean(athlete && sel.suivisIds.has(athlete.id));
 
   const initials = athlete
-    ? `${athlete.firstName[0] ?? ''}${athlete.lastName[0] ?? ''}`.toUpperCase()
+    ? `${Array.from(athlete.firstName)[0] ?? ''}${Array.from(athlete.lastName)[0] ?? ''}`.toUpperCase()
     : '';
 
   return (
