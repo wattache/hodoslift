@@ -60,6 +60,20 @@ def test_l_acces_support_ouvre_ce_que_le_coach_ET_le_kine_ouvrent(auth_as, monde
     assert _statuts(c) == (200, 200, 200)
 
 
+def test_l_acces_support_permet_d_affecter_et_d_archiver_comme_le_coach(auth_as, monde):
+    """Affecter un kiné et archiver passaient par `coach_uid` en direct, pas par
+    la vue des liens : l'admin en support était « introuvable » (04/11, William
+    sur l'athlète d'Aubin). MUTATION QUI ROUGIT : remettre `coach_uid = :coach`
+    dans `ATHLETE_DU_COACH_SQL`."""
+    c = auth_as(uid="william")
+    assert c.patch("/athletes/leo/kine", json={"kineUid": "thomas"}, headers=_AUTH).status_code == 404
+    assert c.post("/athletes/leo/support", json={}, headers=_AUTH).status_code == 200
+    r = c.patch("/athletes/leo/kine", json={"kineUid": "thomas"}, headers=_AUTH)
+    assert r.status_code == 200, r.text[:200]
+    assert monde.execute(text("SELECT kine_uid FROM athletes WHERE legacy_id = 'leo'")).scalar() == "thomas"
+    assert c.patch("/athletes/leo/kine", json={"kineUid": None}, headers=_AUTH).status_code == 200
+
+
 def test_l_acces_support_n_ouvre_QUE_son_athlete(auth_as, monde):
     """Léo a le même coach que Sofiane : l'accès support à Sofiane ne l'ouvre pas.
 

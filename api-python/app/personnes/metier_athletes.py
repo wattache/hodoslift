@@ -199,8 +199,14 @@ REASSIGN_PROGRAMS_SQL = text("UPDATE programs SET coach_uid = :coach WHERE athle
 # le suivi. Ni le kiné (on ne se donne pas ses propres patients), ni l'athlète, ni
 # l'admin — l'admin POSE le rôle (`PUT /users/{uid}/kine`), le coach fait le LIEN.
 # L'un dit « cette personne est kiné », l'autre « ce kiné suit cet athlète ».
+# ⚠️ PAR LA VUE DES LIENS, PAS PAR `coach_uid` (FRE-202) : l'accès support d'un
+# admin est un lien coach à durée bornée, et cette colonne ne le voit pas. Le
+# 04/11, William ne pouvait pas affecter un kiné à l'athlète d'Aubin qu'il
+# venait de s'ouvrir — 404, comme s'il n'était personne.
 ATHLETE_DU_COACH_SQL = text(
-    "SELECT id FROM athletes WHERE legacy_id = :legacy AND coach_uid = :coach"
+    "SELECT a.id FROM athletes a WHERE a.legacy_id = :legacy "
+    "AND EXISTS (SELECT 1 FROM liens_athlete l "
+    "WHERE l.athlete_id = a.id AND l.uid = :coach AND l.lien = 'coach')"
 )
 KINE_EXISTS_SQL = text("SELECT 1 FROM kines WHERE uid = :kine")
 SET_KINE_SQL = text("UPDATE athletes SET kine_uid = :kine WHERE legacy_id = :legacy")
