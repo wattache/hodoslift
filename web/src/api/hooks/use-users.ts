@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api/client';
 import { mockResolve, mockUsers } from '@/api/mock';
-import type { Kine, UserCoachSet, UserKineSet, UserRow } from '@/api/types';
+import type { Kine, UserAdminStructureSet, UserCoachSet, UserKineSet, UserRow } from '@/api/types';
 import { isFirebaseConfigured } from '@/firebase';
 import { useSlugCourant } from '@/api/hooks/use-structure-choisie';
 
@@ -47,6 +47,23 @@ export function useSetUserKine() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['users'] });
       void qc.invalidateQueries({ queryKey: ['kines'] });
+      void qc.invalidateQueries({ queryKey: ['me'] });
+    },
+  });
+}
+
+/** PUT /users/{uid}/admin-structure — donne ou retire l'administration d'UNE
+ *  structure (FRE-265, admin de la plateforme). */
+export function useSetUserAdminStructure() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (corps: { uid: string } & UserAdminStructureSet) => {
+      const { uid, ...rest } = corps;
+      return isMock ? mockResolve({ ok: true, ...rest })
+                    : api.put<unknown, UserAdminStructureSet>(`/users/${uid}/admin-structure`, rest);
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['users'] });
       void qc.invalidateQueries({ queryKey: ['me'] });
     },
   });

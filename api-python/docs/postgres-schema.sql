@@ -187,6 +187,14 @@ CREATE TABLE kines (
     structure  text NOT NULL DEFAULT 'french-forge' REFERENCES structures(slug)
 );
 
+-- L'admin d'UNE structure (FRE-265) : il règle ce que la structure règle (les
+-- variantes des records). L'admin de la plateforme reste `users.is_admin`.
+CREATE TABLE admins_de_structure (
+    uid       text NOT NULL REFERENCES users(uid) ON DELETE CASCADE,
+    structure text NOT NULL REFERENCES structures(slug) ON DELETE CASCADE,
+    PRIMARY KEY (uid, structure)
+);
+
 -- Profil PUBLIC d'un coach (FRE-30), lu SANS auth par le site vitrine.
 -- ⚠️ Ne contient QUE du public : la route ne filtre rien et ne joint JAMAIS
 -- `athletes` — la redondance des 1RM (recopiés ici, pas joints) EST le garde-fou.

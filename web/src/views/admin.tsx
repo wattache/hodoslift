@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useMe } from '@/api/hooks/use-me';
 import { useAnnuaireAthletes, useAccesSupport, useArchiverAthlete, useReassignCoach } from '@/api/hooks/use-athletes';
-import { useSetUserCoach, useSetUserKine, useUsers } from '@/api/hooks/use-users';
+import { useSetUserAdminStructure, useSetUserCoach, useSetUserKine, useUsers } from '@/api/hooks/use-users';
 import { useStructure } from '@/api/hooks/use-structure-choisie';
 import type { AthleteAnnuaire, UserRow } from '@/api/types';
 import { Input } from '@/components/ui/input';
@@ -50,6 +50,8 @@ interface Personne {
   isAdmin: boolean;
   coach: boolean;
   kine: boolean;
+  /** Admin de la structure regardée (FRE-265) — pas de la plateforme. */
+  adminIci: boolean;
   /** Le slug de la structure où il coache / exerce / s'entraîne, si ce n'est pas ici. */
   coachAilleurs: string | null;
   kineAilleurs: string | null;
@@ -84,6 +86,7 @@ export function AdminView() {
   const { data: athletes = [], isLoading: athletesLoading } = useAnnuaireAthletes(isAdmin);
   const setUserCoach = useSetUserCoach();
   const setUserKine = useSetUserKine();
+  const setUserAdminStructure = useSetUserAdminStructure();
   const reassignCoach = useReassignCoach();
   const accesSupport = useAccesSupport();
   const archiverAthlete = useArchiverAthlete();
@@ -108,6 +111,7 @@ export function AdminView() {
         cle: u.uid, uid: u.uid, nom, email: u.email, initiales: initialesDe(nom), isAdmin: u.isAdmin,
         coach: u.isCoach && (!slug || u.coachStructure === slug),
         kine: u.isKine && (!slug || u.kineStructure === slug),
+        adminIci: Boolean(slug && u.adminStructures.includes(slug)),
         coachAilleurs: u.isCoach && slug && u.coachStructure && u.coachStructure !== slug ? u.coachStructure : null,
         kineAilleurs: u.isKine && slug && u.kineStructure && u.kineStructure !== slug ? u.kineStructure : null,
         athleteAilleurs: u.athleteStructures.filter(x => x !== slug),
@@ -119,7 +123,7 @@ export function AdminView() {
       const nom = nomDeFiche(a);
       return {
         cle: `fiche:${a.id}`, uid: null, nom, email: a.email ?? '', initiales: initialesDe(nom), isAdmin: false,
-        coach: false, kine: false, coachAilleurs: null, kineAilleurs: null, athleteAilleurs: [], fiche: a,
+        coach: false, kine: false, adminIci: false, coachAilleurs: null, kineAilleurs: null, athleteAilleurs: [], fiche: a,
       };
     });
     return [...comptes, ...sansCompte].sort((a, b) => a.nom.localeCompare(b.nom));
@@ -168,6 +172,12 @@ export function AdminView() {
   const poserKine = (uid: string, isKine: boolean) => {
     setSavingId(uid);
     setUserKine.mutate({ uid, isKine, structure: isKine ? slug : undefined },
+      { onError, onSettled: () => setSavingId(null) });
+  };
+  const poserAdminIci = (uid: string, isAdmin: boolean) => {
+    if (!slug) return;
+    setSavingId(uid);
+    setUserAdminStructure.mutate({ uid, structure: slug, isAdmin },
       { onError, onSettled: () => setSavingId(null) });
   };
   const reaffecter = (athleteId: string, coachUid: string) => {
@@ -310,6 +320,8 @@ export function AdminView() {
             onOuvrir={setSelection}
             poserCoach={poserCoach}
             poserKine={poserKine}
+            poserAdminIci={poserAdminIci}
+            structureIci={slug ? nomDeStructure(slug) : ''}
             reaffecter={reaffecter}
             support={support}
             archiver={archiver}
@@ -383,11 +395,12 @@ function Interrupteur({ checked, disabled, onChange, label }: {
   );
 }
 
-function Fiche({ p, coachs, athletes, suivis, occupe, nomDeStructure, onRetour, onOuvrir, poserCoach, poserKine, reaffecter, support, archiver }: {
+function Fiche({ p, coachs, athletes, suivis, occupe, nomDeStructure, onRetour, onOuvrir, poserCoach, poserKine, poserAdminIci, structureIci, reaffecter, support, archiver }: {
   p: Personne; coachs: Personne[]; athletes: Personne[]; suivis: Personne[]; occupe: boolean;
   nomDeStructure: (s: string) => string;
   onRetour: () => void; onOuvrir: (cle: string) => void;
   poserCoach: (uid: string, v: boolean) => void; poserKine: (uid: string, v: boolean) => void;
+  poserAdminIci: (uid: string, v: boolean) => void; structureIci: string;
   reaffecter: (athleteId: string, coachUid: string) => void;
   support: (athleteId: string, ouvrir: boolean) => void;
   archiver: (athleteId: string, archive: boolean) => void;
@@ -466,6 +479,19 @@ function Fiche({ p, coachs, athletes, suivis, occupe, nomDeStructure, onRetour, 
             </span>
             <Interrupteur checked={p.kine} disabled={sansCompte || occupe} label={t('admin.kine')}
                           onChange={v => p.uid && poserKine(p.uid, v)} />
+          </li>
+          <li className={ligne}>
+            <span className={cn(icone, 'bg-muted text-foreground')}><Shield className="h-4 w-4" /></span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="text-sm font-medium">{t('admin.adminIci', { structure: structureIci })}</span>
+              <span className="text-xs text-muted-foreground">
+                {p.isAdmin ? t('admin.adminIciPlateforme')
+                  : sansCompte ? t('admin.sansCompte') : t('admin.adminIciSousTitre')}
+              </span>
+            </span>
+            <Interrupteur checked={p.isAdmin || p.adminIci} disabled={p.isAdmin || sansCompte || occupe}
+                          label={t('admin.adminIci', { structure: structureIci })}
+                          onChange={v => p.uid && poserAdminIci(p.uid, v)} />
           </li>
         </ul>
       </section>

@@ -52,8 +52,8 @@ export const mockMe: Me = {
   // SCAPPULIFT — le cas de Nico, à l'envers. Zoé y est son athlète
   // (`mockStructureDe`).
   structures: [
-    { slug: 'french-forge', nom: 'French Forge', isCoach: true, isKine: true, athleteId: 'mock-lea' },
-    { slug: 'scappulift', nom: 'SCAPPULIFT', isCoach: true, isKine: false, athleteId: null },
+    { slug: 'french-forge', nom: 'French Forge', isCoach: true, isKine: true, athleteId: 'mock-lea', isAdmin: false },
+    { slug: 'scappulift', nom: 'SCAPPULIFT', isCoach: true, isKine: false, athleteId: null, isAdmin: false },
   ],
 };
 
@@ -845,11 +845,11 @@ export const mockWeightCategories: WeightCategories = {
 
 export const mockUsers: UserRow[] = [
   { uid: 'mock-coach', email: 'coach@frenchforge.dev', displayName: 'Coach Démo', isCoach: true, isKine: true, isAdmin: true,
-    coachStructure: 'french-forge', kineStructure: 'french-forge', athleteStructures: ['french-forge'] },
+    coachStructure: 'french-forge', kineStructure: 'french-forge', athleteStructures: ['french-forge'], adminStructures: [] },
   { uid: 'other-coach', email: 'autre@frenchforge.dev', displayName: 'Autre Coach', isCoach: true, isKine: false, isAdmin: false,
-    coachStructure: 'french-forge', athleteStructures: [] },
+    coachStructure: 'french-forge', athleteStructures: [], adminStructures: [] },
   { uid: 'user-1', email: 'lea@frenchforge.dev', displayName: 'Léa Martin', isCoach: false, isKine: false, isAdmin: false,
-    athleteStructures: ['french-forge'] },
+    athleteStructures: ['french-forge'], adminStructures: [] },
 ];
 
 export const mockTracking: TrackingResponse = {

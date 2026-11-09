@@ -72,9 +72,12 @@ const ADMIN: EntreeNav =
 /** La section de l'admin — et, là où il n'est pas du staff, la BIBLIOTHÈQUE :
  *  brokkr le laisse entretenir celle de la structure qu'il regarde
  *  (`structure_ecrite`). Le coach l'a sous Coach, le kiné sous Kiné : une seule
- *  entrée par compte. Vide pour qui n'est pas admin. */
-export function sectionAdmin(me: Me | undefined): EntreeNav[] {
-  if (!me?.isAdmin) return [];
+ *  entrée par compte. Vide pour qui n'est pas admin.
+ *
+ *  `adminIci` : admin de la structure REGARDÉE (FRE-265) — l'entrée Admin seule,
+ *  qui ne mène qu'à ce que la structure règle. */
+export function sectionAdmin(me: Me | undefined, adminIci = false): EntreeNav[] {
+  if (!me?.isAdmin) return adminIci ? [ADMIN] : [];
   return me.isCoach || me.isKine ? [ADMIN] : [ADMIN, BIBLIOTHEQUE];
 }
 

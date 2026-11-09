@@ -186,7 +186,9 @@ function AppSidebar({ theme, onToggleTheme }: { theme: ThemeKey; onToggleTheme: 
   // les signalements pour le coach comme pour la kiné, les modèles pour elle
   // seule. Tableau vide → aucun titre affiché, donc rien pour un athlète.
   const kineNav = sectionKine(me);
-  const adminNav = sectionAdmin(me);
+  // Admin de la structure REGARDÉE (FRE-265) : l'entrée Admin, sans l'Équipe.
+  const { courante } = useStructure();
+  const adminNav = sectionAdmin(me, courante?.isAdmin ?? false);
   const { logout, devMode } = useAuth();
   const { isMobile, setOpenMobile } = useSidebar();
   const closeMobile = () => {

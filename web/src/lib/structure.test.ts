@@ -3,8 +3,8 @@ import type { Me } from '@/api/types';
 import { structureCourante, vuDepuis, type StructureDeMoi } from './structure';
 
 /** FRE-13 — la règle qui décide où l'on arrive, et ce qu'on y est. */
-const FF: StructureDeMoi = { slug: 'french-forge', nom: 'French Forge', isCoach: false, isKine: false, athleteId: 'fiche-nico' };
-const SC: StructureDeMoi = { slug: 'scappulift', nom: 'SCAPPULIFT', isCoach: true, isKine: false, athleteId: null };
+const FF: StructureDeMoi = { slug: 'french-forge', nom: 'French Forge', isCoach: false, isKine: false, athleteId: 'fiche-nico', isAdmin: false };
+const SC: StructureDeMoi = { slug: 'scappulift', nom: 'SCAPPULIFT', isCoach: true, isKine: false, athleteId: null, isAdmin: false };
 const nico: Me = { uid: 'nico', email: 'n@x.fr', displayName: 'Nico', isCoach: true, isKine: false,
                    isAdmin: false, athleteId: 'fiche-nico', structures: [FF, SC] };
 

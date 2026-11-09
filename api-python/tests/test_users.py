@@ -411,7 +411,7 @@ def test_l_annuaire_des_comptes_porte_TOUS_ses_champs(auth_as, sql):
     body = auth_as(uid="boss").get("/users", headers=_AUTH).json()
     assert body, "l'annuaire est vide : ce test ne prouverait rien"
     assert set(body[0]) == {"uid", "email", "displayName", "isCoach", "isKine", "isAdmin",
-                            "coachStructure", "kineStructure", "athleteStructures"}
+                            "coachStructure", "kineStructure", "athleteStructures", "adminStructures"}
 
 
 # --------------------------------------------------------------------------- #

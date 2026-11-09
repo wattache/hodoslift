@@ -384,6 +384,25 @@ def require_admin(claims: dict = Depends(verify_token)) -> dict:
     return claims
 
 
+_ADMIN_DE_STRUCTURE_SQL = text(
+    "SELECT 1 FROM admins_de_structure WHERE uid = :uid AND structure = :s")
+
+
+def exiger_admin_de_structure(uid: str, slug: str, session) -> None:
+    """Admin de la plateforme, ou admin de CETTE structure (FRE-265).
+
+    Raises:
+        ErreurMetier: `reserve_aux_admins` (403).
+    """
+    if compte(uid, session).admin:
+        return
+    if session.execute(_ADMIN_DE_STRUCTURE_SQL, {"uid": uid, "s": slug}).first() is None:
+        raise ErreurMetier("reserve_aux_admins",
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="réservé aux admins de la structure",
+        )
+
+
 def derive_participant_uids(participants: list[dict]) -> list[str]:
     """Uids uniques non vides des participants, ordre stable (1re occurrence gardée)."""
     seen: dict[str, None] = {}

@@ -26,7 +26,8 @@ from app.socle.audit import log_write
 from app.socle.auth import verify_token
 from app.socle.authz import require_admin
 from app.socle.db import get_session
-from app.personnes.schemas_user import MoiLu, Preferences, PreferencesPatch, UserCoachSet, UserKineSet, UtilisateurLu
+from app.personnes.schemas_user import (MoiLu, Preferences, PreferencesPatch, RoleAdminStructureEcrit,
+                                        UserAdminStructureSet, UserCoachSet, UserKineSet, UtilisateurLu)
 from app.socle.schemas_ecriture import RoleCoachEcrit, RoleKineEcrit
 from app.socle.structures import structures_de
 from app.socle.erreurs import ErreurMetier
@@ -311,7 +312,9 @@ def set_user_kine(
 
 _LIST_USERS_SQL = text(
     "SELECT uid, email, display_name, is_admin, est_coach, est_kine, "
-    "coach_structure, kine_structure, athlete_structures "
+    "coach_structure, kine_structure, athlete_structures, "
+    "(SELECT array_agg(d.structure ORDER BY d.structure) FROM admins_de_structure d "
+    " WHERE d.uid = comptes.uid) AS admin_structures "
     "FROM comptes ORDER BY display_name, email"
 )
 
@@ -336,6 +339,36 @@ def list_users(claims: dict = Depends(require_admin)) -> list:
             "coachStructure": r["coach_structure"],
             "kineStructure": r["kine_structure"],
             "athleteStructures": list(r["athlete_structures"] or []),
+            "adminStructures": list(r["admin_structures"] or []),
         }
         for r in rows
     ]
+
+
+@router.put("/{uid}/admin-structure", response_model=RoleAdminStructureEcrit,
+            responses=erreurs(401, 403, 404))
+def set_user_admin_structure(
+    uid: str,
+    payload: UserAdminStructureSet,
+    claims: dict = Depends(require_admin),
+) -> dict:
+    """Donne ou retire l'administration d'UNE structure (FRE-265).
+
+    Admin de la plateforme seulement : administrer une structure ouvre le
+    réglage de ses variantes de records, et rien de ce que garde l'Équipe.
+
+    Raises:
+        ErreurMetier: `utilisateur_introuvable` (404), `structure_inconnue` (404).
+    """
+    with get_session() as session:
+        if session.execute(_USER_EXISTS_SQL, {"uid": uid}).first() is None:
+            raise ErreurMetier("utilisateur_introuvable", status.HTTP_404_NOT_FOUND, "utilisateur inconnu")
+        _exiger_la_structure(session, payload.structure)
+        session.execute(text(
+            "INSERT INTO admins_de_structure (uid, structure) VALUES (:uid, :s) ON CONFLICT DO NOTHING"
+            if payload.isAdmin else
+            "DELETE FROM admins_de_structure WHERE uid = :uid AND structure = :s"),
+            {"uid": uid, "s": payload.structure})
+    log_write(uid=claims["uid"], resource="user_admin_structure_set", doc_path=f"users/{uid}",
+              fields=["admin_structure", payload.structure])
+    return {"ok": True, "structure": payload.structure, "isAdmin": payload.isAdmin}

@@ -78,4 +78,12 @@ describe('sectionAdmin', () => {
   it('l’admin qui ne coache pas là reçoit la Bibliothèque ici', () => {
     expect(vers(sectionAdmin(compte({ isAdmin: true })))).toEqual(['/admin', '/library']);
   });
+  // FRE-265. MUTATION QUI ROUGIT : ignorer `adminIci` — Aubin, admin de
+  // French Forge, n'a aucune entrée pour atteindre ses variantes.
+  it('l’admin de LA structure regardée a l’entrée Admin, et rien de plus', () => {
+    expect(vers(sectionAdmin(compte({ isCoach: true }), true))).toEqual(['/admin']);
+  });
+  it('admin d’une AUTRE structure que celle regardée : rien', () => {
+    expect(vers(sectionAdmin(compte({ isCoach: true }), false))).toEqual([]);
+  });
 });

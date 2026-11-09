@@ -38,13 +38,16 @@ _MES_STRUCTURES_SQL = text(
                (EXISTS(SELECT 1 FROM kines   k WHERE k.uid = :uid AND k.structure = s.slug)
                 OR EXISTS(SELECT 1 FROM athletes a WHERE a.kine_uid = :uid AND a.structure = s.slug)) AS est_kine,
                (SELECT a.legacy_id FROM athletes a
-                 WHERE a.user_uid = :uid AND a.structure = s.slug LIMIT 1)            AS athlete_id
+                 WHERE a.user_uid = :uid AND a.structure = s.slug LIMIT 1)            AS athlete_id,
+               EXISTS(SELECT 1 FROM admins_de_structure d
+                       WHERE d.uid = :uid AND d.structure = s.slug)                   AS est_admin
         FROM structures s
     )
-    SELECT slug, nom, est_coach, est_kine, athlete_id
+    SELECT slug, nom, est_coach, est_kine, athlete_id, est_admin
     FROM r
-    -- En être : y coacher, y exercer, y avoir sa fiche — ou être admin.
-    WHERE est_coach OR est_kine OR athlete_id IS NOT NULL
+    -- En être : y coacher, y exercer, y avoir sa fiche, l'administrer — ou
+    -- être admin de la plateforme.
+    WHERE est_coach OR est_kine OR athlete_id IS NOT NULL OR est_admin
        OR EXISTS(SELECT 1 FROM comptes k WHERE k.uid = :uid AND k.is_admin)
     ORDER BY slug <> :premiere, nom
     """
@@ -63,7 +66,8 @@ def structures_de(uid: str) -> list[dict]:
         rows = session.execute(_MES_STRUCTURES_SQL, {"uid": uid, "premiere": PREMIERE}).mappings().all()
     return [
         {"slug": r["slug"], "nom": r["nom"], "isCoach": bool(r["est_coach"]),
-         "isKine": bool(r["est_kine"]), "athleteId": r["athlete_id"]}
+         "isKine": bool(r["est_kine"]), "athleteId": r["athlete_id"],
+         "isAdmin": bool(r["est_admin"])}
         for r in rows
     ]
 

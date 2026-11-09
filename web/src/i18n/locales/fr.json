@@ -1,5 +1,8 @@
 {
   "admin": {
+    "adminIci": "Admin de {{structure}}",
+    "adminIciSousTitre": "Règle les variantes des records de la structure",
+    "adminIciPlateforme": "Admin de la plateforme : déjà tout",
     "admin": "Admin",
     "athlete": "Athlète",
     "athletes": "Athlètes",

@@ -63,8 +63,8 @@ def test_nico_est_coach_chez_scappulift_et_athlete_chez_french_forge(auth_as, mo
     """Le cas qui décide du modèle : deux structures, deux rôles, UN compte. Le
     front choisit une entrée ; c'est brokkr qui dit ce qu'il y est."""
     assert _me(auth_as, "nico")["structures"] == [
-        {"slug": _FF, "nom": "French Forge", "isCoach": False, "isKine": False, "athleteId": "fiche-nico"},
-        {"slug": _SC, "nom": "SCAPPULIFT", "isCoach": True, "isKine": False, "athleteId": None},
+        {"slug": _FF, "nom": "French Forge", "isCoach": False, "isKine": False, "athleteId": "fiche-nico", "isAdmin": False},
+        {"slug": _SC, "nom": "SCAPPULIFT", "isCoach": True, "isKine": False, "athleteId": None, "isAdmin": False},
     ]
 
 

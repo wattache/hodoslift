@@ -51,6 +51,7 @@ export type Kine = components['schemas']['KineLu'];
 
 /** Les corps des `PUT /users/{uid}/kine` et `PUT /users/{uid}/coach` (admin). */
 export type UserKineSet = components['schemas']['UserKineSet'];
+export type UserAdminStructureSet = components['schemas']['UserAdminStructureSet'];
 export type UserCoachSet = components['schemas']['UserCoachSet'];
 
 /* ----------------------------------------------------------------------------

@@ -1,5 +1,8 @@
 {
   "admin": {
+    "adminIci": "Admin {{structure}}",
+    "adminIciSousTitre": "Ustawia warianty rekordów struktury",
+    "adminIciPlateforme": "Admin platformy: ma już wszystko",
     "admin": "Admin",
     "athlete": "Zawodnik",
     "athletes": "Zawodnicy",

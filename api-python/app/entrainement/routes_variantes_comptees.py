@@ -1,7 +1,7 @@
 """Les variantes qui comptent pour les records, réglées par structure (FRE-264).
 
 La règle dépend de la fédération, pas du coach : elle vit sur la structure, et
-seul un admin la change. Les records la lisent dans `records.py`.
+seul un admin la change — de la plateforme, ou de CETTE structure (FRE-265). Les records la lisent dans `records.py`.
 """
 
 from fastapi import APIRouter, Depends, status
@@ -10,7 +10,8 @@ from sqlalchemy import text
 from app.entrainement.prescription import MOUVEMENTS_SUIVIS
 from app.entrainement.schemas_variantes_comptees import VariantesComptees
 from app.socle.audit import log_write
-from app.socle.authz import require_admin
+from app.socle.auth import verify_token
+from app.socle.authz import exiger_admin_de_structure
 from app.socle.db import get_session
 from app.socle.erreurs import ErreurMetier, erreurs
 
@@ -36,28 +37,30 @@ def _lire(session, slug: str) -> dict:
 
 @router.get("/{slug}/variantes-comptees", response_model=VariantesComptees,
             responses=erreurs(401, 403, 404))
-def lire_variantes_comptees(slug: str, claims: dict = Depends(require_admin)) -> dict:
+def lire_variantes_comptees(slug: str, claims: dict = Depends(verify_token)) -> dict:
     """Les sept mouvements suivis, chacun avec ses variantes cochées.
 
     Raises:
-        ErreurMetier: `structure_inconnue` (404).
+        ErreurMetier: `structure_inconnue` (404), `reserve_aux_admins` (403).
     """
     with get_session() as session:
         _existe(session, slug)
+        exiger_admin_de_structure(claims["uid"], slug, session)
         return _lire(session, slug)
 
 
 @router.put("/{slug}/variantes-comptees", response_model=VariantesComptees,
             responses=erreurs(401, 403, 404))
 def poser_variantes_comptees(slug: str, payload: VariantesComptees,
-                             claims: dict = Depends(require_admin)) -> dict:
+                             claims: dict = Depends(verify_token)) -> dict:
     """Remplace la règle des mouvements ENVOYÉS ; les autres ne bougent pas.
 
     Raises:
-        ErreurMetier: `structure_inconnue` (404).
+        ErreurMetier: `structure_inconnue` (404), `reserve_aux_admins` (403).
     """
     with get_session() as session:
         _existe(session, slug)
+        exiger_admin_de_structure(claims["uid"], slug, session)
         for m in payload.mouvements:
             session.execute(text(
                 "DELETE FROM variantes_comptees WHERE structure = :s AND mouvement = :m"),

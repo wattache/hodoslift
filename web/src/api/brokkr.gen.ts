@@ -966,6 +966,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/users/{uid}/admin-structure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set User Admin Structure
+         * @description Donne ou retire l'administration d'UNE structure (FRE-265).
+         *
+         *     Admin de la plateforme seulement : administrer une structure ouvre le
+         *     réglage de ses variantes de records, et rien de ce que garde l'Équipe.
+         *
+         *     Raises:
+         *         ErreurMetier: `utilisateur_introuvable` (404), `structure_inconnue` (404).
+         */
+        put: operations["set_user_admin_structure_users__uid__admin_structure_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/push/vapid": {
         parameters: {
             query?: never;
@@ -2104,7 +2130,7 @@ export interface paths {
          * @description Les sept mouvements suivis, chacun avec ses variantes cochées.
          *
          *     Raises:
-         *         ErreurMetier: `structure_inconnue` (404).
+         *         ErreurMetier: `structure_inconnue` (404), `reserve_aux_admins` (403).
          */
         get: operations["lire_variantes_comptees_structures__slug__variantes_comptees_get"];
         /**
@@ -2112,7 +2138,7 @@ export interface paths {
          * @description Remplace la règle des mouvements ENVOYÉS ; les autres ne bougent pas.
          *
          *     Raises:
-         *         ErreurMetier: `structure_inconnue` (404).
+         *         ErreurMetier: `structure_inconnue` (404), `reserve_aux_admins` (403).
          */
         put: operations["poser_variantes_comptees_structures__slug__variantes_comptees_put"];
         post?: never;
@@ -5761,6 +5787,21 @@ export interface components {
             /** Endpoint */
             endpoint: string;
         };
+        /**
+         * RoleAdminStructureEcrit
+         * @description Ce que rend `PUT /users/{uid}/admin-structure`.
+         */
+        RoleAdminStructureEcrit: {
+            /**
+             * Ok
+             * @constant
+             */
+            ok: true;
+            /** Structure */
+            structure: string;
+            /** Isadmin */
+            isAdmin: boolean;
+        };
         /** RoleCoachEcrit */
         RoleCoachEcrit: {
             /**
@@ -6123,6 +6164,8 @@ export interface components {
             isKine: boolean;
             /** Athleteid */
             athleteId?: string | null;
+            /** Isadmin */
+            isAdmin: boolean;
         };
         /**
          * StructureLue
@@ -6328,6 +6371,17 @@ export interface components {
             deadlift?: number | null;
         };
         /**
+         * UserAdminStructureSet
+         * @description Corps de `PUT /users/{uid}/admin-structure` — donne ou retire
+         *     l'administration d'UNE structure (FRE-265).
+         */
+        UserAdminStructureSet: {
+            /** Structure */
+            structure: string;
+            /** Isadmin */
+            isAdmin: boolean;
+        };
+        /**
          * UserCoachSet
          * @description Corps de `PUT /users/{uid}/coach` — promeut ou rétrograde un coach.
          */
@@ -6375,6 +6429,8 @@ export interface components {
             coachStructure?: string | null;
             /** Kinestructure */
             kineStructure?: string | null;
+            /** Adminstructures */
+            adminStructures: string[];
             /**
              * Athletestructures
              * @default []
@@ -8881,6 +8937,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Erreur"];
+                };
+            };
+        };
+    };
+    set_user_admin_structure_users__uid__admin_structure_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserAdminStructureSet"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleAdminStructureEcrit"];
+                };
+            };
+            /** @description Jeton absent, expiré ou invalide. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Authentifié, mais hors de son périmètre. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

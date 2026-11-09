@@ -23,8 +23,9 @@ type Mouvement = VariantesComptees['mouvements'][number];
 export function AdminVariantesView() {
   const { t } = useTranslation();
   const { data: me } = useMe();
-  const isAdmin = !!me?.isAdmin;
   const { courante } = useStructure();
+  // Admin de la plateforme, ou de CETTE structure (FRE-265) — comme brokkr.
+  const isAdmin = Boolean(me?.isAdmin || courante?.isAdmin);
   const slug = courante?.slug ?? null;
   const { data: regle, isLoading, isError } = useVariantesComptees(slug, isAdmin);
   const { data: bibliotheque } = useLibrary();

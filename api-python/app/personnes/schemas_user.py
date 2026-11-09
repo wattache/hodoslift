@@ -59,6 +59,8 @@ class StructureDeMoi(BaseModel):
     isKine: bool
     # La fiche athlète du compte DANS cette structure, s'il en a une là.
     athleteId: str | None = None
+    # Admin de CETTE structure (FRE-265) — pas de la plateforme (`Me.isAdmin`).
+    isAdmin: bool
 
 
 #: Les rendus de la carte « Progression sur le bloc » (brief du 27/09). Le
@@ -132,8 +134,30 @@ class UtilisateurLu(BaseModel):
     # route qui POSE une structure doit pouvoir la relire (cf. `list_users`).
     coachStructure: str | None = None
     kineStructure: str | None = None
+    # Les structures que ce compte administre (FRE-265).
+    adminStructures: list[str]
     # OÙ il a une fiche athlète (FRE-13) — plusieurs possibles, un compte pouvant
     # s'entraîner dans deux structures. L'écran Admin d'une structure range
     # « sans rôle » ceux qui n'en ont NULLE PART : l'athlète d'une AUTRE
     # structure n'est pas quelqu'un à qui il reste un rôle à donner.
     athleteStructures: list[str] = []
+
+
+class UserAdminStructureSet(BaseModel):
+    """Corps de `PUT /users/{uid}/admin-structure` — donne ou retire
+    l'administration d'UNE structure (FRE-265)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    structure: str
+    isAdmin: bool
+
+
+class RoleAdminStructureEcrit(BaseModel):
+    """Ce que rend `PUT /users/{uid}/admin-structure`."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    ok: Literal[True]
+    structure: str
+    isAdmin: bool

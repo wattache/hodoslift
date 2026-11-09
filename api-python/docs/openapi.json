@@ -3450,6 +3450,94 @@
         ]
       }
     },
+    "/users/{uid}/admin-structure": {
+      "put": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Set User Admin Structure",
+        "description": "Donne ou retire l'administration d'UNE structure (FRE-265).\n\nAdmin de la plateforme seulement : administrer une structure ouvre le\nréglage de ses variantes de records, et rien de ce que garde l'Équipe.\n\nRaises:\n    ErreurMetier: `utilisateur_introuvable` (404), `structure_inconnue` (404).",
+        "operationId": "set_user_admin_structure_users__uid__admin_structure_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Uid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserAdminStructureSet"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleAdminStructureEcrit"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authentifié, mais hors de son périmètre.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/push/vapid": {
       "get": {
         "tags": [
@@ -8025,7 +8113,7 @@
           "structures"
         ],
         "summary": "Lire Variantes Comptees",
-        "description": "Les sept mouvements suivis, chacun avec ses variantes cochées.\n\nRaises:\n    ErreurMetier: `structure_inconnue` (404).",
+        "description": "Les sept mouvements suivis, chacun avec ses variantes cochées.\n\nRaises:\n    ErreurMetier: `structure_inconnue` (404), `reserve_aux_admins` (403).",
         "operationId": "lire_variantes_comptees_structures__slug__variantes_comptees_get",
         "security": [
           {
@@ -8101,7 +8189,7 @@
           "structures"
         ],
         "summary": "Poser Variantes Comptees",
-        "description": "Remplace la règle des mouvements ENVOYÉS ; les autres ne bougent pas.\n\nRaises:\n    ErreurMetier: `structure_inconnue` (404).",
+        "description": "Remplace la règle des mouvements ENVOYÉS ; les autres ne bougent pas.\n\nRaises:\n    ErreurMetier: `structure_inconnue` (404), `reserve_aux_admins` (403).",
         "operationId": "poser_variantes_comptees_structures__slug__variantes_comptees_put",
         "security": [
           {
@@ -20239,6 +20327,32 @@
         ],
         "title": "RetraitPush"
       },
+      "RoleAdminStructureEcrit": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true,
+            "title": "Ok"
+          },
+          "structure": {
+            "type": "string",
+            "title": "Structure"
+          },
+          "isAdmin": {
+            "type": "boolean",
+            "title": "Isadmin"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ok",
+          "structure",
+          "isAdmin"
+        ],
+        "title": "RoleAdminStructureEcrit",
+        "description": "Ce que rend `PUT /users/{uid}/admin-structure`."
+      },
       "RoleCoachEcrit": {
         "properties": {
           "ok": {
@@ -21336,6 +21450,10 @@
               }
             ],
             "title": "Athleteid"
+          },
+          "isAdmin": {
+            "type": "boolean",
+            "title": "Isadmin"
           }
         },
         "additionalProperties": false,
@@ -21344,7 +21462,8 @@
           "slug",
           "nom",
           "isCoach",
-          "isKine"
+          "isKine",
+          "isAdmin"
         ],
         "title": "StructureDeMoi",
         "description": "Une structure du compte, et ce qu'il y EST (FRE-13).\n\nCalculé par brokkr (`app/socle/structures.py`) : le front choisit une entrée,\nil ne recompose rien. ⚠️ Une structure est un FILTRE de vue, pas une\nautorisation : ce que chacun ouvre se décide dans `app/socle/authz.py`."
@@ -22006,6 +22125,26 @@
         "title": "UnRM",
         "description": "Les 1RM par mouvement, en kg.\n\nLes MÊMES clés que le contrat d'écriture (`OneRMPatch`), et pas un objet\nlibre : une lecture ne promet jamais moins qu'une écriture, sinon le front doit\ndéfendre son type contre des clés que le serveur n'accepte pas.\n\n⚠️ Un mouvement non renseigné est une clé ABSENTE, pas un `null` ni un zéro.\nLes routes portent `response_model_exclude_unset=True` à cause de ce modèle :\nsans lui, un athlète qui n'a qu'un squat verrait sortir les autres à `null`."
       },
+      "UserAdminStructureSet": {
+        "properties": {
+          "structure": {
+            "type": "string",
+            "title": "Structure"
+          },
+          "isAdmin": {
+            "type": "boolean",
+            "title": "Isadmin"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "structure",
+          "isAdmin"
+        ],
+        "title": "UserAdminStructureSet",
+        "description": "Corps de `PUT /users/{uid}/admin-structure` — donne ou retire\nl'administration d'UNE structure (FRE-265)."
+      },
       "UserCoachSet": {
         "properties": {
           "isCoach": {
@@ -22108,6 +22247,13 @@
             ],
             "title": "Kinestructure"
           },
+          "adminStructures": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Adminstructures"
+          },
           "athleteStructures": {
             "items": {
               "type": "string"
@@ -22125,7 +22271,8 @@
           "displayName",
           "isCoach",
           "isKine",
-          "isAdmin"
+          "isAdmin",
+          "adminStructures"
         ],
         "title": "UtilisateurLu",
         "description": "`GET /users` — l'annuaire des comptes, réservé à l'admin."
