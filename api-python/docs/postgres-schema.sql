@@ -121,6 +121,34 @@ INSERT INTO structures (slug, nom) VALUES
   ('scappulift',   'SCAPPULIFT'),
   ('elgustolift',  'ElGustoLift');
 
+-- Les variantes qui comptent pour les RECORDS, par structure et par mouvement
+-- (FRE-264) : une ligne compte si toutes ses variantes sont ici, et une ligne
+-- sans variante compte toujours. Réglées dans l'écran Admin.
+CREATE TABLE variantes_comptees (
+    structure text NOT NULL REFERENCES structures(slug) ON DELETE CASCADE,
+    mouvement text NOT NULL CHECK (mouvement IN
+        ('MUSCLE UP', 'PULL UP', 'CHIN UP', 'DIPS', 'SQUAT', 'BENCH PRESS', 'DEADLIFT')),
+    variante  text NOT NULL CHECK (variante = btrim(variante) AND variante <> ''),
+    PRIMARY KEY (structure, mouvement, variante)
+);
+
+INSERT INTO variantes_comptees (structure, mouvement, variante)
+SELECT s.slug, r.mouvement, r.variante
+FROM structures s
+CROSS JOIN (
+    SELECT m.mouvement, c.variante
+    FROM (VALUES ('MUSCLE UP'), ('PULL UP'), ('CHIN UP'), ('DIPS'), ('SQUAT'),
+                 ('BENCH PRESS'), ('DEADLIFT')) AS m (mouvement)
+    CROSS JOIN (VALUES ('COMP'), ('FREE'), ('FULL STIFF SLEEVES'), ('RAW')) AS c (variante)
+    UNION ALL
+    SELECT * FROM (VALUES
+        ('MUSCLE UP', 'NO DIPS'), ('MUSCLE UP', 'NO SWING'), ('MUSCLE UP', 'BAR'),
+        ('MUSCLE UP', 'DS'),
+        ('PULL UP', 'NO SWING'), ('PULL UP', 'DS'),
+        ('SQUAT', 'SOFT SLEEVES SQUAT'),
+        ('DIPS', 'HALF STIFF SLEEVES')) AS p (mouvement, variante)
+) AS r;
+
 -- Rôle COACH. Un coach est TOUJOURS un user (pas de coach sans compte, à la
 -- différence d'un athlète) → clé = uid, table d'EXTENSION 1:1 de users, pas une
 -- entité à uuid propre. Être coach = avoir une ligne ici (d'où le retrait du

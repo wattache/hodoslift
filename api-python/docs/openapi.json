@@ -8019,6 +8019,170 @@
         }
       }
     },
+    "/structures/{slug}/variantes-comptees": {
+      "get": {
+        "tags": [
+          "structures"
+        ],
+        "summary": "Lire Variantes Comptees",
+        "description": "Les sept mouvements suivis, chacun avec ses variantes cochées.\n\nRaises:\n    ErreurMetier: `structure_inconnue` (404).",
+        "operationId": "lire_variantes_comptees_structures__slug__variantes_comptees_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VariantesComptees"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authentifié, mais hors de son périmètre.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "structures"
+        ],
+        "summary": "Poser Variantes Comptees",
+        "description": "Remplace la règle des mouvements ENVOYÉS ; les autres ne bougent pas.\n\nRaises:\n    ErreurMetier: `structure_inconnue` (404).",
+        "operationId": "poser_variantes_comptees_structures__slug__variantes_comptees_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VariantesComptees"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VariantesComptees"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authentifié, mais hors de son périmètre.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/kines": {
       "get": {
         "tags": [
@@ -22005,6 +22169,58 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "VariantesComptees": {
+        "properties": {
+          "mouvements": {
+            "items": {
+              "$ref": "#/components/schemas/VariantesDuMouvement"
+            },
+            "type": "array",
+            "maxItems": 7,
+            "title": "Mouvements"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "mouvements"
+        ],
+        "title": "VariantesComptees",
+        "description": "La règle d'une structure : un élément par mouvement suivi, les sept\ntoujours présents (une liste vide = seules les lignes sans variante)."
+      },
+      "VariantesDuMouvement": {
+        "properties": {
+          "mouvement": {
+            "type": "string",
+            "enum": [
+              "MUSCLE UP",
+              "PULL UP",
+              "CHIN UP",
+              "DIPS",
+              "SQUAT",
+              "BENCH PRESS",
+              "DEADLIFT"
+            ],
+            "title": "Mouvement"
+          },
+          "variantes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Variantes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "mouvement",
+          "variantes"
+        ],
+        "title": "VariantesDuMouvement",
+        "description": "Les variantes cochées pour un mouvement. Une ligne sans variante compte\ntoujours : la liste ne dit que ce qui s'y AJOUTE."
       },
       "WeekContentReplace": {
         "properties": {

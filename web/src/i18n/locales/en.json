@@ -1952,5 +1952,17 @@
       "F": "F"
     },
     "placePremier": "#1 / {{sur}}"
+  },
+  "adminVariantes": {
+    "lien": "Record variants",
+    "retour": "Admin",
+    "titre": "Record variants",
+    "explication": "A line sets a record if all its variants are checked for its movement. A line without variants always counts.",
+    "filtrer": "Filter variants",
+    "reserve": "Admins only.",
+    "echec": "The rule could not be saved.",
+    "cochees_one": "{{count}} checked",
+    "cochees_other": "{{count}} checked",
+    "aucune": "No variant matches."
   }
 }

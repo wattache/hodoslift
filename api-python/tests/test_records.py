@@ -279,16 +279,63 @@ def test_un_mouvement_HORS_des_cinq_n_a_pas_de_colonne(monde):
 # CE QUE LA CELLULE AFFICHE
 # --------------------------------------------------------------------------- #
 
-def test_le_record_garde_TOUTES_les_variantes(monde):
-    """⚠️ DÉCISION COACH DU 02/08 : toutes les variantes comptent. La liste
-    blanche d'avant (vide / COMP / DS) écartait 35 % des séries chargées et
-    vidait des colonnes entières — les 21 dips d'une athlète, toutes en RAW,
-    qui n'est pas une variation mais la condition de compétition par défaut.
-
-    Le contexte n'est pas perdu : la cellule affiche le libellé."""
+def test_le_record_garde_le_libelle_de_ses_variantes(monde):
+    """Le contexte n'est pas perdu : la cellule affiche toutes les variantes de
+    la ligne qui tient le record."""
     s = _semaine(monde)
-    _ligne(monde, s, weight="120", variant=["DS", "PAUSE"])
-    assert _records(monde)[("SQUAT", 3)]["variant"] == "DS + PAUSE"
+    _ligne(monde, s, weight="120", variant=["COMP", "SOFT SLEEVES SQUAT"])
+    assert _records(monde)[("SQUAT", 3)]["variant"] == "COMP + SOFT SLEEVES SQUAT"
+
+
+def test_une_variante_que_la_structure_ne_compte_pas_ne_fait_pas_de_record(monde):
+    """Un 3 × 135 en LARSEN ne fait pas le record de bench (FRE-264) : le record
+    retombe sur la meilleure ligne qui compte. MUTATION QUI ROUGIT : retirer le
+    filtre `x.variant <@ …` — le LARSEN gagne."""
+    s = _semaine(monde)
+    _ligne(monde, s, name="BENCH PRESS", weight="135", variant=["LARSEN"])
+    _ligne(monde, s, name="BENCH PRESS", weight="125", variant=["COMP"])
+    assert _records(monde)[("BENCH PRESS", 3)]["weight"] == 125
+
+
+def test_toutes_les_variantes_de_la_ligne_doivent_compter(monde):
+    """COMP + DS sur un squat : DS n'est pas coché pour le squat, la ligne sort.
+    MUTATION QUI ROUGIT : tester le recouvrement (`&&`) au lieu de l'inclusion."""
+    s = _semaine(monde)
+    _ligne(monde, s, weight="150", variant=["COMP", "DS"])
+    _ligne(monde, s, weight="140", variant=["COMP"])
+    assert _records(monde)[("SQUAT", 3)]["weight"] == 140
+
+
+def test_la_regle_est_celle_de_la_structure_de_l_athlete(monde):
+    """Une structure qui coche LARSEN pour le bench le compte ; les autres non.
+    MUTATION QUI ROUGIT : ne plus filtrer `variantes_comptees` sur la structure
+    de l'athlète — le LARSEN coché ailleurs fait le record ici."""
+    pg = monde["pg"]
+    pg.execute(text("INSERT INTO variantes_comptees VALUES ('scappulift', 'BENCH PRESS', 'LARSEN')"))
+    s = _semaine(monde)
+    _ligne(monde, s, name="BENCH PRESS", weight="135", variant=["LARSEN"])
+    _ligne(monde, s, name="BENCH PRESS", weight="125", variant=["COMP"])
+    assert _records(monde)[("BENCH PRESS", 3)]["weight"] == 125
+    pg.execute(text("UPDATE athletes SET structure = 'scappulift'"))
+    assert _records(monde)[("BENCH PRESS", 3)]["weight"] == 135
+
+
+def test_une_variante_NULL_compte_comme_sans_variante(monde):
+    """La colonne accepte NULL, et des lignes de production le portent : NULL
+    n'est pas « une variante inconnue », c'est l'absence. MUTATION QUI ROUGIT :
+    filtrer `x.variant` sans `coalesce` — `NULL <@ …` n'est pas vrai, le record
+    disparaît."""
+    s = _semaine(monde)
+    _ligne(monde, s, weight="130", variant=None)
+    assert _records(monde)[("SQUAT", 3)]["weight"] == 130
+
+
+def test_une_ligne_sans_variante_compte_toujours(monde):
+    """Même quand la structure n'a rien coché pour le mouvement."""
+    monde["pg"].execute(text("DELETE FROM variantes_comptees WHERE mouvement = 'DEADLIFT'"))
+    s = _semaine(monde)
+    _ligne(monde, s, name="DEADLIFT", weight="200")
+    assert _records(monde)[("DEADLIFT", 3)]["weight"] == 200
 
 
 def test_l_emplacement_se_REPLIE_sur_les_numéros(monde):

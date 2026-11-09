@@ -67,6 +67,7 @@ const CoachProfileView = lazy(() => import('@/views/coach-profile').then(m => ({
 const DocumentationView = lazy(() => import('@/views/documentation').then(m => ({ default: m.DocumentationView })));
 const LibraryView = lazy(() => import('@/views/library').then(m => ({ default: m.LibraryView })));
 const AdminView = lazy(() => import('@/views/admin').then(m => ({ default: m.AdminView })));
+const AdminVariantesView = lazy(() => import('@/views/admin-variantes').then(m => ({ default: m.AdminVariantesView })));
 
 /** Les toasts suivent le thème de l'écran — ils restaient sombres en clair.
  *  Lu sur `<html data-theme>`, que `AppShell` pose : un seul endroit décide. */
@@ -175,6 +176,7 @@ const router = createBrowserRouter([
       { path: '/library', element: withSuspense(<LibraryView />) },
       { path: '/ma-page', element: withSuspense(<CoachProfileView />) },
       { path: '/admin', element: withSuspense(<AdminView />) },
+      { path: '/admin/variantes', element: withSuspense(<AdminVariantesView />) },
       { path: '*', element: <Navigate to="/dashboard" replace /> },
     ],
   },

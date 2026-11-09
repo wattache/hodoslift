@@ -11,7 +11,7 @@ import type { AthleteAnnuaire, UserRow } from '@/api/types';
 import { Input } from '@/components/ui/input';
 import { useAthleteSelection } from '@/lib/athlete-selection';
 import { formatMoment } from '@/lib/dates-ui';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 
 /** VUE ADMIN — RANGÉE PAR PERSONNE (19/09).
@@ -217,10 +217,15 @@ export function AdminView() {
           serveur ne demande que `require_coach`, et il doit être disponible
           depuis toutes les vues. Ici, seulement ce qui est PROPRE à l'admin. */}
       <div className={cn('flex min-h-0 flex-col gap-3', selectionnee && 'hidden lg:flex')}>
-        <p className="font-mono text-[11px] text-muted-foreground">
-          {t('admin.inscrits', { count: users.length })}
-          <span className="hidden lg:inline"> · {t('admin.dansLEquipe', { count: compteurs.equipe })}</span>
-        </p>
+        <div className="flex items-center justify-between gap-2">
+          <p className="font-mono text-[11px] text-muted-foreground">
+            {t('admin.inscrits', { count: users.length })}
+            <span className="hidden lg:inline"> · {t('admin.dansLEquipe', { count: compteurs.equipe })}</span>
+          </p>
+          <Link to="/admin/variantes" className="text-xs text-gold hover:underline">
+            {t('adminVariantes.lien')}
+          </Link>
+        </div>
 
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />

@@ -12,7 +12,8 @@ from app.socle.config import settings
 from app.socle.logging_config import request_id_var, setup_logging
 from app.socle import routes_health
 from app.personnes import routes_athlete_profile, routes_athletes, routes_coach_profiles, routes_events, routes_users
-from app.entrainement import routes_programs, routes_training_lines, routes_training_structure
+from app.entrainement import (routes_programs, routes_training_lines, routes_training_structure,
+                              routes_variantes_comptees)
 from app.suivi import (routes_daily_logs, routes_douleurs, routes_guichet, routes_poids, routes_prs,
                        routes_tracking)
 from app.competitions import routes_competitions, routes_weight_categories
@@ -107,6 +108,7 @@ app.include_router(routes_tracking.records_router)
 # réel (FRE-142).
 app.include_router(routes_training_lines.router)
 app.include_router(routes_training_structure.router)
+app.include_router(routes_variantes_comptees.router)
 # Le répertoire des kinés (FRE-65) : une lecture, pour le sélecteur du coach.
 app.include_router(routes_kines.router)
 # Les MODÈLES de bilan — ce que la kiné compose. `require_kine` partout, lectures

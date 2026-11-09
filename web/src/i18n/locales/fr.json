@@ -1952,5 +1952,17 @@
       "F": "F"
     },
     "placePremier": "1er / {{sur}}"
+  },
+  "adminVariantes": {
+    "lien": "Variantes des records",
+    "retour": "Admin",
+    "titre": "Variantes des records",
+    "explication": "Une ligne fait un record si toutes ses variantes sont cochées pour son mouvement. Une ligne sans variante compte toujours.",
+    "filtrer": "Filtrer les variantes",
+    "reserve": "Réservé aux admins.",
+    "echec": "La règle n’a pas pu être enregistrée.",
+    "cochees_one": "{{count}} cochée",
+    "cochees_other": "{{count}} cochées",
+    "aucune": "Aucune variante ne correspond."
   }
 }

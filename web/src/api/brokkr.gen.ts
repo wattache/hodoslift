@@ -2092,6 +2092,36 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/structures/{slug}/variantes-comptees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lire Variantes Comptees
+         * @description Les sept mouvements suivis, chacun avec ses variantes cochées.
+         *
+         *     Raises:
+         *         ErreurMetier: `structure_inconnue` (404).
+         */
+        get: operations["lire_variantes_comptees_structures__slug__variantes_comptees_get"];
+        /**
+         * Poser Variantes Comptees
+         * @description Remplace la règle des mouvements ENVOYÉS ; les autres ne bougent pas.
+         *
+         *     Raises:
+         *         ErreurMetier: `structure_inconnue` (404).
+         */
+        put: operations["poser_variantes_comptees_structures__slug__variantes_comptees_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/kines": {
         parameters: {
             query?: never;
@@ -6363,6 +6393,29 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /**
+         * VariantesComptees
+         * @description La règle d'une structure : un élément par mouvement suivi, les sept
+         *     toujours présents (une liste vide = seules les lignes sans variante).
+         */
+        VariantesComptees: {
+            /** Mouvements */
+            mouvements: components["schemas"]["VariantesDuMouvement"][];
+        };
+        /**
+         * VariantesDuMouvement
+         * @description Les variantes cochées pour un mouvement. Une ligne sans variante compte
+         *     toujours : la liste ne dit que ce qui s'y AJOUTE.
+         */
+        VariantesDuMouvement: {
+            /**
+             * Mouvement
+             * @enum {string}
+             */
+            mouvement: "MUSCLE UP" | "PULL UP" | "CHIN UP" | "DIPS" | "SQUAT" | "BENCH PRESS" | "DEADLIFT";
+            /** Variantes */
+            variantes: string[];
         };
         /**
          * WeekContentReplace
@@ -11950,6 +12003,126 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Denombrement"];
+                };
+            };
+            /** @description Jeton absent, expiré ou invalide. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Authentifié, mais hors de son périmètre. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lire_variantes_comptees_structures__slug__variantes_comptees_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantesComptees"];
+                };
+            };
+            /** @description Jeton absent, expiré ou invalide. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Authentifié, mais hors de son périmètre. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    poser_variantes_comptees_structures__slug__variantes_comptees_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VariantesComptees"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantesComptees"];
                 };
             };
             /** @description Jeton absent, expiré ou invalide. */

@@ -553,6 +553,9 @@ export type Library = components['schemas']['BibliothequeLue'];
 
 export type LibraryCategory = keyof Library;
 
+/** Les variantes qui comptent pour les records, par mouvement (FRE-264). */
+export type VariantesComptees = components['schemas']['VariantesComptees'];
+
 /* ----------------------------------------------------------------------------
  * Compétitions — GET /competitions, PUT/PATCH/DELETE /competitions/{id}
  * ------------------------------------------------------------------------- */

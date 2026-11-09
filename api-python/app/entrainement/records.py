@@ -171,8 +171,20 @@ _RECORDS_SQL = text(f"""
         JOIN training_weeks w ON w.id = s.week_id
         JOIN training_blocks b ON b.id = w.block_id
         JOIN training_macros m ON m.id = b.macro_id
+        JOIN programs p ON p.id = m.program_id
+        LEFT JOIN athletes a ON a.id = p.athlete_id
         WHERE m.program_id = :pid
           AND x.name = ANY(:mouvements)
+          -- ⚠️ LES VARIANTES QUI COMPTENT SONT CELLES DE LA STRUCTURE DE
+          -- L'ATHLÈTE (FRE-264) : toutes celles de la ligne doivent y être pour
+          -- son mouvement. Une ligne sans variante compte toujours — NULL compris,
+          -- que la colonne accepte et que des lignes portent (`'{{}}'` est
+          -- contenu dans tout). Un DS ou un LARSEN ne fait pas un record de
+          -- compétition, sauf si la structure l'a coché.
+          AND coalesce(x.variant, '{{}}') <@ coalesce(
+                (SELECT array_agg(v.variante) FROM variantes_comptees v
+                  WHERE v.structure = a.structure AND v.mouvement = x.name),
+                '{{}}')
           -- ⚠️ UN ÉCHEC N'ANNULE QUE LUI-MÊME (FRE-110). Sur un 4×4 noté
           -- `9 · 9,5 · 10 · FAIL`, l'athlète a tenu trois séries de 4 à cette
           -- charge : écarter la ligne entière sur un FAIL global ferait

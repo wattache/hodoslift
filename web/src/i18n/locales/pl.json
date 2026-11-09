@@ -2109,5 +2109,19 @@
       "F": "K"
     },
     "placePremier": "1. / {{sur}}"
+  },
+  "adminVariantes": {
+    "lien": "Warianty rekordów",
+    "retour": "Admin",
+    "titre": "Warianty rekordów",
+    "explication": "Linia ustanawia rekord, jeśli wszystkie jej warianty są zaznaczone dla jej ruchu. Linia bez wariantu liczy się zawsze.",
+    "filtrer": "Filtruj warianty",
+    "reserve": "Tylko dla administratorów.",
+    "echec": "Nie udało się zapisać reguły.",
+    "cochees_one": "{{count}} zaznaczony",
+    "cochees_few": "{{count}} zaznaczone",
+    "cochees_many": "{{count}} zaznaczonych",
+    "cochees_other": "{{count}} zaznaczonych",
+    "aucune": "Żaden wariant nie pasuje."
   }
 }
