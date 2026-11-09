@@ -11,7 +11,7 @@ import type { AthleteAnnuaire, UserRow } from '@/api/types';
 import { Input } from '@/components/ui/input';
 import { useAthleteSelection } from '@/lib/athlete-selection';
 import { formatMoment } from '@/lib/dates-ui';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 
 /** VUE ADMIN — RANGÉE PAR PERSONNE (19/09).
@@ -212,20 +212,15 @@ export function AdminView() {
     // Un écran qui répond ailleurs qu'où l'on regarde ne répond pas.
     // Sous `lg`, la liste et la fiche s'excluent déjà (`hidden lg:flex`) : rien
     // à cloisonner, c'est la page qui défile.
-    <div className="mx-auto w-full max-w-6xl lg:grid lg:h-[calc(100vh-10rem)] lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] lg:items-stretch lg:gap-6 lg:overflow-hidden">
+    <div className="mx-auto w-full max-w-6xl lg:grid lg:h-[calc(100vh-20rem)] lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] lg:items-stretch lg:gap-6 lg:overflow-hidden">
       {/* ⚠️ « INVITER UN ATHLÈTE » VIT DANS LA SIDEBAR (`AjouterUnAthlete`) : le
           serveur ne demande que `require_coach`, et il doit être disponible
           depuis toutes les vues. Ici, seulement ce qui est PROPRE à l'admin. */}
       <div className={cn('flex min-h-0 flex-col gap-3', selectionnee && 'hidden lg:flex')}>
-        <div className="flex items-center justify-between gap-2">
-          <p className="font-mono text-[11px] text-muted-foreground">
-            {t('admin.inscrits', { count: users.length })}
-            <span className="hidden lg:inline"> · {t('admin.dansLEquipe', { count: compteurs.equipe })}</span>
-          </p>
-          <Link to="/admin/variantes" className="text-xs text-gold hover:underline">
-            {t('adminVariantes.lien')}
-          </Link>
-        </div>
+        <p className="font-mono text-[11px] text-muted-foreground">
+          {t('admin.inscrits', { count: users.length })}
+          <span className="hidden lg:inline"> · {t('admin.dansLEquipe', { count: compteurs.equipe })}</span>
+        </p>
 
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />

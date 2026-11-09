@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Check, ChevronLeft, Search } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Check, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 
@@ -49,16 +48,8 @@ export function AdminVariantesView() {
   const q = recherche.trim().toUpperCase();
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
-      <Link to="/admin" className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ChevronLeft className="h-4 w-4" /> {t('adminVariantes.retour')}
-      </Link>
-      <header className="flex flex-col gap-1">
-        <h1 className="font-display text-2xl font-bold uppercase tracking-wide">
-          {t('adminVariantes.titre')} <span className="text-gold">· {courante?.nom}</span>
-        </h1>
-        <p className="text-sm text-muted-foreground">{t('adminVariantes.explication')}</p>
-      </header>
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
+      <p className="px-1 text-sm text-muted-foreground">{t('adminVariantes.explication')}</p>
 
       <div className="relative">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />

@@ -43,6 +43,7 @@ import { ErreurDeRoute } from '@/components/erreur-de-route';
 import { AppShell } from '@/components/layout/app-shell';
 import { AthleteSpace } from '@/components/layout/athlete-space';
 import { DashboardView } from '@/views/dashboard';
+import { AdminSpace } from '@/components/layout/admin-space';
 
 // ⚠️ AVANT TOUT RENDU. Une erreur pendant le montage du premier composant doit
 // être vue ; l'installer plus bas laisserait un angle mort là où les pannes de
@@ -175,8 +176,10 @@ const router = createBrowserRouter([
       { path: '/documentation', element: withSuspense(<DocumentationView />) },
       { path: '/library', element: withSuspense(<LibraryView />) },
       { path: '/ma-page', element: withSuspense(<CoachProfileView />) },
-      { path: '/admin', element: withSuspense(<AdminView />) },
-      { path: '/admin/variantes', element: withSuspense(<AdminVariantesView />) },
+      { path: '/admin', element: <AdminSpace />, children: [
+        { index: true, element: withSuspense(<AdminView />) },
+        { path: 'variantes', element: withSuspense(<AdminVariantesView />) },
+      ] },
       { path: '*', element: <Navigate to="/dashboard" replace /> },
     ],
   },
