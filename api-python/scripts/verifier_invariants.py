@@ -882,7 +882,7 @@ INVARIANTS: list[Invariant] = [
         # bloc dont la trame ne prescrit pas le mouvement — des gestes de coach,
         # pas un défaut de code ; on n'arbitre pas. Le seuil monte quand un coach
         # en pose d'autres, il ne se corrige pas à sa place.
-        connu_viole=26,
+        connu_viole=32,
         connu_ticket="FRE-193",
         tags=("donnee", "entrainement"),
     ),
