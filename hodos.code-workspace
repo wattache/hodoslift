@@ -1,95 +1,158 @@
 {
-  "folders": [
-    { "name": "🏔  hodos (racine)",       "path": "." },
-    { "name": "🌐 web",               "path": "web" },
-    { "name": "⚙️  api-python",        "path": "api-python" },
-    { "name": "🦫 api (Go)",          "path": "api" },
-    { "name": "☁️  infra",             "path": "infra" }
-  ],
-  "settings": {
-    // --- Terminaux nommés : menu déroulant du "+" dans le panneau Terminal ---
-    // ⚠️ CHEMINS ABSOLUS : en multi-root, `${workspaceFolder}` est ambigu (cinq
-    // dossiers) et n'est pas résolu dans les profils de terminal.
-    "terminal.integrated.profiles.osx": {
-      "🚀 dev (mprocs · PROD)": {
-        "path": "zsh",
-        "args": ["-lic", "cd /Users/elgusto/projects/hodos && exec make dev"],
-        "icon": "run-all",
-        "color": "terminal.ansiRed"
-      },
-      "🧪 dev-local (mprocs · bac à sable)": {
-        "path": "zsh",
-        "args": ["-lic", "cd /Users/elgusto/projects/hodos && exec make dev-local"],
-        "icon": "beaker",
-        "color": "terminal.ansiMagenta"
-      },
-      "🤖 claude": {
-        "path": "zsh",
-        "args": ["-lic", "cd /Users/elgusto/projects/hodos && { command -v claude >/dev/null && exec claude || { echo '⚠️  CLI claude absent — installe-le : npm i -g @anthropic-ai/claude-code'; exec zsh; }; }"],
-        "icon": "sparkle",
-        "color": "terminal.ansiBlue"
-      },
-      "🌐 web": {
-        "path": "zsh",
-        "args": ["-lic", "cd /Users/elgusto/projects/hodos/web && exec zsh"],
-        "icon": "globe",
-        "color": "terminal.ansiGreen"
-      },
-      "⚙️ api-python (shell)": {
-        "path": "zsh",
-        "args": ["-lic", "cd /Users/elgusto/projects/hodos/api-python && exec zsh"],
-        "icon": "server-process",
-        "color": "terminal.ansiCyan"
-      },
-      "☁️ infra": {
-        "path": "zsh",
-        "args": ["-lic", "cd /Users/elgusto/projects/hodos/infra && exec zsh"],
-        "icon": "cloud",
-        "color": "terminal.ansiYellow"
-      }
-    },
-    "terminal.integrated.tabs.enabled": true,
-    // Python côté api-python : le venv uv, créé par `make install` à la racine.
-    // Absolu, pour la même raison que les terminaux.
-    "python.defaultInterpreterPath": "/Users/elgusto/projects/hodos/api-python/.venv/bin/python",
-    "files.exclude": {
-      "**/node_modules": true,
-      "**/.venv": true,
-      "**/__pycache__": true
-    }
-  },
-  "tasks": {
-    "version": "2.0.0",
-    "tasks": [
-      {
-        // Cmd+Shift+B. mprocs démarre web (:5173) et api-python (:8080).
-        // ⚠️ SUR LA PRODUCTION : chaque geste de l'écran écrit dans Neon.
-        "label": "🚀 dev — web + api-python (PROD)",
-        "type": "shell",
-        "command": "make dev",
-        "options": { "cwd": "/Users/elgusto/projects/hodos" },
-        "group": { "kind": "build", "isDefault": true },
-        "presentation": { "panel": "dedicated", "reveal": "always" },
-        "problemMatcher": []
-      },
-      {
-        // La même stack sur le bac à sable (:55433) : rien n'atteint les athlètes.
-        "label": "🧪 dev-local — web + api-python (bac à sable)",
-        "type": "shell",
-        "command": "make dev-local",
-        "options": { "cwd": "/Users/elgusto/projects/hodos" },
-        "group": "build",
-        "presentation": { "panel": "dedicated", "reveal": "always" },
-        "problemMatcher": []
-      }
-    ]
-  },
-  "extensions": {
-    "recommendations": [
-      "ms-python.python",
-      "charliermarsh.ruff",
-      "dbaeumer.vscode-eslint",
-      "hashicorp.terraform"
-    ]
-  }
+	"folders": [
+		{
+			"name": "hodos",
+			"path": "."
+		},
+		{
+			"name": "web",
+			"path": "web"
+		},
+		{
+			"name": "api-python",
+			"path": "api-python"
+		},
+		{
+			"name": "api",
+			"path": "api"
+		},
+		{
+			"name": "proto",
+			"path": "proto"
+		},
+		{
+			"name": "infra",
+			"path": "infra"
+		},
+		{
+			"name": "scripts",
+			"path": "scripts"
+		}
+	],
+	"extensions": {
+		"recommendations": [
+			"golang.go",
+			"bufbuild.vscode-buf",
+			"dbaeumer.vscode-eslint",
+			"bradlc.vscode-tailwindcss",
+			"ms-python.python",
+			"ms-python.vscode-pylance",
+			"charliermarsh.ruff",
+			"mtxr.sqltools",
+			"mtxr.sqltools-driver-pg",
+			"hashicorp.terraform"
+		]
+	},
+	"settings": {
+		"editor.fontFamily": "'JetBrains Mono', Menlo, monospace",
+		"editor.fontSize": 14,
+		"editor.lineHeight": 1.6,
+		"editor.fontLigatures": false,
+		"terminal.integrated.fontFamily": "'JetBrains Mono', Menlo, monospace",
+		"terminal.integrated.fontSize": 13,
+		"editor.cursorBlinking": "solid",
+		"editor.renderLineHighlight": "gutter",
+		"editor.minimap.enabled": false,
+		"sqltools.highlightQuery": false,
+		"workbench.editor.enablePreview": false,
+		"workbench.editor.enablePreviewFromQuickOpen": false,
+		"workbench.editor.enablePreviewFromCodeNavigation": false,
+		"editor.semanticHighlighting.enabled": true,
+		"editor.semanticTokenColorCustomizations": {
+			"[*Darcula*]": {
+				"rules": {
+					"property": "#9876AA",
+					"variable": "#A9B7C6",
+					"variable.readonly": { "foreground": "#9876AA", "fontStyle": "italic" },
+					"parameter": { "foreground": "#A9B7C6", "fontStyle": "" },
+					"namespace": "#56A8F5",
+					"type": "#20999D"
+				}
+			}
+		},
+		"editor.inlayHints.enabled": "on",
+		"go.toolsManagement.autoUpdate": true,
+		"gopls": {
+			"ui.semanticTokens": true,
+			"ui.inlayhint.hints": {
+				"assignVariableTypes": true,
+				"compositeLiteralFields": true,
+				"compositeLiteralTypes": true,
+				"constantValues": true,
+				"functionTypeParameters": true,
+				"parameterNames": true,
+				"rangeVariableTypes": true
+			}
+		},
+		"[go]": {
+			"editor.formatOnSave": true,
+			"editor.codeActionsOnSave": {
+				"source.organizeImports": "explicit"
+			}
+		},
+		"[python]": {
+			"editor.defaultFormatter": "charliermarsh.ruff",
+			"editor.formatOnSave": true
+		},
+		// Absolu : en multi-root, `${workspaceFolder}` est ambigu.
+		"python.defaultInterpreterPath": "/Users/elgusto/projects/hodos/api-python/.venv/bin/python",
+		"files.exclude": {
+			"**/node_modules": true,
+			"**/.venv": true,
+			"**/__pycache__": true
+		},
+		"search.exclude": {
+			"**/graphify-out": true,
+			"**/node_modules": true,
+			"**/dist": true,
+			"**/.venv": true
+		},
+		// Terminaux nommés (menu du « + »). Chemins absolus : `${workspaceFolder}`
+		// n'est pas résolu dans un profil de terminal en multi-root.
+		"terminal.integrated.tabs.enabled": true,
+		"terminal.integrated.profiles.osx": {
+			"dev (mprocs · PROD)": {
+				"path": "zsh",
+				"args": ["-lic", "cd /Users/elgusto/projects/hodos && exec make dev"],
+				"icon": "run-all",
+				"color": "terminal.ansiRed"
+			},
+			"dev-local (mprocs · bac à sable)": {
+				"path": "zsh",
+				"args": ["-lic", "cd /Users/elgusto/projects/hodos && exec make dev-local"],
+				"icon": "beaker",
+				"color": "terminal.ansiMagenta"
+			},
+			"claude": {
+				"path": "zsh",
+				"args": ["-lic", "cd /Users/elgusto/projects/hodos && exec claude"],
+				"icon": "sparkle",
+				"color": "terminal.ansiBlue"
+			}
+		}
+	},
+	"tasks": {
+		"version": "2.0.0",
+		"tasks": [
+			{
+				// Cmd+Shift+B. ⚠️ SUR LA PRODUCTION : chaque geste de l'écran écrit dans Neon.
+				"label": "dev — web + api-python (PROD)",
+				"type": "shell",
+				"command": "make dev",
+				"options": { "cwd": "/Users/elgusto/projects/hodos" },
+				"group": { "kind": "build", "isDefault": true },
+				"presentation": { "panel": "dedicated", "reveal": "always" },
+				"problemMatcher": []
+			},
+			{
+				"label": "dev-local — web + api-python (bac à sable)",
+				"type": "shell",
+				"command": "make dev-local",
+				"options": { "cwd": "/Users/elgusto/projects/hodos" },
+				"group": "build",
+				"presentation": { "panel": "dedicated", "reveal": "always" },
+				"problemMatcher": []
+			}
+		]
+	}
 }
