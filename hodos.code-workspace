@@ -3,30 +3,6 @@
 		{
 			"name": "hodos",
 			"path": "."
-		},
-		{
-			"name": "web",
-			"path": "web"
-		},
-		{
-			"name": "api-python",
-			"path": "api-python"
-		},
-		{
-			"name": "api",
-			"path": "api"
-		},
-		{
-			"name": "proto",
-			"path": "proto"
-		},
-		{
-			"name": "infra",
-			"path": "infra"
-		},
-		{
-			"name": "scripts",
-			"path": "scripts"
 		}
 	],
 	"extensions": {
@@ -94,7 +70,6 @@
 			"editor.defaultFormatter": "charliermarsh.ruff",
 			"editor.formatOnSave": true
 		},
-		// Absolu : en multi-root, `${workspaceFolder}` est ambigu.
 		"python.defaultInterpreterPath": "/Users/elgusto/projects/hodos/api-python/.venv/bin/python",
 		"files.exclude": {
 			"**/node_modules": true,
@@ -107,52 +82,14 @@
 			"**/dist": true,
 			"**/.venv": true
 		},
-		// Terminaux nommés (menu du « + »). Chemins absolus : `${workspaceFolder}`
-		// n'est pas résolu dans un profil de terminal en multi-root.
+		// Le « + » du panneau Terminal propose mprocs (`make dev`, sur la PRODUCTION).
 		"terminal.integrated.tabs.enabled": true,
 		"terminal.integrated.profiles.osx": {
-			"dev (mprocs · PROD)": {
+			"mprocs": {
 				"path": "zsh",
 				"args": ["-lic", "cd /Users/elgusto/projects/hodos && exec make dev"],
-				"icon": "run-all",
-				"color": "terminal.ansiRed"
-			},
-			"dev-local (mprocs · bac à sable)": {
-				"path": "zsh",
-				"args": ["-lic", "cd /Users/elgusto/projects/hodos && exec make dev-local"],
-				"icon": "beaker",
-				"color": "terminal.ansiMagenta"
-			},
-			"claude": {
-				"path": "zsh",
-				"args": ["-lic", "cd /Users/elgusto/projects/hodos && exec claude"],
-				"icon": "sparkle",
-				"color": "terminal.ansiBlue"
+				"icon": "run-all"
 			}
 		}
-	},
-	"tasks": {
-		"version": "2.0.0",
-		"tasks": [
-			{
-				// Cmd+Shift+B. ⚠️ SUR LA PRODUCTION : chaque geste de l'écran écrit dans Neon.
-				"label": "dev — web + api-python (PROD)",
-				"type": "shell",
-				"command": "make dev",
-				"options": { "cwd": "/Users/elgusto/projects/hodos" },
-				"group": { "kind": "build", "isDefault": true },
-				"presentation": { "panel": "dedicated", "reveal": "always" },
-				"problemMatcher": []
-			},
-			{
-				"label": "dev-local — web + api-python (bac à sable)",
-				"type": "shell",
-				"command": "make dev-local",
-				"options": { "cwd": "/Users/elgusto/projects/hodos" },
-				"group": "build",
-				"presentation": { "panel": "dedicated", "reveal": "always" },
-				"problemMatcher": []
-			}
-		]
 	}
 }
