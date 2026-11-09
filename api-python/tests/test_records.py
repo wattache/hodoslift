@@ -86,14 +86,16 @@ def _records(monde):
 # LA RÈGLE CENTRALE — un record est ce qui a été FAIT
 # --------------------------------------------------------------------------- #
 
-def test_les_cinq_mouvements_ont_leurs_records_chin_up_compris(monde):
-    """Les colonnes du tableau sont `MOUVEMENTS_PRINCIPAUX` — la liste que la
-    génération prend pour ordre de repli (FRE-239). MUTATION QUI ROUGIT :
-    retirer CHIN UP de la liste — son record disparaîtrait sans bruit."""
+def test_les_sept_colonnes_du_tableau_ont_leurs_records(monde):
+    """Les colonnes du tableau sont `MOUVEMENTS_SUIVIS` : le front en dessine
+    sept, bench et deadlift compris. MUTATION QUI ROUGIT : interroger
+    `MOUVEMENTS_PRINCIPAUX` (cinq) — les colonnes BENCH PRESS et DEADLIFT
+    restent vides sans bruit, comme pour Aubin."""
     s = _semaine(monde)
-    for nom in ("MUSCLE UP", "PULL UP", "CHIN UP", "DIPS", "SQUAT"):
+    tous = {"MUSCLE UP", "PULL UP", "CHIN UP", "DIPS", "SQUAT", "BENCH PRESS", "DEADLIFT"}
+    for nom in tous:
         _ligne(monde, s, name=nom, weight="20")
-    assert {m for (m, _reps) in _records(monde)} == {"MUSCLE UP", "PULL UP", "CHIN UP", "DIPS", "SQUAT"}
+    assert {m for (m, _reps) in _records(monde)} == tous
 
 
 def test_une_ligne_SANS_RPE_ne_fait_pas_un_record(monde):

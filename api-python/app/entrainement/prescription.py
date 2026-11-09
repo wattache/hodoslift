@@ -27,8 +27,14 @@ CHAMPS_PRESCRIPTION: frozenset[str] = frozenset({
 })
 
 #: L'ordre CANONIQUE des mouvements principaux : le repli de la génération quand
-#: le coach n'a jamais configuré sa sélection, et les colonnes des records.
+#: le coach n'a jamais configuré sa sélection.
 MOUVEMENTS_PRINCIPAUX: list[str] = ["MUSCLE UP", "PULL UP", "CHIN UP", "DIPS", "SQUAT"]
+
+#: Les mouvements qui ont leurs records : les colonnes que le front dessine
+#: (`PRINCIPAL_MOVEMENTS`, web/src/lib/constants.ts).
+#: ⚠️ PAS `MOUVEMENTS_PRINCIPAUX` élargi : bench et deadlift y entreraient dans
+#: l'ordre de repli, et la génération de blocs existants changerait d'ordre.
+MOUVEMENTS_SUIVIS: list[str] = [*MOUVEMENTS_PRINCIPAUX, "BENCH PRESS", "DEADLIFT"]
 
 
 def realise_vide() -> dict[str, Any]:
