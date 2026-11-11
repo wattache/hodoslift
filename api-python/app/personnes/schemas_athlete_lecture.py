@@ -84,6 +84,8 @@ class AthletePublic(BaseModel):
     # quand la colonne est nulle). Un défaut la rendrait optionnelle dans le
     # contrat, et le front devrait alors se défendre d'une absence impossible.
     currentOneRM: UnRM
+    # Les disques techniques de sa salle, en kg, croissants — un rappel au coach.
+    disquesTechniques: list[float]
 
 
 class AthleteMine(AthletePublic):

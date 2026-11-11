@@ -27,7 +27,7 @@ from app.socle.authz import porte_un_lien
 COMMON_COLS = """
     a.legacy_id, a.first_name, a.last_name, a.gender, a.height_cm, a.weight_kg,
     CAST(date_part('year', age(current_date, a.birth_date)) AS integer) AS age,
-    a.current_one_rm, a.coach_uid,
+    a.current_one_rm, a.coach_uid, a.disques_techniques,
     (SELECT p.id FROM programs p WHERE p.athlete_id = a.id LIMIT 1) AS program_id
 """
 # /mine : mêmes colonnes + la PII de compte (email, user_uid).
@@ -305,6 +305,7 @@ def map_common(row) -> dict:
         "coachId": row["coach_uid"],
         "programId": row["program_id"],
         "currentOneRM": _one_rm(row["current_one_rm"]),
+        "disquesTechniques": [float(d) for d in row["disques_techniques"]],
     }
 
 

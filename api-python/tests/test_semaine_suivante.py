@@ -20,7 +20,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
-from app.entrainement.semaine_suivante import granularite, resoudre_increment, semaine_suivante
+from app.entrainement.semaine_suivante import resoudre_increment, semaine_suivante
 from tests.conftest import client_de, AUTH
 
 _AUTH = AUTH
@@ -221,46 +221,24 @@ def test_une_séance_reste_VIDE_plutôt_que_d_inventer_une_ligne():
 
 
 # --------------------------------------------------------------------------- #
-# ⚠️ L'INCRÉMENT DE CHARGE, ET LE PAS QUI L'ARRONDIT
-#
-# Ce bloc éprouvait le mode POURCENTAGE, retiré le 01/09/2026 (voir
-# `resoudre_increment`). Ce qui restait vrai a été réécrit en KILOS plutôt que
-# supprimé : le pas et son arrondi ne dépendaient pas de l'unité, seuls les
-# exemples en dépendaient.
+# L'INCRÉMENT DE CHARGE S'APPLIQUE TEL QU'ÉCRIT
 # --------------------------------------------------------------------------- #
 
-def test_le_pas_du_SQUAT_est_de_2_5():
-    """Un coach écrit « +3 kg » sur un squat, mais le squat ne se charge pas plus
-    fin que 2,5 : l'arrondi VERS LE HAUT donne 5.
-
-    ⚠️ « 3 » ET PAS « 4 », ET C'EST TOUT L'INTÉRÊT DE L'EXEMPLE. Avec 4, la
-    réponse vaut 105 au pas de 2,5 COMME au pas par défaut de 1,25, et même en
-    arrondissant au plus proche — la spec était verte quoi qu'on casse. Avec 3,
-    les trois réponses divergent : 105, 103,75 et 102,5."""
-    source = semaine([seance([ligne(name="SQUAT", weight="100", increment="3")])])
-    assert _lignes(semaine_suivante(bloc([source])))[0]["weight"] == "105"
-
-
-def test_un_petit_incrément_NE_S_ARRONDIT_PAS_À_ZÉRO():
-    """⚠️ L'ARRONDI VA VERS LE HAUT, ET C'EST TOUT L'ENJEU. « +1 kg » sur un squat
-    fait moins de la moitié du pas de 2,5. Arrondi au plus proche, l'incrément
-    vaudrait ZÉRO : la charge ne bougerait plus jamais, et le coach chercherait
-    longtemps pourquoi sa progression est à l'arrêt.
-
-    Cette spec a été écrite APRÈS coup — une mutation (arrondi au plus proche) a
-    survécu aux quatre cas alors présents, qui tombaient tous du bon côté par
-    hasard."""
-    source = semaine([seance([ligne(name="SQUAT", weight="100", increment="1")])])
-    assert _lignes(semaine_suivante(bloc([source])))[0]["weight"] == "102.5"
+def test_l_increment_s_applique_TEL_QU_ECRIT_sans_arrondi():
+    """William, 11/11 : un pas de 1,5 changeait un +2,5 en +3. Les disques de la
+    salle de l'athlète sont un RAPPEL au coach (avertissement à la saisie), pas
+    un calcul. MUTATION QUI ROUGIT : remettre l'arrondi au pas — 2,5 au pas de
+    1,5 sort à 3, et 3 au pas du squat sort à 5."""
+    bloc_ = bloc([semaine([seance([
+        ligne(name="DIPS", weight="20", increment="2.5"),
+        ligne(name="SQUAT", weight="100", increment="3"),
+    ])])])
+    bloc_["base"]["granularity"] = {"DIPS": "1.5"}
+    assert [x["weight"] for x in _lignes(semaine_suivante(bloc_))] == ["22.5", "103"]
 
 
 def test_un_ACCESSOIRE_progresse_comme_les_autres():
-    """⚠️ LE CONTRE-EXEMPLE DU RETRAIT DE `%`. Avant, un mouvement sans 1RM — un
-    curl — ne pouvait PAS progresser en pourcentage : la charge restait celle de
-    la semaine passée, en silence (c'était l'objet de FRE-105). En kilos, la
-    question ne se pose plus : il n'y a rien à résoudre, donc rien à manquer.
-    Seul le pas par défaut (1,25) le distingue du squat — « +5 kg » y tombe
-    juste, là où le squat l'aurait arrondi de la même façon."""
+    """Un mouvement sans 1RM — un curl — progresse en kilos comme les autres."""
     source = semaine([seance([ligne(name="CURL BICEPS", weight="10", increment="5")])])
     assert _lignes(semaine_suivante(bloc([source])))[0]["weight"] == "15"
 
@@ -280,14 +258,6 @@ def test_un_increment_qui_porte_encore_l_unité_RETIRÉE_vaut_des_KILOS():
 
     suffixe = semaine([seance([ligne(name="SQUAT", weight="100", increment="5%")])])
     assert _lignes(semaine_suivante(bloc([suffixe])))[0]["weight"] == "100"
-
-
-def test_le_pas_de_charge_du_coach_l_emporte():
-    assert granularite("SQUAT", {"SQUAT": "5"}) == 5
-    assert granularite("SQUAT", {}) == 2.5
-    assert granularite("CURL", {}) == 1.25
-    # Un réglage absurde ne remplace pas le défaut : il est ignoré.
-    assert granularite("SQUAT", {"SQUAT": "0"}) == 2.5
 
 
 def test_une_charge_qui_n_est_PAS_un_nombre_ne_bouge_pas():
@@ -332,9 +302,8 @@ def monde(pg):
     source = pg.execute(text(
         "INSERT INTO training_exercises (session_id, position, name, weight, "
         "increment, increment_unit, reps_done, felt_rpe) "
-        # ⚠️ LE 1RM DE L'ATHLÈTE VAUT 200 ET NE DOIT RIEN CHANGER : sous l'ancien
-        # mode `%`, « 4 » aurait donné 8 kg (arrondis à 10) et la charge 110. En
-        # kilos, elle vaut 105. Le contre-exemple est dans les chiffres.
+        # Le 1RM de l'athlète vaut 200 et ne change rien : l'incrément est en
+        # kilos, appliqué tel quel.
         "VALUES (:s,0,'SQUAT','100','4','kg','8','9') RETURNING id"), {"s": s}).scalar()
     return {"pg": pg, "bloc": str(b), "ligne_source": str(source)}
 
@@ -360,7 +329,7 @@ def test_la_semaine_ecrite_n_a_pas_de_nom_et_prend_le_numero_libre(monde):
 
 
 def test_la_route_écrit_la_semaine_et_la_rend(monde):
-    """L'incrément de 4 kg du squat, arrondi à son pas (2,5) → 5."""
+    """L'incrément de 4 kg du squat s'applique tel quel → 104."""
     r = _client().post(f"/programs/p1/blocks/{monde['bloc']}/next-week", headers=_AUTH)
     assert r.status_code == 201, r.text[:300]
     semaine_lue = r.json()
@@ -368,7 +337,7 @@ def test_la_route_écrit_la_semaine_et_la_rend(monde):
     assert semaine_lue["weekNumber"] == 2
     assert semaine_lue["startDate"] == "2026-03-09"
     ligne_lue = semaine_lue["sessions"][0]["exercises"][0]
-    assert ligne_lue["weight"] == "105"
+    assert ligne_lue["weight"] == "104"
     # Le réalisé de la semaine passée ne traverse pas.
     assert (ligne_lue["repsDone"], ligne_lue["feltRPE"]) == (None, None)
     # Et l'identité est NEUVE — celle du serveur, pas celle de la source.

@@ -3786,6 +3786,94 @@
         }
       }
     },
+    "/athletes/{athlete_id}/disques": {
+      "put": {
+        "tags": [
+          "athlete-profile"
+        ],
+        "summary": "Poser Disques",
+        "description": "Les disques techniques de la salle de l'athlète — lui-même, son coach ou\nson kiné : c'est l'athlète qui connaît sa salle.",
+        "operationId": "poser_disques_athletes__athlete_id__disques_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "athlete_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Athlete Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisquesTechniques"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisquesTechniques"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authentifié, mais hors de son périmètre.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/coach-profiles/me": {
       "get": {
         "tags": [
@@ -11680,6 +11768,13 @@
           "currentOneRM": {
             "$ref": "#/components/schemas/UnRM"
           },
+          "disquesTechniques": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Disquestechniques"
+          },
           "email": {
             "anyOf": [
               {
@@ -11753,7 +11848,8 @@
           "id",
           "firstName",
           "lastName",
-          "currentOneRM"
+          "currentOneRM",
+          "disquesTechniques"
         ],
         "title": "AthleteMine",
         "description": "`GET /athletes/mine` — mes athlètes, AVEC la PII de compte.\n\n⚠️ `kineUid` sort ICI et PAS dans `AthletePublic`. « Cet athlète est suivi par\nun kiné » est une information de santé : elle appartient à l'athlète, à son\ncoach et à un admin."
@@ -12024,6 +12120,13 @@
           },
           "currentOneRM": {
             "$ref": "#/components/schemas/UnRM"
+          },
+          "disquesTechniques": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Disquestechniques"
           }
         },
         "additionalProperties": false,
@@ -12032,7 +12135,8 @@
           "id",
           "firstName",
           "lastName",
-          "currentOneRM"
+          "currentOneRM",
+          "disquesTechniques"
         ],
         "title": "AthletePublic",
         "description": "Un athlète SANS PII de compte : ni email, ni compte lié, ni kiné.\n\nRendu par `GET /athletes/suivis` (les athlètes que suit le kiné appelant), et\nsocle de `AthleteMine`. `height` et `weight` absents sont `null`, jamais zéro."
@@ -14134,6 +14238,33 @@
         ],
         "title": "DispoDeCoach",
         "description": "Une disponibilité déclarée par UN coach, toutes compétitions confondues.\n\nSeules les lignes réellement déclarées sortent, sans matrice comblée : « il n'a\nrien dit sur cette compétition » se lit comme une absence.\n\n`competitionId` et non `coachUid` : le coach est le paramètre de la requête,\nce qu'on apprend, c'est OÙ il va."
+      },
+      "DisquesTechniques": {
+        "properties": {
+          "disques": {
+            "items": {
+              "enum": [
+                0.25,
+                0.5,
+                1,
+                1.25,
+                1.5,
+                2,
+                2.5
+              ]
+            },
+            "type": "array",
+            "maxItems": 7,
+            "title": "Disques"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "disques"
+        ],
+        "title": "DisquesTechniques",
+        "description": "Corps et réponse de `PUT /athletes/{id}/disques` : les disques de sa salle.\n\nUne liste vide est permise : une salle sans petits disques n'en coche aucun."
       },
       "DossierDouleur": {
         "properties": {

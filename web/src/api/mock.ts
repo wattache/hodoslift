@@ -90,6 +90,7 @@ export const mockAthletes: Athlete[] = [
     // montrent le cas RÉEL du jour de la livraison, où personne ne les a encore.
     currentOneRM: { muscleUp: 12, pullUp: 45, chinUp: 47.5, dip: 60, squat: 120,
                     benchPress: 55, deadlift: 130 },
+    disquesTechniques: [1.25, 2.5],
     email: 'lea@frenchforge.dev',
     linkedUserId: 'mock-coach',
     // ⚠️ SERVI PAR BROKKR (FRE-92), et SEULEMENT pour qui a concouru. Léa a une
@@ -118,6 +119,7 @@ export const mockAthletes: Athlete[] = [
     coachId: 'mock-coach',
     programId: 'mock-program-theo',
     currentOneRM: { muscleUp: 25, pullUp: 70, chinUp: 72.5, dip: 90, squat: 160 },
+    disquesTechniques: [1.25, 2.5],
     email: 'theo@frenchforge.dev',
     // Compte lié DIFFÉRENT de celui de l'utilisateur mock : c'est lui qui permet
     // de vérifier que le calendrier lit les dispos de l'athlète AFFICHÉ.
@@ -135,6 +137,7 @@ export const mockAthletes: Athlete[] = [
     coachId: 'other-coach',
     programId: null,
     currentOneRM: { pullUp: 30, dip: 42.5, squat: 95 },
+    disquesTechniques: [1.25, 2.5],
     email: null,
     linkedUserId: null,
   },
@@ -154,6 +157,7 @@ export const mockAthletes: Athlete[] = [
     coachId: 'mock-coach',
     programId: null,
     currentOneRM: { pullUp: 20, dip: 30, squat: 80 },
+    disquesTechniques: [1.25, 2.5],
     email: null,
     linkedUserId: null,
     archiveLe: iso(-45) + 'T09:00:00Z',
@@ -173,6 +177,7 @@ export const mockAthletes: Athlete[] = [
     coachId: 'mock-coach',
     programId: null,
     currentOneRM: {},
+    disquesTechniques: [1.25, 2.5],
     email: null,
     linkedUserId: null,
     archiveLe: null,

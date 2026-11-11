@@ -414,3 +414,43 @@ def test_un_1RM_a_zero_RETIRE_la_cle(auth_as, sql):
     assert "chinUp" not in orm, "la clé doit DISPARAÎTRE, pas valoir null"
     # ⚠️ Et le merge continue de préserver ce qu'on n'a pas touché.
     assert float(orm["squat"]) == 120
+
+
+# --------------------------------------------------------------------------- #
+# Les disques techniques de sa salle
+# --------------------------------------------------------------------------- #
+
+
+def _disques(conn, legacy="a1"):
+    return [float(d) for d in conn.execute(
+        text("SELECT disques_techniques FROM athletes WHERE legacy_id = :l"), {"l": legacy}).scalar()]
+
+
+def test_une_fiche_neuve_porte_1_25_et_2_5(auth_as, sql):
+    _seed_row(sql)
+    assert _disques(sql) == [1.25, 2.5]
+
+
+def test_l_athlete_pose_lui_meme_les_disques_de_sa_salle(auth_as, sql):
+    """C'est l'athlète qui connaît sa salle. MUTATION QUI ROUGIT : la route en
+    `staff` — l'athlète reçoit 403."""
+    _seed_row(sql, user_uid="ath-1")
+    r = auth_as(uid="ath-1").put("/athletes/a1/disques", headers=_AUTH, json={"disques": [2.5, 1.5, 2.5]})
+    assert r.status_code == 200, r.text[:300]
+    assert r.json() == {"disques": [1.5, 2.5]}
+    assert _disques(sql) == [1.5, 2.5]
+
+
+def test_le_coach_les_pose_aussi_et_un_etranger_non(auth_as, sql):
+    _seed_row(sql)
+    assert auth_as(uid="coach-1").put("/athletes/a1/disques", headers=_AUTH,
+                                      json={"disques": []}).status_code == 200
+    assert _disques(sql) == []
+    assert auth_as(uid="intrus").put("/athletes/a1/disques", headers=_AUTH,
+                                     json={"disques": [1]}).status_code in (403, 404)
+
+
+def test_un_disque_inconnu_est_refuse(auth_as, sql):
+    _seed_row(sql)
+    r = auth_as(uid="coach-1").put("/athletes/a1/disques", headers=_AUTH, json={"disques": [3]})
+    assert r.status_code == 422

@@ -296,6 +296,11 @@ CREATE TABLE athletes (
     poids_depart_kg numeric CONSTRAINT poids_depart_kg_positif CHECK (poids_depart_kg > 0),
     poids_depart_le date,
     CONSTRAINT poids_depart_par_paire CHECK ((poids_depart_kg IS NULL) = (poids_depart_le IS NULL)),
+    -- Les disques techniques de sa salle : un rappel au coach, pas un calcul —
+    -- l'incrément s'applique tel qu'écrit, l'écran avertit s'il ne se charge pas.
+    disques_techniques numeric[] NOT NULL DEFAULT '{1.25,2.5}'
+        CONSTRAINT disques_techniques_connus
+        CHECK (disques_techniques <@ '{0.25,0.5,1,1.25,1.5,2,2.5}'::numeric[]),
     gender     gender,
     -- La structure de la FICHE (FRE-13) — pas forcément celle de son compte :
     -- Nico est athlète French Forge et coach SCAPPULIFT. Celle du coach qui la

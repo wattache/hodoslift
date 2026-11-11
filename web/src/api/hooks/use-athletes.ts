@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api/client';
 import { mockAthletes, mockResolve, mockStructureDe } from '@/api/mock';
-import type { AccesSupportDemande, AccesSupportEcrit, Athlete, AthleteAnnuaire, AthleteArchive, AthleteCoachReassign, AthleteCreate, AthleteKineSet, AthleteProfilePatch } from '@/api/types';
+import type { AccesSupportDemande, AccesSupportEcrit, Athlete, AthleteAnnuaire, AthleteArchive, AthleteCoachReassign, AthleteCreate, AthleteKineSet, AthleteProfilePatch, DisquesTechniques } from '@/api/types';
 import { useMe } from '@/api/hooks/use-me';
 import { useSlugCourant } from '@/api/hooks/use-structure-choisie';
 import { isFirebaseConfigured } from '@/firebase';
@@ -174,6 +174,18 @@ export function usePatchAthleteProfile() {
   return useMutation({
     mutationFn: ({ athleteId, patch }: { athleteId: string; patch: AthleteProfilePatch }) =>
       isMock ? mockResolve({ ok: true }) : api.patch<unknown, AthleteProfilePatch>(`/athletes/${athleteId}/profile`, patch),
+    onSuccess: () => invalidateAthletes(qc),
+  });
+}
+
+/** PUT /athletes/{id}/disques — les disques techniques de sa salle (l'athlète,
+ *  son coach ou son kiné). */
+export function usePoserDisques() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ athleteId, disques }: { athleteId: string; disques: number[] }) =>
+      isMock ? mockResolve({ disques })
+             : api.put<unknown, DisquesTechniques>(`/athletes/${athleteId}/disques`, { disques: disques as DisquesTechniques['disques'] }),
     onSuccess: () => invalidateAthletes(qc),
   });
 }

@@ -212,7 +212,6 @@
     "foisEnTier_other": "{{count}} razy jako {{tier}}",
     "format": "Format",
     "genererLaSemaine1": "Wygeneruj tydzień 1",
-    "granulariteKg": "Skok (kg)",
     "historique": "Historia",
     "incrAbrege": "Przyrost",
     "jamais": "nigdy",
@@ -2129,5 +2128,11 @@
     "navigation": "Sekcje administracji",
     "equipe": "Zespół",
     "variantes": "Warianty rekordów"
+  },
+  "disques": {
+    "titre": "Talerze techniczne",
+    "intro": "Małe talerze na jego siłowni. Trener dostaje ostrzeżenie, gdy przyrostu nie da się nimi załadować; nic nie jest zaokrąglane.",
+    "echec": "Nie udało się zapisać talerzy.",
+    "nonChargeable": "Nie da się załadować jego talerzami ({{disques}})"
   }
 }

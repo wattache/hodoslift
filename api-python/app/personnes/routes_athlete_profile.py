@@ -20,7 +20,7 @@ from app.socle.erreurs import erreurs
 from app.socle.audit import log_write
 from app.socle.authz import AthleteAccess, require_athlete_access
 from app.socle.db import get_session
-from app.personnes.schemas_athlete_profile import AthleteProfilePatch
+from app.personnes.schemas_athlete_profile import AthleteProfilePatch, DisquesTechniques
 from app.socle.schemas_ecriture import ChampsEcrits
 from app.socle.erreurs import ErreurMetier
 
@@ -166,3 +166,20 @@ def patch_profile(
         fields=sorted(data.keys()),
     )
     return {"ok": True, "written": sorted(data.keys())}
+
+
+@router.put("/disques", response_model=DisquesTechniques, responses=erreurs(401, 403, 404))
+def poser_disques(
+    payload: DisquesTechniques,
+    access: AthleteAccess = Depends(require_athlete_access("owner_or_staff")),
+) -> dict:
+    """Les disques techniques de la salle de l'athlète — lui-même, son coach ou
+    son kiné : c'est l'athlète qui connaît sa salle."""
+    disques = sorted(set(payload.disques))
+    with get_session() as session:
+        session.execute(text(
+            "UPDATE athletes SET disques_techniques = CAST(:d AS numeric[]) WHERE legacy_id = :legacy"),
+            {"d": disques, "legacy": access.athlete_id})
+    log_write(uid=access.claims["uid"], resource="athlete_disques", doc_path=f"athletes/{access.athlete_id}",
+              fields=["disques_techniques"])
+    return {"disques": disques}

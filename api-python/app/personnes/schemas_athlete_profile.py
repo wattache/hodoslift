@@ -180,3 +180,17 @@ class AccesSupportDemande(BaseModel):
     """
     model_config = ConfigDict(extra="forbid")
     heures: int = Field(default=24, ge=1, le=168)
+
+
+#: Les disques techniques qu'une salle peut porter, en kg.
+DisqueTechnique = Literal[0.25, 0.5, 1, 1.25, 1.5, 2, 2.5]
+
+
+class DisquesTechniques(BaseModel):
+    """Corps et réponse de `PUT /athletes/{id}/disques` : les disques de sa salle.
+
+    Une liste vide est permise : une salle sans petits disques n'en coche aucun."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    disques: list[DisqueTechnique] = Field(max_length=7)

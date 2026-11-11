@@ -1071,6 +1071,27 @@ export interface paths {
         patch: operations["patch_profile_athletes__athlete_id__profile_patch"];
         trace?: never;
     };
+    "/athletes/{athlete_id}/disques": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Poser Disques
+         * @description Les disques techniques de la salle de l'athlète — lui-même, son coach ou
+         *     son kiné : c'est l'athlète qui connaît sa salle.
+         */
+        put: operations["poser_disques_athletes__athlete_id__disques_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/coach-profiles/me": {
         parameters: {
             query?: never;
@@ -2952,6 +2973,8 @@ export interface components {
              */
             programId?: string | null;
             currentOneRM: components["schemas"]["UnRM"];
+            /** Disquestechniques */
+            disquesTechniques: number[];
             /** Email */
             email?: string | null;
             /** Linkeduserid */
@@ -3031,6 +3054,8 @@ export interface components {
              */
             programId?: string | null;
             currentOneRM: components["schemas"]["UnRM"];
+            /** Disquestechniques */
+            disquesTechniques: number[];
         };
         /** Attempt */
         Attempt: {
@@ -3805,6 +3830,16 @@ export interface components {
              * @enum {string}
              */
             status: "pending" | "available" | "unavailable";
+        };
+        /**
+         * DisquesTechniques
+         * @description Corps et réponse de `PUT /athletes/{id}/disques` : les disques de sa salle.
+         *
+         *     Une liste vide est permise : une salle sans petits disques n'en coche aucun.
+         */
+        DisquesTechniques: {
+            /** Disques */
+            disques: (0.25 | 0.5 | 1 | 1.25 | 1.5 | 2 | 2.5)[];
         };
         /**
          * DossierDouleur
@@ -9169,6 +9204,68 @@ export interface operations {
             };
             /** @description Conflit avec l'état existant (unicité, ou dépendance qui empêche). */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    poser_disques_athletes__athlete_id__disques_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                athlete_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisquesTechniques"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisquesTechniques"];
+                };
+            };
+            /** @description Jeton absent, expiré ou invalide. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Authentifié, mais hors de son périmètre. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

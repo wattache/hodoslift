@@ -4,7 +4,7 @@ Le réalisé est vidé, les incréments appliqués, les charges effacées là o�
 ne les fait progresser. Calcul PUR : il rend une structure, et n'écrit rien.
 
 Le calcul vit ici et non au front : toutes ses entrées sont en base (la semaine
-précédente et son réalisé, la trame, la granularité du bloc).
+précédente et son réalisé, la trame).
 
 ⚠️ Il n'y a PAS d'unité `%`, et le module ne lit aucun 1RM : voir
 `resoudre_increment`.
@@ -17,11 +17,6 @@ from datetime import date, timedelta
 from typing import Any
 
 from app.entrainement.prescription import realise_vide
-
-# Le plus petit pas de charge, en kg. 1,25 partout, 2,5 au squat.
-GRANULARITE_DEFAUT = 1.25
-GRANULARITE_PAR_MOUVEMENT = {"SQUAT": 2.5}
-
 
 def _nombre(valeur: Any) -> float | None:
     """Lit un nombre écrit par un coach : « 47,5 » comme « 47.5 ».
@@ -39,33 +34,11 @@ def _entier(valeur: Any) -> int | None:
     return None if n is None else int(n)
 
 
-def granularite(mouvement: str, configuree: dict[str, str] | None) -> float:
-    """Rend le pas de charge, en kg.
+def resoudre_increment(ligne: dict[str, Any]) -> float | None:
+    """Rend l'incrément de charge en KILOS, tel qu'écrit. `None` si ce n'est pas un nombre.
 
-    Le réglage du coach sur la BASE d'abord, puis le pas propre au mouvement,
-    puis le défaut.
-    """
-    cle = (mouvement or "").upper()
-    reglage = _nombre((configuree or {}).get(cle))
-    if reglage is not None and reglage > 0:
-        return reglage
-    return GRANULARITE_PAR_MOUVEMENT.get(cle, GRANULARITE_DEFAUT)
-
-
-def _arrondir_au_pas(valeur: float, pas: float) -> float:
-    """Arrondit au pas, ⚠️ VERS LE HAUT : « 2 kg au pas de 1,25 » donne 2,5.
-
-    Au plus proche, un incrément pourrait valoir zéro, et la progression
-    s'arrêterait en silence.
-    """
-    if pas <= 0:
-        return valeur
-    return round(-(-valeur // pas) * pas, 2)
-
-
-def resoudre_increment(ligne: dict[str, Any],
-                       pas: float | None = None) -> float | None:
-    """Rend l'incrément de charge en KILOS, arrondi au pas. `None` si ce n'est pas un nombre.
+    ⚠️ AUCUN ARRONDI. Les disques de la salle de l'athlète sont un rappel au coach
+    (un avertissement à la saisie), pas un calcul : un +2,5 reste +2,5.
 
     ⚠️ Pas d'unité `%`, et ce n'est pas un oubli. Un pourcentage porterait sur un
     1RM lu AU MOMENT de la génération : le même « +5 % » donnerait une charge
@@ -76,10 +49,7 @@ def resoudre_increment(ligne: dict[str, Any],
     brut = str(ligne.get("increment") or "").strip()
     if not brut:
         return None
-    n = _nombre(brut)
-    if n is None:
-        return None
-    return _arrondir_au_pas(n, pas) if pas else n
+    return _nombre(brut)
 
 
 def _cle_variantes(valeur: Any) -> str:
@@ -264,9 +234,7 @@ def semaine_suivante(bloc: dict[str, Any]) -> dict[str, Any]:
                         arrondi = round(borne * 2) / 2
                         ligne["aimedRPE"] = str(int(arrondi) if arrondi.is_integer() else arrondi)
                 elif ligne.get("weight") or charge_reelle is not None:
-                    pas = granularite(ligne.get("name"), base.get("granularity"))
-                    inc = resoudre_increment(
-                        {**ligne, "increment": increment, "incrementUnit": unite}, pas)
+                    inc = resoudre_increment({**ligne, "increment": increment, "incrementUnit": unite})
                     charge = charge_reelle if charge_reelle is not None else _nombre(ligne.get("weight"))
                     if inc is not None and charge is not None:
                         somme = round(charge + inc, 2)

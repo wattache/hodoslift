@@ -558,6 +558,7 @@ export function TrainingView() {
                 onAjouterObjectif={o => editor.addObjective(o)}
                 objectifs={block.objectives ?? []}
                 onModifierObjectif={(i, o) => editor.replaceObjective(i, o)}
+                disques={athlete.disquesTechniques}
               />
             </>
           ) : brancheSemaine && week ? (

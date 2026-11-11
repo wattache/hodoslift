@@ -195,7 +195,6 @@
     "foisEnTier_other": "{{count}} fois en {{tier}}",
     "format": "Format",
     "genererLaSemaine1": "Générer la semaine 1",
-    "granulariteKg": "Granularité kg",
     "historique": "Historique",
     "incrAbrege": "Incr.",
     "jamais": "jamais",
@@ -1970,5 +1969,11 @@
     "navigation": "Sections de l’admin",
     "equipe": "Équipe",
     "variantes": "Variantes des records"
+  },
+  "disques": {
+    "titre": "Disques techniques",
+    "intro": "Les petits disques de sa salle. Le coach est prévenu quand un incrément ne se charge pas avec ; rien n’est arrondi.",
+    "echec": "Les disques n’ont pas pu être enregistrés.",
+    "nonChargeable": "Ne se charge pas avec ses disques ({{disques}})"
   }
 }

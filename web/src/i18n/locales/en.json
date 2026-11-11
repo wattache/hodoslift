@@ -195,7 +195,6 @@
     "foisEnTier_other": "{{count}} times as {{tier}}",
     "format": "Format",
     "genererLaSemaine1": "Generate week 1",
-    "granulariteKg": "Step (kg)",
     "historique": "History",
     "incrAbrege": "Incr.",
     "jamais": "never",
@@ -1970,5 +1969,11 @@
     "navigation": "Admin sections",
     "equipe": "Team",
     "variantes": "Record variants"
+  },
+  "disques": {
+    "titre": "Technical plates",
+    "intro": "The small plates at their gym. The coach is warned when an increment can’t be loaded with them; nothing is rounded.",
+    "echec": "The plates could not be saved.",
+    "nonChargeable": "Can’t be loaded with their plates ({{disques}})"
   }
 }

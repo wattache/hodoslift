@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { UserRound } from 'lucide-react';
 
+import { DisquesTechniques } from '@/components/dashboard/disques-techniques';
 import { FicheAthlete } from '@/components/dashboard/fiche-athlete';
 import { NotificationsPush } from '@/components/dashboard/notifications-push';
 import { ReglageProgression } from '@/components/dashboard/reglage-progression';
@@ -25,6 +26,9 @@ export function ProfilAthleteView() {
         </h2>
         <FicheAthlete athlete={athlete} canManage={sel.canManage} />
       </section>
+
+      {/* Les disques de sa salle : un rappel au coach quand il écrit un incrément. */}
+      <DisquesTechniques />
 
       {/* La suite que l'onglet devait accueillir : le rendu de la progression,
           au choix de la personne qui regarde — deux rangées, pas un écran. */}

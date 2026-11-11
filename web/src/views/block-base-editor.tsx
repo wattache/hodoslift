@@ -29,6 +29,7 @@ import { useTranslation } from 'react-i18next';
 import { useEnLigne } from '@/lib/reseau';
 import { ComboboxMultiple } from '@/components/ui/combobox';
 import { MAX_VARIANTES } from '@/lib/variantes';
+import { incrementChargeable } from '@/lib/disques';
 
 /** Éditeur de la trame (BASE) d'un bloc d'entraînement.
  *  Sections : Répartition hebdo (daySplit/tiers) · Principes (par mouvement) ·
@@ -77,6 +78,9 @@ interface Props {
   onModifierObjectif?: (index: number, o: BlockObjective) => void;
   /** Blocs précédents du macro — pour l'historique de progression par mouvement. */
   pastBlocks?: BlockEditing[];
+  /** Les disques techniques de la salle de l'athlète : un incrément qui ne s'en
+   *  charge pas est signalé, jamais corrigé. */
+  disques?: readonly number[];
 }
 
 // 'sets' : progresser en VOLUME (3×5 → 4×5), au même titre qu'en charge.
@@ -202,7 +206,7 @@ function dureeDuCycle(split: DayTiers[]): number {
   return joursDuCycle(Math.max(split.length, dernier)).length;
 }
 
-export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, canGenerate, onChange, onGenerate, hasPendingWrites, pastBlocks = [], onAjouterObjectif, objectifs = [], onModifierObjectif }: Props) {
+export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, canGenerate, onChange, onGenerate, hasPendingWrites, pastBlocks = [], onAjouterObjectif, objectifs = [], onModifierObjectif, disques = [] }: Props) {
   /* `index` : l'objectif existant que la ligne rouvre ; `null`, un nouveau. */
   const [objectifDepuis, setObjectifDepuisEtat] = useState<{ o: BlockObjective; index: number | null } | null>(null);
   const setObjectifDepuis = (depuis: BlockObjective | null) => {
@@ -698,12 +702,6 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
   const setS1Date = (field: 's1StartDate' | 's1EndDate', value: string | null) =>
     commit({ ...draft, daySplit, principles, ...datesDeS1(draft, field, value ?? '') });
 
-  const setGranularity = (movement: string, value: string | null) => {
-    const next = { ...(draft.granularity || {}) };
-    if ((value ?? '').trim() === '') delete next[movement]; else next[movement] = value!.trim();
-    commit({ ...draft, daySplit, principles, granularity: next });
-  };
-
   // DnD réordonnancement des chips principaux + des accessoires (au sein d'un même jour).
   // Afficher/masquer l'historique des mouvements dans la BASE (persisté).
   const [showHistory, setShowHistory] = useLocalStorageState('ff-base-show-history', true);
@@ -1009,21 +1007,6 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
           ))}
           <span>{t("base.toucheUneCase")}</span>
         </div>
-        {/* Granularité (pas d'arrondi des incréments, en kg) par mouvement */}
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card/50 p-2">
-          <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{t("base.granulariteKg")}</span>
-          {movements.map(m => (
-            <label key={m} className="flex items-center gap-1.5 rounded-md border border-border/70 bg-background/45 px-2 py-1 text-[11px] text-muted-foreground">
-              {m.slice(0, 6)}
-              <input
-                value={draft.granularity?.[m] ?? ''}
-                onChange={e => setGranularity(m, e.target.value)}
-                placeholder={m.toUpperCase() === 'SQUAT' ? '2.5' : '1.25'}
-                className="h-6 w-14 rounded-md border border-border bg-background px-1 text-center font-mono text-xs text-foreground outline-none focus:border-gold"
-              />
-            </label>
-          ))}
-        </div>
       </SectionShell>
 
       {/* Principes par mouvement */}
@@ -1098,7 +1081,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
                         </div>
                         <div className="min-w-0 flex-1">
                           <PrincipleRow
-                            p={p} lib={lib} usedTiers={usedTiers}
+                            p={p} lib={lib} usedTiers={usedTiers} disques={disques}
                             onUpdate={(f, v) => updatePrinciple(i, f, v)} onSetKind={k => setPrincipleKind(i, k)}
                             onRemove={() => void removePrinciple(i)}
                             onDuplicate={() => commit({ ...draft, daySplit, principles: dupliquerPrincipe(principles, i) })}
@@ -1135,7 +1118,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
               <span className="text-[11px] font-semibold uppercase tracking-wider text-gold">{t('base.nouvelAccessoire')}</span>
               <span className="text-[11px] text-muted-foreground">{t('base.nouvelAccessoireAide', { jour: libelleDuJour(brouillonAcc.day) })}</span>
             </div>
-            <AccessoryRow a={brouillonAcc} lib={lib} jours={joursDuCycle(cycle)} libelleDuJour={libelleDuJour} sortedRenforcement={sortedRenforcement}
+            <AccessoryRow a={brouillonAcc} lib={lib} disques={disques} jours={joursDuCycle(cycle)} libelleDuJour={libelleDuJour} sortedRenforcement={sortedRenforcement}
               ouvreLeGroupe={false} suiteDuGroupe={false} tailleDuGroupe={0} onSetGroupKind={() => {}}
               onUpdate={(f, v) => setBrouillonAcc(b => b && ({ ...b, [f]: v }))}
               onSetKind={k => setBrouillonAcc(b => b && ({ ...b, kind: kindToWrite(k) ?? null }))}
@@ -1205,7 +1188,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
 
                     </div>
                     <div className="min-w-0 flex-1">
-                      <AccessoryRow a={a} lib={lib} jours={joursDuCycle(cycle)} libelleDuJour={libelleDuJour} sortedRenforcement={sortedRenforcement}
+                      <AccessoryRow a={a} lib={lib} disques={disques} jours={joursDuCycle(cycle)} libelleDuJour={libelleDuJour} sortedRenforcement={sortedRenforcement}
                         ouvreLeGroupe={estOuvertureDeGroupe}
                         suiteDuGroupe={estSuiteDeGroupe}
                         tailleDuGroupe={membres}
@@ -1381,8 +1364,8 @@ function SectionShell({
 }
 
 /* ---- Ligne de principe ---- */
-export function PrincipleRow({ p, lib, usedTiers, onUpdate, onSetKind, onRemove, onDuplicate, onObjectif }: {
-  p: Principle; lib: CoachLib; usedTiers: Set<1 | 2 | 3>;
+export function PrincipleRow({ p, lib, usedTiers, disques = [], onUpdate, onSetKind, onRemove, onDuplicate, onObjectif }: {
+  p: Principle; lib: CoachLib; usedTiers: Set<1 | 2 | 3>; disques?: readonly number[];
   /** `string[]` pour le seul champ qui en porte : les variantes (FRE-33). */
   onUpdate: (field: keyof Principle, value: string | null | string[] | boolean) => void;
   onSetKind: (kind: ExerciseKind) => void;
@@ -1458,6 +1441,7 @@ export function PrincipleRow({ p, lib, usedTiers, onUpdate, onSetKind, onRemove,
           <select value={p.incrementUnit ?? ''} onChange={e => onUpdate('incrementUnit', e.target.value)} className={selCls}>
             {INCREMENT_UNITS.map(u => <option key={u} value={u ?? ''}>{u}</option>)}
           </select>
+          <AvertissementDisques increment={p.increment} unite={p.incrementUnit} mouvement={p.name} disques={disques} />
         </div>
       </Field>
       <Field label={t("base.note")}><Txt value={p.coachNote ?? ''} onChange={v => onUpdate('coachNote', v)} w={160} /></Field>
@@ -1483,8 +1467,8 @@ export function PrincipleRow({ p, lib, usedTiers, onUpdate, onSetKind, onRemove,
 }
 
 /* ---- Ligne d'accessoire ---- */
-function AccessoryRow({ a, lib, jours, libelleDuJour, sortedRenforcement, ouvreLeGroupe, suiteDuGroupe, tailleDuGroupe, onSetGroupKind, onUpdate, onSetKind, onRemove, onDuplicate, onObjectif }: {
-  a: BaseAccessory; lib: CoachLib;
+function AccessoryRow({ a, lib, disques = [], jours, libelleDuJour, sortedRenforcement, ouvreLeGroupe, suiteDuGroupe, tailleDuGroupe, onSetGroupKind, onUpdate, onSetKind, onRemove, onDuplicate, onObjectif }: {
+  a: BaseAccessory; lib: CoachLib; disques?: readonly number[];
   /** Les jours du cycle — c'est la grille qui en décide, pas cette ligne. */
   jours: string[];
   /** Le jour tel qu'il s'affiche (« J2 · Mardi ») ; la valeur reste `J2`. */
@@ -1595,6 +1579,7 @@ function AccessoryRow({ a, lib, jours, libelleDuJour, sortedRenforcement, ouvreL
           <select value={a.incrementUnit ?? ''} onChange={e => onUpdate('incrementUnit', e.target.value)} className={selCls}>
             {INCREMENT_UNITS.map(u => <option key={u} value={u ?? ''}>{u}</option>)}
           </select>
+          <AvertissementDisques increment={a.increment} unite={a.incrementUnit} mouvement={a.name} disques={disques} />
         </div>
       </Field>
       <Field label={t("base.note")}><Txt value={a.coachNote ?? ''} onChange={v => onUpdate('coachNote', v)} w={160} /></Field>
@@ -1712,5 +1697,24 @@ function ListInput({ value, options, onChange, w }: { value: string | null; opti
         className="h-7 rounded-md border border-border bg-background px-1.5 text-xs outline-none focus:border-gold" />
       <datalist id={id}>{options.map(o => <option key={o} value={o} />)}</datalist>
     </>
+  );
+}
+
+/** Un incrément en kilos qui ne se charge pas avec les disques de la salle de
+ *  l'athlète : un rappel, rien n'est corrigé (`lib/disques`). */
+function AvertissementDisques({ increment, unite, mouvement, disques }: {
+  increment?: string | null; unite?: string | null; mouvement?: string | null; disques: readonly number[];
+}) {
+  const { t } = useTranslation();
+  const kg = Number((increment ?? '').trim().replace(',', '.'));
+  // Une unité VIDE vaut des kilos : c'est le défaut de la génération.
+  if ((unite && unite !== 'kg') || !(increment ?? '').trim() || Number.isNaN(kg)
+      || incrementChargeable(kg, disques, mouvement ?? '')) return null;
+  const liste = disques.map(d => String(d).replace('.', ',')).join(' · ');
+  return (
+    <span role="note" title={t('disques.nonChargeable', { disques: liste })}
+          className="ml-1 inline-flex items-center gap-0.5 text-[11px] text-warning">
+      <TriangleAlert className="h-3 w-3" aria-hidden /> <span className="sr-only">{t('disques.nonChargeable', { disques: liste })}</span>
+    </span>
   );
 }

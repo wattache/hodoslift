@@ -177,7 +177,7 @@ def test_AthletePublic_porte_TOUS_ses_champs(auth_as, sql):
     a = auth_as(uid="kine-1").get("/athletes/suivis", headers=_AUTH).json()[0]
     assert set(a) == {
         "id", "firstName", "lastName", "gender", "height", "weight", "age",
-        "coachId", "programId", "currentOneRM",
+        "coachId", "programId", "currentOneRM", "disquesTechniques",
     }
 
 
