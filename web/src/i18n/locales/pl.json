@@ -2133,6 +2133,7 @@
     "titre": "Talerze techniczne",
     "intro": "Małe talerze na jego siłowni. Trener dostaje ostrzeżenie, gdy przyrostu nie da się nimi załadować; nic nie jest zaokrąglane.",
     "echec": "Nie udało się zapisać talerzy.",
-    "nonChargeable": "Nie da się załadować jego talerzami ({{disques}})"
+    "nonChargeableCourt": "Nie da się załadować jego talerzami",
+    "sesDisques": "Jego talerze:"
   }
 }

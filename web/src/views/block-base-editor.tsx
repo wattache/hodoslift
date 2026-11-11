@@ -30,6 +30,7 @@ import { useEnLigne } from '@/lib/reseau';
 import { ComboboxMultiple } from '@/components/ui/combobox';
 import { MAX_VARIANTES } from '@/lib/variantes';
 import { incrementChargeable } from '@/lib/disques';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 /** Éditeur de la trame (BASE) d'un bloc d'entraînement.
  *  Sections : Répartition hebdo (daySplit/tiers) · Principes (par mouvement) ·
@@ -1701,7 +1702,9 @@ function ListInput({ value, options, onChange, w }: { value: string | null; opti
 }
 
 /** Un incrément en kilos qui ne se charge pas avec les disques de la salle de
- *  l'athlète : un rappel, rien n'est corrigé (`lib/disques`). */
+ *  l'athlète : un rappel, rien n'est corrigé (`lib/disques`). L'info-bulle de
+ *  l'app, pas le `title` du navigateur : elle s'ouvre tout de suite, au clavier
+ *  comme à la souris. */
 function AvertissementDisques({ increment, unite, mouvement, disques }: {
   increment?: string | null; unite?: string | null; mouvement?: string | null; disques: readonly number[];
 }) {
@@ -1710,11 +1713,27 @@ function AvertissementDisques({ increment, unite, mouvement, disques }: {
   // Une unité VIDE vaut des kilos : c'est le défaut de la génération.
   if ((unite && unite !== 'kg') || !(increment ?? '').trim() || Number.isNaN(kg)
       || incrementChargeable(kg, disques, mouvement ?? '')) return null;
-  const liste = disques.map(d => String(d).replace('.', ',')).join(' · ');
   return (
-    <span role="note" title={t('disques.nonChargeable', { disques: liste })}
-          className="ml-1 inline-flex items-center gap-0.5 text-[11px] text-warning">
-      <TriangleAlert className="h-3 w-3" aria-hidden /> <span className="sr-only">{t('disques.nonChargeable', { disques: liste })}</span>
-    </span>
+    <TooltipProvider delayDuration={0}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button type="button" aria-label={t('disques.nonChargeableCourt')}
+                  className="ml-1 flex h-7 w-7 items-center justify-center rounded-md text-warning hover:bg-warning/10">
+            <TriangleAlert className="h-3.5 w-3.5" aria-hidden />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="top" className="rounded-lg border border-warning/30 bg-card px-3 py-2 text-foreground shadow-lg">
+          <p className="text-xs font-medium">{t('disques.nonChargeableCourt')}</p>
+          <p className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground">
+            {t('disques.sesDisques')}
+            {disques.map(d => (
+              <span key={d} className="rounded border border-border px-1 font-mono text-[11px] text-foreground">
+                {String(d).replace('.', ',')}
+              </span>
+            ))}
+          </p>
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 }

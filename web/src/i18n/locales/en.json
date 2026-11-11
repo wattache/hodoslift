@@ -1974,6 +1974,7 @@
     "titre": "Technical plates",
     "intro": "The small plates at their gym. The coach is warned when an increment can’t be loaded with them; nothing is rounded.",
     "echec": "The plates could not be saved.",
-    "nonChargeable": "Can’t be loaded with their plates ({{disques}})"
+    "nonChargeableCourt": "Can’t be loaded with their plates",
+    "sesDisques": "Their plates:"
   }
 }

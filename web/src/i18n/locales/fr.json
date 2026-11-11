@@ -1974,6 +1974,7 @@
     "titre": "Disques techniques",
     "intro": "Les petits disques de sa salle. Le coach est prévenu quand un incrément ne se charge pas avec ; rien n’est arrondi.",
     "echec": "Les disques n’ont pas pu être enregistrés.",
-    "nonChargeable": "Ne se charge pas avec ses disques ({{disques}})"
+    "nonChargeableCourt": "Ne se charge pas avec ses disques",
+    "sesDisques": "Ses disques :"
   }
 }
