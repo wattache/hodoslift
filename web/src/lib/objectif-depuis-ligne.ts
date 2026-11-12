@@ -16,11 +16,13 @@ const nombre = (v: string | null | undefined): number | null => {
   return brut !== '' && /^-?\d+(\.\d+)?$/.test(brut) ? Number(brut) : null;
 };
 
-/** La valeur que l'incrément de la ligne atteint au bout de `semaines` : la
- *  charge en kg (borne basse de l'objectif), les reps ou les séries. Rien quand la
+/** La valeur que l'incrément de la ligne atteint en DERNIÈRE semaine sur
+ *  `semaines` : la semaine 1 porte le départ, d'où `semaines − 1` incréments
+ *  (0 · 2,5 · 5 · 7,5 sur quatre semaines). La charge en kg (borne basse de
+ *  l'objectif), les reps ou les séries. Rien quand la
  *  ligne n'a pas d'incrément, que la valeur de départ n'est pas un nombre, ou que
  *  l'incrément porte sur le RPE — qu'un objectif ne porte pas. La virgule du
- *  coach est gardée. */
+ *  coach (au départ ou à l'incrément) est gardée. */
 export function progressionSurSemaines(l: Principle | BaseAccessory, semaines: number): Partial<BlockObjective> {
   const inc = nombre(l.increment);
   if (inc === null || !inc) return {};
@@ -30,8 +32,9 @@ export function progressionSurSemaines(l: Principle | BaseAccessory, semaines: n
     : unite === 'sets' ? ['sets', l.sets] as const : [null, null] as const;
   const n = champ ? nombre(depart) : null;
   if (!champ || n === null) return {};
-  const valeur = String(Math.round((n + semaines * inc) * 100) / 100);
-  return { [champ]: (depart ?? '').includes(',') ? valeur.replace('.', ',') : valeur };
+  const valeur = String(Math.round((n + (semaines - 1) * inc) * 100) / 100);
+  const virgule = (depart ?? '').includes(',') || (l.increment ?? '').includes(',');
+  return { [champ]: virgule ? valeur.replace('.', ',') : valeur };
 }
 
 export function objectifDepuisLaLigne(

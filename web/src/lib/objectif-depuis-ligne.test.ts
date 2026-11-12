@@ -31,27 +31,28 @@ describe('le lien à une ligne de BASE', () => {
   });
 });
 
-/** LA BORNE BASSE SE PROJETTE SUR LES SEMAINES DU BLOC — William, 12/11 : départ
- *  + 4 × l'incrément par défaut (un bloc dure souvent 4 semaines), avec un
- *  compteur pour en changer.
+/** LA BORNE BASSE SE PROJETTE SUR LES SEMAINES DU BLOC — William, 12/11 : la
+ *  charge de la DERNIÈRE semaine, 4 par défaut (un bloc dure souvent 4 semaines),
+ *  avec un compteur pour en changer. La semaine 1 porte le départ : sur N
+ *  semaines, N − 1 incréments — « 0 · 2,5 · 5 · 7,5, pas 10 ».
  *
- *  MUTATION QUI ROUGIT : rendre la charge de départ telle quelle — 2,5 au lieu
- *  de 7,5. */
+ *  MUTATIONS QUI ROUGISSENT : rendre la charge de départ telle quelle ; compter N
+ *  incréments au lieu de N − 1 (10 au lieu de 7,5). */
 describe('la progression sur N semaines', () => {
   const ligne = (champs: Record<string, unknown>) =>
     ({ name: 'PULL UP', variant: [], tier: 1, ...champs }) as unknown as Principle;
 
-  it('par défaut, quatre semaines : 2,5 kg + 4 × 1,25 = 7,5', () => {
-    expect(objectifDepuisLaLigne(ligne({ weight: '2,5', increment: '1.25', incrementUnit: 'kg' }), 'principe'))
+  it('par défaut, quatre semaines : 0, 2,5, 5, 7,5 — la borne vaut 7,5', () => {
+    expect(objectifDepuisLaLigne(ligne({ weight: '0', increment: '2,5', incrementUnit: 'kg' }), 'principe'))
       .toMatchObject({ weightMin: '7,5' });
   });
   it('le compteur change le nombre de semaines', () => {
     expect(progressionSurSemaines(ligne({ weight: '100', increment: '2.5', incrementUnit: 'kg' }), 6))
-      .toEqual({ weightMin: '115' });
+      .toEqual({ weightMin: '112.5' });
   });
   it('un incrément en reps ou en séries fait monter les reps ou les séries', () => {
-    expect(progressionSurSemaines(ligne({ reps: '3', increment: '1', incrementUnit: 'reps' }), 4)).toEqual({ reps: '7' });
-    expect(progressionSurSemaines(ligne({ sets: '3', increment: '1', incrementUnit: 'sets' }), 2)).toEqual({ sets: '5' });
+    expect(progressionSurSemaines(ligne({ reps: '3', increment: '1', incrementUnit: 'reps' }), 4)).toEqual({ reps: '6' });
+    expect(progressionSurSemaines(ligne({ sets: '3', increment: '1', incrementUnit: 'sets' }), 2)).toEqual({ sets: '4' });
   });
   it('sans incrément, ou sur une valeur qui n’est pas un nombre, rien ne bouge', () => {
     expect(progressionSurSemaines(ligne({ weight: '100', increment: '' }), 4)).toEqual({});
