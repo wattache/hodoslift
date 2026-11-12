@@ -11,8 +11,8 @@ import { chargeEtAssistance } from './weight';
 // ⚠️ `weightDone` VAUT `''` PAR DÉFAUT, il n'est pas absent : le serveur envoie
 // toujours la clé, vide quand rien n'a été réalisé. La signature d'avant la
 // rendait facultative et faisait donc tester une forme qui n'arrive jamais.
-const ex = (weight: string, assistance = '', weightDone = '') =>
-  ({ weight, assistance, weightDone });
+const ex = (weight: string, assistance = '', weightDone = '', assistanceResiste = false) =>
+  ({ weight, assistance, weightDone, assistanceResiste });
 
 describe('charge et assistance', () => {
   it('rend la charge seule quand il n’y a pas d’assistance', () => {
@@ -48,5 +48,20 @@ describe('charge et assistance', () => {
   it('écrit « 0 kg » pour un 0 PRESCRIT sans bande — au poids du corps, pas un tiret', () => {
     // MUTATION QUI ROUGIT : retirer le repli `zero` de `chargeEtAssistance`.
     expect(chargeEtAssistance(ex('0', '   '))).toEqual(['0 kg']);
+  });
+});
+
+/** FRE-266 : un élastique qui RÉSISTE s'ajoute à la charge, il ne la remplace
+ *  pas. MUTATION QUI ROUGIT : ignorer `assistanceResiste` — « 100 kg · RB25 » se
+ *  lit comme un élastique qui aide. */
+describe('un élastique en résistance', () => {
+  it('se lit « charge + élastique », d’un seul tenant', () => {
+    expect(chargeEtAssistance(ex('100', 'RB25', '', true))).toEqual(['100 kg + RB25']);
+  });
+  it('sans charge, l’élastique se lit en plus du poids du corps', () => {
+    expect(chargeEtAssistance(ex('', 'RB25', '', true))).toEqual(['+ RB25']);
+  });
+  it('en aide, rien ne change', () => {
+    expect(chargeEtAssistance(ex('20', 'RB15', '', false))).toEqual(['20 kg', 'RB15']);
   });
 });

@@ -31,6 +31,7 @@ import { ComboboxMultiple } from '@/components/ui/combobox';
 import { MAX_VARIANTES } from '@/lib/variantes';
 import { incrementChargeable } from '@/lib/disques';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { SensElastique } from "@/components/training/sens-elastique";
 
 /** Éditeur de la trame (BASE) d'un bloc d'entraînement.
  *  Sections : Répartition hebdo (daySplit/tiers) · Principes (par mouvement) ·
@@ -440,7 +441,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
       // l'adresser et qui reste donc sans id tant que le serveur n'a pas répondu.
       id: '', kind: null,
       name: movement, tier: defaultTier, variant: [], format: '', clusterMode: '', clusterRest: '', tempo: '', sets: '', reps: '', repsUnit: 'count',
-      weight: '', weightLocked: false, rest: '', aimedRPE: '', assistance: '', coachNote: '', increment: '', incrementUnit: 'kg',
+      weight: '', weightLocked: false, assistanceResiste: false, rest: '', aimedRPE: '', assistance: '', coachNote: '', increment: '', incrementUnit: 'kg',
     }] });
   };
 
@@ -536,7 +537,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
     id: '', kind: null, groupId: '', groupKind: null, unbroken: false,
     day: (dernierJourAcc && joursDuCycle(cycle).includes(dernierJourAcc) ? dernierJourAcc : null) ?? joursDuCycle(cycle)[0],
     name: '', variant: [], format: '', clusterMode: '', clusterRest: '', tempo: '', sets: '', reps: '', repsUnit: 'count',
-    weight: '', weightLocked: false, rest: '', aimedRPE: '', assistance: '', coachNote: '', increment: '', incrementUnit: 'kg',
+    weight: '', weightLocked: false, assistanceResiste: false, rest: '', aimedRPE: '', assistance: '', coachNote: '', increment: '', incrementUnit: 'kg',
   });
   const validerLAccessoire = () => {
     if (!brouillonAcc || !(brouillonAcc.name ?? '').trim()) return;
@@ -1435,7 +1436,14 @@ export function PrincipleRow({ p, lib, usedTiers, disques = [], onUpdate, onSetK
         </select>
       </Field>
       <RestField value={p.rest} onChange={v => onUpdate('rest', v)} />
-      <Field label={t("base.assistAbrege")}><ListInput value={p.assistance} options={lib.assistances} onChange={v => onUpdate('assistance', v)} w={80} /></Field>
+      <Field label={t("base.assistAbrege")}>
+        <div className="flex items-center gap-1">
+          <ListInput value={p.assistance} options={lib.assistances} onChange={v => onUpdate('assistance', v)} w={80} />
+          {(p.assistance ?? '').trim() && (
+            <SensElastique resiste={!!p.assistanceResiste} onChange={v => onUpdate('assistanceResiste', v)} />
+          )}
+        </div>
+      </Field>
       <Field label={t("base.incrAbrege")}>
         <div className="flex items-center gap-0.5">
           <Txt value={p.increment} onChange={v => onUpdate('increment', v)} w={40} />

@@ -22,7 +22,7 @@ from app.socle.schemas_common import vide_en_none
 #: où `''` violerait la contrainte. `valeur_ligne` le traite à part.
 CHAMPS_PRESCRIPTION: frozenset[str] = frozenset({
     "name", "variant", "format", "clusterMode", "clusterRest", "tempo", "sets",
-    "reps", "repsUnit", "weight", "weightLocked", "assistance", "aimedRPE",
+    "reps", "repsUnit", "weight", "weightLocked", "assistance", "assistanceResiste", "aimedRPE",
     "rest", "coachNote", "increment", "incrementUnit",
 })
 
@@ -67,7 +67,7 @@ CHAMPS_COPIES: tuple[str, ...] = (*sorted(CHAMPS_PRESCRIPTION), "kind")
 #: Vers une colonne typée, c'est un 500. Le PATCH d'une ligne est protégé par son
 #: modèle Pydantic ; les chemins de CRÉATION reçoivent un dictionnaire libre et
 #: passent par `valeur_ligne`.
-BOOLEENS: frozenset[str] = frozenset({"weightLocked", "unbroken"})
+BOOLEENS: frozenset[str] = frozenset({"weightLocked", "unbroken", "assistanceResiste"})
 ENTIERS: frozenset[str] = frozenset({"tier"})
 VOCABULAIRES: frozenset[str] = frozenset({"repsUnit", "incrementUnit", "kind", "groupKind"})
 
@@ -267,6 +267,7 @@ COLONNES_LIGNE = {
     "format": "format", "clusterMode": "cluster_mode", "clusterRest": "cluster_rest",
     "tempo": "tempo", "sets": "sets", "reps": "reps", "repsUnit": "reps_unit",
     "weight": "weight", "weightLocked": "weight_locked", "assistance": "assistance",
+    "assistanceResiste": "assistance_resiste",
     "aimedRPE": "aimed_rpe", "rest": "rest", "repsDone": "reps_done",
     "weightDone": "weight_done", "restActual": "rest_actual", "feltRPE": "felt_rpe",
     "feltRPEBySet": "felt_rpe_by_set", "repsDoneBySet": "reps_done_by_set",

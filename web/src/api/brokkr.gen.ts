@@ -2719,6 +2719,8 @@ export interface components {
             weightLocked: boolean;
             /** Assistance */
             assistance: string | null;
+            /** Assistanceresiste */
+            assistanceResiste: boolean;
             /** Aimedrpe */
             aimedRPE: string | null;
             /** Rest */
@@ -4310,6 +4312,8 @@ export interface components {
             unbroken?: boolean | null;
             /** Assistance */
             assistance?: string | null;
+            /** Assistanceresiste */
+            assistanceResiste?: boolean | null;
             /** Aimedrpe */
             aimedRPE?: string | null;
             /** Rest */
@@ -4387,6 +4391,8 @@ export interface components {
             unbroken?: boolean | null;
             /** Assistance */
             assistance?: string | null;
+            /** Assistanceresiste */
+            assistanceResiste?: boolean | null;
             /** Aimedrpe */
             aimedRPE?: string | null;
             /** Rest */
@@ -4743,6 +4749,8 @@ export interface components {
             weightLocked: boolean;
             /** Assistance */
             assistance: string | null;
+            /** Assistanceresiste */
+            assistanceResiste: boolean;
             /** Aimedrpe */
             aimedRPE: string | null;
             /** Rest */
@@ -5654,6 +5662,8 @@ export interface components {
             weightLocked: boolean;
             /** Assistance */
             assistance: string | null;
+            /** Assistanceresiste */
+            assistanceResiste: boolean;
             /** Aimedrpe */
             aimedRPE: string | null;
             /** Rest */

@@ -195,7 +195,7 @@ const EX: Exercise = { ...createEmptyExercise(), id: '' };
 const BASE_LIGNE = {
   id: '', kind: null, variant: [] as string[], format: '', clusterMode: '',
   clusterRest: '', tempo: '', sets: '', reps: '', repsUnit: null,
-  weight: '', weightLocked: false, assistance: '', aimedRPE: '', rest: '',
+  weight: '', weightLocked: false, assistanceResiste: false, assistance: '', aimedRPE: '', rest: '',
   coachNote: '', increment: '', incrementUnit: '' as const,
 };
 
@@ -398,7 +398,7 @@ export const mockTraining: Macrocycle[] = [
             { day: 'J4', tiers: { SQUAT: 1, DIPS: 2 } },
           ],
           principles: [
-            { ...BASE_LIGNE, name: 'MUSCLE UP', tier: 1, variant: ['Strict'], format: '', clusterMode: '', clusterRest: '', tempo: '', sets: '5', reps: '3', weight: '6', weightLocked: false, rest: '180', aimedRPE: '8', assistance: '', increment: '1', incrementUnit: 'kg' },
+            { ...BASE_LIGNE, name: 'MUSCLE UP', tier: 1, variant: ['Strict'], format: '', clusterMode: '', clusterRest: '', tempo: '', sets: '5', reps: '3', weight: '6', weightLocked: false, assistanceResiste: false, rest: '180', aimedRPE: '8', assistance: '', increment: '1', incrementUnit: 'kg' },
           ],
         },
       },
@@ -426,12 +426,12 @@ export const mockTraining: Macrocycle[] = [
           // Deux accessoires du MÊME jour : de quoi exercer la liaison bi-set
           // depuis la BASE (FRE-31). Non liés au départ.
           accessories: [
-            { ...BASE_LIGNE, groupId: '', groupKind: null, unbroken: false, day: 'J5', name: 'CURL', variant: [], format: '', clusterMode: '', clusterRest: '', tempo: '', sets: '3', reps: '12', repsUnit: 'count', weight: '10', weightLocked: false, rest: '90', aimedRPE: '', assistance: '', increment: '', incrementUnit: 'kg' },
-            { ...BASE_LIGNE, groupId: '', groupKind: null, unbroken: false, day: 'J5', name: 'PLANK', variant: [], format: '', clusterMode: '', clusterRest: '', tempo: '', sets: '3', reps: '12', repsUnit: 'count', weight: '7', weightLocked: false, rest: '90', aimedRPE: '', assistance: '', increment: '', incrementUnit: 'kg' },
+            { ...BASE_LIGNE, groupId: '', groupKind: null, unbroken: false, day: 'J5', name: 'CURL', variant: [], format: '', clusterMode: '', clusterRest: '', tempo: '', sets: '3', reps: '12', repsUnit: 'count', weight: '10', weightLocked: false, assistanceResiste: false, rest: '90', aimedRPE: '', assistance: '', increment: '', incrementUnit: 'kg' },
+            { ...BASE_LIGNE, groupId: '', groupKind: null, unbroken: false, day: 'J5', name: 'PLANK', variant: [], format: '', clusterMode: '', clusterRest: '', tempo: '', sets: '3', reps: '12', repsUnit: 'count', weight: '7', weightLocked: false, assistanceResiste: false, rest: '90', aimedRPE: '', assistance: '', increment: '', incrementUnit: 'kg' },
           ],
           principles: [
-            { ...BASE_LIGNE, name: 'SQUAT', tier: 1, variant: [], format: '', clusterMode: '', clusterRest: '', tempo: '', sets: '5', reps: '3', repsUnit: 'count', weight: '140', weightLocked: false, rest: '180', aimedRPE: '8', assistance: '', increment: '', incrementUnit: 'kg' },
-            { ...BASE_LIGNE, name: 'MUSCLE UP', tier: 2, variant: [], format: '', clusterMode: '', clusterRest: '', tempo: '', sets: '4', reps: '4', repsUnit: 'count', weight: '12', weightLocked: false, rest: '180', aimedRPE: '8', assistance: '', increment: '', incrementUnit: 'kg' },
+            { ...BASE_LIGNE, name: 'SQUAT', tier: 1, variant: [], format: '', clusterMode: '', clusterRest: '', tempo: '', sets: '5', reps: '3', repsUnit: 'count', weight: '140', weightLocked: false, assistanceResiste: false, rest: '180', aimedRPE: '8', assistance: '', increment: '', incrementUnit: 'kg' },
+            { ...BASE_LIGNE, name: 'MUSCLE UP', tier: 2, variant: [], format: '', clusterMode: '', clusterRest: '', tempo: '', sets: '4', reps: '4', repsUnit: 'count', weight: '12', weightLocked: false, assistanceResiste: false, rest: '180', aimedRPE: '8', assistance: '', increment: '', incrementUnit: 'kg' },
           ],
         },
         weeks: [

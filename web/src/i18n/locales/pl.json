@@ -1531,6 +1531,9 @@
     "revenir": "Wróć do {{nom}}"
   },
   "session": {
+    "sensElastique": "Guma: {{sens}}",
+    "elastiqueAide": "pomaga",
+    "elastiqueResiste": "stawia opór",
     "ajouterUneNote": "Dodaj notatkę",
     "annexes": "Tempo · Przerwa · RPE",
     "assistance": "Asysta",

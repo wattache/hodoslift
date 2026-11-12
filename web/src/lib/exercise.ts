@@ -30,7 +30,7 @@ export function createEmptyExercise(): Omit<Exercise, 'id'> {
     // Pas de groupe, donc pas de lien « sans lâcher » vers une suivante (FRE-116).
     unbroken: false,
     format: '', clusterMode: '', clusterRest: '', tempo: '', sets: '', reps: '',
-    repsDone: '', repsUnit: 'count', weight: '', weightDone: '', weightLocked: false,
+    repsDone: '', repsUnit: 'count', weight: '', weightDone: '', weightLocked: false, assistanceResiste: false,
     assistance: '', aimedRPE: '', rest: '', restActual: '',
     feltRPE: '', feltRPEBySet: [], repsDoneBySet: [], weightDoneBySet: [],
     // Les tours d'un AMRAP de groupe (FRE-116) : un nombre, donc `null` — il n'a

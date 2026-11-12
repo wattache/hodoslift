@@ -59,6 +59,8 @@ class ExerciseLinePatch(BaseModel):
     # brokkr : hors groupe ou sur la dernière ligne, il retombe à `false`.
     unbroken: bool | None = None
     assistance: str | None = Field(default=None, max_length=_STR_MAX)
+    # Le sens de l'élastique (FRE-266) : false = il aide, true = il résiste.
+    assistanceResiste: bool | None = None
     aimedRPE: str | None = Field(default=None, max_length=_STR_MAX)
     rest: str | None = Field(default=None, max_length=_STR_MAX)
 

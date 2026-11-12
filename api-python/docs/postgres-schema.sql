@@ -1639,6 +1639,8 @@ CREATE TABLE training_exercises (
     -- Booléen, lui : le vocabulaire est clos (la chaîne 'true' d'aujourd'hui).
     weight_locked boolean NOT NULL DEFAULT false,
     assistance text CONSTRAINT assistance_non_vide CHECK (btrim(assistance) <> ''),
+    -- Le SENS de l'élastique d'`assistance` (FRE-266) : false = il aide, true = il résiste.
+    assistance_resiste boolean NOT NULL DEFAULT false,
     aimed_rpe  text CONSTRAINT aimed_rpe_non_vide CHECK (btrim(aimed_rpe) <> ''),
     rest       text CONSTRAINT rest_non_vide CHECK (btrim(rest) <> ''),
 
@@ -1774,6 +1776,8 @@ CREATE TABLE training_base_principles (
     weight   text CONSTRAINT weight_non_vide CHECK (btrim(weight) <> ''),
     weight_locked boolean NOT NULL DEFAULT false,
     assistance text CONSTRAINT assistance_non_vide CHECK (btrim(assistance) <> ''),
+    -- Le SENS de l'élastique d'`assistance` (FRE-266) : false = il aide, true = il résiste.
+    assistance_resiste boolean NOT NULL DEFAULT false,
     aimed_rpe  text CONSTRAINT aimed_rpe_non_vide CHECK (btrim(aimed_rpe) <> ''),
     rest       text CONSTRAINT rest_non_vide CHECK (btrim(rest) <> ''),
     coach_note text CONSTRAINT coach_note_non_vide CHECK (btrim(coach_note) <> ''),
@@ -1810,6 +1814,8 @@ CREATE TABLE training_base_accessories (
     weight   text CONSTRAINT weight_non_vide CHECK (btrim(weight) <> ''),
     weight_locked boolean NOT NULL DEFAULT false,
     assistance text CONSTRAINT assistance_non_vide CHECK (btrim(assistance) <> ''),
+    -- Le SENS de l'élastique d'`assistance` (FRE-266) : false = il aide, true = il résiste.
+    assistance_resiste boolean NOT NULL DEFAULT false,
     aimed_rpe  text CONSTRAINT aimed_rpe_non_vide CHECK (btrim(aimed_rpe) <> ''),
     rest       text CONSTRAINT rest_non_vide CHECK (btrim(rest) <> ''),
     coach_note text CONSTRAINT coach_note_non_vide CHECK (btrim(coach_note) <> ''),

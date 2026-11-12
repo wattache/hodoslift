@@ -25,6 +25,7 @@ import { ChoixDeNature } from "./choix-de-nature";
 import { ExerciseProgression } from "./exercise-progression";
 import { isFreeRest } from "./rest";
 import type { SessionTableProps } from "./session-table";
+import { SensElastique } from "@/components/training/sens-elastique";
 
 /** LE TABLEAU DU COACH, GRAND ÉCRAN — colonnes essentielles, dépli par ligne
  *  (brief coach, 27/09).
@@ -428,8 +429,13 @@ export function TableauCoach({
                 <div className="min-w-0">
                   <ChampRepos ex={ex} i={i} suiteDuGroupe={suiteDuGroupe} natureDuGroupe={natureDuGroupe} recopiable={recopiable} ecrire={ecrire} />
                 </div>
-                <div className="min-w-0">
+                {/* La colonne est étroite : le sens se range SOUS la case, sinon il
+                    écrase le nom de l'élastique. */}
+                <div className="flex min-w-0 flex-col gap-0.5">
                   <Combobox value={ex.assistance} options={assistanceOptions ?? []} label={t("session.assistance")} placeholder="—" onCommit={(v) => onUpdateField(i, "assistance", v)} />
+                  {(ex.assistance ?? "").trim() && (
+                    <SensElastique resiste={!!ex.assistanceResiste} onChange={v => onUpdateField(i, "assistanceResiste", v)} />
+                  )}
                 </div>
 
                 {/* ---- RPE cible, et le RÉEL noté par l'athlète ----
@@ -680,7 +686,14 @@ export function DepliDeLaLigne({
         </div>
         <div>
           <span className={LIBELLE}>{t("session.assistance")}</span>
-          <Combobox value={ex.assistance} options={assistanceOptions ?? []} label={t("session.assistance")} placeholder="—" onCommit={(v) => onUpdateField(i, "assistance", v)} />
+          <div className="flex items-center gap-1">
+            <div className="min-w-0 flex-1">
+              <Combobox value={ex.assistance} options={assistanceOptions ?? []} label={t("session.assistance")} placeholder="—" onCommit={(v) => onUpdateField(i, "assistance", v)} />
+            </div>
+            {(ex.assistance ?? "").trim() && (
+              <SensElastique resiste={!!ex.assistanceResiste} onChange={v => onUpdateField(i, "assistanceResiste", v)} />
+            )}
+          </div>
         </div>
       </div>
       )}

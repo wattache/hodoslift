@@ -1420,6 +1420,9 @@
     "revenir": "Revenir à {{nom}}"
   },
   "session": {
+    "sensElastique": "Élastique : {{sens}}",
+    "elastiqueAide": "aide",
+    "elastiqueResiste": "résiste",
     "ajouterUneNote": "Ajouter une note",
     "annexes": "Tempo · Repos · RPE",
     "assistance": "Assistance",

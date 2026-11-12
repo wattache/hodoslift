@@ -284,7 +284,7 @@ def test_l_arbre_porte_TOUS_ses_champs_a_TOUS_ses_niveaux(monde):
     assert set(exo) == {
         "id", "name", "variant", "kind", "tier", "format", "clusterMode",
         "clusterRest", "tempo", "sets", "reps", "repsUnit", "weight",
-        "weightLocked", "assistance", "aimedRPE", "rest", "repsDone", "weightDone",
+        "weightLocked", "assistance", "assistanceResiste", "aimedRPE", "rest", "repsDone", "weightDone",
         "restActual", "feltRPE", "feltRPEBySet",
         # Le réalisé par SÉRIE (06/09) : trois tableaux parallèles, même ordre
         # — la position i décrit la même série dans les trois.
@@ -304,7 +304,7 @@ def test_l_arbre_porte_TOUS_ses_champs_a_TOUS_ses_niveaux(monde):
 _BASE_COMMUN = {
     "id", "name", "variant", "kind", "format", "clusterMode", "clusterRest",
     "tempo", "sets", "reps", "repsUnit", "weight", "weightLocked", "assistance",
-    "aimedRPE", "rest", "coachNote", "increment", "incrementUnit",
+    "assistanceResiste", "aimedRPE", "rest", "coachNote", "increment", "incrementUnit",
 }
 
 

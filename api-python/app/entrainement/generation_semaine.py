@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from app.entrainement.prescription import CHAMPS_COPIES, NATURE_PAR_DEFAUT, MOUVEMENTS_PRINCIPAUX
+from app.entrainement.prescription import BOOLEENS, CHAMPS_COPIES, NATURE_PAR_DEFAUT, MOUVEMENTS_PRINCIPAUX
 
 # ⚠️ LA GRILLE EST UN CYCLE — J1 … Jn — : rien n'impose sept jours, même si les
 # coachs en configurent sept. Le jour est une ÉTIQUETTE : aucun code ne dérive
@@ -46,6 +46,10 @@ def _ligne(source: dict[str, Any], tier: int | None) -> dict[str, Any]:
     ⚠️ `list(...)` sur les variantes : sans copie, la semaine générée partagerait
     le tableau de la BASE, et éditer l'une modifierait l'autre (FRE-33)."""
     ligne = {champ: source.get(champ) for champ in _PRESCRIPTION}
+    # Un booléen absent de la BASE vaut `false` : une trame écrite avant le champ
+    # (la file hors ligne en rejoue) ne le porte pas, et le contrat l'exige.
+    for champ in BOOLEENS & set(_PRESCRIPTION):
+        ligne[champ] = bool(ligne[champ])
     ligne["variant"] = list(source.get("variant") or [])
     ligne["tier"] = tier
     # ⚠️ Ces dictionnaires servent DEUX contrats : insérés en base ET rendus tels

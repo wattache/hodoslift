@@ -66,6 +66,8 @@ class _LigneCommune(BaseModel):
     weight: str | None
     weightLocked: bool
     assistance: str | None
+    # Le sens de l'élastique d'`assistance` (FRE-266) : false = il aide, true = il résiste.
+    assistanceResiste: bool
     aimedRPE: str | None
     rest: str | None
     coachNote: str | None

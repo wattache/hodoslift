@@ -245,6 +245,20 @@ def test_la_NATURE_d_un_principe_se_reporte_dans_la_semaine(monde):
     assert {l["name"]: l["kind"] for l in lignes} == {"SQUAT": "warmup", "DIPS": None}
 
 
+def test_le_SENS_de_l_elastique_suit_la_generation(monde):
+    """FRE-266 : un élastique qui résiste dans la BASE résiste dans la semaine ;
+    une trame d'avant le champ (sans la clé) donne `false`, pas `null`.
+    MUTATION QUI ROUGIT : retirer `assistanceResiste` de `CHAMPS_PRESCRIPTION` —
+    la génération ne le recopie plus."""
+    sans_cle = _principe("DIPS", 1)  # pas de clé `assistanceResiste`
+    _poser_la_base(monde, _base(
+        daySplit=[{"day": "J1", "tiers": {"SQUAT": 1, "DIPS": 1}}],
+        principles=[_principe("SQUAT", 1, assistance="RB25", assistanceResiste=True), sans_cle],
+    ))
+    lignes = _generer(monde).json()["sessions"][0]["exercises"]
+    assert {l["name"]: l["assistanceResiste"] for l in lignes} == {"SQUAT": True, "DIPS": False}
+
+
 def test_les_VARIANTES_cumulées_suivent_la_génération(monde):
     """⚠️ FRE-33 : plusieurs variantes par ligne — « DS » + « PAUSE » plutôt qu'une
     entrée de plus au référentiel. Elles doivent traverser la génération dans

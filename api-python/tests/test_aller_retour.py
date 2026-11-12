@@ -261,10 +261,13 @@ _BASE_RICHE = {
     "principles": [
         {"name": "SQUAT", "tier": 1, "variant": ["HIGH BAR"], "sets": "5",
          "reps": "5", "repsUnit": "count", "weight": "100", "aimedRPE": "8"},
-        {"name": "PULL UP", "tier": 2, "variant": [], "sets": "4", "reps": "6"},
+        {"name": "PULL UP", "tier": 2, "variant": [], "sets": "4", "reps": "6",
+         "assistance": "RB25", "assistanceResiste": False},
     ],
     "accessories": [
-        {"name": "LEG RAISE", "day": "J1", "variant": [], "sets": "3", "reps": "12"},
+        # Un élastique qui RÉSISTE (FRE-266) : la création doit le garder.
+        {"name": "LEG RAISE", "day": "J1", "variant": [], "sets": "3", "reps": "12",
+         "assistance": "RB15", "assistanceResiste": True},
     ],
 }
 
@@ -274,7 +277,8 @@ _SEANCES_RICHES = [{
     "exercises": [
         {"name": "SQUAT", "variant": ["PAUSE"], "tier": 1, "sets": "5", "reps": "3",
          "repsUnit": "count", "weight": "120", "aimedRPE": "8", "feltRPE": "8.5",
-         "repsDone": "3", "weightDone": "122.5", "coachNote": "monte doucement"},
+         "repsDone": "3", "weightDone": "122.5", "coachNote": "monte doucement",
+         "assistance": "RB25", "assistanceResiste": True},
     ],
 }]
 

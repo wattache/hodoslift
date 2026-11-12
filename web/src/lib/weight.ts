@@ -75,8 +75,16 @@ export function formatWeightWithActual(weight: string | null | undefined, weight
  *  charge ET une assistance (sur 208 avec assistance). Un lesté avec bande est une
  *  prescription réelle, pas une saisie douteuse — en choisir une seule perdrait de
  *  l'information. */
-export function chargeEtAssistance(ex: Pick<ExerciseEditing, 'weight' | 'weightDone' | 'assistance'>): string[] {
+export function chargeEtAssistance(
+  ex: Pick<ExerciseEditing, 'weight' | 'weightDone' | 'assistance'> & { assistanceResiste?: boolean | null },
+): string[] {
   const aide = (ex.assistance ?? '').trim();
+  // Un élastique qui RÉSISTE (FRE-266) s'ajoute à la charge : « 100 kg + RB25 »,
+  // d'un seul tenant, pour ne pas le lire comme une aide.
+  if (aide && ex.assistanceResiste) {
+    const charge = formatWeightWithActual(ex.weight, ex.weightDone);
+    return [charge ? `${charge} + ${aide}` : `+ ${aide}`];
+  }
   // « 0 kg » se lit, SAUF à côté d'une bande : avec elle, le 0 ne dit rien de
   // plus que la bande elle-même.
   const zero = !aide && chargeSaisie(ex.weight) === 0 && !parseWeight(ex.weightDone) ? '0 kg' : '';

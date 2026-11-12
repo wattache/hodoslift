@@ -11101,6 +11101,10 @@
             ],
             "title": "Assistance"
           },
+          "assistanceResiste": {
+            "type": "boolean",
+            "title": "Assistanceresiste"
+          },
           "aimedRPE": {
             "anyOf": [
               {
@@ -11217,6 +11221,7 @@
           "weight",
           "weightLocked",
           "assistance",
+          "assistanceResiste",
           "aimedRPE",
           "rest",
           "coachNote",
@@ -15584,6 +15589,17 @@
             ],
             "title": "Assistance"
           },
+          "assistanceResiste": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assistanceresiste"
+          },
           "aimedRPE": {
             "anyOf": [
               {
@@ -16031,6 +16047,17 @@
               }
             ],
             "title": "Assistance"
+          },
+          "assistanceResiste": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assistanceresiste"
           },
           "aimedRPE": {
             "anyOf": [
@@ -17041,6 +17068,10 @@
             ],
             "title": "Assistance"
           },
+          "assistanceResiste": {
+            "type": "boolean",
+            "title": "Assistanceresiste"
+          },
           "aimedRPE": {
             "anyOf": [
               {
@@ -17273,6 +17304,7 @@
           "weight",
           "weightLocked",
           "assistance",
+          "assistanceResiste",
           "aimedRPE",
           "rest",
           "coachNote",
@@ -19918,6 +19950,10 @@
             ],
             "title": "Assistance"
           },
+          "assistanceResiste": {
+            "type": "boolean",
+            "title": "Assistanceresiste"
+          },
           "aimedRPE": {
             "anyOf": [
               {
@@ -20006,6 +20042,7 @@
           "weight",
           "weightLocked",
           "assistance",
+          "assistanceResiste",
           "aimedRPE",
           "rest",
           "coachNote",

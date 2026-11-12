@@ -1420,6 +1420,9 @@
     "revenir": "Back to {{nom}}"
   },
   "session": {
+    "sensElastique": "Band: {{sens}}",
+    "elastiqueAide": "assists",
+    "elastiqueResiste": "resists",
     "ajouterUneNote": "Add a note",
     "annexes": "Tempo · Rest · RPE",
     "assistance": "Assistance",
