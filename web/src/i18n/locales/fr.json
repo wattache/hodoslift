@@ -1047,6 +1047,11 @@
     "fr_dropping_bar": "Barre lâchée : disqualification"
   },
   "objectives": {
+    "projeteSur": "Visé au bout de",
+    "nSemaines_one": "{{count}} semaine",
+    "nSemaines_other": "{{count}} semaines",
+    "moinsUneSemaine": "Une semaine de moins",
+    "plusUneSemaine": "Une semaine de plus",
     "add": "Objectif",
     "assistance": "Assistance",
     "atteint": "Atteint",

@@ -1128,6 +1128,13 @@
     "fr_dropping_bar": "Upuszczenie sztangi: dyskwalifikacja"
   },
   "objectives": {
+    "projeteSur": "Cel po",
+    "nSemaines_one": "{{count}} tygodniu",
+    "nSemaines_few": "{{count}} tygodniach",
+    "nSemaines_many": "{{count}} tygodniach",
+    "nSemaines_other": "{{count}} tygodniach",
+    "moinsUneSemaine": "Tydzień mniej",
+    "plusUneSemaine": "Tydzień więcej",
     "add": "Cel",
     "assistance": "Asysta",
     "atteint": "Osiągnięty",

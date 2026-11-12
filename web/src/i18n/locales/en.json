@@ -1047,6 +1047,11 @@
     "fr_dropping_bar": "Dropping the barbell: disqualification"
   },
   "objectives": {
+    "projeteSur": "Aimed at after",
+    "nSemaines_one": "{{count}} week",
+    "nSemaines_other": "{{count}} weeks",
+    "moinsUneSemaine": "One week less",
+    "plusUneSemaine": "One week more",
     "add": "Objective",
     "assistance": "Assistance",
     "atteint": "Achieved",

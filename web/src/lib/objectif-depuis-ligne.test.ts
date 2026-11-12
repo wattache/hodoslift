@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Principle } from '@/api/types';
-import { memeLien, objectifDepuisLaLigne } from './objectif-depuis-ligne';
+import { memeLien, objectifDepuisLaLigne, progressionSurSemaines } from './objectif-depuis-ligne';
 
 describe('un objectif depuis une ligne de BASE', () => {
   it('reprend toute la prescription, format et options compris', () => {
@@ -28,5 +28,37 @@ describe('le lien à une ligne de BASE', () => {
     expect(memeLien(pu, { ...(pu as object), weightMin: '7,5' } as never)).toBe(true);
     expect(memeLien(pu, { ...(pu as object), tier: 2 } as never)).toBe(false);
     expect(memeLien({ ...(pu as object), source: null } as never, pu)).toBe(false);
+  });
+});
+
+/** LA BORNE BASSE SE PROJETTE SUR LES SEMAINES DU BLOC — William, 12/11 : départ
+ *  + 4 × l'incrément par défaut (un bloc dure souvent 4 semaines), avec un
+ *  compteur pour en changer.
+ *
+ *  MUTATION QUI ROUGIT : rendre la charge de départ telle quelle — 2,5 au lieu
+ *  de 7,5. */
+describe('la progression sur N semaines', () => {
+  const ligne = (champs: Record<string, unknown>) =>
+    ({ name: 'PULL UP', variant: [], tier: 1, ...champs }) as unknown as Principle;
+
+  it('par défaut, quatre semaines : 2,5 kg + 4 × 1,25 = 7,5', () => {
+    expect(objectifDepuisLaLigne(ligne({ weight: '2,5', increment: '1.25', incrementUnit: 'kg' }), 'principe'))
+      .toMatchObject({ weightMin: '7,5' });
+  });
+  it('le compteur change le nombre de semaines', () => {
+    expect(progressionSurSemaines(ligne({ weight: '100', increment: '2.5', incrementUnit: 'kg' }), 6))
+      .toEqual({ weightMin: '115' });
+  });
+  it('un incrément en reps ou en séries fait monter les reps ou les séries', () => {
+    expect(progressionSurSemaines(ligne({ reps: '3', increment: '1', incrementUnit: 'reps' }), 4)).toEqual({ reps: '7' });
+    expect(progressionSurSemaines(ligne({ sets: '3', increment: '1', incrementUnit: 'sets' }), 2)).toEqual({ sets: '5' });
+  });
+  it('sans incrément, ou sur une valeur qui n’est pas un nombre, rien ne bouge', () => {
+    expect(progressionSurSemaines(ligne({ weight: '100', increment: '' }), 4)).toEqual({});
+    expect(progressionSurSemaines(ligne({ weight: 'PDC', increment: '2.5', incrementUnit: 'kg' }), 4)).toEqual({});
+    expect(progressionSurSemaines(ligne({ reps: '8-10', increment: '1', incrementUnit: 'reps' }), 4)).toEqual({});
+  });
+  it('un incrément en RPE ne touche pas l’objectif, qui n’a pas de RPE', () => {
+    expect(progressionSurSemaines(ligne({ weight: '100', increment: '0.5', incrementUnit: 'rpe' }), 4)).toEqual({});
   });
 });

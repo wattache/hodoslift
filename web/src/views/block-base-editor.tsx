@@ -19,7 +19,7 @@ import { MovementHistory } from '@/components/training/movement-history';
 import { useLocalStorageState } from '@/lib/storage';
 import { cn } from '@/lib/utils';
 import { dupliquerAccessoire, dupliquerPrincipe } from '@/lib/dupliquer-base';
-import { memeLien, objectifDepuisLaLigne } from '@/lib/objectif-depuis-ligne';
+import { memeLien, objectifDepuisLaLigne, progressionSurSemaines } from '@/lib/objectif-depuis-ligne';
 import { ObjectifDialog } from '@/components/training/objectif-dialog';
 import { phrase as phraseDeLObjectif } from '@/components/training/block-objectives-editor';
 import { toast } from 'sonner';
@@ -210,11 +210,14 @@ function dureeDuCycle(split: DayTiers[]): number {
 
 export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, canGenerate, onChange, onGenerate, hasPendingWrites, pastBlocks = [], onAjouterObjectif, objectifs = [], onModifierObjectif, disques = [] }: Props) {
   /* `index` : l'objectif existant que la ligne rouvre ; `null`, un nouveau. */
-  const [objectifDepuis, setObjectifDepuisEtat] = useState<{ o: BlockObjective; index: number | null } | null>(null);
-  const setObjectifDepuis = (depuis: BlockObjective | null) => {
+  const [objectifDepuis, setObjectifDepuisEtat] = useState<{
+    o: BlockObjective; index: number | null; ligne?: Principle | BaseAccessory;
+  } | null>(null);
+  const setObjectifDepuis = (depuis: BlockObjective | null, ligne?: Principle | BaseAccessory) => {
     if (!depuis) { setObjectifDepuisEtat(null); return; }
     const index = objectifs.findIndex(o => memeLien(o, depuis));
-    setObjectifDepuisEtat(index >= 0 && onModifierObjectif ? { o: objectifs[index], index } : { o: depuis, index: null });
+    // Un objectif qui existe déjà se rouvre tel qu'il est : pas de projection.
+    setObjectifDepuisEtat(index >= 0 && onModifierObjectif ? { o: objectifs[index], index } : { o: depuis, index: null, ligne });
   };
   const { t } = useTranslation();
   // ⚠️ TROIS SUPPRESSIONS DE CET ÉCRAN NE DEMANDAIENT RIEN. Une ligne de principe
@@ -1087,7 +1090,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
                             onUpdate={(f, v) => updatePrinciple(i, f, v)} onSetKind={k => setPrincipleKind(i, k)}
                             onRemove={() => void removePrinciple(i)}
                             onDuplicate={() => commit({ ...draft, daySplit, principles: dupliquerPrincipe(principles, i) })}
-                            onObjectif={onAjouterObjectif ? () => setObjectifDepuis(objectifDepuisLaLigne(p, 'principe')) : undefined}
+                            onObjectif={onAjouterObjectif ? () => setObjectifDepuis(objectifDepuisLaLigne(p, 'principe'), p) : undefined}
                           />
                         </div>
                       </div>
@@ -1198,7 +1201,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
                         onUpdate={(f, v) => updateAccessory(i, f, v)} onSetKind={k => setAccessoryKind(i, k)}
                         onRemove={() => void removeAccessory(i)}
                         onDuplicate={() => commit({ ...draft, daySplit, principles, accessories: dupliquerAccessoire(accessories, i) })}
-                        onObjectif={onAjouterObjectif ? () => setObjectifDepuis(objectifDepuisLaLigne(a, 'renfo')) : undefined} />
+                        onObjectif={onAjouterObjectif ? () => setObjectifDepuis(objectifDepuisLaLigne(a, 'renfo'), a) : undefined} />
 
                       {/* Le geste de liaison se lit ENTRE les deux lignes qu'il
                           relie. Première version : une icône de 12 px à 40 %
@@ -1291,6 +1294,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
           variantOptions={lib.variantes}
           assistanceOptions={lib.assistances}
           phrase={phraseDeLObjectif}
+          progression={objectifDepuis.ligne ? n => progressionSurSemaines(objectifDepuis.ligne!, n) : undefined}
           onClose={() => setObjectifDepuis(null)}
           onSave={o => {
             if (objectifDepuis.index === null) {

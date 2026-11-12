@@ -1,5 +1,5 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { Check, Trash2, X } from "lucide-react";
+import { Check, Minus, Plus, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -7,6 +7,7 @@ import type { BlockObjective } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatShort } from "@/lib/dates-ui";
+import { SEMAINES_PAR_DEFAUT } from "@/lib/objectif-depuis-ligne";
 import { cn } from "@/lib/utils";
 
 /** Mêmes valeurs que le format d'un exercice de séance (`session-table`). */
@@ -29,7 +30,7 @@ function avecLaValeur(options: string[], valeur: string | null | undefined): str
  *  champ dans la liste. */
 export function ObjectifDialog({
   initial, nouveau, exerciseOptions, variantOptions, assistanceOptions, phrase,
-  onSave, onRemove, onClose,
+  progression, onSave, onRemove, onClose,
 }: {
   initial: BlockObjective;
   /** Un objectif pas encore dans la liste : ni « atteint », ni « supprimer ». */
@@ -38,12 +39,22 @@ export function ObjectifDialog({
   variantOptions: string[];
   assistanceOptions: string[];
   phrase: (o: BlockObjective) => string;
+  /** Posé depuis une ligne de BASE qui a un incrément : ce qu'il vise au bout de
+   *  N semaines (`progressionSurSemaines`). Un compteur règle N, 4 par défaut. */
+  progression?: (semaines: number) => Partial<BlockObjective>;
   onSave: (o: BlockObjective) => void;
   onRemove?: () => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
   const [o, setO] = useState<BlockObjective>(initial);
+  const [semaines, setSemaines] = useState(SEMAINES_PAR_DEFAUT);
+  const projete = progression && Object.keys(progression(semaines)).length > 0;
+  const changerSemaines = (n: number) => {
+    const borne = Math.min(16, Math.max(1, n));
+    setSemaines(borne);
+    if (progression) setO(d => ({ ...d, ...progression(borne) }));
+  };
   const poser = <K extends keyof BlockObjective>(k: K, v: BlockObjective[K]) => setO(d => ({ ...d, [k]: v }));
   const lu = phrase(o);
   /* ⚠️ CE QUI DÉFINIT LA LIGNE NE SE MODIFIE PAS (FRE-254) : l'objectif vient
@@ -137,6 +148,27 @@ export function ObjectifDialog({
                 </div>
               </Champ>
             </div>
+
+            {projete && (
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-background/40 px-3 py-2">
+                <span className="text-xs text-muted-foreground">{t("objectives.projeteSur")}</span>
+                <div className="flex items-center gap-1.5">
+                  <button type="button" aria-label={t("objectives.moinsUneSemaine")} disabled={semaines <= 1}
+                          onClick={() => changerSemaines(semaines - 1)}
+                          className="flex h-8 w-8 items-center justify-center rounded-md border border-border disabled:opacity-40">
+                    <Minus className="h-3.5 w-3.5" />
+                  </button>
+                  <span className="min-w-20 text-center font-mono text-sm" aria-live="polite">
+                    {t("objectives.nSemaines", { count: semaines })}
+                  </span>
+                  <button type="button" aria-label={t("objectives.plusUneSemaine")} disabled={semaines >= 16}
+                          onClick={() => changerSemaines(semaines + 1)}
+                          className="flex h-8 w-8 items-center justify-center rounded-md border border-border disabled:opacity-40">
+                    <Plus className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            )}
 
             <Champ libelle={t("objectives.assistance")} className="sm:w-1/2">
               <select className={SELECT_CLASS} value={o.assistance || ""} onChange={e => poser("assistance", e.target.value)}>

@@ -2,12 +2,41 @@ import type { BaseAccessory, BlockObjective, Principle } from '@/api/types';
 
 /** UNE LIGNE DE BASE DEVIENT UN OBJECTIF PRÉ-REMPLI (FRE-252) — tout ce que la
  *  ligne prescrit et qu'un objectif sait porter : mouvement, variantes, format
- *  ET ses options, tempo, séries, reps, charge, assistance.
+ *  ET ses options, tempo, séries, reps, charge, assistance — et ce que l'incrément de
+ *  la ligne vise au bout des semaines du bloc (`progressionSurSemaines`).
  *
  *  Les variantes d'une ligne sont une LISTE, celle d'un objectif une chaîne :
- *  elles se joignent en « CHEST + DS ». La charge devient le bas de la
+ *  elles se joignent en « CHEST + DS ». La charge projetée devient le bas de la
  *  fourchette, le coach pose le haut s'il en veut une. */
-export function objectifDepuisLaLigne(l: Principle | BaseAccessory, source: 'principe' | 'renfo'): BlockObjective {
+/** Un bloc dure le plus souvent quatre semaines : la projection par défaut. */
+export const SEMAINES_PAR_DEFAUT = 4;
+
+const nombre = (v: string | null | undefined): number | null => {
+  const brut = (v ?? '').trim().replace(',', '.');
+  return brut !== '' && /^-?\d+(\.\d+)?$/.test(brut) ? Number(brut) : null;
+};
+
+/** La valeur que l'incrément de la ligne atteint au bout de `semaines` : la
+ *  charge en kg (borne basse de l'objectif), les reps ou les séries. Rien quand la
+ *  ligne n'a pas d'incrément, que la valeur de départ n'est pas un nombre, ou que
+ *  l'incrément porte sur le RPE — qu'un objectif ne porte pas. La virgule du
+ *  coach est gardée. */
+export function progressionSurSemaines(l: Principle | BaseAccessory, semaines: number): Partial<BlockObjective> {
+  const inc = nombre(l.increment);
+  if (inc === null || !inc) return {};
+  const unite = (l.incrementUnit ?? '') || 'kg';
+  const [champ, depart] = unite === 'kg' ? ['weightMin', l.weight] as const
+    : unite === 'reps' ? ['reps', l.reps] as const
+    : unite === 'sets' ? ['sets', l.sets] as const : [null, null] as const;
+  const n = champ ? nombre(depart) : null;
+  if (!champ || n === null) return {};
+  const valeur = String(Math.round((n + semaines * inc) * 100) / 100);
+  return { [champ]: (depart ?? '').includes(',') ? valeur.replace('.', ',') : valeur };
+}
+
+export function objectifDepuisLaLigne(
+  l: Principle | BaseAccessory, source: 'principe' | 'renfo', semaines = SEMAINES_PAR_DEFAUT,
+): BlockObjective {
   const texte = (v: string | null | undefined) => (v ?? '').trim();
   return {
     id: '',
@@ -27,6 +56,8 @@ export function objectifDepuisLaLigne(l: Principle | BaseAccessory, source: 'pri
     // semaine de même identité, tier compris pour un principe.
     source,
     tier: source === 'principe' ? ((l as Principle).tier ?? null) : null,
+    // La charge, les reps ou les séries visées au bout des semaines du bloc.
+    ...progressionSurSemaines(l, semaines),
   };
 }
 
