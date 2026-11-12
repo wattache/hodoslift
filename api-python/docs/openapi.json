@@ -20152,6 +20152,10 @@
             "type": "string",
             "title": "Clustermode"
           },
+          "tempo": {
+            "type": "string",
+            "title": "Tempo"
+          },
           "rpe": {
             "type": "string",
             "title": "Rpe"
@@ -20175,6 +20179,7 @@
           "variant",
           "format",
           "clusterMode",
+          "tempo",
           "rpe",
           "date",
           "location"

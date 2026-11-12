@@ -5738,6 +5738,8 @@ export interface components {
             format: string;
             /** Clustermode */
             clusterMode: string;
+            /** Tempo */
+            tempo: string;
             /** Rpe */
             rpe: string;
             /** Date */

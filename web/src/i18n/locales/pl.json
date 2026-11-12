@@ -436,6 +436,7 @@
     "modifierLEvenement": "Edytuj wydarzenie"
   },
   "charts": {
+    "tempoDuRecord": "Tempo {{tempo}}",
     "aboveZero": "Powyżej zera: blok był cięższy niż zaplanowano. Poniżej: był zapas.",
     "allMovements": "wszystkie ruchy · odczuwane − zaplanowane",
     "auTopSet": "w top secie",

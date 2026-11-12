@@ -1052,15 +1052,15 @@ export const mockPalmares: Palmares = {
 
 export const mockRecords: RecordDeForce[] = [
   { movement: 'MUSCLE UP', reps: 1, weight: 12, sets: '5', variant: 'Strict',
-    format: '', clusterMode: '', rpe: '9', date: iso(-14),
+    format: '', clusterMode: '', tempo: '', rpe: '9', date: iso(-14),
     location: 'Prépa Coupe de France · Accumulation · S1' },
   { movement: 'SQUAT', reps: 3, weight: 140, sets: '5', variant: '',
-    format: '', clusterMode: '', rpe: '8', date: iso(-7),
+    format: '', clusterMode: '', tempo: '30X0', rpe: '8', date: iso(-7),
     location: 'Prépa Coupe de France · Intensification · S2' },
   // Une case sans date ni RPE : l'historique d'avant la date de séance, qui
   // existe bel et bien et que l'écran doit afficher sans trou.
   { movement: 'DIPS', reps: 5, weight: 60, sets: '3', variant: 'Lesté',
-    format: '', clusterMode: '', rpe: '', date: '',
+    format: '', clusterMode: '', tempo: '', rpe: '', date: '',
     location: 'Prépa Coupe de France · Accumulation · S3' },
 ];
 

@@ -394,6 +394,7 @@
     "modifierLEvenement": "Modifier l'évènement"
   },
   "charts": {
+    "tempoDuRecord": "Tempo {{tempo}}",
     "aboveZero": "Au-dessus de zéro : le bloc a été plus dur que programmé. En dessous : il restait de la marge.",
     "allMovements": "tous mouvements · ressenti − prescrit",
     "auTopSet": "au top set",

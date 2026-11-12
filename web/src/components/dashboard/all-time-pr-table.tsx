@@ -298,6 +298,7 @@ function SourceLabel({ pr }: { pr: MergedPR }) {
 
   const detail = formatTrainingDetail(pr);
   const variant = (pr.variant ?? "").trim();
+  const tempo = (pr.tempo ?? "").trim();
   return (
     <div className="flex max-w-40 flex-col items-center gap-0.5 text-[11px] text-muted-foreground" title={pr.location}>
       <div className="flex items-center justify-center gap-1">
@@ -305,10 +306,21 @@ function SourceLabel({ pr }: { pr: MergedPR }) {
         <span>{detail || pr.location}</span>
         {pr.date && <span className="shrink-0">· {formatShort(pr.date)}</span>}
       </div>
-      {variant && (
-        <span className="rounded bg-muted/50 px-1 py-px text-[11px] uppercase leading-tight tracking-wide text-foreground/70">
-          {variant}
-        </span>
+      {(variant || tempo) && (
+        <div className="flex flex-wrap items-center justify-center gap-1">
+          {variant && (
+            <span className="rounded bg-muted/50 px-1 py-px text-[11px] uppercase leading-tight tracking-wide text-foreground/70">
+              {variant}
+            </span>
+          )}
+          {/* Le tempo à côté de la variante : un 3 × 120 en 30X0 n'est pas un 3 × 120 sec. */}
+          {tempo && (
+            <span className="rounded border border-border px-1 py-px font-mono text-[11px] leading-tight text-foreground/70"
+                  aria-label={t("charts.tempoDuRecord", { tempo })}>
+              {tempo}
+            </span>
+          )}
+        </div>
       )}
     </div>
   );

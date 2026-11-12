@@ -394,6 +394,7 @@
     "modifierLEvenement": "Edit event"
   },
   "charts": {
+    "tempoDuRecord": "Tempo {{tempo}}",
     "aboveZero": "Above zero: the block was harder than programmed. Below: there was room to spare.",
     "allMovements": "all movements · felt − prescribed",
     "auTopSet": "at top set",

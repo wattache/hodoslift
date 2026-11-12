@@ -62,9 +62,9 @@ def _ligne(monde, semaine, **c):
     monde["pg"].execute(text(
         "INSERT INTO training_exercises (session_id, position, name, sets, reps, weight, "
         "reps_done, weight_done, felt_rpe, felt_rpe_by_set, aimed_rpe, variant, format, "
-        "reps_done_by_set, weight_done_by_set) "
+        "reps_done_by_set, weight_done_by_set, tempo) "
         "VALUES (:s, 0, :nom, :sets, :reps, :poids, :rd, :pd, :rpe, :rps, :cible, :var, :fmt, "
-        "        :rds, :pds)"),
+        "        :rds, :pds, :tempo)"),
         {"s": seance, "nom": c.get("name", "SQUAT"), "sets": c.get("sets", "3"),
          "reps": c.get("reps", "3"), "poids": c.get("weight", "100"),
          "rd": c.get("reps_done"), "pd": c.get("weight_done"),
@@ -75,7 +75,8 @@ def _ligne(monde, semaine, **c):
          # specs sont tombées d'un coup au lot TIÈDE, sans qu'aucune règle de
          # records ne soit en cause. Une absence s'écrit comme une absence.
          "fmt": c.get("format") or None,
-         "rds": c.get("reps_done_by_set"), "pds": c.get("weight_done_by_set")})
+         "rds": c.get("reps_done_by_set"), "pds": c.get("weight_done_by_set"),
+         "tempo": c.get("tempo")})
 
 
 def _records(monde):
@@ -285,6 +286,17 @@ def test_le_record_garde_le_libelle_de_ses_variantes(monde):
     s = _semaine(monde)
     _ligne(monde, s, weight="120", variant=["COMP", "SOFT SLEEVES SQUAT"])
     assert _records(monde)[("SQUAT", 3)]["variant"] == "COMP + SOFT SLEEVES SQUAT"
+
+
+def test_le_record_dit_son_tempo(monde):
+    """Un record pris en tempo le montre : un 3 × 120 en 30X0 n'est pas un 3 × 120
+    sec. Sans tempo, `''`. MUTATION QUI ROUGIT : ne pas sélectionner `x.tempo`."""
+    s = _semaine(monde)
+    _ligne(monde, s, weight="120", tempo="30X0")
+    _ligne(monde, s, name="DIPS", weight="40")
+    recs = _records(monde)
+    assert recs[("SQUAT", 3)]["tempo"] == "30X0"
+    assert recs[("DIPS", 3)]["tempo"] == ""
 
 
 def test_une_variante_que_la_structure_ne_compte_pas_ne_fait_pas_de_record(monde):

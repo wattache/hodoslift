@@ -17,7 +17,7 @@ const objectif = (exercise: string, reps: string, weight: string): Goal => ({
 } as Goal);
 
 const record = (movement: string, reps: number, weight: number): RecordDeForce => ({
-  movement, reps, weight, sets: '', variant: '', format: '', clusterMode: '',
+  movement, reps, weight, sets: '', variant: '', format: '', clusterMode: '', tempo: '',
   rpe: '', date: '2026-08-01', location: '',
 });
 

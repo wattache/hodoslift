@@ -244,6 +244,8 @@ class RecordLu(BaseModel):
     variant: str
     format: str
     clusterMode: str
+    # Le tempo de la ligne (« 30X0 »), `''` sans tempo. Affiché, il ne départage pas.
+    tempo: str
     # Le ressenti s'il existe, la cible sinon — `''` si ni l'un ni l'autre.
     rpe: str
     # `''` quand la séance n'a jamais été datée, comme une part de l'historique.

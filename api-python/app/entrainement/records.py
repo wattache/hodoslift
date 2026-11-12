@@ -87,7 +87,7 @@ _RECORDS_SQL = text(f"""
             -- charge. C'est pour le tonnage qu'il comptera vraiment.
             CASE WHEN {_A_UN_ECHEC} THEN {_SERIES_TENUES}::text
                  ELSE x.sets END AS sets,
-            x.variant, x.format, x.cluster_mode,
+            x.variant, x.format, x.cluster_mode, x.tempo,
             -- Le RPE affiché dans la cellule : le ressenti s'il existe, la
             -- cible sinon — comme le faisait le front.
             coalesce(nullif(btrim(x.felt_rpe), ''), x.aimed_rpe, '') AS rpe,
@@ -213,7 +213,7 @@ _RECORDS_SQL = text(f"""
           AND {TRACE_ARBRE}
     )
     SELECT DISTINCT ON (mouvement, reps)
-           mouvement, reps, charge, sets, variant, format, cluster_mode, rpe,
+           mouvement, reps, charge, sets, variant, format, cluster_mode, tempo, rpe,
            session_date, macro, bloc, semaine
     FROM lignes
     WHERE charge > 0
@@ -244,6 +244,7 @@ def lire_records(conn, program_id: str) -> list[dict[str, Any]]:
             "variant": " + ".join(r["variant"] or []),
             "format": r["format"] or "",
             "clusterMode": r["cluster_mode"] or "",
+            "tempo": r["tempo"] or "",
             "rpe": r["rpe"] or "",
             "date": r["session_date"].isoformat() if r["session_date"] else "",
             "location": f"{r['macro']} · {r['bloc']} · {r['semaine']}",
