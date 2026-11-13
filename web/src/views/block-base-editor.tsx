@@ -20,7 +20,9 @@ import { useLocalStorageState } from '@/lib/storage';
 import { cn } from '@/lib/utils';
 import { dupliquerAccessoire, dupliquerPrincipe } from '@/lib/dupliquer-base';
 import { memeLien, objectifDepuisLaLigne, progressionSurSemaines, SEMAINES_PAR_DEFAUT } from '@/lib/objectif-depuis-ligne';
-import { chargesParSemaine, departPourObjectif, semainesDuBloc } from '@/lib/objectif-de-base';
+import {
+  type ChampLie, champDeduit, chargesParSemaine, departPourObjectif, ORDRE_INITIAL, semainesDuBloc,
+} from '@/lib/objectif-de-base';
 import { ObjectifDialog } from '@/components/training/objectif-dialog';
 import { phrase as phraseDeLObjectif } from '@/components/training/block-objectives-editor';
 import { toast } from 'sonner';
@@ -1451,31 +1453,37 @@ export function PrincipleRow({ p, lib, usedTiers, disques = [], semaines = SEMAI
   const tier = tierTone(p.tier);
   const locked = p.weightLocked;
 
-  /* L'OBJECTIF SE SAISIT, LE DÉPART SE DÉDUIT (FRE-267) — en kilos seulement.
-     ⚠️ L'objectif tapé est RETENU ici tant que la ligne est à l'écran : sans lui,
-     il se relirait de `départ + incréments`, et une frappe en cours dans
-     l'incrément (« 2, » avant « 2,5 ») le ferait dériver. Toucher la charge à la
-     main le relâche : c'est alors elle qui fait foi. */
+  /* DÉPART, INCRÉMENT, OBJECTIF (FRE-267) — en kilos seulement : le coach en
+     saisit deux, le troisième se déduit (`champDeduit`), et ce qu'il vient de
+     taper n'est jamais réécrit.
+     ⚠️ L'objectif n'est pas stocké : tapé, il est RETENU ici tant que la ligne
+     est à l'écran ; sinon il se relit de `départ + incréments`. */
   const enKilos = ((p.incrementUnit ?? '') || 'kg') === 'kg';
   const charges = chargesParSemaine(p, semaines);
-  const objectifDeduit = charges ? (progressionSurSemaines(p, semaines).weightMin ?? '')
-    : (p.increment ?? '').trim() ? '' : (p.weight ?? '');
+  const objectifDeduit = charges ? (progressionSurSemaines(p, semaines).weightMin ?? '') : '';
   const [objectifTape, setObjectifTape] = useState<string | null>(null);
+  const [ordre, setOrdre] = useState<readonly ChampLie[]>(ORDRE_INITIAL);
   const objectif = objectifTape ?? objectifDeduit;
-  const saisirLObjectif = (v: string) => {
-    setObjectifTape(v);
-    const depart = departPourObjectif(v, p.increment, semaines);
-    if (depart !== null) onUpdate('weight', depart);
-  };
-  const saisirLIncrement = (v: string) => {
-    if (objectifSaisi && enKilos && onPatch && objectif.trim()) {
-      setObjectifTape(objectif);
-      const depart = departPourObjectif(objectif, v, semaines);
-      if (depart !== null) { onPatch({ increment: v, weight: depart }); return; }
+  const saisir = (champ: ChampLie, v: string) => {
+    if (!(objectifSaisi && enKilos && onPatch)) {
+      if (champ !== 'objectif') onUpdate(champ, v);
+      return;
     }
-    onUpdate('increment', v);
+    const suivant = [...ordre.filter(c => c !== champ), champ];
+    setOrdre(suivant);
+    const valeurs = { weight: p.weight ?? '', increment: p.increment ?? '', objectif: objectifTape ?? '', [champ]: v };
+    const deduit = champDeduit(valeurs, suivant, semaines);
+    if (champ === 'objectif') setObjectifTape(v);
+    else if (deduit?.champ === 'objectif') setObjectifTape(null);
+    const patch: Partial<Principle> = {
+      ...(champ !== 'objectif' ? { [champ]: v } : {}),
+      ...(deduit && deduit.champ !== 'objectif' ? { [deduit.champ]: deduit.valeur } : {}),
+    };
+    if (Object.keys(patch).length) onPatch(patch);
   };
-  const saisirLaCharge = (v: string) => { setObjectifTape(null); onUpdate('weight', v); };
+  const saisirLObjectif = (v: string) => saisir('objectif', v);
+  const saisirLIncrement = (v: string) => saisir('increment', v);
+  const saisirLaCharge = (v: string) => saisir('weight', v);
   const departNegatif = !!charges && charges[0] < 0;
 
   return (

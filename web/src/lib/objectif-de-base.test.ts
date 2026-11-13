@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import type { BlockObjective, Principle } from '@/api/types';
-import { chargesParSemaine, departPourObjectif, objectifsSynchronises, semainesDuBloc } from './objectif-de-base';
+import {
+  champDeduit, chargesParSemaine, departPourObjectif, objectifsSynchronises, ORDRE_INITIAL, semainesDuBloc,
+} from './objectif-de-base';
 
 const principe = (champs: Record<string, unknown>) =>
   ({ name: 'PULL UP', variant: [], tier: 1, format: '', tempo: '', sets: '3', reps: '3',
@@ -23,6 +25,39 @@ describe('le départ déduit de l’objectif', () => {
     expect(departPourObjectif('7,5', '', 4)).toBe('7,5');
     expect(departPourObjectif('PDC', '2,5', 4)).toBeNull();
     expect(departPourObjectif('7,5', '2,', 4)).toBeNull();
+  });
+});
+
+/** DEUX CHAMPS SAISIS, LE TROISIÈME DÉDUIT — William, 13/11 : « si je mets
+ *  OBJECTIF puis CHARGE, ça vire OBJECTIF. L'inverse n'affiche pas l'incrément ». */
+describe('départ, incrément, objectif : le troisième se déduit', () => {
+  const v = (weight: string, increment: string, objectif: string) => ({ weight, increment, objectif });
+
+  /** MUTATION QUI ROUGIT : déduire le plus RÉCENT des deux autres — la charge
+   *  tapée après l'objectif réécrit l'objectif. */
+  it('objectif puis charge : l’incrément se déduit, l’objectif tient', () => {
+    expect(champDeduit(v('20', '', '35'), ['increment', 'objectif', 'weight'], 4)).toEqual({ champ: 'increment', valeur: '5' });
+    expect(champDeduit(v('20', '2,5', '35'), ['increment', 'objectif', 'weight'], 4)).toEqual({ champ: 'increment', valeur: '5' });
+  });
+  it('charge puis objectif : l’incrément se déduit aussi', () => {
+    expect(champDeduit(v('20', '', '35'), ['increment', 'weight', 'objectif'], 4)).toEqual({ champ: 'increment', valeur: '5' });
+  });
+  /** MUTATION QUI ROUGIT : ne pas regarder lequel est vide — une ligne rechargée
+   *  qui n'a que sa charge ne déduit rien quand on tape l'objectif. */
+  it('sur une ligne jamais touchée, le champ VIDE se déduit', () => {
+    expect(champDeduit(v('20', '', '35'), [...ORDRE_INITIAL.filter(c => c !== 'objectif'), 'objectif'], 4))
+      .toEqual({ champ: 'increment', valeur: '5' });
+  });
+  it('objectif tapé sur une ligne remplie : le départ bouge, l’incrément tient', () => {
+    expect(champDeduit(v('20', '2,5', '140'), ['weight', 'increment', 'objectif'], 4)).toEqual({ champ: 'weight', valeur: '132,5' });
+  });
+  it('charge et incrément : l’objectif se relit', () => {
+    expect(champDeduit(v('20', '5', ''), ['objectif', 'increment', 'weight'], 4)).toEqual({ champ: 'objectif', valeur: '35' });
+  });
+  it('rien à déduire : un seul champ, une frappe en cours, une seule semaine pour un incrément', () => {
+    expect(champDeduit(v('20', '', ''), ['objectif', 'increment', 'weight'], 4)).toBeNull();
+    expect(champDeduit(v('20', '2,', '35'), ['weight', 'objectif', 'increment'], 4)).toBeNull();
+    expect(champDeduit(v('20', '', '35'), ['increment', 'weight', 'objectif'], 1)).toBeNull();
   });
 });
 

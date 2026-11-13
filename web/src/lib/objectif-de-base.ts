@@ -48,6 +48,46 @@ export function departPourObjectif(
   return objectif.includes(',') || brut.includes(',') ? valeur.replace('.', ',') : valeur;
 }
 
+export type ChampLie = 'weight' | 'increment' | 'objectif';
+type Valeurs = Record<ChampLie, string>;
+
+/** L'ordre des frappes d'une ligne que personne n'a encore touchée : l'objectif
+ *  est le plus ancien (il n'est pas stocké, il se relit), l'incrément le plus
+ *  récent — taper l'objectif d'une ligne déjà remplie déplace donc le DÉPART. */
+export const ORDRE_INITIAL: readonly ChampLie[] = ['objectif', 'weight', 'increment'];
+
+/** DÉPART, INCRÉMENT, OBJECTIF : DEUX SE SAISISSENT, LE TROISIÈME SE DÉDUIT
+ *  (objectif = départ + (N − 1) × incrément). `ordre` va de la frappe la plus
+ *  ancienne à celle qui vient d'avoir lieu ; `valeurs.objectif` est vide tant
+ *  que le coach ne l'a pas tapé.
+ *
+ *  Des deux champs que le coach ne vient pas de toucher : celui qui est VIDE se
+ *  déduit ; s'ils sont remplis tous les deux, c'est le plus anciennement touché
+ *  — ce qu'il vient de saisir n'est jamais réécrit. Rend le champ déduit et sa
+ *  valeur, ou `null` quand il manque de quoi calculer (frappe en cours, une
+ *  seule semaine pour un incrément). */
+export function champDeduit(
+  valeurs: Valeurs, ordre: readonly ChampLie[], semaines: number,
+): { champ: ChampLie; valeur: string } | null {
+  const touche = ordre[ordre.length - 1];
+  const autres = ordre.filter(c => c !== touche);
+  const vides = autres.filter(c => !valeurs[c].trim());
+  if (vides.length === 2 || nombre(valeurs[touche]) === null) return null;
+  const champ = vides[0] ?? autres[0];
+  const sources = (['weight', 'increment', 'objectif'] as const).filter(c => c !== champ);
+  const [a, b] = sources.map(c => nombre(valeurs[c]));
+  if (a === null || b === null) return null;
+  const pas = semaines - 1;
+  // `sources` garde l'ordre départ, incrément, objectif.
+  let n: number;
+  if (champ === 'objectif') n = a + pas * b;
+  else if (champ === 'weight') n = b - pas * a;
+  else if (pas > 0) n = (b - a) / pas;
+  else return null;
+  const valeur = String(arrondi(n));
+  return { champ, valeur: sources.some(c => valeurs[c].includes(',')) ? valeur.replace('.', ',') : valeur };
+}
+
 /** La liste d'objectifs une fois ceux des principes de TIER 1 tenus à jour, ou
  *  `null` s'il n'y a rien à écrire.
  *
