@@ -42,8 +42,8 @@ describe('le pré-affichage semaine par semaine', () => {
   });
 });
 
-/** LES OBJECTIFS DES PRINCIPES DE TIER 1 SE TIENNENT À JOUR. Jamais de
- *  suppression : un objectif que plus rien ne vise reste, le coach le retire. */
+/** LES OBJECTIFS DES PRINCIPES DE TIER 1 SE TIENNENT À JOUR, et partent avec
+ *  leur ligne — pas avec un champ vidé le temps d'une frappe. */
 describe('les objectifs automatiques', () => {
   const objectif = (champs: Partial<BlockObjective>) =>
     ({ id: 'o1', exercise: 'PULL UP', variant: '', format: '', clusterMode: '', clusterRest: '', tempo: '',
@@ -85,7 +85,32 @@ describe('les objectifs automatiques', () => {
     const apres = [principe({ name: 'SQUAT' })];
     const existants = [objectif({}), objectif({ id: 'o2', exercise: 'SQUAT' })];
     const sortie = objectifsSynchronises(avant, apres, existants, 4) ?? existants;
-    expect(sortie.map(o => o.exercise)).toEqual(['PULL UP', 'SQUAT']);
+    expect(sortie.map(o => o.id)).toEqual(['o2']);
+  });
+
+  /** MUTATION QUI ROUGIT : ne rien retirer — l'objectif survit à sa ligne. */
+  it('la ligne part, son objectif aussi ; celui d’une autre source reste', () => {
+    const aLaMain = objectif({ id: 'o9', exercise: 'DIPS', source: 'libre' as BlockObjective['source'] });
+    const sortie = objectifsSynchronises([principe({})], [], [objectif({}), aLaMain], 4);
+    expect(sortie?.map(o => o.id)).toEqual(['o9']);
+  });
+
+  /** MUTATION QUI ROUGIT : ne pas regarder `atteintLe` — un résultat s'efface. */
+  it('un objectif ATTEINT reste quand sa ligne part', () => {
+    const atteint = [objectif({ atteintLe: '2026-11-10' })];
+    expect(objectifsSynchronises([principe({})], [], atteint, 4)).toBeNull();
+  });
+
+  it('sortie du tier 1, la ligne rend son objectif', () => {
+    expect(objectifsSynchronises([principe({})], [principe({ tier: 2 })], [objectif({})], 4)).toEqual([]);
+  });
+
+  /** MUTATION QUI ROUGIT : retirer dès que la ligne n'a plus de cible — la borne
+   *  haute du coach saute pendant qu'il retape l'incrément. */
+  it('un champ vidé le temps d’une frappe ne retire rien', () => {
+    const existants = [objectif({ weightMax: '10' })];
+    expect(objectifsSynchronises([principe({})], [principe({ increment: '' })], existants, 4)).toBeNull();
+    expect(objectifsSynchronises([principe({})], [principe({ weight: '' })], existants, 4)).toBeNull();
   });
 
   it('deux lignes identiques ne font qu’un objectif : brokkr refuserait le doublon', () => {

@@ -57,9 +57,13 @@ export function departPourObjectif(
  *  porte (sinon c'est un décalage de rang, pas une modification). Ce que le coach
  *  a posé reste : borne haute, date d'atteinte.
  *
- *  ⚠️ JAMAIS DE SUPPRESSION : un objectif que plus rien ne vise reste dans la
- *  liste, le coach le retire. Et jamais deux objectifs sur la même ligne —
- *  brokkr refuse le doublon. */
+ *  ⚠️ L'OBJECTIF PART AVEC SA LIGNE, ET SEULEMENT AVEC ELLE : il est retiré quand
+ *  une ligne de tier 1 d'`avant` n'a plus AUCUNE héritière dans `apres` — partie,
+ *  ou sortie du tier 1. Une ligne restée là sans cible (charge ou incrément en
+ *  cours de frappe) garde le sien : sinon la borne haute du coach sauterait à
+ *  chaque champ vidé. Un objectif ATTEINT reste : c'est un résultat, plus une
+ *  cible. Un objectif qu'aucune ligne d'`avant` ne portait n'est jamais touché. Et jamais deux objectifs sur la même ligne — brokkr refuse le
+ *  doublon. */
 export function objectifsSynchronises(
   avant: readonly Principle[] | undefined, apres: readonly Principle[],
   objectifs: readonly BlockObjective[], semaines: number,
@@ -95,5 +99,16 @@ export function objectifsSynchronises(
       change = true;
     }
   });
+
+  const partis = new Set<number>();
+  (avant ?? []).forEach(ancienne => {
+    if (ancienne.tier !== 1) return;
+    const identite = vise(ancienne);
+    if (apres.some(q => memeLien(vise(q), identite))) return;
+    const k = liste.findIndex((o, j) =>
+      !pris.has(j) && !partis.has(j) && !o.atteintLe && memeLien(o, identite));
+    if (k >= 0) partis.add(k);
+  });
+  if (partis.size) return liste.filter((_, j) => !partis.has(j));
   return change ? liste : null;
 }
