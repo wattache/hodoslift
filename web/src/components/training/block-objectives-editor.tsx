@@ -308,8 +308,8 @@ export function BlockObjectivesList({ objectives, blockLabel }: { objectives: Bl
 
 export function BlockObjectivesEditor({
   objectives, blockLabel, exerciseOptions, variantOptions, assistanceOptions,
-  onReplace, onUpdate, onRemove, onMove,
-}: Props) {
+  onReplace, onUpdate, onRemove, onMove, ouvertParDefaut = false,
+}: Props & { ouvertParDefaut?: boolean }) {
   const { t } = useTranslation();
   const confirm = useConfirm();
   /* ⚠️ APERÇU PAR DÉFAUT, et c'est le vocabulaire du produit : `goals-list`,
@@ -320,8 +320,12 @@ export function BlockObjectivesEditor({
   /* LA FENÊTRE D'OBJECTIF (FRE-252) : `index` null pour un ajout. La liste reste
      lisible derrière, et rien ne s'écrit avant « Enregistrer ». */
   const [fenetre, setFenetre] = useState<{ index: number | null; o: BlockObjective } | null>(null);
-  // Replié par défaut, comme la lecture de l'athlète (voir `BlockObjectivesList`).
-  const [deplie, setDeplie] = useState(false);
+  // Replié par défaut, comme la lecture de l'athlète (voir `BlockObjectivesList`)
+  // — sauf quand l'appelant l'ouvre (FRE-267 : dans la BASE, objectifs
+  // automatiques allumés, la liste bouge sous la frappe et doit se voir). Le
+  // geste du coach l'emporte dès qu'il en fait un.
+  const [choix, setChoix] = useState<boolean | null>(null);
+  const deplie = choix ?? ouvertParDefaut;
 
   const basculerAtteint = (i: number, o: BlockObjective) =>
     /* ⚠️ LA DATE EST POSÉE PAR L'ÉCRAN, PAS SAISIE. Le serveur stocke un jour
@@ -339,7 +343,7 @@ export function BlockObjectivesEditor({
         blockLabel={blockLabel}
         objectives={objectives}
         deplie={deplie}
-        onBasculer={() => setDeplie(d => !d)}
+        onBasculer={() => setChoix(!deplie)}
         action={deplie && (
           <button
             type="button"

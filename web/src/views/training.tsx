@@ -513,6 +513,7 @@ export function TrainingView() {
                 onUpdate={(i, field, value) => editor.updateObjective(i, field, value)}
                 onRemove={i => editor.removeObjective(i)}
                 onMove={(from, to) => editor.moveObjective(from, to)}
+                ouvertParDefaut={brancheBase && !!block.base?.autoObjectives}
               />
             ) : (
               <BlockObjectivesList
