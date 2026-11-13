@@ -64,7 +64,7 @@ export function createEmptyBlockBase(): BlockBase {
     principles: [],
     accessories: [],
     selectedPrincipaux: null,
-    granularity: {},
+    granularity: {}, weeksPlanned: null, autoObjectives: false,
     s1StartDate: '',
     s1EndDate: '',
   };

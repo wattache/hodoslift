@@ -7,6 +7,7 @@ import { cleContenuDeBloc, contenuDeBloc, useBlockContent } from '@/api/hooks/us
 import { useProgramStructure } from '@/api/hooks/use-structure';
 import { useTraining } from '@/api/hooks/use-training';
 import type { BlockBase, BlockObjective, ContenuDeBloc, Exercise, ExerciseEditing, ExerciseKind, MacroDeStructure, MacrocycleEditing, OneRepMax, Week, WeekEditing } from '@/api/types';
+import { objectifsSynchronises, semainesDuBloc } from '@/lib/objectif-de-base';
 import { isFirebaseConfigured } from '@/firebase';
 import { appliquerLaFile, useFileHorsLigne, type CibleSupprimable, type Geste } from '@/lib/file-hors-ligne';
 import { createEmptyBlockBase, createEmptyExercise } from '@/lib/exercise';
@@ -1153,26 +1154,19 @@ export function useTrainingEditor(
 
   /* ----- Objectifs du bloc sélectionné (PUT complet, débouncé) ----- */
 
-  const saveObjectives = useCallback((updater: (objectives: BlockObjective[]) => void) => {
-    const { macroIndex, blockIndex } = selectionRef.current;
-    const next = deepClone(macrosRef.current);
-    const macro = next[macroIndex];
-    const block = macro?.blocks[blockIndex];
-    if (!macro || !block) return;
-    block.objectives = block.objectives ?? [];
-    updater(block.objectives);
-    commit(next);
-
+  /** Envoie la liste d'objectifs d'un bloc DÉJÀ posée dans l'arbre — le chemin
+   *  de la fenêtre d'objectif comme celui des objectifs automatiques de la BASE. */
+  const envoyerLesObjectifs = useCallback((macroId: string | undefined, block: MacrocycleEditing['blocks'][number]) => {
     if (isMock || !programId) return;
     // `id` et `avancement` sont SERVIS, jamais écrits : brokkr refuse le second
     // (FRE-254, `extra="forbid"`), et l'identifiant ne désigne rien dans un PUT complet.
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const objectives = deepClone(block.objectives).map(({ id: _id, avancement: _av, ...rest }) => rest);
+    const objectives = deepClone(block.objectives ?? []).map(({ id: _id, avancement: _av, ...rest }) => rest);
     const blocId = block.id;
     /** Le bloc tel qu'il est MAINTENANT dans l'arbre — pas celui de la frappe. */
     const trouver = (arbre: MacrocycleEditing[]) =>
       arbre.flatMap(m => m.blocks).find(b => b.id === blocId);
-    planifierObjectifs(blocId, `${macro.id}/${blocId}`, objectives,
+    planifierObjectifs(blocId, `${macroId}/${blocId}`, objectives,
       () => trouver(macrosRef.current)?.objectivesVersion ?? '',
       version => {
         const suivant = deepClone(macrosRef.current);
@@ -1182,6 +1176,18 @@ export function useTrainingEditor(
         commit(suivant);
       });
   }, [commit, planifierObjectifs, programId]);
+
+  const saveObjectives = useCallback((updater: (objectives: BlockObjective[]) => void) => {
+    const { macroIndex, blockIndex } = selectionRef.current;
+    const next = deepClone(macrosRef.current);
+    const macro = next[macroIndex];
+    const block = macro?.blocks[blockIndex];
+    if (!macro || !block) return;
+    block.objectives = block.objectives ?? [];
+    updater(block.objectives);
+    commit(next);
+    envoyerLesObjectifs(macro.id, block);
+  }, [commit, envoyerLesObjectifs]);
 
   /** Ajoute un objectif — vide, ou COMPLET quand il vient de la fenêtre (FRE-252). */
   const addObjective = useCallback((o?: BlockObjective) => {
@@ -1244,11 +1250,19 @@ export function useTrainingEditor(
 
     const next = deepClone(macrosRef.current);
     const b = next[macroIndex]?.blocks[blockIndex];
+    // LES OBJECTIFS AUTOMATIQUES (FRE-267) : l'interrupteur de la BASE allumé,
+    // chaque principe de tier 1 tient son objectif à jour — dans le MÊME geste
+    // que la trame, par l'envoi versionné des objectifs.
+    const objectifs = b && base.autoObjectives
+      ? objectifsSynchronises(prevBase?.principles, base.principles, b.objectives ?? [], semainesDuBloc(base))
+      : null;
     if (b) {
       b.base = base;
       if (dates) b.weeks.forEach((w, i) => { w.startDate = dates[i].startDate; w.endDate = dates[i].endDate; });
+      if (objectifs) b.objectives = objectifs;
     }
     commit(next);
+    if (b && objectifs) envoyerLesObjectifs(macro.id, b);
 
     if (isMock || !programId) return;
     // Base + dates des semaines en UNE écriture atomique (batch serveur).
@@ -1294,7 +1308,7 @@ export function useTrainingEditor(
     // (`SANS_NOM_ACCEPTE`) ; ce que la portée vaut encore par elle-même : trois
     // `GET` à CHAQUE frappe dans la trame, pour relire ce qu'on vient d'envoyer.
     if (weekDates?.length) invalidate();
-  }, [commit, ecrire, invalidate, programId]);
+  }, [commit, ecrire, envoyerLesObjectifs, invalidate, programId]);
 
   /** ⚠️ LA GÉNÉRATION A CHANGÉ DE CÔTÉ (26/08). Elle vivait ici : fabriquer la
    *  semaine depuis la BASE, l'envoyer en `PUT /content`, patcher la méta,

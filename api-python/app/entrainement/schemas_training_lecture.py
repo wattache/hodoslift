@@ -187,6 +187,11 @@ class BaseDuBloc(BaseModel):
     granularity: dict[str, str]
     s1StartDate: str | None
     s1EndDate: str | None
+    # Le nombre de semaines du bloc, pour les calculs d'incrément de la trame
+    # seulement (FRE-267) ; `null` = non renseigné, l'écran en compte quatre.
+    weeksPlanned: int | None
+    # L'éditeur tient à jour l'objectif de chaque principe de tier 1.
+    autoObjectives: bool
 
 
 class AvancementObjectif(BaseModel):

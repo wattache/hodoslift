@@ -220,7 +220,7 @@ const semaineDeDecor = (id: string, weekNumber: number, debut: number, jours = 7
 
 const BASE_VIDE = {
   daySplit: [], principles: [], accessories: [], selectedPrincipaux: null,
-  granularity: {}, s1StartDate: '', s1EndDate: '',
+  granularity: {}, weeksPlanned: null, autoObjectives: false, s1StartDate: '', s1EndDate: '',
 };
 
 const blocDeDecor = (id: string, blockNumber: number, name: string, debut: number, semaines: number): Block => ({
@@ -389,7 +389,7 @@ export const mockTraining: Macrocycle[] = [
           // citer un mouvement que la sélection ne connaît plus. L'éditeur doit
           // le montrer quand même ; le jeter, c'est effacer sans un mot.
           selectedPrincipaux: ['MUSCLE UP', 'PULL UP', 'SQUAT'],
-          granularity: {},
+          granularity: {}, weeksPlanned: null, autoObjectives: false,
           accessories: [],
           s1StartDate: '',
           s1EndDate: '',
@@ -417,7 +417,7 @@ export const mockTraining: Macrocycle[] = [
         // le repli sur l'ordre canonique : c'est le cas de 48 des 107 vraies BASE.
         base: {
           selectedPrincipaux: null,
-          granularity: {},
+          granularity: {}, weeksPlanned: null, autoObjectives: false,
           s1StartDate: '',
           s1EndDate: '',
           daySplit: [

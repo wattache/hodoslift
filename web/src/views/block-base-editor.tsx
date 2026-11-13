@@ -19,7 +19,8 @@ import { MovementHistory } from '@/components/training/movement-history';
 import { useLocalStorageState } from '@/lib/storage';
 import { cn } from '@/lib/utils';
 import { dupliquerAccessoire, dupliquerPrincipe } from '@/lib/dupliquer-base';
-import { memeLien, objectifDepuisLaLigne, progressionSurSemaines } from '@/lib/objectif-depuis-ligne';
+import { memeLien, objectifDepuisLaLigne, progressionSurSemaines, SEMAINES_PAR_DEFAUT } from '@/lib/objectif-depuis-ligne';
+import { chargesParSemaine, departPourObjectif, semainesDuBloc } from '@/lib/objectif-de-base';
 import { ObjectifDialog } from '@/components/training/objectif-dialog';
 import { phrase as phraseDeLObjectif } from '@/components/training/block-objectives-editor';
 import { toast } from 'sonner';
@@ -196,6 +197,9 @@ function baseLisible(base: BlockBase): BlockBase {
  *  ⚠️ UNE SEULE DÉFINITION, et c'est délibéré : une colonne `cycle_days` en
  *  plus du nombre de lignes, ce sont deux vérités qui finissent par diverger.
  *  Le défaut le plus récurrent du projet est la règle dupliquée ; on compte. */
+/** La borne du compteur de semaines — le CHECK de `training_blocks`. */
+const SEMAINES_MAX = 16;
+
 function dureeDuCycle(split: DayTiers[]): number {
   // ⚠️ LE PLUS GRAND RANG, PAS SEULEMENT LE NOMBRE DE LIGNES. Une grille peut
   // n'écrire que ses jours utiles — « J1 » et « J4 » font un cycle de QUATRE
@@ -446,6 +450,26 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
       name: movement, tier: defaultTier, variant: [], format: '', clusterMode: '', clusterRest: '', tempo: '', sets: '', reps: '', repsUnit: 'count',
       weight: '', weightLocked: false, assistanceResiste: false, rest: '', aimedRPE: '', assistance: '', coachNote: '', increment: '', incrementUnit: 'kg',
     }] });
+  };
+
+  /** Plusieurs champs d'un principe en UN geste : l'incrément et le départ qu'il
+   *  déplace (FRE-267). Deux `updatePrinciple` de suite liraient la même trame
+   *  de départ, et le second effacerait le premier. */
+  const patchPrinciple = (index: number, patch: Partial<Principle>) =>
+    commit({ ...draft, daySplit, principles: principles.map((p, i) => (i === index ? { ...p, ...patch } : p)) });
+
+  const semaines = semainesDuBloc(draft);
+  /** ⚠️ LE COMPTEUR NE DATE RIEN : il ne sert qu'aux calculs d'incrément. Les
+   *  objectifs étant ce que le coach a saisi, ils TIENNENT ; c'est le départ de
+   *  chaque principe qui se redéduit — interrupteur allumé seulement. */
+  const setSemaines = (n: number) => {
+    const borne = Math.min(SEMAINES_MAX, Math.max(1, n));
+    const suivants = !draft.autoObjectives ? principles : principles.map(p => {
+      const objectif = chargesParSemaine(p, semaines) ? progressionSurSemaines(p, semaines).weightMin : null;
+      const depart = objectif ? departPourObjectif(objectif, p.increment, borne) : null;
+      return depart === null ? p : { ...p, weight: depart };
+    });
+    commit({ ...draft, daySplit, principles: suivants, weeksPlanned: borne });
   };
 
   const updatePrinciple = (index: number, field: keyof Principle, value: string | null | string[] | boolean) => {
@@ -815,6 +839,35 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
                        onChange={v => setS1Date('s1EndDate', v)} />
           </div>
         </div>
+        {/* LES CALCULS D'INCRÉMENT (FRE-267) : le nombre de semaines du bloc — il ne
+            date rien — et les objectifs que la trame tient à jour toute seule. */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 px-4 py-3">
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-muted-foreground" title={t("base.semainesDuBlocAide")}>{t("base.semainesDuBloc")}</span>
+            <div className="flex items-center gap-1">
+              <button type="button" onClick={() => setSemaines(semaines - 1)} disabled={semaines <= 1}
+                      aria-label={t("objectives.moinsUneSemaine")}
+                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-background text-foreground transition-colors hover:bg-accent/40 disabled:opacity-40">
+                <Minus className="h-3.5 w-3.5" />
+              </button>
+              <span className="min-w-[5.5rem] text-center text-sm font-semibold tabular-nums" aria-live="polite">
+                {t("objectives.nSemaines", { count: semaines })}
+              </span>
+              <button type="button" onClick={() => setSemaines(semaines + 1)} disabled={semaines >= SEMAINES_MAX}
+                      aria-label={t("objectives.plusUneSemaine")}
+                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-background text-foreground transition-colors hover:bg-accent/40 disabled:opacity-40">
+                <Plus className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+          <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground" title={t("base.objectifsAutoAide")}>
+            <input type="checkbox" role="switch" checked={!!draft.autoObjectives}
+                   onChange={e => commit({ ...draft, daySplit, principles, autoObjectives: e.target.checked })}
+                   className="h-4 w-4 accent-[var(--gold)]" />
+            <Target className="h-3.5 w-3.5 text-gold" aria-hidden />
+            {t("base.objectifsAuto")}
+          </label>
+        </div>
         {!base && previousBase && (
           <div className="border-t border-border/60 px-4 py-3">
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gold/20 bg-gold/5 px-3 py-2">
@@ -1087,10 +1140,12 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
                         <div className="min-w-0 flex-1">
                           <PrincipleRow
                             p={p} lib={lib} usedTiers={usedTiers} disques={disques}
+                            semaines={semaines} objectifSaisi={!!draft.autoObjectives}
+                            onPatch={patch => patchPrinciple(i, patch)}
                             onUpdate={(f, v) => updatePrinciple(i, f, v)} onSetKind={k => setPrincipleKind(i, k)}
                             onRemove={() => void removePrinciple(i)}
                             onDuplicate={() => commit({ ...draft, daySplit, principles: dupliquerPrincipe(principles, i) })}
-                            onObjectif={onAjouterObjectif ? () => setObjectifDepuis(objectifDepuisLaLigne(p, 'principe'), p) : undefined}
+                            onObjectif={onAjouterObjectif ? () => setObjectifDepuis(objectifDepuisLaLigne(p, 'principe', semaines), p) : undefined}
                           />
                         </div>
                       </div>
@@ -1201,7 +1256,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
                         onUpdate={(f, v) => updateAccessory(i, f, v)} onSetKind={k => setAccessoryKind(i, k)}
                         onRemove={() => void removeAccessory(i)}
                         onDuplicate={() => commit({ ...draft, daySplit, principles, accessories: dupliquerAccessoire(accessories, i) })}
-                        onObjectif={onAjouterObjectif ? () => setObjectifDepuis(objectifDepuisLaLigne(a, 'renfo'), a) : undefined} />
+                        onObjectif={onAjouterObjectif ? () => setObjectifDepuis(objectifDepuisLaLigne(a, 'renfo', semaines), a) : undefined} />
 
                       {/* Le geste de liaison se lit ENTRE les deux lignes qu'il
                           relie. Première version : une icône de 12 px à 40 %
@@ -1295,6 +1350,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
           assistanceOptions={lib.assistances}
           phrase={phraseDeLObjectif}
           progression={objectifDepuis.ligne ? n => progressionSurSemaines(objectifDepuis.ligne!, n) : undefined}
+          semainesInitiales={semaines}
           onClose={() => setObjectifDepuis(null)}
           onSave={o => {
             if (objectifDepuis.index === null) {
@@ -1370,8 +1426,13 @@ function SectionShell({
 }
 
 /* ---- Ligne de principe ---- */
-export function PrincipleRow({ p, lib, usedTiers, disques = [], onUpdate, onSetKind, onRemove, onDuplicate, onObjectif }: {
+export function PrincipleRow({ p, lib, usedTiers, disques = [], semaines = SEMAINES_PAR_DEFAUT, objectifSaisi = false, onPatch, onUpdate, onSetKind, onRemove, onDuplicate, onObjectif }: {
   p: Principle; lib: CoachLib; usedTiers: Set<1 | 2 | 3>; disques?: readonly number[];
+  /** Les semaines du bloc, pour le pré-affichage et la déduction du départ. */
+  semaines?: number;
+  /** Interrupteur de la BASE allumé : l'objectif se saisit, le départ se déduit. */
+  objectifSaisi?: boolean;
+  onPatch?: (patch: Partial<Principle>) => void;
   /** `string[]` pour le seul champ qui en porte : les variantes (FRE-33). */
   onUpdate: (field: keyof Principle, value: string | null | string[] | boolean) => void;
   onSetKind: (kind: ExerciseKind) => void;
@@ -1389,6 +1450,34 @@ export function PrincipleRow({ p, lib, usedTiers, disques = [], onUpdate, onSetK
   const orphelin = usedTiers.size > 0 && !usedTiers.has(p.tier as 1 | 2 | 3);
   const tier = tierTone(p.tier);
   const locked = p.weightLocked;
+
+  /* L'OBJECTIF SE SAISIT, LE DÉPART SE DÉDUIT (FRE-267) — en kilos seulement.
+     ⚠️ L'objectif tapé est RETENU ici tant que la ligne est à l'écran : sans lui,
+     il se relirait de `départ + incréments`, et une frappe en cours dans
+     l'incrément (« 2, » avant « 2,5 ») le ferait dériver. Toucher la charge à la
+     main le relâche : c'est alors elle qui fait foi. */
+  const enKilos = ((p.incrementUnit ?? '') || 'kg') === 'kg';
+  const charges = chargesParSemaine(p, semaines);
+  const objectifDeduit = charges ? (progressionSurSemaines(p, semaines).weightMin ?? '')
+    : (p.increment ?? '').trim() ? '' : (p.weight ?? '');
+  const [objectifTape, setObjectifTape] = useState<string | null>(null);
+  const objectif = objectifTape ?? objectifDeduit;
+  const saisirLObjectif = (v: string) => {
+    setObjectifTape(v);
+    const depart = departPourObjectif(v, p.increment, semaines);
+    if (depart !== null) onUpdate('weight', depart);
+  };
+  const saisirLIncrement = (v: string) => {
+    if (objectifSaisi && enKilos && onPatch && objectif.trim()) {
+      setObjectifTape(objectif);
+      const depart = departPourObjectif(objectif, v, semaines);
+      if (depart !== null) { onPatch({ increment: v, weight: depart }); return; }
+    }
+    onUpdate('increment', v);
+  };
+  const saisirLaCharge = (v: string) => { setObjectifTape(null); onUpdate('weight', v); };
+  const departNegatif = !!charges && charges[0] < 0;
+
   return (
     <div className={cn('flex flex-wrap items-center gap-1.5 rounded-md border bg-background/40 p-2', tier ? [tier.border, tier.bgSoft, tier.shadow] : 'border-border')}>
       <Field label={t("base.tier")}>
@@ -1419,7 +1508,7 @@ export function PrincipleRow({ p, lib, usedTiers, disques = [], onUpdate, onSetK
       </Field>
       <Field label={t("session.charge")}>
         <div className="flex items-center gap-1">
-          <Txt value={p.weight} onChange={v => onUpdate('weight', v)} w={56} />
+          <Txt value={p.weight} onChange={saisirLaCharge} w={56} />
           <button
             type="button"
             onClick={() => onUpdate('weightLocked', !locked)}
@@ -1450,13 +1539,20 @@ export function PrincipleRow({ p, lib, usedTiers, disques = [], onUpdate, onSetK
       </Field>
       <Field label={t("base.incrAbrege")}>
         <div className="flex items-center gap-0.5">
-          <Txt value={p.increment} onChange={v => onUpdate('increment', v)} w={40} />
+          <Txt value={p.increment} onChange={saisirLIncrement} w={40} />
           <select value={p.incrementUnit ?? ''} onChange={e => onUpdate('incrementUnit', e.target.value)} className={selCls}>
             {INCREMENT_UNITS.map(u => <option key={u} value={u ?? ''}>{u}</option>)}
           </select>
           <AvertissementDisques increment={p.increment} unite={p.incrementUnit} mouvement={p.name} disques={disques} />
         </div>
       </Field>
+      {objectifSaisi && enKilos && (
+        <Field label={t("base.objectifAbrege")}>
+          <input value={objectif} onChange={e => saisirLObjectif(e.target.value)} style={{ width: 56 }}
+                 aria-label={t("base.objectifDeLaLigne", { nom: p.name || t("base.sansNom") })}
+                 className="h-7 rounded-md border border-gold/40 bg-background px-1.5 text-center font-mono text-xs text-gold outline-none focus:border-gold" />
+        </Field>
+      )}
       <Field label={t("base.note")}><Txt value={p.coachNote ?? ''} onChange={v => onUpdate('coachNote', v)} w={160} /></Field>
       {onObjectif && (
         <button type="button" onClick={onObjectif} aria-label={t("base.objectifDepuisLaLigne", { nom: p.name || t("base.sansNom") })}
@@ -1475,6 +1571,15 @@ export function PrincipleRow({ p, lib, usedTiers, disques = [], onUpdate, onSetK
       <button type="button" onClick={onRemove} className={cn('flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/15 hover:text-destructive', !onDuplicate && !onObjectif && 'ml-auto')}>
         <Trash2 className="h-3.5 w-3.5" />
       </button>
+      {/* La charge de chaque semaine du bloc, de S1 à la dernière : un rappel,
+          rien n'est écrit. Un départ négatif se montre, il ne se corrige pas. */}
+      {charges && (
+        <p data-progression className={cn('basis-full font-mono text-[11px]', departNegatif ? 'text-warning' : 'text-muted-foreground')}>
+          {t("base.semaineParSemaine", { n: semaines })}{' '}
+          {charges.map(c => String(c).replace('.', ',')).join(' · ')} kg
+          {departNegatif && <span className="ml-2 font-sans">{t("base.departNegatif")}</span>}
+        </p>
+      )}
     </div>
   );
 }

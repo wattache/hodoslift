@@ -180,6 +180,14 @@
     "pendingCount_other": "{{count}} odpowiedzi oczekuje"
   },
   "base": {
+    "semainesDuBloc": "Tygodnie bloku",
+    "semainesDuBlocAide": "Służy tylko do obliczeń przyrostu: nie zmienia żadnej daty.",
+    "objectifsAuto": "Cele automatyczne (tier 1)",
+    "objectifsAutoAide": "Wpisz cel i przyrost: start zostanie wyliczony, a cel każdej zasady tier 1 będzie aktualizowany.",
+    "objectifAbrege": "Cel",
+    "objectifDeLaLigne": "Cel wiersza {{nom}}",
+    "semaineParSemaine": "T1 → T{{n}}:",
+    "departNegatif": "Ujemny start: zmniejsz przyrost lub liczbę tygodni.",
     "accessoire": "Akcesorium",
     "accessoiresCount_one": "{{count}} akcesorium",
     "accessoiresCount_few": "{{count}} akcesoria",

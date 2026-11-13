@@ -276,9 +276,10 @@ def creer_bloc(conn, macro_id, payload: BlockCreate) -> dict:
     base = payload.base or {}
     block_id = inserer_avec_numero(conn, "training_blocks", "macro_id", macro_id, lambda numero: conn.execute(text(
         "INSERT INTO training_blocks (id, macro_id, legacy_id, number, name, "
-        "day_split, selected_principals, granularity, s1_start_date, s1_end_date) "
+        "day_split, selected_principals, granularity, s1_start_date, s1_end_date, "
+        "semaines_prevues, objectifs_auto) "
         "VALUES (coalesce(CAST(:id AS uuid), gen_random_uuid()), :m, gen_random_uuid()::text, "
-        ":n, :name, CAST(:ds AS jsonb), :sp, CAST(:g AS jsonb), :s1, :s2) "
+        ":n, :name, CAST(:ds AS jsonb), :sp, CAST(:g AS jsonb), :s1, :s2, :sem, :auto) "
         "ON CONFLICT (id) DO NOTHING RETURNING id"),
         {"id": str(payload.id) if payload.id else None,
          "m": macro_id, "n": numero, "name": payload.name,
@@ -290,7 +291,10 @@ def creer_bloc(conn, macro_id, payload: BlockCreate) -> dict:
          # n'a pas de dates S1 : dupliquer un bloc en renvoyant ce que
          # `GET /training` donne partirait en 500.
          "s1": date_ou_none(base.get("s1StartDate")),
-         "s2": date_ou_none(base.get("s1EndDate"))}).scalar())
+         "s2": date_ou_none(base.get("s1EndDate")),
+         # Dictionnaire LIBRE : hors de 1–16 le CHECK lèverait, donc `None`.
+         "sem": sem if isinstance(sem := base.get("weeksPlanned"), int) and 1 <= sem <= 16 else None,
+         "auto": base.get("autoObjectives") is True}).scalar())
     if block_id is None:
         # Un rejeu : le bloc, ses lignes et sa semaine sont déjà là.
         return {"block": retrouver(conn, "training_blocks", "macro_id", macro_id, payload.id)}

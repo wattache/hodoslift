@@ -258,6 +258,8 @@ _BASE_RICHE = {
                  {"day": "J4", "tiers": {"PULL UP": 2}}],
     "selectedPrincipaux": ["SQUAT", "PULL UP"],
     "granularity": {"SQUAT": "2,5"},
+    # Les semaines du bloc et les objectifs automatiques (FRE-267).
+    "weeksPlanned": 6, "autoObjectives": True,
     "principles": [
         {"name": "SQUAT", "tier": 1, "variant": ["HIGH BAR"], "sets": "5",
          "reps": "5", "repsUnit": "count", "weight": "100", "aimedRPE": "8"},
@@ -388,3 +390,23 @@ def test_remplacer_la_base_la_conserve(client):
     relu = next(b for m in client.get("/programs/p1/training", headers=_AUTH).json()["macros"]
                 for b in m["blocks"] if b["id"] == bloc)
     assert _perdus(_BASE_RICHE, relu["base"], "base") == []
+
+
+def test_un_client_d_avant_n_efface_pas_les_semaines_ni_l_interrupteur(client):
+    """FRE-267 : `PUT /base` remplace la trame ENTIÈRE, et la file hors ligne
+    rejoue des trames écrites avant ces deux champs. Absents, ils restent.
+    MUTATION QUI ROUGIT : écrire `weeksPlanned` même absent — il retombe à NULL."""
+    bloc = _arbre(client)["blocks"][0]["id"]
+    url = f"/programs/p1/blocks/{bloc}/base"
+    assert client.put(url, headers=_AUTH, json={"base": _BASE_RICHE}).status_code == 200
+    ancienne = {k: v for k, v in _BASE_RICHE.items() if k not in ("weeksPlanned", "autoObjectives")}
+    assert client.put(url, headers=_AUTH, json={"base": ancienne}).status_code == 200
+    relu = next(b for m in client.get("/programs/p1/training", headers=_AUTH).json()["macros"]
+                for b in m["blocks"] if b["id"] == bloc)["base"]
+    assert (relu["weeksPlanned"], relu["autoObjectives"]) == (6, True)
+    # Et l'explicite s'écrit : `null` efface les semaines, `false` éteint.
+    assert client.put(url, headers=_AUTH, json={"base": {**ancienne, "weeksPlanned": None,
+                                                         "autoObjectives": False}}).status_code == 200
+    relu = next(b for m in client.get("/programs/p1/training", headers=_AUTH).json()["macros"]
+                for b in m["blocks"] if b["id"] == bloc)["base"]
+    assert (relu["weeksPlanned"], relu["autoObjectives"]) == (None, False)

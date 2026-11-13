@@ -181,6 +181,11 @@ class BaseContent(BaseModel):
     granularity: dict[str, str] | None = None
     s1StartDate: DateISO = Field(default=None, pattern=_DATE)
     s1EndDate: DateISO = Field(default=None, pattern=_DATE)
+    # ⚠️ ABSENTS = INCHANGÉS (FRE-267), seuls de ce modèle : un client d'avant ces
+    # champs — la file hors ligne en rejoue — remplace la trame sans les
+    # connaître, et ne doit pas les remettre à zéro.
+    weeksPlanned: int | None = Field(default=None, ge=1, le=16)
+    autoObjectives: bool | None = None
     principles: list[dict[str, Any]] = Field(default_factory=list, max_length=100)
     accessories: list[dict[str, Any]] = Field(default_factory=list, max_length=100)
 

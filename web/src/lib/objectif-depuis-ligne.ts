@@ -11,7 +11,7 @@ import type { BaseAccessory, BlockObjective, Principle } from '@/api/types';
 /** Un bloc dure le plus souvent quatre semaines : la projection par défaut. */
 export const SEMAINES_PAR_DEFAUT = 4;
 
-const nombre = (v: string | null | undefined): number | null => {
+export const nombre = (v: string | null | undefined): number | null => {
   const brut = (v ?? '').trim().replace(',', '.');
   return brut !== '' && /^-?\d+(\.\d+)?$/.test(brut) ? Number(brut) : null;
 };

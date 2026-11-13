@@ -30,7 +30,7 @@ function avecLaValeur(options: string[], valeur: string | null | undefined): str
  *  champ dans la liste. */
 export function ObjectifDialog({
   initial, nouveau, exerciseOptions, variantOptions, assistanceOptions, phrase,
-  progression, onSave, onRemove, onClose,
+  progression, semainesInitiales = SEMAINES_PAR_DEFAUT, onSave, onRemove, onClose,
 }: {
   initial: BlockObjective;
   /** Un objectif pas encore dans la liste : ni « atteint », ni « supprimer ». */
@@ -42,13 +42,15 @@ export function ObjectifDialog({
   /** Posé depuis une ligne de BASE qui a un incrément : ce qu'il vise au bout de
    *  N semaines (`progressionSurSemaines`). Un compteur règle N, 4 par défaut. */
   progression?: (semaines: number) => Partial<BlockObjective>;
+  /** Les semaines du bloc, d'où part le compteur. */
+  semainesInitiales?: number;
   onSave: (o: BlockObjective) => void;
   onRemove?: () => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
   const [o, setO] = useState<BlockObjective>(initial);
-  const [semaines, setSemaines] = useState(SEMAINES_PAR_DEFAUT);
+  const [semaines, setSemaines] = useState(semainesInitiales);
   const projete = progression && Object.keys(progression(semaines)).length > 0;
   const changerSemaines = (n: number) => {
     const borne = Math.min(16, Math.max(1, n));

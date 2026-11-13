@@ -270,7 +270,8 @@ def test_l_arbre_porte_TOUS_ses_champs_a_TOUS_ses_niveaux(monde):
 
     assert set(bloc["base"]) == {"daySplit", "principles", "accessories",
                                  "selectedPrincipaux", "granularity",
-                                 "s1StartDate", "s1EndDate"}
+                                 "s1StartDate", "s1EndDate",
+                                 "weeksPlanned", "autoObjectives"}
 
     semaine = bloc["weeks"][0]
     assert set(semaine) == {"id", "weekNumber", "name", "hidden", "startDate",

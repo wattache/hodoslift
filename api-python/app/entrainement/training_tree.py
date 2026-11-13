@@ -98,7 +98,8 @@ def _blocs(filtre: str):
     SELECT b.id, b.macro_id, b.number, b.name,
            b.day_split, b.selected_principals, b.granularity,
            b.s1_start_date, b.s1_end_date,
-           b.debut, b.fin, b.visible_a_l_athlete, b.a_une_base
+           b.debut, b.fin, b.visible_a_l_athlete, b.a_une_base,
+           b.semaines_prevues, b.objectifs_auto
     FROM blocs_lus b
     WHERE b.program_id = :pid {filtre} ORDER BY b.number, b.legacy_id
 """)
@@ -362,6 +363,8 @@ def _sortie_base(b, principes: list, accessoires: list) -> dict:
         "granularity": b["granularity"] or {},
         "s1StartDate": _iso(b["s1_start_date"]),
         "s1EndDate": _iso(b["s1_end_date"]),
+        "weeksPlanned": b["semaines_prevues"],
+        "autoObjectives": bool(b["objectifs_auto"]),
     }
 
 

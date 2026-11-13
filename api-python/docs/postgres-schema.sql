@@ -1510,6 +1510,13 @@ CREATE TABLE training_blocks (
     granularity   jsonb,
     s1_start_date date,
     s1_end_date   date,
+    -- Le nombre de semaines du bloc, POUR LES CALCULS D'INCRÉMENT DE LA TRAME
+    -- seulement (FRE-267) : objectif, charge de départ, pré-affichage. Il ne date
+    -- rien. NULL = non renseigné, l'écran compte quatre semaines.
+    semaines_prevues smallint
+        CONSTRAINT semaines_prevues_plausibles CHECK (semaines_prevues BETWEEN 1 AND 16),
+    -- L'éditeur de BASE tient à jour l'objectif de chaque principe de tier 1.
+    objectifs_auto boolean NOT NULL DEFAULT false,
     -- ⚠️ DEUX ENFANTS D'UN MÊME PARENT NE PORTENT PLUS LE MÊME NUMÉRO (FRE-134).
     -- `prochain_numero` rend `max + 1` : deux créations simultanées lisaient le
     -- même maximum et inséraient deux fois le même numéro, en silence — la cause
@@ -1866,7 +1873,8 @@ SELECT b.id, b.macro_id, b.legacy_id, b.number, b.name,
     OR (b.selected_principals IS NOT NULL AND cardinality(b.selected_principals) > 0)
     OR EXISTS (SELECT 1 FROM training_base_principles  x WHERE x.block_id = b.id)
     OR EXISTS (SELECT 1 FROM training_base_accessories x WHERE x.block_id = b.id)
-           AS a_une_base
+           AS a_une_base,
+       b.semaines_prevues, b.objectifs_auto
   FROM training_blocks b
   JOIN training_macros m ON m.id = b.macro_id;
 

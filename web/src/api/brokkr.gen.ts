@@ -3130,6 +3130,10 @@ export interface components {
             s1StartDate?: string | null;
             /** S1Enddate */
             s1EndDate?: string | null;
+            /** Weeksplanned */
+            weeksPlanned?: number | null;
+            /** Autoobjectives */
+            autoObjectives?: boolean | null;
             /** Principles */
             principles?: {
                 [key: string]: unknown;
@@ -3160,6 +3164,10 @@ export interface components {
             s1StartDate: string | null;
             /** S1Enddate */
             s1EndDate: string | null;
+            /** Weeksplanned */
+            weeksPlanned: number | null;
+            /** Autoobjectives */
+            autoObjectives: boolean;
         };
         /**
          * BasePreview

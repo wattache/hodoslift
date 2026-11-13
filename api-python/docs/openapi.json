@@ -12401,6 +12401,30 @@
             ],
             "title": "S1Enddate"
           },
+          "weeksPlanned": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 16.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weeksplanned"
+          },
+          "autoObjectives": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Autoobjectives"
+          },
           "principles": {
             "items": {
               "additionalProperties": true,
@@ -12490,6 +12514,21 @@
               }
             ],
             "title": "S1Enddate"
+          },
+          "weeksPlanned": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weeksplanned"
+          },
+          "autoObjectives": {
+            "type": "boolean",
+            "title": "Autoobjectives"
           }
         },
         "additionalProperties": false,
@@ -12501,7 +12540,9 @@
           "selectedPrincipaux",
           "granularity",
           "s1StartDate",
-          "s1EndDate"
+          "s1EndDate",
+          "weeksPlanned",
+          "autoObjectives"
         ],
         "title": "BaseDuBloc",
         "description": "La TRAME d'un bloc : ce qui engendre les semaines."

@@ -167,6 +167,14 @@
     "pendingCount_other": "{{count}} réponses attendues"
   },
   "base": {
+    "semainesDuBloc": "Semaines du bloc",
+    "semainesDuBlocAide": "Sert aux calculs d’incrément seulement : ne change aucune date.",
+    "objectifsAuto": "Objectifs automatiques (tier 1)",
+    "objectifsAutoAide": "Saisis l’objectif et l’incrément : le départ se déduit, et l’objectif de chaque principe de tier 1 se tient à jour.",
+    "objectifAbrege": "Objectif",
+    "objectifDeLaLigne": "Objectif de la ligne {{nom}}",
+    "semaineParSemaine": "S1 → S{{n}} :",
+    "departNegatif": "Départ négatif : baisse l’incrément ou le nombre de semaines.",
     "accessoire": "Accessoire",
     "accessoiresCount_one": "{{count}} accessoire",
     "accessoiresCount_other": "{{count}} accessoires",

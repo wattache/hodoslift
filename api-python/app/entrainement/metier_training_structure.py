@@ -328,6 +328,13 @@ def ecrire_la_base(conn, block_id: str, base) -> None:
         {"ds": json_ou_none(base.daySplit), "sp": base.selectedPrincipaux,
          "g": json_ou_none(base.granularity), "s1": base.s1StartDate,
          "s2": base.s1EndDate, "id": block_id})
+    # Fournis seulement : un client qui ne les connaît pas ne les efface pas.
+    if "weeksPlanned" in base.model_fields_set:
+        conn.execute(text("UPDATE training_blocks SET semaines_prevues = :n WHERE id = CAST(:id AS uuid)"),
+                     {"n": base.weeksPlanned, "id": block_id})
+    if base.autoObjectives is not None:
+        conn.execute(text("UPDATE training_blocks SET objectifs_auto = :a WHERE id = CAST(:id AS uuid)"),
+                     {"a": base.autoObjectives, "id": block_id})
     # ⚠️ Une nature par groupe (FRE-36) : la BASE arrive en dictionnaires LIBRES,
     # où deux accessoires liés peuvent annoncer deux natures.
     normaliser_groupes(base.accessories)

@@ -167,6 +167,14 @@
     "pendingCount_other": "{{count}} answers pending"
   },
   "base": {
+    "semainesDuBloc": "Block weeks",
+    "semainesDuBlocAide": "Used for increment maths only: changes no date.",
+    "objectifsAuto": "Automatic goals (tier 1)",
+    "objectifsAutoAide": "Enter the goal and the increment: the start is derived, and each tier 1 principle keeps its goal up to date.",
+    "objectifAbrege": "Goal",
+    "objectifDeLaLigne": "Goal of the line {{nom}}",
+    "semaineParSemaine": "W1 → W{{n}}:",
+    "departNegatif": "Negative start: lower the increment or the number of weeks.",
     "accessoire": "Accessory",
     "accessoiresCount_one": "{{count}} accessory",
     "accessoiresCount_other": "{{count}} accessories",
