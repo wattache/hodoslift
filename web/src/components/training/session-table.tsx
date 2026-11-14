@@ -500,7 +500,7 @@ export function SessionTable(props: SessionTableProps) {
                       )}
                       {ex.rest && !hasFreeRest && !enGroupe && (
                         <span>
-                          <span className="text-muted-foreground">· repos </span>
+                          <span className="text-muted-foreground">· {t("session.repos").toLowerCase()} </span>
                           <span className="font-semibold text-metric">{formatRest(ex.rest)}</span>
                         </span>
                       )}

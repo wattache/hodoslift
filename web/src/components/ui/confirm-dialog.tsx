@@ -127,7 +127,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
 
             <div className="mt-5 flex justify-end gap-2">
               <Button size="sm" variant="outline" onClick={() => settle(false)}>
-                Annuler
+                {t("common.cancel")}
               </Button>
               {/* autoFocus sur l'action DESTRUCTIVE serait un piège : la touche
                   Entrée doit rester inoffensive. Radix met le focus initial sur

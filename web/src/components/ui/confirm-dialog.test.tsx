@@ -36,4 +36,10 @@ describe('ConfirmProvider', () => {
     await ouvrir({ title: 'Supprimer la séance « Push A » ?', confirmLabel: 'Supprimer' });
     expect(screen.getByRole('button', { name: 'Supprimer' }).className).toMatch(/destructive/);
   });
+
+  // Les tests tournent en anglais : « Annuler » écrit en dur y resterait.
+  it('le bouton de renoncement parle la langue de l’appli', async () => {
+    await ouvrir({ title: 'Delete session “Push A”?' });
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
+  });
 });
