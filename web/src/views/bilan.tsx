@@ -221,6 +221,7 @@ export function BilanView() {
                   title: t("bilan.finaliserCeBilan", { count: bilan.testsTotal }),
                   description: t('bilan.deviendraLaReference'),
                   confirmLabel: t('bilan.finaliser'),
+                  tone: 'commit',
                 })) return;
                 patch.mutate({ statut: 'finalise' }, {
                   onError: toastSaveError,

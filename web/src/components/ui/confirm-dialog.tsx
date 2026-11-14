@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
@@ -31,6 +31,9 @@ export interface ConfirmOptions {
   description?: string;
   /** Verbe du bouton d'action. Défaut « Supprimer ». */
   confirmLabel?: string;
+  /** `commit` : une validation définitive qui ne détruit rien (finaliser un
+   *  bilan). Elle ne se peint pas en rouge — le rouge dit « on perd quelque chose ». */
+  tone?: "destructive" | "commit";
 }
 
 type ConfirmFn = (options: ConfirmOptions) => Promise<boolean>;
@@ -65,6 +68,12 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  // Le ton survit à la fermeture : pendant l'animation de sortie `pending` est
+  // déjà nul, et la boîte verte repasserait au rouge sous les yeux.
+  const dernier = React.useRef<ConfirmOptions | null>(null);
+  if (pending) dernier.current = pending.options;
+  const valide = dernier.current?.tone === "commit";
+
   return (
     <ConfirmContext.Provider value={confirm}>
       {children}
@@ -89,9 +98,15 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
             )}
           >
             <div className="flex gap-3">
-              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-destructive/15">
-                <AlertTriangle className="h-4.5 w-4.5 text-destructive" />
-              </span>
+              {valide ? (
+                <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/15">
+                  <CheckCircle2 className="h-4.5 w-4.5 text-primary" />
+                </span>
+              ) : (
+                <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-destructive/15">
+                  <AlertTriangle className="h-4.5 w-4.5 text-destructive" />
+                </span>
+              )}
               <div className="min-w-0">
                 <DialogPrimitive.Title className="text-sm font-semibold text-foreground">
                   {pending?.options.title}
@@ -117,7 +132,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
               {/* autoFocus sur l'action DESTRUCTIVE serait un piège : la touche
                   Entrée doit rester inoffensive. Radix met le focus initial sur
                   le premier élément focusable, donc « Annuler ». */}
-              <Button size="sm" variant="destructive" onClick={() => settle(true)}>
+              <Button size="sm" variant={valide ? "default" : "destructive"} onClick={() => settle(true)}>
                 {pending?.options.confirmLabel ?? t("common.delete")}
               </Button>
             </div>
