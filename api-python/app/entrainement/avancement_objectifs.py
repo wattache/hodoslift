@@ -9,6 +9,11 @@ charge n'y entrent : elles progressent d'une semaine à l'autre.
 C'est un objectif DE BLOC : ni un objectif d'athlète, ni un record. Le départ de
 la jauge est la charge de la première semaine mesurée.
 
+SEMAINE PAR SEMAINE (FRE-267) : quand la ligne de BASE porte une charge et un
+incrément en kilos, chaque semaine a sa charge PRÉVUE (départ + rang ×
+incrément, sur les semaines prévues du bloc, quatre par défaut) et, une fois
+jouée, sa charge FAITE — la meilleure des lignes comparables de cette semaine.
+
 ⚠️ RIEN N'EST INVENTÉ : non lié à une ligne (posé avant la règle), `sans_ligne` ;
 sans série réalisée, `sans_mesure` (jamais une jauge à zéro) ; sans charge visée,
 `sans_cible` — c'est là que la coche reste le seul signal.
@@ -34,6 +39,34 @@ _LIGNES = f"""
       AND {TRACE_ARBRE}
       AND coalesce(ff_charge(nullif(btrim(x.weight_done), '')), ff_charge(x.weight)) IS NOT NULL
 """
+
+
+# Les lignes de BASE et les semaines prévues de chaque bloc : de quoi écrire le
+# plan d'un objectif. Une ligne sans nom ne porte aucun objectif.
+_BASES = """
+    SELECT l.block_id::text AS bloc, 'principe' AS source, l.tier, l.name, l.variant, l.format,
+           l.tempo, l.weight, l.increment, l.increment_unit, b.semaines_prevues
+    FROM training_base_principles l JOIN training_blocks b ON b.id = l.block_id
+    {portee} AND l.name IS NOT NULL
+    UNION ALL
+    SELECT l.block_id::text, 'renfo', NULL, l.name, l.variant, l.format,
+           l.tempo, l.weight, l.increment, l.increment_unit, b.semaines_prevues
+    FROM training_base_accessories l JOIN training_blocks b ON b.id = l.block_id
+    {portee} AND l.name IS NOT NULL
+"""
+
+
+def bases_des_blocs(conn, *, program_id: str | None = None, block_id: str | None = None) -> dict[str, list[dict]]:
+    """Les lignes de BASE, groupées par bloc — sur un programme, ou un seul bloc."""
+    if block_id is not None:
+        portee, p = "WHERE l.block_id = CAST(:bid AS uuid)", {"bid": block_id}
+    else:
+        portee = "JOIN training_macros m ON m.id = b.macro_id WHERE m.program_id = :pid"
+        p = {"pid": program_id}
+    par_bloc: dict[str, list[dict]] = {}
+    for r in conn.execute(text(_BASES.format(portee=portee)), p).mappings():
+        par_bloc.setdefault(r["bloc"], []).append(dict(r))
+    return par_bloc
 
 
 def lignes_realisees(conn, *, program_id: str | None = None, block_id: str | None = None) -> dict[str, list[dict]]:
@@ -80,7 +113,24 @@ def cle_du_lien(objectif: dict) -> tuple | None:
             _cle(objectif.get("format")), _cle(objectif.get("tempo")))
 
 
-def avancement(objectif: dict, lignes: list[dict]) -> dict:
+def _plan(objectif: dict, base: list[dict]) -> list[float]:
+    """Les charges prévues de S1 à la dernière semaine prévue, depuis la ligne de
+    BASE de l'objectif ; vide sans ligne, sans charge ou sans incrément en kilos."""
+    lien = cle_du_lien(objectif)
+    if lien is None:
+        return []
+    ligne = next((l for l in base if cle_du_lien({
+        "source": l["source"], "tier": l["tier"], "exercise": l["name"],
+        "variant": l["variant"] or [], "format": l["format"], "tempo": l["tempo"]}) == lien), None)
+    if ligne is None or (ligne["increment_unit"] or "kg") != "kg":
+        return []
+    depart, pas = _nombre(ligne["weight"]), _nombre(ligne["increment"])
+    if depart is None or not pas:
+        return []
+    return [round(depart + i * pas, 2) for i in range(ligne["semaines_prevues"] or 4)]
+
+
+def avancement(objectif: dict, lignes: list[dict], base: list[dict] | None = None) -> dict:
     """L'avancement d'UN objectif, contre les lignes réalisées de SON bloc.
 
     `objectif` porte les colonnes de `block_objectives`. Rend `etat` parmi
@@ -109,7 +159,16 @@ def avancement(objectif: dict, lignes: list[dict]) -> dict:
         premiere = min(l["semaine"] for l in comparables)
         depart = min(float(l["charge"]) for l in comparables if l["semaine"] == premiere)
 
-    sortie = {"fait": fait, "semaine": semaine, "depart": depart, "reste": None, "jauge": None}
+    plan = _plan(objectif, base or [])
+    faites: dict[int, float] = {}
+    for l in comparables:
+        faites[l["semaine"]] = max(faites.get(l["semaine"], float("-inf")), float(l["charge"]))
+    nb = max([len(plan), *faites])
+    semaines = [{"semaine": n, "prevu": plan[n - 1] if n <= len(plan) else None, "fait": faites.get(n)}
+                for n in range(1, nb + 1)]
+
+    sortie = {"fait": fait, "semaine": semaine, "depart": depart, "reste": None, "jauge": None,
+              "semaines": semaines}
     if objectif.get("atteint_le"):
         return {**sortie, "etat": "atteint", "jauge": 1.0}
     if cible_basse is None:

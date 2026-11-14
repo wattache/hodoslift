@@ -25,10 +25,9 @@ test.afterEach(nettoyer);
 const LE_BLOC = `SELECT b.id FROM training_blocks b JOIN training_macros m ON m.id = b.macro_id
                  WHERE m.program_id = '${PROGRAMME}'`;
 
-/** Déplie les objectifs du bloc, passe en édition. */
+/** Déplie les objectifs du bloc — chaque carte y porte son crayon. */
 async function deplierEnEdition(page: Page) {
   await page.getByRole('button', { name: /^(Objectifs du bloc|Block objectives)$/ }).click();
-  await page.getByRole('button', { name: /^(Éditer|Edit)$/ }).last().click();
 }
 
 /** Ouvre la fenêtre de l'objectif SQUAT (FRE-252 : l'objectif s'édite dans une

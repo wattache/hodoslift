@@ -12315,6 +12315,14 @@
               }
             ],
             "title": "Jauge"
+          },
+          "semaines": {
+            "items": {
+              "$ref": "#/components/schemas/SemaineDObjectif"
+            },
+            "type": "array",
+            "title": "Semaines",
+            "default": []
           }
         },
         "additionalProperties": false,
@@ -20839,6 +20847,45 @@
         ],
         "title": "SemaineAthlete",
         "description": "Une semaine TOUS MOUVEMENTS CONFONDUS — le RPE global de l'athlète."
+      },
+      "SemaineDObjectif": {
+        "properties": {
+          "semaine": {
+            "type": "integer",
+            "title": "Semaine"
+          },
+          "prevu": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prevu"
+          },
+          "fait": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fait"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "semaine",
+          "prevu",
+          "fait"
+        ],
+        "title": "SemaineDObjectif",
+        "description": "Une semaine du bloc pour un objectif (FRE-267) : la charge prévue par la\nligne de BASE (`null` sans plan), et la meilleure charge faite (`null` tant\nque la semaine n'est pas jouée)."
       },
       "SemaineDeContenu": {
         "properties": {

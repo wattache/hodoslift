@@ -1055,6 +1055,8 @@
     "fr_dropping_bar": "Barre lâchée : disqualification"
   },
   "objectives": {
+    "ajouterUnObjectif": "Ajouter un objectif",
+    "objectif": "Objectif",
     "projeteSur": "Visé au bout de",
     "nSemaines_one": "{{count}} semaine",
     "nSemaines_other": "{{count}} semaines",
@@ -1100,7 +1102,8 @@
     "pasDeChargeVisee": "pas de charge visée",
     "resteKg": "il reste {{reste}} kg",
     "aCocher": "à cocher",
-    "rienDeComparable": "rien de comparable sur ce bloc",
+    "rienDeComparable": "pas encore fait sur ce bloc",
+    "semaineN": "Semaine {{n}}",
     "dansLaCible": "dans la cible",
     "nAtteints_one": "{{count}} atteint",
     "nAtteints_other": "{{count}} atteints",

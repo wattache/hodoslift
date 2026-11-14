@@ -1055,6 +1055,8 @@
     "fr_dropping_bar": "Dropping the barbell: disqualification"
   },
   "objectives": {
+    "ajouterUnObjectif": "Add an objective",
+    "objectif": "Objective",
     "projeteSur": "Aimed at after",
     "nSemaines_one": "{{count}} week",
     "nSemaines_other": "{{count}} weeks",
@@ -1100,7 +1102,8 @@
     "pasDeChargeVisee": "no target load",
     "resteKg": "{{reste}} kg to go",
     "aCocher": "tick it",
-    "rienDeComparable": "nothing comparable in this block",
+    "rienDeComparable": "not done yet in this block",
+    "semaineN": "Week {{n}}",
     "dansLaCible": "on target",
     "nAtteints_one": "{{count}} reached",
     "nAtteints_other": "{{count}} reached",

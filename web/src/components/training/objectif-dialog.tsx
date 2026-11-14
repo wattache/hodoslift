@@ -1,5 +1,5 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { Check, Minus, Plus, Trash2, X } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, Minus, Plus, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -30,7 +30,7 @@ function avecLaValeur(options: string[], valeur: string | null | undefined): str
  *  champ dans la liste. */
 export function ObjectifDialog({
   initial, nouveau, exerciseOptions, variantOptions, assistanceOptions, phrase,
-  progression, semainesInitiales = SEMAINES_PAR_DEFAUT, onSave, onRemove, onClose,
+  progression, semainesInitiales = SEMAINES_PAR_DEFAUT, onSave, onRemove, onMonter, onDescendre, onClose,
 }: {
   initial: BlockObjective;
   /** Un objectif pas encore dans la liste : ni « atteint », ni « supprimer ». */
@@ -46,6 +46,11 @@ export function ObjectifDialog({
   semainesInitiales?: number;
   onSave: (o: BlockObjective) => void;
   onRemove?: () => void;
+  /** Réordonner depuis la fenêtre — l'ordre de la liste EST la position en
+   *  base. Absents tous les deux, les flèches ne s'affichent pas ; un seul
+   *  absent, l'objectif est en bout de liste. */
+  onMonter?: () => void;
+  onDescendre?: () => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -197,6 +202,16 @@ export function ObjectifDialog({
                         className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/15 hover:text-destructive">
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
+              )}
+              {(onMonter || onDescendre) && (
+                <div className="flex">
+                  {([[onMonter, ChevronUp, "objectives.monter"], [onDescendre, ChevronDown, "objectives.descendre"]] as const).map(([geste, Icone, cle]) => (
+                    <button key={cle} type="button" title={t(cle)} aria-label={t(cle)} disabled={!geste} onClick={geste}
+                            className="flex h-9 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-30">
+                      <Icone className="h-3.5 w-3.5" />
+                    </button>
+                  ))}
+                </div>
               )}
               <div className="ml-auto flex gap-2">
                 <DialogPrimitive.Close asChild>

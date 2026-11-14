@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Check, ChevronDown, ChevronRight, ChevronUp, Eye, Pencil, Target } from "lucide-react";
+import { Check, ChevronRight, Pencil, Plus, Target } from "lucide-react";
 
 import type { BlockObjective } from "@/api/types";
 import { ObjectifDialog } from "./objectif-dialog";
 import { formatEcrit, formatMinute } from "./format";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { formatShort } from "@/lib/dates-ui";
+import { createEmptyObjective } from "@/lib/training-editor";
 import { cn } from "@/lib/utils";
 import { useTranslation } from 'react-i18next';
 
@@ -52,6 +53,8 @@ interface Props {
   onRemove: (index: number) => void;
   /** Déplace un objectif — l'ordre de la liste EST sa position en base. */
   onMove?: (from: number, to: number) => void;
+  /** Ajoute un objectif LIBRE, sans ligne de la BASE : il se coche à la main. */
+  onAdd?: (o: BlockObjective) => void;
 }
 
 /** La CHARGE d'un objectif, telle qu'elle se lit : un seul nombre quand les deux
@@ -88,6 +91,43 @@ export function phrase(o: BlockObjective): string {
 
 const nombre = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
 
+type Semaine = NonNullable<BlockObjective["avancement"]>["semaines"][number];
+
+/** UNE CASE PAR SEMAINE (FRE-267) — le plan de la ligne de BASE, et ce qui a été
+ *  fait. Pleine : la charge prévue est tenue ; à moitié : jouée en dessous ;
+ *  cerclée : la prochaine à jouer ; vide : à venir. Sous chaque case, la charge
+ *  faite (en or) ou, à défaut, la prévue. Brokkr calcule tout : rien n'est
+ *  déduit ici. */
+function Semaines({ semaines, atteint }: { semaines: Semaine[]; atteint: boolean }) {
+  const { t } = useTranslation();
+  const prochaine = atteint ? -1 : semaines.findIndex(s => s.fait == null);
+  return (
+    <div className="flex flex-col gap-1" data-semaines>
+      <div className="grid gap-[3px]" style={{ gridTemplateColumns: `repeat(${semaines.length}, minmax(0, 1fr))` }}>
+        {semaines.map((s, i) => {
+          const tenue = s.fait != null && (s.prevu == null || s.fait >= s.prevu);
+          return (
+            <span key={s.semaine} data-etat={tenue ? "tenue" : s.fait != null ? "sous" : i === prochaine ? "prochaine" : "a-venir"}
+                  title={t("objectives.semaineN", { n: s.semaine })}
+                  className={cn("block h-1.5 rounded-sm border",
+                    tenue ? "border-gold bg-gold"
+                      : s.fait != null ? "border-gold/60 bg-gold/40"
+                      : i === prochaine ? "border-gold/70 bg-muted" : "border-border bg-muted")} />
+          );
+        })}
+      </div>
+      <div className="grid gap-[3px] text-center font-mono text-[10px] tabular-nums sm:text-[11px]"
+           style={{ gridTemplateColumns: `repeat(${semaines.length}, minmax(0, 1fr))` }}>
+        {semaines.map(s => (
+          <span key={s.semaine} className={cn("truncate", s.fait != null ? "text-gold" : "text-muted-foreground")}>
+            {s.fait != null ? nombre(s.fait) : s.prevu != null ? nombre(s.prevu) : "—"}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** LA TUILE — une par objectif, la même pour le coach, l'athlète et le tableau
  *  de bord (FRE-254).
  *
@@ -98,10 +138,12 @@ const nombre = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits:
  *
  *  ⚠️ RIEN N'EST INVENTÉ : l'avancement vient de brokkr (`avancement`). Sans
  *  mesure, un rail tireté et on l'écrit ; jamais une jauge à zéro. */
-export function CarteObjectif({ o, peutEcrire, onBasculerAtteint }: {
+export function CarteObjectif({ o, peutEcrire, onBasculerAtteint, action }: {
   o: BlockObjective;
   peutEcrire: boolean;
   onBasculerAtteint?: () => void;
+  /** Un geste de plus en coin, avant la coche — le crayon du coach. */
+  action?: React.ReactNode;
 }) {
   const { t } = useTranslation();
   const atteint = !!o.atteintLe;
@@ -119,8 +161,8 @@ export function CarteObjectif({ o, peutEcrire, onBasculerAtteint }: {
 
   return (
     <div className="flex min-w-0 flex-col gap-1.5" aria-label={libelle}>
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
             <span className={cn("font-display text-[15px] font-bold uppercase leading-tight tracking-[0.01em]", atteint && "text-gold")}>
               {o.exercise || "—"}
@@ -134,6 +176,7 @@ export function CarteObjectif({ o, peutEcrire, onBasculerAtteint }: {
           </div>
           {sousTitre && <div className="truncate font-mono text-[11px] uppercase text-muted-foreground">{sousTitre}</div>}
         </div>
+        {action}
         {/* La coche garde ses 44 px au doigt par la zone cliquable, pas par le
             carré dessiné. */}
         {peutEcrire ? (
@@ -158,7 +201,9 @@ export function CarteObjectif({ o, peutEcrire, onBasculerAtteint }: {
         <span className={cn("text-[17px] font-semibold", kg ? "text-gold" : "text-muted-foreground")}>{kg || "—"}</span>
       </div>
 
-      {jauge != null ? (
+      {av && av.semaines.length > 0 ? (
+        <Semaines semaines={av.semaines} atteint={atteint} />
+      ) : jauge != null ? (
         <span aria-hidden className="block h-1.5 overflow-hidden rounded-full bg-muted">
           <span className={cn("block h-full rounded-full", jauge >= 1 ? "bg-gold" : "bg-gold/45")}
                 style={{ width: `${Math.round(Math.min(Math.max(jauge, 0), 1) * 100)}%` }} />
@@ -308,17 +353,15 @@ export function BlockObjectivesList({ objectives, blockLabel }: { objectives: Bl
 
 export function BlockObjectivesEditor({
   objectives, blockLabel, exerciseOptions, variantOptions, assistanceOptions,
-  onReplace, onUpdate, onRemove, onMove, ouvertParDefaut = false,
+  onReplace, onUpdate, onRemove, onMove, onAdd, ouvertParDefaut = false,
 }: Props & { ouvertParDefaut?: boolean }) {
   const { t } = useTranslation();
   const confirm = useConfirm();
-  /* ⚠️ APERÇU PAR DÉFAUT, et c'est le vocabulaire du produit : `goals-list`,
-     `all-time-pr-table` et `rm-percentage-table` ont déjà cette bascule. Cet
-     éditeur était le seul écran à s'ouvrir en mode saisie, alors qu'on vient
-     presque toujours y lire. */
-  const [modifier, setModifier] = useState(false);
   /* LA FENÊTRE D'OBJECTIF (FRE-252) : `index` null pour un ajout. La liste reste
-     lisible derrière, et rien ne s'écrit avant « Enregistrer ». */
+     lisible derrière, et rien ne s'écrit avant « Enregistrer ».
+     ⚠️ CHAQUE CARTE PORTE SON CRAYON, et l'en-tête son « + Objectif » : il n'y a
+     pas de mode « édition » à trouver d'abord. Réordonner se fait dans la
+     fenêtre, pour ne pas charger la carte de deux flèches de plus. */
   const [fenetre, setFenetre] = useState<{ index: number | null; o: BlockObjective } | null>(null);
   // Replié par défaut, comme la lecture de l'athlète (voir `BlockObjectivesList`)
   // — sauf quand l'appelant l'ouvre (FRE-267 : dans la BASE, objectifs
@@ -335,6 +378,13 @@ export function BlockObjectivesEditor({
        les deux gestes passent par le même chemin. */
     onUpdate(i, "atteintLe", o.atteintLe ? "" : new Date().toISOString().slice(0, 10));
 
+  /** Déplace l'objectif de la fenêtre, qui le suit à son nouveau rang. */
+  const deplacer = (vers: number) => {
+    if (!fenetre || fenetre.index === null || !onMove) return;
+    onMove(fenetre.index, vers);
+    setFenetre({ ...fenetre, index: vers });
+  };
+
   return (
     // ⚠️ SANS CADRE PROPRE (1b, 13/09) : le groupe d'objectifs sous l'en-tête
     // du programme le porte (`training.tsx`), avec le filet entre les deux.
@@ -344,21 +394,14 @@ export function BlockObjectivesEditor({
         objectives={objectives}
         deplie={deplie}
         onBasculer={() => setChoix(!deplie)}
-        action={deplie && (
+        action={onAdd && (
           <button
             type="button"
-            onClick={() => { setModifier(v => !v); setFenetre(null); }}
-            aria-pressed={modifier}
-            className={cn(
-              "flex h-11 items-center gap-1.5 rounded-md px-2.5 text-xs transition-colors sm:h-8",
-              modifier
-                ? "bg-gold/15 text-gold hover:bg-gold/20"
-                : "text-muted-foreground hover:bg-accent hover:text-foreground",
-            )}
+            onClick={() => { setChoix(true); setFenetre({ index: null, o: createEmptyObjective() }); }}
+            aria-label={t("objectives.ajouterUnObjectif")}
+            className="flex h-11 items-center gap-1 rounded-md bg-gold px-3 text-xs font-semibold text-gold-foreground transition-colors hover:bg-gold/90 sm:h-8"
           >
-            {modifier
-              ? <><Eye className="h-3.5 w-3.5" /> {t("goals.preview")}</>
-              : <><Pencil className="h-3.5 w-3.5" /> {t("goals.edit")}</>}
+            <Plus className="h-3.5 w-3.5" /> {t("objectives.objectif")}
           </button>
         )}
       />
@@ -367,56 +410,31 @@ export function BlockObjectivesEditor({
       {deplie && (
       <div className="px-3.5">
       {objectives.length === 0 ? (
-        <p className="mb-3 text-xs text-muted-foreground">{t('objectives.empty')}</p>
+        /* Vide, la carte dit les DEUX chemins : la ligne de la BASE, qui relie
+           l'objectif à ses séries, et l'ajout libre de l'en-tête. */
+        <div className="mb-3 flex flex-col gap-1.5 text-xs text-muted-foreground">
+          <p>{t('objectives.empty')}</p>
+          <p className="flex items-center gap-1.5">
+            <Target className="h-3.5 w-3.5 shrink-0 text-gold" /> {t("objectives.seposeDepuisLaBase")}
+          </p>
+        </div>
       ) : (
         <ul className="mb-3 grid grid-cols-2 gap-2 lg:grid-cols-3">
-          {objectives.map((o, i) => {
-            return (
-              <Cadre key={i} atteint={!!o.atteintLe}>
-                <div className="flex items-start gap-2">
-                  {modifier && onMove && (
-                    /* ⚠️ L'ORDRE DE LA LISTE EST LA POSITION EN BASE, et aucun
-                       geste ne permettait de le changer — le tableau laissait
-                       seulement croire le contraire. Des flèches plutôt qu'une
-                       poignée : c'est ce que fait déjà `session-table` pour les
-                       exercices, et un dépôt tactile se rate. */
-                    <div className="flex shrink-0 flex-col gap-0.5">
-                      <button type="button" title={t('objectives.monter')} disabled={i === 0}
-                              onClick={() => onMove(i, i - 1)}
-                              className="flex h-[18px] w-6 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-30">
-                        <ChevronUp className="h-3.5 w-3.5" />
-                      </button>
-                      <button type="button" title={t('objectives.descendre')} disabled={i === objectives.length - 1}
-                              onClick={() => onMove(i, i + 1)}
-                              className="flex h-[18px] w-6 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-30">
-                        <ChevronDown className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  )}
-
-                  {modifier ? (
-                    <button type="button" onClick={() => setFenetre({ index: i, o })}
-                            aria-label={t("objectives.modifierLObjectif", { nom: o.exercise || t("objectives.fallbackName") })}
-                            className="min-w-0 flex-1 text-left">
-                      <CarteObjectif o={o} peutEcrire={false} />
-                    </button>
-                  ) : (
-                    <CarteObjectif o={o} peutEcrire onBasculerAtteint={() => basculerAtteint(i, o)} />
-                  )}
-                </div>
-
-              </Cadre>
-            );
-          })}
+          {objectives.map((o, i) => (
+            <Cadre key={i} atteint={!!o.atteintLe}>
+              <CarteObjectif o={o} peutEcrire onBasculerAtteint={() => basculerAtteint(i, o)}
+                action={
+                  <button type="button" onClick={() => setFenetre({ index: i, o })}
+                          aria-label={t("objectives.modifierLObjectif", { nom: o.exercise || t("objectives.fallbackName") })}
+                          title={t("goals.edit")}
+                          className="-my-2.5 flex h-11 shrink-0 items-center gap-1 rounded-md px-1.5 text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-gold sm:-my-1 sm:h-7 sm:border sm:border-border/70 sm:px-2">
+                    <Pencil className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">{t("goals.edit")}</span>
+                  </button>
+                } />
+            </Cadre>
+          ))}
         </ul>
-      )}
-
-      {modifier && (
-        /* UN OBJECTIF SE POSE DEPUIS LA BASE (FRE-254) : il tient à une ligne
-           du bloc, principe ou renfo — plus d'ajout à vide, sans lien. */
-        <p className="mb-3 flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Target className="h-3.5 w-3.5 shrink-0 text-gold" /> {t("objectives.seposeDepuisLaBase")}
-        </p>
       )}
       </div>
       )}
@@ -432,8 +450,13 @@ export function BlockObjectivesEditor({
           onClose={() => setFenetre(null)}
           onSave={o => {
             if (fenetre.index !== null) onReplace(fenetre.index, o);
+            else onAdd?.(o);
             setFenetre(null);
           }}
+          onMonter={fenetre.index !== null && onMove && fenetre.index > 0
+            ? () => deplacer(fenetre.index! - 1) : undefined}
+          onDescendre={fenetre.index !== null && onMove && fenetre.index < objectives.length - 1
+            ? () => deplacer(fenetre.index! + 1) : undefined}
           onRemove={fenetre.index === null ? undefined : async () => {
             const i = fenetre.index!;
             if (await confirm({ title: t('objectives.confirmRemove', { name: fenetre.o.exercise || t('objectives.fallbackName') }) })) {

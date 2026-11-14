@@ -17,6 +17,7 @@ def test_en_route_depuis_la_premiere_semaine_mesuree():
     """La jauge part de S1 (80), pas de zéro : 85 sur 80 → 90, c'est la moitié du chemin.
     MUTATION QUI ROUGIT : une jauge calculée depuis zéro (0,94)."""
     a = avancement(objectif(), [ligne(1, 80), ligne(2, 85), ligne(3, 82.5)])
+    a.pop("semaines")
     assert a == {"etat": "en_route", "fait": 85.0, "semaine": 2, "depart": 80.0, "reste": 5.0, "jauge": 0.5}
 
 
@@ -45,6 +46,48 @@ def test_rien_n_est_invente():
     visée : sans cible. La coche prime sur tout."""
     assert avancement(objectif(source=None, tier=None), [ligne(1, 85)])["etat"] == "sans_ligne"
     assert avancement(objectif(), []) == {"etat": "sans_mesure", "fait": None, "semaine": None,
-                                         "depart": None, "reste": None, "jauge": None}
+                                         "depart": None, "reste": None, "jauge": None, "semaines": []}
     assert avancement(objectif(weight_min="", weight_max=""), [ligne(1, 80)])["etat"] == "sans_cible"
     assert avancement(objectif(atteint_le="2026-10-18"), [])["etat"] == "atteint"
+
+
+def base(weight="62,5", increment="2,5", unite="kg", semaines=None, **k):
+    """Une ligne de BASE telle que `bases_des_blocs` la rend."""
+    return {"source": "principe", "tier": 1, "name": "SQUAT", "variant": [], "format": None, "tempo": None,
+            "weight": weight, "increment": increment, "increment_unit": unite, "semaines_prevues": semaines, **k}
+
+
+def test_chaque_semaine_a_son_prevu_et_son_fait():
+    """FRE-267 : le plan vient de la ligne de BASE (départ + rang × incrément, sur
+    les semaines prévues), le fait est la meilleure charge comparable de la
+    semaine. MUTATION QUI ROUGIT : prendre la PREMIÈRE ligne de la semaine."""
+    lignes = [ligne(1, 62.5), ligne(2, 60), ligne(2, 65), ligne(2, 100, tier=2)]
+    assert avancement(objectif(weight_min="70"), lignes, [base()])["semaines"] == [
+        {"semaine": 1, "prevu": 62.5, "fait": 62.5},
+        {"semaine": 2, "prevu": 65.0, "fait": 65.0},
+        {"semaine": 3, "prevu": 67.5, "fait": None},
+        {"semaine": 4, "prevu": 70.0, "fait": None},
+    ]
+
+
+def test_le_plan_s_affiche_avant_la_premiere_seance():
+    """Rien de joué : les quatre cases du plan sont déjà là — c'est la raison
+    d'être de l'affichage. MUTATION QUI ROUGIT : ignorer `semaines_prevues`."""
+    s = avancement(objectif(), [], [base(semaines=6)])["semaines"]
+    assert [x["prevu"] for x in s] == [62.5, 65.0, 67.5, 70.0, 72.5, 75.0]
+    assert all(x["fait"] is None for x in s)
+
+
+def test_pas_de_plan_sans_la_ligne_ou_hors_des_kilos():
+    """L'objectif d'une autre ligne, un incrément en reps, une ligne sans
+    incrément, un objectif libre : aucun plan. MUTATION QUI ROUGIT : apparier
+    sur le seul nom."""
+    assert avancement(objectif(), [], [base(tier=2)])["semaines"] == []
+    assert avancement(objectif(), [], [base(unite="reps")])["semaines"] == []
+    assert avancement(objectif(), [], [base(increment=None)])["semaines"] == []
+    assert avancement(objectif(source=None, tier=None), [], [base()])["semaines"] == []
+
+
+def test_une_semaine_jouee_au_dela_du_plan_reste_visible():
+    s = avancement(objectif(), [ligne(5, 75)], [base()])["semaines"]
+    assert s[-1] == {"semaine": 5, "prevu": None, "fait": 75.0}

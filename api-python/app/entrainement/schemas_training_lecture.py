@@ -194,6 +194,18 @@ class BaseDuBloc(BaseModel):
     autoObjectives: bool
 
 
+class SemaineDObjectif(BaseModel):
+    """Une semaine du bloc pour un objectif (FRE-267) : la charge prévue par la
+    ligne de BASE (`null` sans plan), et la meilleure charge faite (`null` tant
+    que la semaine n'est pas jouée)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    semaine: int
+    prevu: float | None
+    fait: float | None
+
+
 class AvancementObjectif(BaseModel):
     """Où en est l'athlète sur un objectif de bloc, calculé par brokkr (FRE-254).
 
@@ -210,6 +222,8 @@ class AvancementObjectif(BaseModel):
     depart: float | None
     reste: float | None
     jauge: float | None
+    # Vide quand il n'y a ni plan ni semaine jouée.
+    semaines: list[SemaineDObjectif] = []
 
 
 class ObjectifDeBloc(BaseModel):

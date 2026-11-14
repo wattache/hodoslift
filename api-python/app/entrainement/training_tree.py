@@ -18,7 +18,7 @@ from sqlalchemy import text
 from app.socle.empreinte import empreinte
 from app.entrainement.arbre_creation import est_un_uuid
 from app.entrainement.prescription import COLONNES_LIGNE, COLONNES_PAR_TABLE, NATURE_PAR_DEFAUT
-from app.entrainement.avancement_objectifs import avancement, lignes_realisees
+from app.entrainement.avancement_objectifs import avancement, bases_des_blocs, lignes_realisees
 from app.entrainement.records import travail_note_sans_ressenti
 
 
@@ -296,7 +296,7 @@ def version_des_objectifs(lignes) -> str:
     return empreinte(tuple(o[c] for c in COLONNES_EMPREINTE_OBJECTIFS) for o in lignes)
 
 
-def _sortie_objectif(o, lignes_du_bloc: list[dict] | None = None) -> dict:
+def _sortie_objectif(o, lignes_du_bloc: list[dict] | None = None, base_du_bloc: list[dict] | None = None) -> dict:
     """Rend un objectif de bloc dans la forme du contrat.
 
     ⚠️ Une seule définition, partagée par `read_tree` et `read_structure`
@@ -316,7 +316,7 @@ def _sortie_objectif(o, lignes_du_bloc: list[dict] | None = None) -> dict:
         "atteintLe": o["atteint_le"].isoformat() if o["atteint_le"] else None,
         # Où en est l'athlète (FRE-254) : calculé ICI, lu tel quel par les trois
         # écrans qui montrent les objectifs.
-        "avancement": avancement(o, lignes_du_bloc or []),
+        "avancement": avancement(o, lignes_du_bloc or [], base_du_bloc),
     }
 
 
@@ -400,6 +400,7 @@ def read_structure(conn, program_id: str, voit_les_masquees: bool = True) -> dic
     semaines = _grouper(conn.execute(_SEMAINES, p).mappings().all(), "block_id")
     objectifs = _grouper(conn.execute(_OBJECTIFS, p).mappings().all(), "bloc_uuid")
     realisees = lignes_realisees(conn, program_id=program_id) if objectifs else {}
+    bases = bases_des_blocs(conn, program_id=program_id) if objectifs else {}
 
     return {"macros": [{
         "id": str(m["id"]),
@@ -412,7 +413,7 @@ def read_structure(conn, program_id: str, voit_les_masquees: bool = True) -> dic
             "blockNumber": b["number"],
             "name": b["name"],
             **_bornes(b),
-            "objectives": [_sortie_objectif(o, realisees.get(str(b["id"])))
+            "objectives": [_sortie_objectif(o, realisees.get(str(b["id"])), bases.get(str(b["id"])))
                            for o in objectifs.get(str(b["id"]), [])],
             "objectivesVersion": version_des_objectifs(objectifs.get(str(b["id"]), [])),
             "hasBase": b["a_une_base"],
@@ -481,7 +482,8 @@ def read_tree(conn, program_id: str, voit_les_masquees: bool = True) -> dict:
     objectifs = _grouper(conn.execute(_OBJECTIFS, p).mappings().all(), "bloc_uuid")
 
     realisees = lignes_realisees(conn, program_id=program_id) if objectifs else {}
-    lu = _Lu(identite, seances, exercices, principes, accessoires, objectifs, realisees)
+    bases = bases_des_blocs(conn, program_id=program_id) if objectifs else {}
+    lu = _Lu(identite, seances, exercices, principes, accessoires, objectifs, realisees, bases)
     return {"macros": [{
         "id": str(m["id"]),
         "macroNumber": m["number"],
@@ -504,6 +506,7 @@ class _Lu(NamedTuple):
     accessoires: dict
     objectifs: dict
     realisees: dict
+    bases: dict
 
 
 def _sortie_semaine(w, identite: dict, sessions: list | None = None) -> dict:
@@ -548,7 +551,8 @@ def _sortie_bloc(b, semaines: list, lu: _Lu, voit_les_masquees: bool) -> dict:
         **_bornes(b),
         "base": _sortie_base(b, lu.principes.get(bid, []), lu.accessoires.get(bid, [])),
         # Jamais absent, même vide : le front lit la clé sans la tester.
-        "objectives": [_sortie_objectif(o, lu.realisees.get(bid)) for o in lu.objectifs.get(bid, [])],
+        "objectives": [_sortie_objectif(o, lu.realisees.get(bid), lu.bases.get(bid))
+                       for o in lu.objectifs.get(bid, [])],
         "objectivesVersion": version_des_objectifs(lu.objectifs.get(bid, [])),
         "weeks": [_sortie_semaine(w, lu.identite,
                                   [_sortie_seance(s, lu.exercices) for s in lu.seances.get(str(w["id"]), [])])
@@ -579,5 +583,6 @@ def read_block(conn, program_id: str, block_id: str) -> dict | None:
         _grouper(conn.execute(_ACCESSOIRES_DU_BLOC, p).mappings().all(), "block_id"),
         _grouper(conn.execute(_OBJECTIFS_DU_BLOC, p).mappings().all(), "bloc_uuid"),
         lignes_realisees(conn, block_id=block_id),
+        bases_des_blocs(conn, block_id=block_id),
     )
     return _sortie_bloc(bloc, semaines, lu, voit_les_masquees=True)

@@ -3110,6 +3110,11 @@ export interface components {
             reste: number | null;
             /** Jauge */
             jauge: number | null;
+            /**
+             * Semaines
+             * @default []
+             */
+            semaines: components["schemas"]["SemaineDObjectif"][];
         };
         /**
          * BaseContent
@@ -5946,6 +5951,20 @@ export interface components {
             macroNumber: number | null;
             /** Blocknumber */
             blockNumber: number | null;
+        };
+        /**
+         * SemaineDObjectif
+         * @description Une semaine du bloc pour un objectif (FRE-267) : la charge prévue par la
+         *     ligne de BASE (`null` sans plan), et la meilleure charge faite (`null` tant
+         *     que la semaine n'est pas jouée).
+         */
+        SemaineDObjectif: {
+            /** Semaine */
+            semaine: number;
+            /** Prevu */
+            prevu: number | null;
+            /** Fait */
+            fait: number | null;
         };
         /**
          * SemaineDeContenu

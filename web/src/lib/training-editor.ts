@@ -50,7 +50,7 @@ function deepClone<T>(value: T): T {
  *  clef par index. Il n'y a donc ici aucun risque d'adresser un objet fantôme,
  *  qui est la raison pour laquelle une séance ou une ligne neuve, elles, n'ont
  *  pas d'id du tout. */
-function createEmptyObjective(): BlockObjective {
+export function createEmptyObjective(): BlockObjective {
   return { id: '', exercise: '', variant: '', format: '', clusterMode: '', clusterRest: '', tempo: '',
            sets: '', reps: '', weightMin: '', weightMax: '', assistance: '' };
 }
