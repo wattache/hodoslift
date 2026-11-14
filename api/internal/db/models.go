@@ -315,6 +315,48 @@ func (ns NullLibraryCategory) Value() (driver.Value, error) {
 	return string(ns.LibraryCategory), nil
 }
 
+type Reglement string
+
+const (
+	ReglementFnsl     Reglement = "fnsl"
+	ReglementFinalrep Reglement = "finalrep"
+)
+
+func (e *Reglement) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = Reglement(s)
+	case string:
+		*e = Reglement(s)
+	default:
+		return fmt.Errorf("unsupported scan type for Reglement: %T", src)
+	}
+	return nil
+}
+
+type NullReglement struct {
+	Reglement Reglement
+	Valid     bool // Valid is true if Reglement is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullReglement) Scan(value interface{}) error {
+	if value == nil {
+		ns.Reglement, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.Reglement.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullReglement) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.Reglement), nil
+}
+
 type AccesSupport struct {
 	ID        pgtype.UUID
 	Uid       string
@@ -323,25 +365,31 @@ type AccesSupport struct {
 	Fin       pgtype.Timestamptz
 }
 
+type AdminsDeStructure struct {
+	Uid       string
+	Structure string
+}
+
 type Athlete struct {
-	ID            pgtype.UUID
-	LegacyID      *string
-	FirstName     string
-	LastName      string
-	Email         *string
-	HeightCm      pgtype.Numeric
-	WeightKg      pgtype.Numeric
-	BirthDate     pgtype.Date
-	PoidsDepartKg pgtype.Numeric
-	PoidsDepartLe pgtype.Date
-	Gender        *Gender
-	Structure     string
-	CoachUid      string
-	UserUid       *string
-	KineUid       *string
-	CurrentOneRm  []byte
-	CreatedAt     pgtype.Timestamptz
-	ArchiveLe     pgtype.Timestamptz
+	ID                pgtype.UUID
+	LegacyID          *string
+	FirstName         string
+	LastName          string
+	Email             *string
+	HeightCm          pgtype.Numeric
+	WeightKg          pgtype.Numeric
+	BirthDate         pgtype.Date
+	PoidsDepartKg     pgtype.Numeric
+	PoidsDepartLe     pgtype.Date
+	DisquesTechniques []pgtype.Numeric
+	Gender            *Gender
+	Structure         string
+	CoachUid          string
+	UserUid           *string
+	KineUid           *string
+	CurrentOneRm      []byte
+	CreatedAt         pgtype.Timestamptz
+	ArchiveLe         pgtype.Timestamptz
 }
 
 type AthleteGoal struct {
@@ -462,20 +510,45 @@ type BilanTestMedia struct {
 }
 
 type BlockObjective struct {
-	ID         pgtype.UUID
-	BlockID    pgtype.UUID
-	Position   int32
-	Exercise   *string
-	Variant    *string
-	Format     *string
-	Sets       *string
-	Reps       *string
-	WeightMin  *string
-	WeightMax  *string
-	Assistance *string
-	AtteintLe  pgtype.Date
-	Categorie  LibraryCategory
-	Structure  string
+	ID          pgtype.UUID
+	BlockID     pgtype.UUID
+	Position    int32
+	Exercise    *string
+	Variant     *string
+	Format      *string
+	Sets        *string
+	Reps        *string
+	WeightMin   *string
+	WeightMax   *string
+	Assistance  *string
+	AtteintLe   pgtype.Date
+	ClusterMode *string
+	ClusterRest *string
+	Tempo       *string
+	Source      *string
+	Tier        *int16
+	Categorie   LibraryCategory
+	Structure   string
+}
+
+type BlocsLu struct {
+	ID                 pgtype.UUID
+	MacroID            pgtype.UUID
+	LegacyID           string
+	Number             int32
+	Name               *string
+	DaySplit           []byte
+	SelectedPrincipals []string
+	Granularity        []byte
+	S1StartDate        pgtype.Date
+	S1EndDate          pgtype.Date
+	ProgramID          string
+	Debut              interface{}
+	Fin                interface{}
+	VisibleALAthlete   bool
+	AUneBase           *bool
+	SemainesPrevues    *int16
+	ObjectifsAuto      bool
 }
 
 type CalendarEvent struct {
@@ -518,6 +591,7 @@ type Competition struct {
 	CreatedBy   string
 	CreatedAt   pgtype.Timestamptz
 	Structure   string
+	Reglement   Reglement
 }
 
 type CompetitionAttempt struct {
@@ -578,6 +652,7 @@ type CompetitionParticipant struct {
 	BodyweightKg   pgtype.Numeric
 	Gender         *Gender
 	WeightCategory *string
+	Tirage         string
 }
 
 type CompetitionScore struct {
@@ -588,6 +663,20 @@ type CompetitionScore struct {
 	TotalBaremeKg int32
 	BodyweightKg  pgtype.Numeric
 	Gender        *Gender
+}
+
+type Compte struct {
+	Uid               string
+	Email             string
+	DisplayName       string
+	IsAdmin           bool
+	Preferences       []byte
+	EstCoach          interface{}
+	CoachStructure    *string
+	EstKine           interface{}
+	KineStructure     *string
+	AthleteID         *string
+	AthleteStructures interface{}
 }
 
 type DailyLog struct {
@@ -604,7 +693,6 @@ type Douleur struct {
 	ID        pgtype.UUID
 	AthleteID pgtype.UUID
 	Nom       string
-	Zone      string
 	Debut     pgtype.Date
 	Fin       pgtype.Date
 	CreatedAt pgtype.Timestamptz
@@ -619,6 +707,37 @@ type DouleurLog struct {
 	Entrainement *bool
 	CreatedAt    pgtype.Timestamptz
 	ModifieLe    pgtype.Timestamptz
+}
+
+type DouleurLogExercice struct {
+	ID         pgtype.UUID
+	LogID      pgtype.UUID
+	ExerciseID pgtype.UUID
+	Name       string
+	Variant    []string
+	Tempo      *string
+	Format     *string
+	Sets       *string
+	Reps       *string
+	Weight     *string
+	CreatedAt  pgtype.Timestamptz
+}
+
+type DouleurNote struct {
+	ID           pgtype.UUID
+	DouleurID    pgtype.UUID
+	LogDate      pgtype.Date
+	Intensite    int16
+	Commentaire  *string
+	Entrainement *bool
+	CreatedAt    pgtype.Timestamptz
+	ModifieLe    pgtype.Timestamptz
+	Exercices    interface{}
+}
+
+type DouleurZone struct {
+	DouleurID pgtype.UUID
+	Zone      string
 }
 
 type Kine struct {
@@ -647,10 +766,18 @@ type LibraryEntry struct {
 	Structure   string
 }
 
+type LiensAthlete struct {
+	Uid       string
+	AthleteID pgtype.UUID
+	Lien      string
+	JusquAu   pgtype.Timestamptz
+}
+
 type NorepReason struct {
-	ID     string
-	Label  string
-	IsAuto bool
+	ID        string
+	Label     string
+	IsAuto    bool
+	Reglement *Reglement
 }
 
 type ObjectifsTechnique struct {
@@ -686,6 +813,123 @@ type SchemaMigration struct {
 	AppliqueLe pgtype.Timestamptz
 }
 
+type SemainesLue struct {
+	ID              pgtype.UUID
+	BlockID         pgtype.UUID
+	LegacyID        string
+	Number          int32
+	Name            *string
+	Hidden          bool
+	StartDate       pgtype.Date
+	EndDate         pgtype.Date
+	AthleteWeightKg pgtype.Numeric
+	AthleteHeightCm pgtype.Numeric
+	SessionCount    int32
+}
+
+type SeriesDeTravail struct {
+	ID              int64
+	AthleteID       string
+	ProgramID       string
+	MacroNumber     *int32
+	BlockNumber     *int32
+	WeekNumber      *int32
+	SessionIndex    int32
+	SessionName     *string
+	SessionDate     pgtype.Date
+	DateExact       bool
+	ExerciseIndex   int32
+	Exercise        string
+	ExerciseID      pgtype.UUID
+	Variant         []string
+	Assistance      *string
+	Tempo           *string
+	Format          *string
+	Tier            *int32
+	SupersetGroup   *string
+	Kind            *string
+	Sets            *int32
+	Reps            pgtype.Numeric
+	RepsHigh        pgtype.Numeric
+	RepsDone        pgtype.Numeric
+	RepsUnit        *string
+	Bodyweight      bool
+	WeightKg        pgtype.Numeric
+	WeightDoneKg    pgtype.Numeric
+	AimedRpe        pgtype.Numeric
+	FeltRpe         pgtype.Numeric
+	FeltRpeRaw      *string
+	RpeBySet        []pgtype.Numeric
+	RepsBySet       []pgtype.Numeric
+	WeightBySet     []pgtype.Numeric
+	RestS           pgtype.Numeric
+	TonnageKg       pgtype.Numeric
+	TonnagePrevuKg  pgtype.Numeric
+	SetsPrevus      *int32
+	Mechano         pgtype.Numeric
+	AthleteFeedback *string
+	CoachNote       *string
+	Categorie       LibraryCategory
+	Structure       string
+	FeltRpeBySetRaw []string
+	Tracee          *bool
+}
+
+type SeriesRealisee struct {
+	ID              int64
+	AthleteID       string
+	ProgramID       string
+	MacroNumber     *int32
+	BlockNumber     *int32
+	WeekNumber      *int32
+	SessionIndex    int32
+	SessionName     *string
+	SessionDate     pgtype.Date
+	DateExact       bool
+	ExerciseIndex   int32
+	Exercise        string
+	ExerciseID      pgtype.UUID
+	Variant         []string
+	Assistance      *string
+	Tempo           *string
+	Format          *string
+	Tier            *int32
+	SupersetGroup   *string
+	Kind            *string
+	Sets            *int32
+	Reps            pgtype.Numeric
+	RepsHigh        pgtype.Numeric
+	RepsDone        pgtype.Numeric
+	RepsUnit        *string
+	Bodyweight      bool
+	WeightKg        pgtype.Numeric
+	WeightDoneKg    pgtype.Numeric
+	AimedRpe        pgtype.Numeric
+	FeltRpe         pgtype.Numeric
+	FeltRpeRaw      *string
+	RpeBySet        []pgtype.Numeric
+	RepsBySet       []pgtype.Numeric
+	WeightBySet     []pgtype.Numeric
+	RestS           pgtype.Numeric
+	TonnageKg       pgtype.Numeric
+	TonnagePrevuKg  pgtype.Numeric
+	SetsPrevus      *int32
+	Mechano         pgtype.Numeric
+	AthleteFeedback *string
+	CoachNote       *string
+	Categorie       LibraryCategory
+	Structure       string
+	FeltRpeBySetRaw []string
+	Tracee          *bool
+}
+
+type Signalement struct {
+	AthleteID pgtype.UUID
+	LogDate   pgtype.Date
+	Douleurs  []byte
+	NoteLe    interface{}
+}
+
 type SignalementVu struct {
 	AthleteID pgtype.UUID
 	LogDate   pgtype.Date
@@ -699,60 +943,62 @@ type Structure struct {
 }
 
 type TrainingBaseAccessory struct {
-	ID            pgtype.UUID
-	BlockID       pgtype.UUID
-	Position      int32
-	Day           string
-	Name          *string
-	Variant       []string
-	Kind          *string
-	Format        *string
-	ClusterMode   *string
-	ClusterRest   *string
-	Tempo         *string
-	Sets          *string
-	Reps          *string
-	RepsUnit      *string
-	Weight        *string
-	WeightLocked  bool
-	Assistance    *string
-	AimedRpe      *string
-	Rest          *string
-	CoachNote     *string
-	Increment     *string
-	IncrementUnit *string
-	GroupID       *string
-	GroupKind     *string
-	Unbroken      bool
-	Categorie     LibraryCategory
-	Structure     string
+	ID                pgtype.UUID
+	BlockID           pgtype.UUID
+	Position          int32
+	Day               string
+	Name              *string
+	Variant           []string
+	Kind              *string
+	Format            *string
+	ClusterMode       *string
+	ClusterRest       *string
+	Tempo             *string
+	Sets              *string
+	Reps              *string
+	RepsUnit          *string
+	Weight            *string
+	WeightLocked      bool
+	Assistance        *string
+	AssistanceResiste bool
+	AimedRpe          *string
+	Rest              *string
+	CoachNote         *string
+	Increment         *string
+	IncrementUnit     *string
+	GroupID           *string
+	GroupKind         *string
+	Unbroken          bool
+	Categorie         LibraryCategory
+	Structure         string
 }
 
 type TrainingBasePrinciple struct {
-	ID            pgtype.UUID
-	BlockID       pgtype.UUID
-	Position      int32
-	Name          *string
-	Variant       []string
-	Tier          int32
-	Kind          *string
-	Format        *string
-	ClusterMode   *string
-	ClusterRest   *string
-	Tempo         *string
-	Sets          *string
-	Reps          *string
-	RepsUnit      *string
-	Weight        *string
-	WeightLocked  bool
-	Assistance    *string
-	AimedRpe      *string
-	Rest          *string
-	CoachNote     *string
-	Increment     *string
-	IncrementUnit *string
-	Categorie     LibraryCategory
-	Structure     string
+	ID                pgtype.UUID
+	BlockID           pgtype.UUID
+	Position          int32
+	Name              *string
+	Variant           []string
+	Tier              int32
+	Kind              *string
+	Format            *string
+	ClusterMode       *string
+	ClusterRest       *string
+	Tempo             *string
+	Sets              *string
+	Reps              *string
+	RepsUnit          *string
+	Weight            *string
+	WeightLocked      bool
+	Assistance        *string
+	AssistanceResiste bool
+	AimedRpe          *string
+	Rest              *string
+	CoachNote         *string
+	Increment         *string
+	IncrementUnit     *string
+	Categorie         LibraryCategory
+	Structure         string
 }
 
 type TrainingBlock struct {
@@ -762,53 +1008,54 @@ type TrainingBlock struct {
 	LegacyID           string
 	Number             int32
 	Name               *string
-	StartDate          pgtype.Date
-	EndDate            pgtype.Date
 	DaySplit           []byte
 	SelectedPrincipals []string
 	Granularity        []byte
 	S1StartDate        pgtype.Date
 	S1EndDate          pgtype.Date
+	SemainesPrevues    *int16
+	ObjectifsAuto      bool
 }
 
 type TrainingExercise struct {
-	ID              pgtype.UUID
-	SessionID       pgtype.UUID
-	Position        int32
-	Kind            *string
-	Name            *string
-	Variant         []string
-	Tier            *int32
-	Format          *string
-	ClusterMode     *string
-	ClusterRest     *string
-	Tempo           *string
-	Sets            *string
-	Reps            *string
-	RepsUnit        *string
-	Weight          *string
-	WeightLocked    bool
-	Assistance      *string
-	AimedRpe        *string
-	Rest            *string
-	RepsDone        *string
-	WeightDone      *string
-	RestActual      *string
-	FeltRpe         *string
-	FeltRpeBySet    []string
-	RepsDoneBySet   []string
-	WeightDoneBySet []string
-	ToursRealises   *int32
-	AthleteFeedback *string
-	CoachNote       *string
-	Link            *string
-	GroupID         *string
-	GroupKind       *string
-	Unbroken        bool
-	Increment       *string
-	IncrementUnit   *string
-	Categorie       LibraryCategory
-	Structure       string
+	ID                pgtype.UUID
+	SessionID         pgtype.UUID
+	Position          int32
+	Kind              *string
+	Name              *string
+	Variant           []string
+	Tier              *int32
+	Format            *string
+	ClusterMode       *string
+	ClusterRest       *string
+	Tempo             *string
+	Sets              *string
+	Reps              *string
+	RepsUnit          *string
+	Weight            *string
+	WeightLocked      bool
+	Assistance        *string
+	AssistanceResiste bool
+	AimedRpe          *string
+	Rest              *string
+	RepsDone          *string
+	WeightDone        *string
+	RestActual        *string
+	FeltRpe           *string
+	FeltRpeBySet      []string
+	RepsDoneBySet     []string
+	WeightDoneBySet   []string
+	ToursRealises     *int32
+	AthleteFeedback   *string
+	CoachNote         *string
+	Link              *string
+	GroupID           *string
+	GroupKind         *string
+	Unbroken          bool
+	Increment         *string
+	IncrementUnit     *string
+	Categorie         LibraryCategory
+	Structure         string
 }
 
 type TrainingMacro struct {
@@ -879,6 +1126,8 @@ type TrainingSet struct {
 	Mechano         pgtype.Numeric
 	AthleteFeedback *string
 	CoachNote       *string
+	FeltRpeBySetRaw []string
+	Tracee          *bool
 	Categorie       LibraryCategory
 	Structure       string
 }
@@ -904,6 +1153,12 @@ type User struct {
 	IsAdmin     bool
 	CreatedAt   pgtype.Timestamptz
 	Preferences []byte
+}
+
+type VariantesComptee struct {
+	Structure string
+	Mouvement string
+	Variante  string
 }
 
 type WeightCategory struct {
