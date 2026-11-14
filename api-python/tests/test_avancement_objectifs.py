@@ -14,11 +14,24 @@ def objectif(**k):
 
 
 def test_en_route_depuis_la_premiere_semaine_mesuree():
-    """La jauge part de S1 (80), pas de zéro : 85 sur 80 → 90, c'est la moitié du chemin.
-    MUTATION QUI ROUGIT : une jauge calculée depuis zéro (0,94)."""
+    """La jauge part d'un pas sous S1, pas de zéro : 80 → 90 en 4 semaines, c'est
+    3 pas de 3,33 ; S1 réussie en vaut un, 85 en ajoute 1,5 → 0,625.
+    MUTATIONS QUI ROUGISSENT : une jauge depuis zéro (0,94) ; depuis S1 (0,5)."""
     a = avancement(objectif(), [ligne(1, 80), ligne(2, 85), ligne(3, 82.5)])
     a.pop("semaines")
-    assert a == {"etat": "en_route", "fait": 85.0, "semaine": 2, "depart": 80.0, "reste": 5.0, "jauge": 0.5}
+    assert a == {"etat": "en_route", "fait": 85.0, "semaine": 2, "depart": 80.0, "reste": 5.0, "jauge": 0.625}
+
+
+def test_la_semaine_1_compte_dans_la_jauge():
+    """William, 14/11 : « réussir la semaine 1 ça compte ». Plan 5 → 12,5 en
+    4 semaines, S3 à 10 faite : 3/4. S1 seule : 1/4, pas zéro. Sur 6 semaines
+    prévues, S1 seule vaut 1/6. MUTATION QUI ROUGIT : ignorer `semaines_prevues`."""
+    o = objectif(weight_min="12,5")
+    plan = [base(weight="5", increment="2,5")]
+    assert avancement(o, [ligne(1, 5), ligne(2, 7.5), ligne(3, 10)], plan)["jauge"] == 0.75
+    assert avancement(o, [ligne(1, 5)], plan)["jauge"] == 0.25
+    six = [base(weight="5", increment="1,5", semaines=6)]
+    assert avancement(o, [ligne(1, 5)], six)["jauge"] == round(1 / 6, 3)
 
 
 def test_seul_le_principe_de_l_objectif_compte_son_tier_et_sa_forme():

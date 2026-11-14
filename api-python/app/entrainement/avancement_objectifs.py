@@ -6,8 +6,9 @@ variantes, format, tempo, tier. « Où j'en suis » = la meilleure charge RÉALI
 par les lignes de semaine du bloc qui ont cette identité. Ni séries, ni reps, ni
 charge n'y entrent : elles progressent d'une semaine à l'autre.
 
-C'est un objectif DE BLOC : ni un objectif d'athlète, ni un record. Le départ de
-la jauge est la charge de la première semaine mesurée.
+C'est un objectif DE BLOC : ni un objectif d'athlète, ni un record. La jauge
+part d'un pas sous la charge de la première semaine mesurée : la S1 réussie
+compte.
 
 SEMAINE PAR SEMAINE (FRE-267) : quand la ligne de BASE porte une charge et un
 incrément en kilos, chaque semaine a sa charge PRÉVUE (départ + rang ×
@@ -179,7 +180,12 @@ def avancement(objectif: dict, lignes: list[dict], base: list[dict] | None = Non
         return {**sortie, "etat": "sans_mesure"}
     if fait >= cible_basse:
         return {**sortie, "etat": "dans_la_cible", "reste": 0.0, "jauge": 1.0}
+    # ⚠️ LA SEMAINE 1 COMPTE : la jauge part d'un pas SOUS la S1, pas de la S1.
+    # Sur N semaines, le chemin S1 → cible fait N − 1 pas ; la S1 réussie en
+    # est un de plus. Avec un plan à 4 semaines, S3 faite = 3/4, pas 2/3.
     etendue = cible_basse - depart
-    jauge = (fait - depart) / etendue if etendue > 0 else 0.0
+    nb_semaines = next((l["semaines_prevues"] for l in (base or []) if l.get("semaines_prevues")), None) or 4
+    pas = etendue / (nb_semaines - 1) if nb_semaines > 1 else etendue
+    jauge = (fait - depart + pas) / (etendue + pas) if etendue > 0 else 0.0
     return {**sortie, "etat": "en_route", "reste": round(cible_basse - fait, 2),
             "jauge": round(min(max(jauge, 0.0), 1.0), 3)}
