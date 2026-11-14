@@ -64,6 +64,10 @@ export function ObjectifDialog({
   };
   const poser = <K extends keyof BlockObjective>(k: K, v: BlockObjective[K]) => setO(d => ({ ...d, [k]: v }));
   const lu = phrase(o);
+  /* Un objectif dont la phrase est vide n'a rien à afficher : la carte n'en
+     montrerait qu'un « — ». Brokkr l'accepte (un mouvement pas encore choisi
+     reste possible) ; c'est la fenêtre qui ne le crée pas. */
+  const rienASauver = !lu.trim();
   /* ⚠️ CE QUI DÉFINIT LA LIGNE NE SE MODIFIE PAS (FRE-254) : l'objectif vient
      d'une ligne de la BASE et en garde l'identité — mouvement, variante, format,
      tempo, tier. La changer ici le délierait de ses séries. */
@@ -87,7 +91,7 @@ export function ObjectifDialog({
           </div>
           <DialogPrimitive.Description className="sr-only">{t("objectives.mouvement")}</DialogPrimitive.Description>
 
-          <form className="flex flex-col gap-3" onSubmit={e => { e.preventDefault(); onSave(o); }}>
+          <form className="flex flex-col gap-3" onSubmit={e => { e.preventDefault(); if (!rienASauver) onSave(o); }}>
             {fige && (
               <div data-ligne-de-l-objectif className="rounded-md border border-border/70 bg-muted/40 px-3 py-2">
                 <div className="font-display text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
@@ -217,7 +221,7 @@ export function ObjectifDialog({
                 <DialogPrimitive.Close asChild>
                   <Button type="button" size="sm" variant="ghost" className="h-9">{t("common.cancel")}</Button>
                 </DialogPrimitive.Close>
-                <Button type="submit" size="sm" className="h-9 bg-gold text-gold-foreground hover:bg-gold/90">
+                <Button type="submit" size="sm" disabled={rienASauver} className="h-9 bg-gold text-gold-foreground hover:bg-gold/90">
                   <Check className="h-3.5 w-3.5" /> {nouveau ? t("objectives.ajouter") : t("common.save")}
                 </Button>
               </div>

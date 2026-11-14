@@ -57,6 +57,20 @@ test('« + Objectif » ajoute un objectif libre, carte repliée comprise', async
   await expect(page.getByRole('listitem').filter({ hasText: '123 kg' })).toContainText(/pas lié|pas de mesure/);
 });
 
+test('un objectif vide ne s’ajoute pas : la carte n’aurait qu’un « — »', async ({ page }) => {
+  /** MUTATION QUI ROUGIT : `rienASauver = false` — « Ajouter » reste actif sur
+   *  une fenêtre vierge. */
+  await page.goto('/training');
+  await page.getByRole('button', { name: 'Coach', exact: true }).click();
+  await page.getByRole('button', { name: 'Accumulation', exact: true }).click();
+  await page.getByRole('button', { name: 'Ajouter un objectif' }).click();
+  const fenetre = page.getByRole('dialog');
+  const ajouter = fenetre.getByRole('button', { name: 'Ajouter', exact: true });
+  await expect(ajouter).toBeDisabled();
+  await fenetre.getByLabel('Charge basse').fill('100');
+  await expect(ajouter).toBeEnabled();
+});
+
 test('réordonner se fait dans la fenêtre', async ({ page }) => {
   /** MUTATION QUI ROUGIT : ne pas brancher les flèches — l'ordre ne bouge pas. */
   await ouvrirLaBaseDu(page, 'Accumulation');
