@@ -1,5 +1,14 @@
 import { devices, expect, test, type Locator, type Page } from '@playwright/test';
 
+/** Au téléphone, côté athlète, la navigation du programme est repliée en une
+ *  ligne (`EnteteDuProgramme`) : on la déplie avant d'y choisir un bloc. Sur
+ *  grand écran, la ligne n'existe pas et la carte est déjà ouverte. */
+const deplierLeProgramme = async (page: Page) => {
+  const resume = page.getByRole('button', { name: /^Prépa FNSL ·/ });
+  await expect(page.getByRole('button', { name: /^Prépa FNSL ·|^Accumulation$/ }).first()).toBeVisible();
+  if (await resume.count()) await resume.click();
+};
+
 /** LES BANDEAUX NE DÉFILENT PLUS SOUS LE DOIGT (retour utilisateur, 12/09).
  *
  *  « Pas pratique sur tel d'avoir pas mal de menus où faut glisser de droite à
@@ -58,8 +67,9 @@ test('les blocs du programme s’enroulent en pastilles, à 44 px, sans défiler
    *  change pas : rien ne défile, rien n'est caché, 44 px au doigt. La forme,
    *  si : des pastilles à la largeur de leur nom, qui passent à la ligne. */
   await page.goto('/training');
-  const accumulation = page.getByRole('button', { name: 'Accumulation' });
-  const intensification = page.getByRole('button', { name: 'Intensification' });
+  await deplierLeProgramme(page);
+  const accumulation = page.getByRole('button', { name: 'Accumulation', exact: true });
+  const intensification = page.getByRole('button', { name: 'Intensification', exact: true });
   const a = await dansLEcran(accumulation);
   const b = await dansLEcran(intensification);
   // Côte à côte sur la même rangée, chacun à la largeur de son nom.
@@ -73,6 +83,7 @@ test('les blocs du programme s’enroulent en pastilles, à 44 px, sans défiler
 
 test('les séances de la semaine passent en grille de trois, sans défiler', async ({ page }) => {
   await page.goto('/training');
+  await deplierLeProgramme(page);
   await page.getByRole('button', { name: 'Accumulation' }).click();
   await page.getByRole('button', { name: /Semaine 1/ }).first().click();
   const haut = page.getByRole('button', { name: /Haut du corps/ }).first();

@@ -1,4 +1,4 @@
-import { Eye, EyeOff } from "lucide-react";
+import { ChevronDown, Eye, EyeOff } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { MacrocycleEditing, WeekEditing } from "@/api/types";
 import { cn } from "@/lib/utils";
@@ -7,6 +7,7 @@ import { formatAverageRPE, rpeDotColor, weekAverageRPE } from "@/lib/rpe";
 import { formatKg, sessionTonnage } from "@/lib/tonnage";
 import { blocAMontrer } from "@/lib/program-selection";
 import { DatePicker } from "@/components/ui/date-picker";
+import { useIsMobile } from "@/lib/use-mobile";
 import i18n from "@/i18n";
 
 /** L'EN-TÊTE DU PROGRAMME — la navigation EST l'en-tête de la semaine (1b, 13/09).
@@ -94,9 +95,13 @@ interface Props {
   /** Étire (ou raccourcit) la semaine affichée — coach seulement. Les semaines
    *  suivantes se décalent d'autant ; la durée de référence reste dans la BASE. */
   onChangerLaFinDeSemaine?: (fin: string) => void;
+  /** Au téléphone côté athlète : la navigation est-elle dépliée ? L'état vit
+   *  chez l'appelant, qui survit au rechargement du contenu d'un bloc. */
+  deplie?: boolean;
+  onDeplier?: (deplie: boolean) => void;
 }
 
-export function EnteteDuProgramme({ macros, week, selectedMacroId, selectedBlockId, selectedWeekId, onSelect, coachMode = false, onToggleHidden, onChangerLaFinDeSemaine }: Props) {
+export function EnteteDuProgramme({ macros, week, selectedMacroId, selectedBlockId, selectedWeekId, onSelect, coachMode = false, onToggleHidden, onChangerLaFinDeSemaine, deplie = false, onDeplier }: Props) {
   const { t } = useTranslation();
   const macro = macros.find((m) => (m.id ?? "") === selectedMacroId) ?? macros[0];
   const mid = macro?.id ?? "";
@@ -113,11 +118,51 @@ export function EnteteDuProgramme({ macros, week, selectedMacroId, selectedBlock
   // ⚠️ PLUS DE NOM À CÔTÉ DES PASTILLES : le titre de semaine, juste en dessous,
   // le porte en 36 px. Le répéter en 12 px dans la rangée le doublerait.
 
+  // ⚠️ SUR TÉLÉPHONE, CÔTÉ ATHLÈTE, LA CARTE EST REPLIÉE EN UNE LIGNE. Dépliée,
+  // elle mesure ~450 px sur 812 : la séance, le sujet de l'écran, commence sous
+  // la ligne de flottaison. L'athlète change de semaine une fois par semaine ; il
+  // saisit à chaque série. La ligne repliée dit où l'on est (bloc · semaine) et
+  // s'ouvre au toucher. Le coach garde la carte entière : il navigue, lui.
+  const repliable = useIsMobile() && !coachMode && !!onDeplier;
+  const replie = repliable && !deplie;
+  const choisir = (macroId: string, blockId: string, weekId: string, refermer: boolean) => {
+    onSelect(macroId, blockId, weekId);
+    if (refermer) onDeplier?.(false);
+  };
+
   if (macros.length === 0) return null;
+
+  const nomDuBloc = bloc ? (bloc.name || t('training.blocN', { n: bloc.blockNumber })) : "";
+  const nomDeLaSemaine = semaineActive
+    ? (semaineActive.name?.trim() || t('week.semaineN', { n: semaineActive.weekNumber }))
+    : "";
 
   return (
     <section className="overflow-hidden rounded-xl border border-border/80 bg-card">
-      <nav>
+      {repliable && (
+        <button
+          type="button"
+          onClick={() => onDeplier?.(!deplie)}
+          aria-expanded={!!deplie}
+          className="flex min-h-14 w-full items-center gap-3 px-3.5 py-2.5 text-left"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-display text-[13px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+              {[macro?.name || t('training.macroN', { n: macro?.macroNumber }), nomDuBloc].filter(Boolean).join(" · ")}
+            </span>
+            {/* Dépliée, la carte porte déjà le titre de semaine en 36 px. */}
+            {!deplie && (
+              <span className="mt-0.5 block truncate font-display text-[24px] font-bold uppercase leading-tight tracking-[0.02em]">
+                {nomDeLaSemaine}
+              </span>
+            )}
+          </span>
+          <ChevronDown className={cn("h-5 w-5 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none", deplie && "rotate-180")} />
+        </button>
+      )}
+      {!replie && (
+      <>
+      <nav className={cn(repliable && "border-t border-border/60")}>
       {/* LES MACROS — un bandeau DISCRET, et une rangée qui DÉFILE. Ils se
           comptent en dizaines au fil des années : les faire tenir de force
           finirait par les écraser, alors qu'un défilement horizontal garde
@@ -137,7 +182,7 @@ export function EnteteDuProgramme({ macros, week, selectedMacroId, selectedBlock
             <button
               key={m.id ?? ""}
               type="button"
-              onClick={() => onSelect(m.id ?? "", premier?.id ?? "", premier?.weeks[0]?.id ?? "")}
+              onClick={() => choisir(m.id ?? "", premier?.id ?? "", premier?.weeks[0]?.id ?? "", false)}
               aria-current={courant ? "true" : undefined}
               className={cn(
                 // ⚠️ UN FOND, PAS UN FILET DORÉ. L'or est réservé à ce qu'on a
@@ -184,9 +229,9 @@ export function EnteteDuProgramme({ macros, week, selectedMacroId, selectedBlock
               <button
                 key={b.id ?? ""}
                 type="button"
-                onClick={() => onSelect(mid, b.id ?? "", (b.id ?? "") === bid
+                onClick={() => choisir(mid, b.id ?? "", (b.id ?? "") === bid
                   ? (selectedWeekId ?? "")
-                  : (b.weeks[0]?.id ?? ""))}
+                  : (b.weeks[0]?.id ?? ""), false)}
                 aria-current={courant ? "true" : undefined}
                 className={cn(
                   // ⚠️ SURBRILLANCE PLEINE, PAS UN FOND TEINTÉ. `bg-gold/12` a été
@@ -243,7 +288,7 @@ export function EnteteDuProgramme({ macros, week, selectedMacroId, selectedBlock
                 <button
                   key={wid}
                   type="button"
-                  onClick={() => onSelect(mid, bid, wid)}
+                  onClick={() => choisir(mid, bid, wid, true)}
                   // ⚠️ LE NOM ACCESSIBLE RESTE « Semaine 3 » alors que la
                   // pastille n'affiche que « 3 » : c'est ce que lit un lecteur
                   // d'écran, et ce par quoi les specs du harnais réel désignent
@@ -296,6 +341,8 @@ export function EnteteDuProgramme({ macros, week, selectedMacroId, selectedBlock
       </nav>
 
       {week && <EnteteDeSemaine week={week} coachMode={coachMode} onChangerLaFin={onChangerLaFinDeSemaine} />}
+      </>
+      )}
 
       {/* LE FILET DORÉ FERME LA CARTE. Il était le `border-b-2 border-gold` de
           l'en-tête de `WeekView` ; il vaut maintenant pour toute la carte — ici
