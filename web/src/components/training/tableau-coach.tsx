@@ -54,8 +54,8 @@ const FORMATS = ["", "EMOM", "AMRAP", "CLUSTER"];
  *  ne touche pas à chaque ligne — nature, lien, notes, détail du réel,
  *  progression, actions. La grille a une largeur minimale et défile sur un
  *  écran étroit, comme avant la refonte. */
-const COLONNES = "grid-cols-[24px_minmax(200px,1fr)_minmax(108px,0.5fr)_78px_76px_52px_84px_116px_60px_minmax(80px,0.35fr)_104px_34px]";
-const LARGEUR_MIN = "min-w-[1100px]";
+const COLONNES = "grid-cols-[24px_minmax(224px,1fr)_minmax(108px,0.5fr)_78px_76px_52px_84px_116px_60px_minmax(80px,0.35fr)_104px_34px]";
+const LARGEUR_MIN = "min-w-[1124px]";
 
 const LIBELLE = "mb-1 block font-display text-[11px] uppercase tracking-[0.14em] text-muted-foreground";
 
@@ -243,8 +243,9 @@ export function TableauCoach({
             enGroupe && suiteDuGroupe ? t("session.suiteDuTour") : null,
           ].filter(Boolean);
           const chrono = linked && estChronometre(natureDuGroupe);
-          const pastilleObjectifs = suiteDeDescentes ? null : (
-            <ObjectifsPastille mouvement={ex.name} objectifs={objectifsParMouvement?.get(cleMouvement(ex.name)) ?? []} />
+          const objectifsDeLaLigne = objectifsParMouvement?.get(cleMouvement(ex.name)) ?? [];
+          const pastilleObjectifs = suiteDeDescentes || objectifsDeLaLigne.length === 0 ? null : (
+            <ObjectifsPastille mouvement={ex.name} objectifs={objectifsDeLaLigne} />
           );
           const Icone = KIND_ICONE[ex.kind && !isTraining(ex) ? ex.kind : "training"];
           const suivantKind = kindSuivant(ex.kind);
@@ -325,12 +326,6 @@ export function TableauCoach({
                       {!isTraining(ex) && ex.kind && ex.kind !== "training" && (
                         <span className="shrink-0 font-display text-[11px] font-bold uppercase tracking-[0.12em] text-gold">{badgeKind(ex.kind, t)}</span>
                       )}
-                      {enGroupe && isGroupStart && (
-                        <span className={cn("shrink-0 font-display text-[11px] font-bold uppercase tracking-[0.12em]", estChronometre(natureDuGroupe) ? "text-metric" : "text-gold")}>
-                          {libelleGroupe(membres, natureDuGroupe)}
-                        </span>
-                      )}
-                      {pastilleObjectifs}
                       {/* NATURE de la ligne (FRE-10) — un bouton qui CYCLE : l'absence
                           vaut entraînement, et 96 % des lignes n'ont rien d'autre. */}
                       {onSetExerciseKind && (
@@ -353,8 +348,17 @@ export function TableauCoach({
                         </button>
                       )}
                     </div>
-                    {(annexes.length > 0 || chaine?.debut) && (
-                      <div className="mt-0.5 flex flex-wrap gap-x-2 font-mono text-[11px] text-muted-foreground">
+                    {/* Le groupe et la pastille d'objectifs vivent SOUS le nom : sur la
+                        ligne du nom, ils le coupaient à trois lettres dans une colonne
+                        de 200 px (« BA… »). La ligne du nom ne porte que le nom et sa nature. */}
+                    {(annexes.length > 0 || chaine?.debut || (enGroupe && isGroupStart) || pastilleObjectifs) && (
+                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] text-muted-foreground">
+                        {enGroupe && isGroupStart && (
+                          <span className={cn("shrink-0 font-display text-[11px] font-bold uppercase tracking-[0.12em]", estChronometre(natureDuGroupe) ? "text-metric" : "text-gold")}>
+                            {libelleGroupe(membres, natureDuGroupe)}
+                          </span>
+                        )}
+                        {pastilleObjectifs}
                         {chaine?.debut && <span className="text-gold">{t("session.sansLacherMouvements", { n: chaine.mouvements })}</span>}
                         {annexes.map((a, k) => <span key={k}>{k > 0 || chaine?.debut ? "· " : ""}{a}</span>)}
                       </div>
