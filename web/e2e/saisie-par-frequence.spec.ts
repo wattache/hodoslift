@@ -1,5 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 
+/** Au téléphone, côté athlète, la navigation du programme est repliée en une
+ *  ligne (`EnteteDuProgramme`) : on la déplie avant d'y choisir un bloc. Sur
+ *  grand écran, la ligne n'existe pas et la carte est déjà ouverte. */
+const deplierLeProgramme = async (page: Page) => {
+  const resume = page.getByRole('button', { name: /^Prépa FNSL ·/ });
+  await expect(page.getByRole('button', { name: /^Prépa FNSL ·|^Accumulation$/ }).first()).toBeVisible();
+  if (await resume.count()) await resume.click();
+};
+
 /** LE PLI DE SAISIE SUIT LA FRÉQUENCE (maquette 2b, 13/09).
  *
  *  Mesuré : 10 095 lignes portent un RPE contre 54 un tableau de répétitions, et
@@ -76,6 +85,7 @@ test.describe('à 390 px', () => {
      *  MUTATION QUI ROUGIT : une bande de courbe de 300 px au lieu de 118 (la
      *  progression redevenue aussi haute que les deux bandes d'avant 6a). */
     await page.goto('/training');
+    await deplierLeProgramme(page);
     await page.getByRole('button', { name: 'Accumulation', exact: true }).click();
     await page.getByRole('button', { name: /Semaine 2/ }).click();
     await page.getByTitle(/Voir notes|Ajouter une note/).first().click();
@@ -101,6 +111,7 @@ test.describe('à 390 px', () => {
      *  large (`bande: 118`). */
     const hauteur = async () => {
       await page.goto('/training');
+      await deplierLeProgramme(page);
       await page.getByRole('button', { name: 'Accumulation', exact: true }).click();
       await page.getByRole('button', { name: /Semaine 2/ }).click();
       await page.getByTitle(/Voir notes|Ajouter une note/).first().click();
@@ -152,6 +163,7 @@ test.describe('à 390 px', () => {
      *  MUTATION QUI ROUGIT : la courbe sans sa gouttière (`GOUTTIERE` à 0 dans la
      *  grille de `CourbeDeCharge` seulement). */
     await page.goto('/training');
+    await deplierLeProgramme(page);
     await page.getByRole('button', { name: 'Accumulation', exact: true }).click();
     await page.getByRole('button', { name: /Semaine 2/ }).click();
     await page.getByTitle(/Voir notes|Ajouter une note/).first().click();

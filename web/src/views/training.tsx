@@ -108,6 +108,9 @@ export function TrainingView() {
   }, [programId]);
 
   const [outilsOuverts, setOutilsOuverts] = useState(false);
+  // Ici et non dans `EnteteDuProgramme` : changer de bloc recharge le contenu,
+  // la vue rend son chargeur et l'en-tête se démonte — son état avec.
+  const [enteteDepliee, setEnteteDepliee] = useState(false);
 
   const { macro, block, week, macroIndex, blockIndex, weekIndex } = editor.selection;
   /** POURQUOI « + Semaine » est fermé — `null` quand il est ouvert (FRE-138).
@@ -338,6 +341,8 @@ export function TrainingView() {
           week={brancheSemaine ? week : undefined}
           onSelect={(macroId, blockId, weekId) => editor.selection.select({ macroId, blockId, weekId })}
           coachMode={mode === 'coach'}
+          deplie={enteteDepliee}
+          onDeplier={setEnteteDepliee}
           onToggleHidden={(macroId, blockId, weekId) => editor.toggleWeekHidden(macroId, blockId, weekId)}
           // ⚠️ PAS SUR LA SEMAINE 1 : sa durée EST la référence, posée dans la
           // BASE (et déplacée par le stepper du cycle). Le geste y serait sans
