@@ -468,8 +468,8 @@ export function TableauCoach({
                     // ⚠️ LA FLÈCHE RESTE quand rien n'est noté : sans elle, la liste
                     // seule ne se lit pas comme la CIBLE de « cible → réel ».
                     <span data-rpe-reel-vide title={t("session.rpeReelDeLAthlete")}
-                          className="w-8 shrink-0 whitespace-nowrap font-mono text-[11px] tabular-nums text-muted-foreground/50">
-                      →–
+                          className="w-8 shrink-0 whitespace-nowrap font-mono text-[11px] tabular-nums text-muted-foreground">
+                      → —
                     </span>
                   )}
                 </div>
