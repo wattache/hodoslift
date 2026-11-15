@@ -1,5 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest';
-import i18n from '@/i18n';
+import { describe, expect, it } from 'vitest';
 
 import { chargeEtAssistance } from './weight';
 
@@ -15,42 +14,40 @@ import { chargeEtAssistance } from './weight';
 const ex = (weight: string, assistance = '', weightDone = '', assistanceResiste = false) =>
   ({ weight, assistance, weightDone, assistanceResiste });
 
-beforeAll(async () => { await i18n.changeLanguage('fr'); });
-
 describe('charge et assistance', () => {
   it('rend la charge seule quand il n’y a pas d’assistance', () => {
-    expect(chargeEtAssistance(ex('60'))).toEqual(['60 kg']);
+    expect(chargeEtAssistance(ex('60'))).toEqual({ charge: '60 kg', elastique: null });
   });
 
   it('rend l’assistance seule quand la charge est vide', () => {
-    expect(chargeEtAssistance(ex('', 'RB35'))).toEqual(['RB35 aide']);
+    expect(chargeEtAssistance(ex('', 'RB35'))).toEqual({ charge: '', elastique: { bande: 'RB35', resiste: false } });
   });
 
   it('LE DÉFAUT : une charge à ZÉRO ne mange plus l’assistance', () => {
     // `'0'` est une chaîne non vide — donc truthy — mais ne s'affiche pas. Le
     // Détail prenait la branche « charge » d'un ternaire et n'affichait RIEN,
     // pendant que l'Aperçu montrait la bande. Constaté sur un athlète réel.
-    expect(chargeEtAssistance(ex('0', 'RB15'))).toEqual(['RB15 aide']);
+    expect(chargeEtAssistance(ex('0', 'RB15'))).toEqual({ charge: '', elastique: { bande: 'RB15', resiste: false } });
   });
 
   it('rend LES DEUX quand les deux existent', () => {
     // 7 lignes de production : un lesté avec bande est une vraie prescription.
-    expect(chargeEtAssistance(ex('20', 'RB15'))).toEqual(['20 kg', 'RB15 aide']);
+    expect(chargeEtAssistance(ex('20', 'RB15'))).toEqual({ charge: '20 kg', elastique: { bande: 'RB15', resiste: false } });
   });
 
   it('rend le réalisé quand il diffère du prescrit, assistance comprise', () => {
-    expect(chargeEtAssistance(ex('60', 'RB15', '65'))).toEqual(['60 kg → 65 kg', 'RB15 aide']);
+    expect(chargeEtAssistance(ex('60', 'RB15', '65'))).toEqual({ charge: '60 kg → 65 kg', elastique: { bande: 'RB15', resiste: false } });
   });
 
   it('ne rend RIEN quand il n’y a ni charge ni assistance', () => {
     // La vue affiche alors son propre tiret — elle ne reçoit pas une chaîne vide
     // qu'elle devrait distinguer de l'absence.
-    expect(chargeEtAssistance(ex('', '   '))).toEqual([]);
+    expect(chargeEtAssistance(ex('', '   '))).toEqual({ charge: '', elastique: null });
   });
 
   it('écrit « 0 kg » pour un 0 PRESCRIT sans bande — au poids du corps, pas un tiret', () => {
     // MUTATION QUI ROUGIT : retirer le repli `zero` de `chargeEtAssistance`.
-    expect(chargeEtAssistance(ex('0', '   '))).toEqual(['0 kg']);
+    expect(chargeEtAssistance(ex('0', '   '))).toEqual({ charge: '0 kg', elastique: null });
   });
 });
 
@@ -58,13 +55,13 @@ describe('charge et assistance', () => {
  *  signe ne se lisait pas). MUTATION QUI ROUGIT : ignorer `assistanceResiste`. */
 describe('le sens d’un élastique', () => {
   it('en résistance, il se lit à côté de la charge', () => {
-    expect(chargeEtAssistance(ex('100', 'RB25', '', true))).toEqual(['100 kg', 'RB25 résiste']);
+    expect(chargeEtAssistance(ex('100', 'RB25', '', true))).toEqual({ charge: '100 kg', elastique: { bande: 'RB25', resiste: true } });
   });
   it('sans charge, en résistance', () => {
-    expect(chargeEtAssistance(ex('', 'RB25', '', true))).toEqual(['RB25 résiste']);
+    expect(chargeEtAssistance(ex('', 'RB25', '', true))).toEqual({ charge: '', elastique: { bande: 'RB25', resiste: true } });
   });
   it('en aide', () => {
-    expect(chargeEtAssistance(ex('20', 'RB15', '', false))).toEqual(['20 kg', 'RB15 aide']);
-    expect(chargeEtAssistance(ex('', 'RB30', '', false))).toEqual(['RB30 aide']);
+    expect(chargeEtAssistance(ex('20', 'RB15', '', false))).toEqual({ charge: '20 kg', elastique: { bande: 'RB15', resiste: false } });
+    expect(chargeEtAssistance(ex('', 'RB30', '', false))).toEqual({ charge: '', elastique: { bande: 'RB30', resiste: false } });
   });
 });

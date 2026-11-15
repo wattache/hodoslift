@@ -5,6 +5,7 @@ import type { ExerciseKind, ObjectifTechnique, SessionEditing, WeekEditing } fro
 import { cleMouvement } from "@/api/hooks/use-objectifs-techniques";
 import { ObjectifsPastille } from "@/components/training/objectifs-pastille";
 import { chargeEtAssistance } from "@/lib/weight";
+import { EtiquetteElastique } from "@/components/training/etiquette-elastique";
 import { rpeDotColor, RPE_OPTIONS } from "@/lib/rpe";
 import { ExerciseProgression } from "./exercise-progression";
 import { isFreeRest } from "./rest";
@@ -476,11 +477,17 @@ export function SessionTable(props: SessionTableProps) {
                           {t("session.reps")}
                         </span>
                       )}
-                      {chargeEtAssistance(ex).length > 0 && (
-                        <span className="text-[15px] font-bold text-gold sm:text-xs sm:font-semibold">
-                          {chargeEtAssistance(ex).join(" · ")}
-                        </span>
-                      )}
+                      {(() => {
+                        const { charge, elastique } = chargeEtAssistance(ex);
+                        if (!charge && !elastique) return null;
+                        return (
+                          <span className="inline-flex flex-wrap items-baseline gap-x-1.5 text-[15px] font-bold text-gold sm:text-xs sm:font-semibold">
+                            {charge && <span>{charge}</span>}
+                            {charge && elastique && <span className="text-muted-foreground">·</span>}
+                            {elastique && <EtiquetteElastique {...elastique} />}
+                          </span>
+                        );
+                      })()}
                       {/* Méta secondaire (muted, labels discrets, valeurs vides omises) */}
                       {ex.tempo && (
                         <span>

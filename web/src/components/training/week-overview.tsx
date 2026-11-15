@@ -8,6 +8,7 @@ import { rpeDotColor } from "@/lib/rpe";
 import { cn } from "@/lib/utils";
 import { champsDuGroupe, formatBadgeSuffix, formatReps, formatRestWithActual } from "./format";
 import { chargeEtAssistance } from "@/lib/weight";
+import { EtiquetteElastique } from "@/components/training/etiquette-elastique";
 
 /** L'APERÇU D'UNE SEMAINE — un carnet de coach, pas un tableau de bord.
  *
@@ -123,7 +124,12 @@ export function WeekOverview({ week }: Props) {
                   const tempo = exercise.tempo || "";
                   const rpeColor = exercise.aimedRPE ? rpeDotColor(exercise.aimedRPE) : undefined;
                   const repsLabel = formatReps(exercise.reps, exercise.repsUnit, exercise.repsDone);
-                  const charge = weightParts.length > 0 ? weightParts.join(" ") : "—";
+                  const charge = weightParts.charge || weightParts.elastique ? (
+                    <span className="inline-flex flex-wrap items-baseline justify-end gap-x-1.5">
+                      {weightParts.charge && <span>{weightParts.charge}</span>}
+                      {weightParts.elastique && <EtiquetteElastique {...weightParts.elastique} />}
+                    </span>
+                  ) : "—";
 
                   return (
                     <Fragment key={exerciseIndex}>

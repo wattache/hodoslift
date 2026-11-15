@@ -1,5 +1,4 @@
 import type { ExerciseEditing } from '@/api/types';
-import i18n from '@/i18n';
 
 /** Charge saisie en texte libre → nombre. Les coachs écrivent « 47,5 » aussi
  *  souvent que « 47.5 ». Retourne 0 si ce n'est pas une charge exploitable.
@@ -60,36 +59,28 @@ export function formatWeightWithActual(weight: string | null | undefined, weight
 }
 
 
-/** CE QU'ON AFFICHE dans la colonne « charge » : la charge, l'assistance, ou les
+/** CE QU'ON AFFICHE dans la colonne « charge » : la charge, l'élastique, ou les
  *  deux — et jamais rien qui soit vide.
  *
- *  ⚠️ UNE SEULE FONCTION POUR LES DEUX VUES, et c'est tout l'objet. L'Aperçu et le
- *  Détail calculaient ça chacun de leur côté, et ils ont divergé : le Détail testait
- *  `ex.weight ? charge : assistance`, un TERNAIRE. Or `'0'` est une chaîne non vide
- *  — donc truthy — alors que `formatWeightWithActual('0')` rend `''`. Un exercice à
- *  charge 0 AVEC une bande n'affichait donc NI l'une NI l'autre, pendant que
- *  l'Aperçu montrait la bande. Signalé en production le 20/08 : deux athlètes avec
- *  la même bande voyaient deux choses différentes selon que le coach avait tapé
- *  « 0 » ou laissé le champ vide.
+ *  ⚠️ UNE SEULE FONCTION POUR LES DEUX VUES, et c'est tout l'objet : l'Aperçu et
+ *  le Détail l'ont calculé chacun de leur côté et ont divergé. Une charge `'0'`
+ *  est une chaîne non vide mais ne s'affiche pas : à côté d'une bande, seule la
+ *  bande se lit.
  *
- *  Les DEUX quand les deux existent : 7 lignes de production portent une vraie
- *  charge ET une assistance (sur 208 avec assistance). Un lesté avec bande est une
- *  prescription réelle, pas une saisie douteuse — en choisir une seule perdrait de
- *  l'information. */
+ *  Les DEUX quand les deux existent : un lesté avec bande est une prescription
+ *  réelle, pas une saisie douteuse — en choisir une seule perdrait de
+ *  l'information.
+ *
+ *  L'élastique sort À PART, avec son sens (FRE-266) : la vue l'écrit avec une
+ *  étiquette « aide » / « résiste ». Un signe seul ne se lisait pas. */
 export function chargeEtAssistance(
   ex: Pick<ExerciseEditing, 'weight' | 'weightDone' | 'assistance'> & { assistanceResiste?: boolean | null },
-): string[] {
-  const aide = (ex.assistance ?? '').trim();
-  // ⚠️ UN ÉLASTIQUE DIT SON SENS EN TOUTES LETTRES, avec les mots du bouton qui
-  // le règle (FRE-266) : « RB30 aide », « RB25 résiste ». Un signe seul ne se
-  // lisait pas : sans signe et « + » voulaient dire la même chose.
-  if (aide) {
-    const sens = i18n.t(ex.assistanceResiste ? 'session.elastiqueResiste' : 'session.elastiqueAide');
-    const charge = formatWeightWithActual(ex.weight, ex.weightDone);
-    return [charge, `${aide} ${sens}`].filter(Boolean);
-  }
+): { charge: string; elastique: { bande: string; resiste: boolean } | null } {
+  const bande = (ex.assistance ?? '').trim();
+  const charge = formatWeightWithActual(ex.weight, ex.weightDone);
+  if (bande) return { charge, elastique: { bande, resiste: !!ex.assistanceResiste } };
   // « 0 kg » se lit, SAUF à côté d'une bande : avec elle, le 0 ne dit rien de
   // plus que la bande elle-même.
   const zero = chargeSaisie(ex.weight) === 0 && !parseWeight(ex.weightDone) ? '0 kg' : '';
-  return [formatWeightWithActual(ex.weight, ex.weightDone) || zero].filter(Boolean);
+  return { charge: charge || zero, elastique: null };
 }
