@@ -114,6 +114,10 @@ test('le RPE réel de l’athlète se lit dans la rangée, à côté de la cible
   await expect(rangees.locator('[data-rpe-reel]')).toHaveText(['→8', '→7']);
   await expect(rangees.nth(0).locator('[data-rpe-reel]')).toHaveText('→8');
   await expect(rangees.nth(2).locator('[data-rpe-reel]')).toHaveCount(0);
+  // William, 15/11 : sans réel, la flèche reste, sinon la liste ne se lit pas
+  // comme la cible. MUTATION QUI ROUGIT : retirer le `→–` de la rangée vide.
+  await expect(rangees.nth(2).locator('[data-rpe-reel-vide]')).toHaveText('→–');
+  await expect(rangees.nth(0).locator('[data-rpe-reel-vide]')).toHaveCount(0);
   // Replié : aucune ligne n'est ouverte, et le réel est là quand même.
   await expect(rangees.getByRole('button', { name: /^Déplier la ligne/, expanded: true })).toHaveCount(0);
   await expect(rangees.nth(0).locator('[data-rpe-reel]')).toHaveAttribute('title', 'RPE réel noté par l’athlète');
