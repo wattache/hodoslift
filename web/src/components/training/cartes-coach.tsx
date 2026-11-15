@@ -155,7 +155,7 @@ export function CartesCoach({
                     {onRemoveExercise && (
                       <Item destructif title={t('session.supprimerLExercice')} onClick={async () => {
                         if (await confirm({ title: t("session.supprimerExercice", { nom: ex.name || t("session.sansNom") }) })) onRemoveExercise(i);
-                      }}>{t("session.retirer")}</Item>
+                      }}>{t("session.supprimer")}</Item>
                     )}
                   </MenuDeLaLigne>
                 )}

@@ -389,6 +389,15 @@ summary {
   scale: 0.97;
 }
 
+/* ⚠️ LE FOCUS CLAVIER SE VOIT. Un champ `outline-none` ne marque sa mise au
+   point que par une bordure d'un pixel, illisible au clavier. Hors `@layer`
+   pour passer devant la classe `outline-none` ; ne vise que les contrôles, pas
+   les panneaux focalisés par programme. */
+.outline-none:is(input, select, textarea, button, a, [role="button"], [role="combobox"]):focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--gold) 60%, transparent);
+  outline-offset: 1px;
+}
+
 @media (pointer: coarse) {
   /* ⚠️ 16 px MINIMUM dans un champ : en dessous, iOS zoome la page à la mise au
      point, et l'écran part de travers au milieu d'une séance. Hors `@layer`

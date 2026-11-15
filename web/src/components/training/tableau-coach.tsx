@@ -304,14 +304,17 @@ export function TableauCoach({
                 {/* ---- Exercice : nom, badges, annexes ---- */}
                 <div className="flex min-w-0 items-start gap-1.5">
                   {onMoveExercise && (
-                    <div className="flex shrink-0 flex-col opacity-40 group-hover:opacity-100 focus-within:opacity-100">
-                      <button type="button" title={t('session.monterLExercice')} disabled={i === 0} onClick={() => onMoveExercise(i, i - 1)}
-                        className="flex h-4 w-5 items-center justify-center rounded text-muted-foreground hover:text-gold disabled:opacity-20">
-                        <ChevronUp className="h-3 w-3" />
+                    // Sans survol (tactile), les flèches restent pleinement visibles.
+                    <div className="flex shrink-0 flex-col opacity-40 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100">
+                      <button type="button" title={t('session.monterLExercice')} aria-label={t('session.monterLExercice')}
+                        disabled={i === 0} onClick={() => onMoveExercise(i, i - 1)}
+                        className="flex h-5 w-6 items-center justify-center rounded text-muted-foreground hover:bg-gold/10 hover:text-gold disabled:opacity-20">
+                        <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
-                      <button type="button" title={t('session.descendreLExercice')} disabled={i === session.exercises.length - 1} onClick={() => onMoveExercise(i, i + 1)}
-                        className="flex h-4 w-5 items-center justify-center rounded text-muted-foreground hover:text-gold disabled:opacity-20">
-                        <ChevronDown className="h-3 w-3" />
+                      <button type="button" title={t('session.descendreLExercice')} aria-label={t('session.descendreLExercice')}
+                        disabled={i === session.exercises.length - 1} onClick={() => onMoveExercise(i, i + 1)}
+                        className="flex h-5 w-6 items-center justify-center rounded text-muted-foreground hover:bg-gold/10 hover:text-gold disabled:opacity-20">
+                        <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
                     </div>
                   )}
@@ -563,7 +566,7 @@ export function TableauCoach({
                           }}
                           className="ml-auto flex h-8 items-center gap-1 rounded-md border border-destructive/40 px-2.5 text-xs text-destructive hover:bg-destructive/15"
                         >
-                          <Trash2 className="h-3.5 w-3.5" /> {t('session.retirer')}
+                          <Trash2 className="h-3.5 w-3.5" /> {t('session.supprimer')}
                         </button>
                       )}
                     </>

@@ -122,3 +122,21 @@ test('le RPE réel de l’athlète se lit dans la rangée, à côté de la cible
   await expect(rangees.getByRole('button', { name: /^Déplier la ligne/, expanded: true })).toHaveCount(0);
   await expect(rangees.nth(0).locator('[data-rpe-reel]')).toHaveAttribute('title', 'RPE réel noté par l’athlète');
 });
+
+test('les flèches de déplacement se nomment et se visent, et le focus clavier se voit', async ({ page }) => {
+  /** Audit du 15/11 (web-design-guidelines, ux-heuristics) : flèches de 16 × 20 px
+   *  sans nom, et un champ au clavier marqué d'une bordure d'un pixel.
+   *  MUTATION QUI ROUGIT : rendre aux flèches leur `h-4 w-5`, ou retirer la règle
+   *  `.outline-none:…:focus-visible` d'index.css. */
+  await ouvrirLaSeance(page);
+  const descendre = ligne(page, 1).getByRole('button', { name: 'Descendre l’exercice' });
+  const boite = await descendre.boundingBox();
+  expect(boite && boite.width >= 24 && boite.height >= 20).toBe(true);
+
+  const format = ligne(page, 1).getByRole('combobox', { name: 'Format' });
+  await format.focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(format).toBeFocused();
+  expect(await format.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid');
+});

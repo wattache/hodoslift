@@ -74,11 +74,11 @@ test('une ligne de groupe n’expose pas la saisie des séries : elles viennent 
   await expect(premiere.getByRole('button', { name: /Séries/ })).toBeEnabled();
 });
 
-test('le menu ⋮ propose de dupliquer, lier, déplacer vers une autre séance, retirer', async ({ page }) => {
+test('le menu ⋮ propose de dupliquer, lier, déplacer vers une autre séance, supprimer', async ({ page }) => {
   await ouvrirLaSeance(page);
   await carte(page, 1).getByRole('button', { name: /^Actions de la ligne/ }).click();
   const menu = carte(page, 1).getByRole('menu');
-  await expect(menu.getByRole('menuitem', { name: 'Retirer' })).toBeVisible();
+  await expect(menu.getByRole('menuitem', { name: 'Supprimer' })).toBeVisible();
   await expect(menu.getByRole('menuitem', { name: /^Dupliquer/ })).toBeVisible();
   await expect(menu.getByRole('menuitem', { name: /^Déplacer vers/ }).first()).toBeVisible();
   await page.keyboard.press('Escape');
