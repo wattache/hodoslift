@@ -1,4 +1,5 @@
 import type { ExerciseEditing } from '@/api/types';
+import i18n from '@/i18n';
 
 /** Charge saisie en texte libre → nombre. Les coachs écrivent « 47,5 » aussi
  *  souvent que « 47.5 ». Retourne 0 si ce n'est pas une charge exploitable.
@@ -79,13 +80,13 @@ export function chargeEtAssistance(
   ex: Pick<ExerciseEditing, 'weight' | 'weightDone' | 'assistance'> & { assistanceResiste?: boolean | null },
 ): string[] {
   const aide = (ex.assistance ?? '').trim();
-  // ⚠️ UN ÉLASTIQUE PORTE TOUJOURS SON SIGNE, comme en maths : celui qui RÉSISTE
-  // (FRE-266) s'ajoute à la charge, « 100 kg + RB25 » ; celui qui AIDE s'en
-  // retranche, « − RB30 ». Sans signe, l'aide se lisait comme un ajout.
+  // ⚠️ UN ÉLASTIQUE DIT SON SENS EN TOUTES LETTRES, avec les mots du bouton qui
+  // le règle (FRE-266) : « RB30 aide », « RB25 résiste ». Un signe seul ne se
+  // lisait pas : sans signe et « + » voulaient dire la même chose.
   if (aide) {
-    const signe = ex.assistanceResiste ? '+' : '−';
+    const sens = i18n.t(ex.assistanceResiste ? 'session.elastiqueResiste' : 'session.elastiqueAide');
     const charge = formatWeightWithActual(ex.weight, ex.weightDone);
-    return [charge ? `${charge} ${signe} ${aide}` : `${signe} ${aide}`];
+    return [charge, `${aide} ${sens}`].filter(Boolean);
   }
   // « 0 kg » se lit, SAUF à côté d'une bande : avec elle, le 0 ne dit rien de
   // plus que la bande elle-même.
