@@ -79,14 +79,16 @@ export function chargeEtAssistance(
   ex: Pick<ExerciseEditing, 'weight' | 'weightDone' | 'assistance'> & { assistanceResiste?: boolean | null },
 ): string[] {
   const aide = (ex.assistance ?? '').trim();
-  // Un élastique qui RÉSISTE (FRE-266) s'ajoute à la charge : « 100 kg + RB25 »,
-  // d'un seul tenant, pour ne pas le lire comme une aide.
-  if (aide && ex.assistanceResiste) {
+  // ⚠️ UN ÉLASTIQUE PORTE TOUJOURS SON SIGNE, comme en maths : celui qui RÉSISTE
+  // (FRE-266) s'ajoute à la charge, « 100 kg + RB25 » ; celui qui AIDE s'en
+  // retranche, « − RB30 ». Sans signe, l'aide se lisait comme un ajout.
+  if (aide) {
+    const signe = ex.assistanceResiste ? '+' : '−';
     const charge = formatWeightWithActual(ex.weight, ex.weightDone);
-    return [charge ? `${charge} + ${aide}` : `+ ${aide}`];
+    return [charge ? `${charge} ${signe} ${aide}` : `${signe} ${aide}`];
   }
   // « 0 kg » se lit, SAUF à côté d'une bande : avec elle, le 0 ne dit rien de
   // plus que la bande elle-même.
-  const zero = !aide && chargeSaisie(ex.weight) === 0 && !parseWeight(ex.weightDone) ? '0 kg' : '';
-  return [formatWeightWithActual(ex.weight, ex.weightDone) || zero, aide].filter(Boolean);
+  const zero = chargeSaisie(ex.weight) === 0 && !parseWeight(ex.weightDone) ? '0 kg' : '';
+  return [formatWeightWithActual(ex.weight, ex.weightDone) || zero].filter(Boolean);
 }

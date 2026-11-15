@@ -20,23 +20,23 @@ describe('charge et assistance', () => {
   });
 
   it('rend l’assistance seule quand la charge est vide', () => {
-    expect(chargeEtAssistance(ex('', 'RB35'))).toEqual(['RB35']);
+    expect(chargeEtAssistance(ex('', 'RB35'))).toEqual(['− RB35']);
   });
 
   it('LE DÉFAUT : une charge à ZÉRO ne mange plus l’assistance', () => {
     // `'0'` est une chaîne non vide — donc truthy — mais ne s'affiche pas. Le
     // Détail prenait la branche « charge » d'un ternaire et n'affichait RIEN,
     // pendant que l'Aperçu montrait la bande. Constaté sur un athlète réel.
-    expect(chargeEtAssistance(ex('0', 'RB15'))).toEqual(['RB15']);
+    expect(chargeEtAssistance(ex('0', 'RB15'))).toEqual(['− RB15']);
   });
 
   it('rend LES DEUX quand les deux existent', () => {
     // 7 lignes de production : un lesté avec bande est une vraie prescription.
-    expect(chargeEtAssistance(ex('20', 'RB15'))).toEqual(['20 kg', 'RB15']);
+    expect(chargeEtAssistance(ex('20', 'RB15'))).toEqual(['20 kg − RB15']);
   });
 
   it('rend le réalisé quand il diffère du prescrit, assistance comprise', () => {
-    expect(chargeEtAssistance(ex('60', 'RB15', '65'))).toEqual(['60 kg → 65 kg', 'RB15']);
+    expect(chargeEtAssistance(ex('60', 'RB15', '65'))).toEqual(['60 kg → 65 kg − RB15']);
   });
 
   it('ne rend RIEN quand il n’y a ni charge ni assistance', () => {
@@ -61,7 +61,11 @@ describe('un élastique en résistance', () => {
   it('sans charge, l’élastique se lit en plus du poids du corps', () => {
     expect(chargeEtAssistance(ex('', 'RB25', '', true))).toEqual(['+ RB25']);
   });
-  it('en aide, rien ne change', () => {
-    expect(chargeEtAssistance(ex('20', 'RB15', '', false))).toEqual(['20 kg', 'RB15']);
+  /* William, 15/11 : « pas de signe et un + ça veut dire la même chose pour
+     moi, comme en maths ». L'aide porte donc un « − ». MUTATION QUI ROUGIT : une
+     aide sans signe. */
+  it('en aide, l’élastique se retranche', () => {
+    expect(chargeEtAssistance(ex('20', 'RB15', '', false))).toEqual(['20 kg − RB15']);
+    expect(chargeEtAssistance(ex('', 'RB30', '', false))).toEqual(['− RB30']);
   });
 });
