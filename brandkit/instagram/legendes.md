@@ -23,11 +23,11 @@ captures du dev-mock dans `captures/` (athlète fictive, aucune donnée réelle)
 >
 > Lien en bio.
 
-## 2 — Toute la semaine d'un coup d'œil (coachs)
+## 2 — Le prévu face au réel (coachs)
 
-> Coachs : la semaine entière de votre athlète sur un écran. Blocs, semaines, séances, charges et RPE prescrits.
+> Coachs : chaque séance de votre athlète sur un écran. Charges et RPE prescrits, et en face, le RPE qu'il a ressenti.
 >
-> Le prévu et le réalisé côte à côte, ligne par ligne : la semaine suivante s'ajuste sur ce qui s'est vraiment passé, pas sur ce qui était écrit.
+> La semaine suivante s'ajuste sur ce qui s'est vraiment passé, pas sur ce qui était écrit.
 
 ## 3 — Le mouvement. La charge. Rien d'autre.
 
