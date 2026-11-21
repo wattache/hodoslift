@@ -6,14 +6,17 @@ Un disque de compétition, et une crête qui monte : la progression d'un bloc à
 l'autre jusqu'au jour J. Le nœud au centre est le trou du disque, posé sur la
 crête.
 
-Deux coloris, tous deux pour **fond sombre** :
+Trois coloris :
 
 | coloris | disque | crête | sert à |
 | -- | -- | -- | -- |
-| `or` | or | blanche | le coloris principal ; le seul qui tienne aussi sur fond clair |
+| `or` | or | blanche | le coloris principal, sur fond sombre |
 | `blanc` | blanc | or | la variante, pour alterner en comm |
+| `noir` | or | blanche | le dessin de `or`, lignes peintes en noir : **tient sur tous les fonds** (photo de profil, documents, fond clair) |
 
-⚠️ Le coloris `blanc` disparaît sur un fond clair. Sur fond clair, prendre `or`.
+⚠️ `or` et `blanc` ont leurs lignes découpées : elles prennent la couleur du
+fond. Sur fond sombre, `or` et `noir` sont identiques ; sur fond clair, seul
+`noir` garde ses lignes noires, et `blanc` disparaît.
 
 - `logo/svg/` : `symbole-*` (32 px et plus), `favicon-*` (16 px : sans
   anneau, qui bave à cette taille), `lockup-*` (symbole + nom).
@@ -43,7 +46,7 @@ Celles de l'app, servies par `web/node_modules/@fontsource` :
 
 ## Instagram
 
-`instagram/` : 6 posts 1080×1350 et deux photos de profil dans `posts/`,
+`instagram/` : 6 posts 1080×1350 et trois photos de profil (une par coloris) dans `posts/`,
 légendes, bio et hashtags dans `legendes.md`. Les visuels sortent de
 `posts.html`. Les captures (`captures/`) viennent du dev-mock : l'athlète est
 fictive, et aucun visuel ne doit montrer une donnée de production.
@@ -51,10 +54,12 @@ fictive, et aucun visuel ne doit montrer une donnée de production.
 ## Refaire les exports
 
 ```bash
+python3 brandkit/logo/generer.py
 node brandkit/exporter.mjs
 ```
 
-Depuis la racine du dépôt. Regénère `logo/png/` et `instagram/posts/` à partir
-des SVG et de `posts.html`.
+Depuis la racine du dépôt. Le premier dessine les SVG des trois coloris, le
+second regénère `logo/png/` et `instagram/posts/` à partir des SVG et de
+`posts.html`.
 
 `pistes-logo/` garde les planches de recherche, pour mémoire.
