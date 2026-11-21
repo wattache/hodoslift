@@ -9,8 +9,7 @@ captures du dev-mock dans `captures/` (athlète fictive, aucune donnée réelle)
 
 **Bio** :
 > Le carnet de prépa en force athlétique et street-lifting.
-> Coachs : programmez, suivez. Athlètes : avec ou sans coach.
-> Web et mobile ↓
+> Pour les coachs, et pour ceux qui se programment eux-mêmes.
 
 **Ordre de publication** : de 1 à 6 (le 1 se retrouve en bas à gauche de la grille).
 
@@ -28,7 +27,7 @@ captures du dev-mock dans `captures/` (athlète fictive, aucune donnée réelle)
 
 > Coachs : la semaine entière de votre athlète sur un écran. Blocs, semaines, séances, charges et RPE prescrits.
 >
-> Vous programmez sur ordinateur, l'athlète lit sa séance sur son téléphone et note ce qu'il a fait. Vous voyez le réalisé à côté du prévu.
+> Le prévu et le réalisé côte à côte, ligne par ligne : la semaine suivante s'ajuste sur ce qui s'est vraiment passé, pas sur ce qui était écrit.
 
 ## 3 — Le mouvement. La charge. Rien d'autre.
 
