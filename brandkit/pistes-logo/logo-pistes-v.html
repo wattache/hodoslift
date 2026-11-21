@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<style>
+  @font-face { font-family: 'BC'; font-weight: 700; src: url('../../web/node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2'); }
+  @font-face { font-family: 'B'; font-weight: 400; src: url('../../web/node_modules/@fontsource/barlow/files/barlow-latin-400-normal.woff2'); }
+  body { margin: 0; background: #1b1b20; color: #EEECF2; font-family: 'B'; }
+  #planche { width: 1600px; padding: 56px; box-sizing: border-box; display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; background: #1b1b20; }
+  .piste { border: 2px solid #33333b; border-radius: 20px; padding: 32px 28px; display: flex; flex-direction: column; gap: 22px; }
+  .grand { width: 200px; height: 200px; align-self: center; }
+  .petits { display: flex; align-items: center; gap: 18px; justify-content: center; }
+  .petits svg:nth-child(1) { width: 32px; height: 32px; }
+  .petits svg:nth-child(2) { width: 16px; height: 16px; }
+  .rond { width: 72px; height: 72px; border-radius: 50%; background: #26262c; display: grid; place-items: center; }
+  .rond svg { width: 44px; height: 44px; }
+  .lockup { font-family: 'BC'; font-weight: 700; font-size: 34px; letter-spacing: .05em; display: flex; align-items: center; gap: 12px; justify-content: center; }
+  .lockup svg { width: 36px; height: 36px; }
+  .lockup b { color: #D4A843; }
+  h2 { font-family: 'BC'; font-weight: 700; font-size: 30px; letter-spacing: .06em; text-transform: uppercase; margin: 0; }
+  p { margin: 0; font-size: 19px; line-height: 1.4; color: #9A96A2; }
+</style></head>
+<body>
+<div id="planche">
+  <div class="piste" data-svg='<svg viewBox="0 0 32 32"><mask id="v1"><rect width="32" height="32" fill="#fff"/><circle cx="16" cy="16" r="11.6" fill="none" stroke="#000" stroke-width="1.3"/><circle cx="16" cy="16" r="2.7" fill="#000"/><path d="M7.4 21.4 L10.6 18 L13.2 20.4 L16 16 L18.8 18.6 L24.6 12.4" fill="none" stroke="#000" stroke-width="2.3" stroke-linejoin="miter"/></mask><circle cx="16" cy="16" r="15" fill="#D4A843" mask="url(#v1)"/></svg>'>
+    <h2>V1 · Or plein (actuel)</h2>
+    <p>La crête est découpée : elle prend la couleur du fond. Le plus sobre.</p>
+  </div>
+  <div class="piste" data-svg='<svg viewBox="0 0 32 32"><mask id="v2"><rect width="32" height="32" fill="#fff"/><circle cx="16" cy="16" r="11.6" fill="none" stroke="#000" stroke-width="1.3"/><circle cx="16" cy="16" r="2.7" fill="#000"/><path d="M7.4 21.4 L10.6 18 L13.2 20.4 L16 16 L18.8 18.6 L24.6 12.4" fill="none" stroke="#000" stroke-width="4.2" stroke-linejoin="miter"/></mask><circle cx="16" cy="16" r="15" fill="#D4A843" mask="url(#v2)"/><path d="M7.4 21.4 L10.6 18 L13.2 20.4 L16 16 L18.8 18.6 L24.6 12.4" fill="none" stroke="#EEECF2" stroke-width="2.3" stroke-linejoin="miter"/><circle cx="16" cy="16" r="2.7" fill="#1b1b20"/></svg>'>
+    <h2>V2 · Crête blanche</h2>
+    <p>La crête passe en blanc, détourée d'un filet sombre. Elle ressort sans quitter la charte (blanc et or).</p>
+  </div>
+  <div class="piste" data-svg='<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="#2a2a31"/><circle cx="16" cy="16" r="15" fill="none" stroke="#D4A843" stroke-width="1.6"/><circle cx="16" cy="16" r="11.6" fill="none" stroke="#D4A843" stroke-width="1.1" stroke-opacity=".5"/><path d="M7.4 21.4 L10.6 18 L13.2 20.4 L16 16 L18.8 18.6 L24.6 12.4" fill="none" stroke="#D4A843" stroke-width="2.3" stroke-linejoin="miter"/><circle cx="16" cy="16" r="2.7" fill="#D4A843"/><circle cx="16" cy="16" r="1.3" fill="#2a2a31"/></svg>'>
+    <h2>V3 · Disque sombre</h2>
+    <p>On inverse : disque anthracite, anneau et crête en or. Plus discret, très « app » sur fond noir.</p>
+  </div>
+  <div class="piste" data-svg='<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="#2a2a31"/><circle cx="16" cy="16" r="11.6" fill="none" stroke="#4a4a54" stroke-width="1.3"/><path d="M7.4 21.4 L10.6 18 L13.2 20.4 L16 16" fill="none" stroke="#8C8896" stroke-width="2.3" stroke-linejoin="miter"/><path d="M16 16 L18.8 18.6 L24.6 12.4" fill="none" stroke="#D4A843" stroke-width="2.3" stroke-linejoin="miter"/><circle cx="16" cy="16" r="3" fill="#EEECF2"/><circle cx="16" cy="16" r="1.4" fill="#2a2a31"/></svg>'>
+    <h2>V4 · Le fait et la suite</h2>
+    <p>Disque sombre : la crête est grise jusqu'au centre (ce qui est fait), dorée après (ce qui vient). Le trou devient « aujourd'hui ».</p>
+  </div>
+  <div class="piste" data-svg='<svg viewBox="0 0 32 32"><mask id="v5"><rect width="32" height="32" fill="#fff"/><circle cx="16" cy="16" r="11.6" fill="none" stroke="#000" stroke-width="1.3"/><circle cx="16" cy="16" r="2.7" fill="#000"/><path d="M7.4 21.4 L10.6 18 L13.2 20.4 L16 16 L18.8 18.6 L24.6 12.4" fill="none" stroke="#000" stroke-width="4.2" stroke-linejoin="miter"/></mask><circle cx="16" cy="16" r="15" fill="#EEECF2" mask="url(#v5)"/><path d="M7.4 21.4 L10.6 18 L13.2 20.4 L16 16 L18.8 18.6 L24.6 12.4" fill="none" stroke="#D4A843" stroke-width="2.3" stroke-linejoin="miter"/><circle cx="16" cy="16" r="2.7" fill="#1b1b20"/></svg>'>
+    <h2>V5 · Disque blanc, crête or</h2>
+    <p>Le disque en blanc, seule la crête en or : l'or marque ce qui compte, comme dans l'app.</p>
+  </div>
+  <div class="piste" data-svg='<svg viewBox="0 0 32 32"><mask id="v6"><rect width="32" height="32" fill="#fff"/><circle cx="16" cy="16" r="2.7" fill="#000"/><path d="M7.4 21.4 L10.6 18 L13.2 20.4 L16 16 L18.8 18.6 L24.6 12.4" fill="none" stroke="#000" stroke-width="2.3" stroke-linejoin="miter"/><g fill="none" stroke="#000" stroke-width="1.9" stroke-linecap="round"><path d="M11.3 4.9 A12 12 0 0 1 20.7 4.9"/><path d="M27.5 19.6 A12 12 0 0 1 22.8 26.2"/><path d="M9.2 26.2 A12 12 0 0 1 4.5 19.6"/></g></mask><circle cx="16" cy="16" r="15" fill="#D4A843" mask="url(#v6)"/></svg>'>
+    <h2>V6 · Les poignées</h2>
+    <p>Or plein, avec les trois fentes de préhension des disques modernes : on reconnaît la fonte avant le graphique.</p>
+  </div>
+</div>
+<script>
+  document.querySelectorAll('.piste').forEach(p => {
+    const s = p.dataset.svg;
+    p.insertAdjacentHTML('afterbegin', '');
+    const h = p.querySelector('h2');
+    h.insertAdjacentHTML('beforebegin',
+      `<div class="grand">${s}</div>` +
+      `<div class="petits">${s}${s}<div class="rond">${s}</div></div>` +
+      `<div class="lockup">${s}<span>HODOS<b>LIFT</b></span></div>`);
+  });
+  document.querySelectorAll('.grand svg').forEach(s => { s.setAttribute('width', 200); s.setAttribute('height', 200); });
+</script>
+</body></html>

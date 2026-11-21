@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<style>
+  @font-face { font-family: 'BC'; font-weight: 700; src: url('../../web/node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2'); }
+  @font-face { font-family: 'B'; font-weight: 400; src: url('../../web/node_modules/@fontsource/barlow/files/barlow-latin-400-normal.woff2'); }
+  body { margin: 0; background: #1b1b20; color: #EEECF2; font-family: 'B'; }
+  #planche { width: 1600px; padding: 56px; box-sizing: border-box; display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; background: #1b1b20; }
+  .piste { border: 2px solid #33333b; border-radius: 20px; padding: 32px 28px; display: flex; flex-direction: column; gap: 22px; }
+  .grand { width: 200px; height: 200px; align-self: center; }
+  .petits { display: flex; align-items: center; gap: 18px; justify-content: center; }
+  .petits svg:nth-child(1) { width: 32px; height: 32px; }
+  .petits svg:nth-child(2) { width: 16px; height: 16px; }
+  .rond { width: 72px; height: 72px; border-radius: 50%; background: #26262c; display: grid; place-items: center; }
+  .rond svg { width: 44px; height: 44px; }
+  .lockup { font-family: 'BC'; font-weight: 700; font-size: 34px; letter-spacing: .05em; display: flex; align-items: center; gap: 12px; justify-content: center; }
+  .lockup svg { width: 36px; height: 36px; }
+  .lockup b { color: #D4A843; }
+  h2 { font-family: 'BC'; font-weight: 700; font-size: 30px; letter-spacing: .06em; text-transform: uppercase; margin: 0; }
+  p { margin: 0; font-size: 19px; line-height: 1.4; color: #9A96A2; }
+</style></head>
+<body>
+<div id="planche">
+  <div class="piste" data-svg='<svg viewBox="0 0 32 32"><path d="M2.5 26 L8 18 L12 23 L18.5 12 L22 17 L26 7" fill="none" stroke="#EEECF2" stroke-width="3" stroke-linejoin="miter" stroke-linecap="butt"/><circle cx="27" cy="5.5" r="3.4" fill="#D4A843"/></svg>'>
+    <h2>G1 · La ligne de crête</h2>
+    <p>Les vagues deviennent des angles : chaque bloc monte, redescend un peu, repart plus haut. Plus net, plus sportif, plus de ver.</p>
+  </div>
+
+  <div class="piste" data-svg='<svg viewBox="0 0 32 32"><path d="M2 29 L8.5 19 L12.5 24 L19 12 L22.5 17 L27 6 L31 29 Z" fill="#3a3a42"/><path d="M24.4 12.2 L27 6 L29.6 12.2 Z" fill="#D4A843"/></svg>'>
+    <h2>G2 · Le massif</h2>
+    <p>La même crête, pleine : une montagne dont seul le sommet est en or. Le pic de forme, au sens propre.</p>
+  </div>
+
+  <div class="piste" data-svg='<svg viewBox="0 0 32 32"><path d="M3 7 C12 9 20 17 29 27" fill="none" stroke="#6E6A78" stroke-width="3"/><path d="M3 27 C12 25 20 17 27.5 8.5" fill="none" stroke="#D4A843" stroke-width="3"/><circle cx="28" cy="7" r="3" fill="#D4A843"/></svg>'>
+    <h2>G3 · Le croisement</h2>
+    <p>Le schéma de Matveïev : le volume descend en gris, l'intensité monte en or jusqu'au pic. Le coach le reconnaît, l'athlète voit une montée.</p>
+  </div>
+
+  <div class="piste" data-svg='<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="#26262c"/><path d="M5 21 C8 21 9 17 11.5 17 S14 20 16 20 S19 13.5 21.5 13.5 S24 11 25 9.5" fill="none" stroke="#EEECF2" stroke-width="2.2" stroke-linecap="round"/><circle cx="25.5" cy="8.8" r="2.4" fill="#D4A843"/></svg>'>
+    <h2>G4 · La courbe en médaille</h2>
+    <p>La courbe d'origine, plus fine et posée dans un disque : elle redevient un tracé, et le rond donne la photo de profil.</p>
+  </div>
+</div>
+<script>
+  document.querySelectorAll('.piste').forEach(p => {
+    const s = p.dataset.svg;
+    p.insertAdjacentHTML('afterbegin', '');
+    const h = p.querySelector('h2');
+    h.insertAdjacentHTML('beforebegin',
+      `<div class="grand">${s}</div>` +
+      `<div class="petits">${s}${s}<div class="rond">${s}</div></div>` +
+      `<div class="lockup">${s}<span>HODOS<b>LIFT</b></span></div>`);
+  });
+  document.querySelectorAll('.grand svg').forEach(s => { s.setAttribute('width', 200); s.setAttribute('height', 200); });
+</script>
+</body></html>
