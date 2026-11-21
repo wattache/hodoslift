@@ -106,7 +106,7 @@ export function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: n
 
 export const clamp = (lo: number, v: number, hi: number) => Math.max(lo, Math.min(hi, Math.round(v)));
 
-function loadLogo(): Promise<HTMLImageElement | null> {
+export function loadLogo(): Promise<HTMLImageElement | null> {
   return new Promise(resolve => {
     const img = new Image();
     // Same-origin : ne « taint » pas le canvas, toBlob reste autorisé.
@@ -139,10 +139,10 @@ function noisePattern(ctx: CanvasRenderingContext2D, size = 128, alpha = 0.05): 
   return ctx.createPattern(tile, 'repeat');
 }
 
-export function createShareCanvas(): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } {
+export function createShareCanvas(width = IMG_W, height = IMG_H): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } {
   const canvas = document.createElement('canvas');
-  canvas.width = IMG_W;
-  canvas.height = IMG_H;
+  canvas.width = width;
+  canvas.height = height;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D indisponible');
   // Toutes les cotes sont des SOMMETS de texte.
@@ -189,6 +189,26 @@ export interface HeaderBadge {
   unit?: string;
 }
 
+/** La signature, en une ligne : « HODOS » dans la couleur du texte, « LIFT » en
+ *  or, comme `NomHodosLift` à l'écran. Rend la largeur dessinée.
+ *
+ *  Le nom de l'APPLI, jamais celui de la structure : l'image circule hors de
+ *  l'équipe. */
+export function drawNom(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, spacing: number): number {
+  ctx.font = `700 ${size}px ${SANS}`;
+  const hodos = trackedWidth(ctx, 'HODOS', spacing) + spacing;
+  ctx.fillStyle = C.fg;
+  tracked(ctx, 'HODOS', x, y, spacing);
+  ctx.fillStyle = C.gold;
+  tracked(ctx, 'LIFT', x + hodos, y, spacing);
+  return hodos + trackedWidth(ctx, 'LIFT', spacing);
+}
+
+export function largeurDuNom(ctx: CanvasRenderingContext2D, size: number, spacing: number): number {
+  ctx.font = `700 ${size}px ${SANS}`;
+  return trackedWidth(ctx, 'HODOSLIFT', spacing);
+}
+
 /** Marque à gauche, cartouche optionnel à droite. Identique sur toutes les
  *  images : c'est ce qui les fait reconnaître comme une série. */
 export async function drawHeader(ctx: CanvasRenderingContext2D, badge?: HeaderBadge): Promise<void> {
@@ -202,13 +222,7 @@ export async function drawHeader(ctx: CanvasRenderingContext2D, badge?: HeaderBa
     ctx.restore();
   }
 
-  // Le nom de l'APPLI, jamais celui de la structure : l'image circule hors de
-  // l'équipe. « LIFT » en or, comme `NomHodosLift` à l'écran.
-  ctx.font = `700 58px ${SANS}`;
-  ctx.fillStyle = C.fg;
-  tracked(ctx, 'HODOS', 212, 156, 6);
-  ctx.fillStyle = C.gold;
-  tracked(ctx, 'LIFT', 212 + trackedWidth(ctx, 'HODOS', 6) + 6, 156, 6);
+  drawNom(ctx, 212, 156, 58, 6);
 
   if (!badge) return;
   const bx = 820;

@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { SessionEditing } from '@/api/types';
-import { renderExerciseImage } from '@/lib/exercise-share';
+import { renderExerciseImage, renderExerciseVignette } from '@/lib/exercise-share';
 import { shareFileName } from '@/lib/session-share';
 import { ShareImageDialog } from './share-image-dialog';
 import type { ProgressionPoint } from './exercise-progression-data';
@@ -25,11 +25,17 @@ export function ShareExerciseDialog({ session, points, name, detail, contextLabe
     [points, name, detail, contextLabel],
   );
 
+  const renderVignette = useCallback(
+    () => renderExerciseVignette({ points, name, detail, contextLabel }),
+    [points, name, detail, contextLabel],
+  );
+
   if (points.filter(p => p.kgEffective !== null).length < 2) return null;
 
   return (
     <ShareImageDialog
       render={render}
+      renderVignette={renderVignette}
       fileName={shareFileName(session, `${name}-progression`)}
       title={`${name} — ${contextLabel ?? ''}`.trim().replace(/—$/, '').trim()}
       triggerTitle={t('share.exercise')}

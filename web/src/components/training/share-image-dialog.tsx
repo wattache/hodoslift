@@ -18,8 +18,14 @@ import { Button } from '@/components/ui/button';
  *  L'aperçu n'est pas cosmétique : on ne publie pas à l'aveugle. Il garantit
  *  aussi que le blob existe AVANT le clic sur « Copier » — Safari invalide un
  *  accès presse-papier qui sort du geste utilisateur. */
-export function ShareImageDialog({ render, fileName, title, triggerTitle, className, children }: {
+type Format = 'carte' | 'vignette';
+const CLE_FORMAT = 'partage.format';
+
+export function ShareImageDialog({ render, renderVignette, fileName, title, triggerTitle, className, children }: {
   render: () => Promise<Blob>;
+  /** La même image en autocollant de story. Absente, le dialogue ne propose
+   *  pas de choix : il n'y a que la carte. */
+  renderVignette?: () => Promise<Blob>;
   fileName: string;
   /** Titre du PARTAGE natif (invisible dans l'image). */
   title: string;
@@ -33,17 +39,22 @@ export function ShareImageDialog({ render, fileName, title, triggerTitle, classN
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  // Le dernier format choisi revient : qui partage en story le fait à chaque fois.
+  const [format, setFormat] = useState<Format>(() =>
+    (renderVignette && localStorage.getItem(CLE_FORMAT) === 'vignette' ? 'vignette' : 'carte'));
+  const choisir = (f: Format) => { setFormat(f); localStorage.setItem(CLE_FORMAT, f); };
+  const enVignette = format === 'vignette' && !!renderVignette;
 
   const generate = useCallback(async () => {
     setBlob(null);
     setError(null);
     try {
-      const next = await render();
+      const next = await (enVignette ? renderVignette!() : render());
       setBlob(next);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
-  }, [render]);
+  }, [render, renderVignette, enVignette]);
 
   useEffect(() => {
     if (!open) return;
@@ -114,11 +125,22 @@ export function ShareImageDialog({ render, fileName, title, triggerTitle, classN
             {t('share.description')}
           </DialogPrimitive.Description>
 
+          {renderVignette && (
+            <div role="group" aria-label={t('share.format')} className="grid grid-cols-2 gap-1 rounded-lg border border-border p-1">
+              {(['carte', 'vignette'] as const).map(f => (
+                <button key={f} type="button" aria-pressed={format === f} onClick={() => choisir(f)}
+                  className={`h-9 rounded-md text-xs font-semibold transition-colors ${format === f ? 'bg-gold text-gold-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground'}`}>
+                  {t(f === 'carte' ? 'share.formatCarte' : 'share.formatVignette')}
+                </button>
+              ))}
+            </div>
+          )}
+
           <div className="flex min-h-64 items-center justify-center overflow-hidden rounded-lg border border-border bg-background/50">
             {error ? (
               <p className="p-6 text-center text-xs text-destructive">{error}</p>
             ) : previewUrl ? (
-              <img src={previewUrl} alt={t('share.preview')} className="max-h-[52vh] w-auto object-contain" />
+              <img src={previewUrl} alt={t('share.preview')} className="max-h-[52vh] w-auto max-w-full object-contain" />
             ) : (
               <Loader2 className="h-5 w-5 animate-spin text-gold" />
             )}
@@ -156,7 +178,7 @@ export function ShareImageDialog({ render, fileName, title, triggerTitle, classN
           </div>
 
           <p className="text-center text-[11px] leading-snug text-muted-foreground">
-            {canShareFiles() ? t('share.hintMobile') : t('share.hintDesktop')}
+            {enVignette ? t('share.hintVignette') : canShareFiles() ? t('share.hintMobile') : t('share.hintDesktop')}
           </p>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>

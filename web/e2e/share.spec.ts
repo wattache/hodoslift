@@ -35,3 +35,38 @@ test('génère une image de séance partageable', async ({ page }) => {
   expect(dimensions.w).toBe(1080);
   expect(dimensions.h).toBe(1350); // 4:5, format unique
 });
+
+test('la progression se partage aussi en vignette : basse, et transparente autour', async ({ page }) => {
+  /** William, 21/11 : la carte 4:5 « prend toute la place en story ». La vignette
+   *  se colle SUR la photo — ce qui ne tient que si le tour est transparent.
+   *
+   *  MUTATIONS QUI ROUGISSENT : `renderVignette` qui rend la carte (hauteur
+   *  1350) ; un fond peint avant la carte arrondie (coin opaque). */
+  await page.goto('/training');
+  await page.getByRole('button', { name: 'Accumulation', exact: true }).click();
+  await page.getByRole('button', { name: /Semaine 2/ }).click();
+  await page.getByTitle(/Voir notes|Ajouter une note/).first().click();
+  await page.getByTitle('Partager la progression').first().click();
+
+  const dialog = page.getByRole('dialog');
+  const preview = dialog.locator('img');
+  await expect(preview).toBeVisible();
+  expect(await preview.evaluate((img: HTMLImageElement) => img.naturalHeight)).toBe(1350);
+
+  await dialog.getByRole('button', { name: 'Vignette' }).click();
+  await expect.poll(() => preview.evaluate((img: HTMLImageElement) => img.naturalHeight)).toBeLessThan(800);
+  const image = await preview.evaluate((img: HTMLImageElement) => {
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth; c.height = img.naturalHeight;
+    const ctx = c.getContext('2d')!;
+    ctx.drawImage(img, 0, 0);
+    return {
+      largeur: img.naturalWidth,
+      coin: ctx.getImageData(1, 1, 1, 1).data[3],
+      centre: ctx.getImageData(c.width / 2, c.height / 2, 1, 1).data[3],
+    };
+  });
+  expect(image.largeur).toBe(1080);
+  expect(image.coin).toBe(0);
+  expect(image.centre).toBeGreaterThan(200);
+});
