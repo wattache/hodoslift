@@ -85,21 +85,41 @@
       #boot svg{width:76px;height:76px;overflow:visible}
       #boot rect,#boot polygon{transform-box:fill-box}
 
-      /* les quatre barres partent de la géométrie du bloc et rejoignent le dôme */
-      #boot .b{transform-origin:0 0}
-      @keyframes b0{from{transform:translate(-1px,16px) scale(.873,.6);fill-opacity:.38}to{transform:none;fill-opacity:.45}}
-      @keyframes b1{from{transform:translate(-.3px,10px) scale(.873,1);fill-opacity:.66}to{transform:none;fill-opacity:.68}}
-      @keyframes b2{from{transform:translate(.4px,2px) scale(.873,1.5333)}to{transform:none}}
-      @keyframes b3{from{transform:translate(1.1px,14px) scale(.873,.7333);fill-opacity:.28;fill:#A9A5B0}to{transform:none;fill-opacity:.32;fill:#D4A843}}
-      #boot .b0{animation:b0 .6s cubic-bezier(.65,0,.35,1) .22s both}
-      #boot .b1{animation:b1 .6s cubic-bezier(.65,0,.35,1) .26s both}
-      #boot .b2{animation:b2 .6s cubic-bezier(.65,0,.35,1) .30s both,pulse 1.5s ease-in-out 1.35s infinite}
-      #boot .b3{animation:b3 .6s cubic-bezier(.65,0,.35,1) .34s both}
-      @keyframes pulse{0%,100%{fill-opacity:1}50%{fill-opacity:.62}}
+      /* ── LE SYMBOLE HODOS SE DÉFAIT (les trois structures, chargement et ouverture) ──
+         L'anneau s'efface, la courbe rentre dans son repère, et le DISQUE D'OR
+         devient la pièce d'or du logo de la structure : le dôme du casque, le
+         losange du blason, le bandeau de la toque.
 
-      /* l'ellipse se referme et découpe le dôme */
-      @keyframes dome{from{rx:46px;ry:46px}to{rx:13px;ry:15px}}
-      #boot .dome{animation:dome .44s cubic-bezier(.65,0,.35,1) .68s both}
+         ⚠️ SANS ANIMATION, LE SYMBOLE N'EXISTE PAS : anneau et disque sont
+         transparents, l'œil qui montre la courbe est fermé (`rx="0"`). C'est
+         l'état que rend « réduire les animations » — le logo de la structure,
+         seul. Les `from` le font exister.
+
+         ⚠️ LES RÉSERVES SONT PEINTES, PAS DÉCOUPÉES. Le symbole des fichiers
+         perce le disque par un masque ; ici le fond est connu (#1b1a1f), et
+         une forme peinte s'anime là où un enfant de masque ne s'anime pas. */
+      .hy .anneau,.hy .hd{opacity:0}
+      .hy .hd{transform-box:fill-box;transform-origin:50% 50%}
+      @keyframes hyanneau{from{opacity:1}to{opacity:0}}
+      @keyframes hyoeil{from{rx:10.6px;ry:10.6px}to{rx:0;ry:0}}
+      @keyframes hyfondu{from{opacity:1}to{opacity:0}}
+      @keyframes hypose{from{opacity:0}to{opacity:1}}
+      .hy .anneau{animation:hyanneau .16s ease-out .18s both}
+      .hy .oeil{animation:hyoeil .30s cubic-bezier(.65,0,.35,1) .18s both}
+      /* L'ouverture attend sa police : d'ici là le symbole tient la pose,
+         entier, au lieu de se défaire sous un mot pas encore écrit. */
+      #open:not(.go) .hy *,#open-sc:not(.go) .hy *,#open-eg:not(.go) .hy *{animation-play-state:paused!important}
+      @media (prefers-reduced-motion:reduce){.hy *{animation:none!important}}
+
+      /* French Forge — le disque descend, se resserre, et sa moitié basse est
+         coupée : c'est le dôme. Puis les lattes se dessinent dedans. */
+      @keyframes ffforme{from{transform:translateY(-4px);rx:15px;ry:15px}to{transform:none;rx:13px;ry:15px}}
+      @keyframes ffcoupe{from{ry:72px}to{ry:60px}}
+      #boot .hd,#open .hd{animation:ffforme .40s cubic-bezier(.65,0,.35,1) .40s both,hyfondu .18s linear .76s both}
+      #boot .coupe,#open .coupe{animation:ffcoupe .40s cubic-bezier(.65,0,.35,1) .40s both}
+      #boot .lattes,#open .lattes{animation:hypose .18s linear .76s both}
+      #boot .b2{animation:pulse 1.5s ease-in-out 1.35s infinite}
+      @keyframes pulse{0%,100%{fill-opacity:1}50%{fill-opacity:.62}}
 
       /* bandeau, nasal, cornes */
       @keyframes brow{from{transform:scaleX(0);opacity:0}to{transform:none;opacity:1}}
@@ -138,20 +158,6 @@
       #open rect,#open polygon{transform-box:fill-box}
       #open .hold{visibility:hidden}
       #open.go .hold{visibility:visible}
-
-      /* --- le bloc devient le casque --- */
-      #open .b{transform-origin:0 0}
-      @keyframes gb0{from{transform:translate(-1px,16px) scale(.873,.6);fill-opacity:.38}to{transform:none;fill-opacity:.45}}
-      @keyframes gb1{from{transform:translate(-.3px,10px) scale(.873,1);fill-opacity:.66}to{transform:none;fill-opacity:.68}}
-      @keyframes gb2{from{transform:translate(.4px,2px) scale(.873,1.5333)}to{transform:none}}
-      @keyframes gb3{from{transform:translate(1.1px,14px) scale(.873,.7333);fill-opacity:.28;fill:#A9A5B0}to{transform:none;fill-opacity:.32;fill:#D4A843}}
-      #open.go .b0{animation:gb0 .62s cubic-bezier(.65,0,.35,1) .18s both}
-      #open.go .b1{animation:gb1 .62s cubic-bezier(.65,0,.35,1) .22s both}
-      #open.go .b2{animation:gb2 .62s cubic-bezier(.65,0,.35,1) .26s both}
-      #open.go .b3{animation:gb3 .62s cubic-bezier(.65,0,.35,1) .30s both}
-
-      @keyframes gdome{from{rx:46px;ry:46px}to{rx:13px;ry:15px}}
-      #open.go .dome{animation:gdome .46s cubic-bezier(.65,0,.35,1) .64s both}
 
       @keyframes gbrow{from{transform:scaleX(0);opacity:0}to{transform:none;opacity:1}}
       @keyframes gnasal{from{transform:translateY(-4px);opacity:0}to{transform:none;opacity:1}}
@@ -215,9 +221,10 @@
          `clipPath` animé par `transform` ne l'est pas : la première version
          SCAPPULIFT montrait ses barres déjà découpées dès la première image.
 
-         ⚠️ LES QUATRE `from` DES BARRES (`sc0`…`sc3`, `eg0`…`eg3`) retombent
-         exactement sur le symbole Hodos. Si un logo change de géométrie, ce
-         sont eux qu'il faut recalculer, et rien d'autre.
+         ⚠️ LE `from` DU DISQUE (`scforme`, `egforme`, `ffforme`) retombe
+         exactement sur le symbole Hodos : un cercle de rayon 15 centré en
+         (16, 16). Si un logo change de géométrie, c'est lui qu'il faut
+         recalculer, et rien d'autre.
          ================================================================== -->
     <style>
       /* ── SCAPPULIFT ─────────────────────────────────────────────── */
@@ -230,44 +237,27 @@
       #open-sc .mark{width:96px;height:96px;overflow:visible}
       .sc rect,.sc polygon,.sc path{transform-box:fill-box}
 
-      /* 1 — les quatre barres pivotent autour de la pointe et deviennent les bras */
-      .sc .s{transform-origin:50% 100%}
-      @keyframes sc0{from{transform:translate(-11.25px,-1.8px) scale(.9483,.391);fill:#D4A843;fill-opacity:.38}
-                       to{transform:rotate(-31deg);fill:#EEECF2;fill-opacity:1}}
-      @keyframes sc1{from{transform:translate(-3.75px,-1.8px) scale(.9483,.8197);fill:#D4A843;fill-opacity:.66}
-                       to{transform:rotate(-12deg);fill:#EEECF2;fill-opacity:1}}
-      @keyframes sc2{from{transform:translate(3.75px,-1.8px) scale(.9483,1.2568);fill:#D4A843;fill-opacity:1}
-                       to{transform:rotate(12deg);fill:#EEECF2;fill-opacity:1}}
-      @keyframes sc3{from{transform:translate(11.25px,-1.8px) scale(.9483,.4783);fill:#A9A5B0;fill-opacity:1}
-                       to{transform:rotate(31deg);fill:#EEECF2;fill-opacity:1}}
+      /* 1 — le disque d'or monte, rétrécit, et devient le grand losange */
+      @keyframes scforme{from{transform:translateY(7.25px) scale(4.545)}to{transform:none}}
+      @keyframes scpop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
 
       /* 2 — la lame se déploie depuis la pointe basse */
       @keyframes sclame{from{rx:0;ry:0}to{rx:34px;ry:34px}}
 
-      /* 3 — les barres s'éteignent sous la lame */
-      @keyframes sceff{from{opacity:1}to{opacity:0}}
-
       /* 4 — les cornes poussent depuis les épaules */
       @keyframes sccornG{from{transform:scale(.12) rotate(-18deg);opacity:0}to{transform:none;opacity:1}}
       @keyframes sccornD{from{transform:scale(.12) rotate(18deg);opacity:0}to{transform:none;opacity:1}}
-
-      /* 5 — le grand losange tombe à sa place */
-      @keyframes sctombe{from{transform:translateY(-7px) scale(.5);opacity:0}to{transform:none;opacity:1}}
 
 
       .sc .cornG{transform-origin:54.7% 92.7%}
       .sc .cornD{transform-origin:45.3% 92.7%}
       .sc .losange{transform-origin:50% 50%}
 
-      #boot-sc .s0,#open-sc.go .s0{animation:sc0 .56s cubic-bezier(.65,0,.35,1) .18s both}
-      #boot-sc .s1,#open-sc.go .s1{animation:sc1 .56s cubic-bezier(.65,0,.35,1) .22s both}
-      #boot-sc .s2,#open-sc.go .s2{animation:sc2 .56s cubic-bezier(.65,0,.35,1) .26s both}
-      #boot-sc .s3,#open-sc.go .s3{animation:sc3 .56s cubic-bezier(.65,0,.35,1) .30s both}
-      #boot-sc .lame,#open-sc.go .lame{animation:sclame .46s cubic-bezier(.22,1,.36,1) .56s both}
-      #boot-sc .barres,#open-sc.go .barres{animation:sceff .26s ease-in .76s both}
+      #boot-sc .hd,#open-sc .hd{animation:scforme .40s cubic-bezier(.65,0,.35,1) .40s both,hyfondu .12s linear .78s both}
+      #boot-sc .losange,#open-sc.go .losange{animation:scpop .24s cubic-bezier(.34,1.5,.64,1) .76s both}
+      #boot-sc .lame,#open-sc.go .lame{animation:sclame .46s cubic-bezier(.22,1,.36,1) .66s both}
       #boot-sc .cornG,#open-sc.go .cornG{animation:sccornG .40s cubic-bezier(.34,1.42,.64,1) .94s both}
       #boot-sc .cornD,#open-sc.go .cornD{animation:sccornD .40s cubic-bezier(.34,1.42,.64,1) .94s both}
-      #boot-sc .losange,#open-sc.go .losange{animation:sctombe .30s cubic-bezier(.34,1.5,.64,1) 1.04s both}
       #open-sc .hold{visibility:hidden}
       #open-sc.go .hold{visibility:visible}
 
@@ -301,7 +291,6 @@
 
       @media (prefers-reduced-motion:reduce){
         #boot-sc *,#open-sc *,#boot-sc .mark,#open-sc .mark{animation:none!important}
-        #boot-sc .barres,#open-sc .barres{opacity:0}
         #open-sc .word b{clip-path:none}
         #open-sc .sig span{opacity:1;transform:none}
         #open-sc .nib{display:none}
@@ -318,38 +307,18 @@
       #open-eg .mark{width:96px;height:96px;overflow:visible}
       .eg rect,.eg path{transform-box:fill-box}
 
-      /* 1 — les quatre barres Hodos montent et se rangent sous la coiffe */
-      .eg .t{transform-origin:50% 100%}
-      @keyframes eg0{from{transform:translate(0.13px,9.1px) scale(0.9821,0.5248);fill:#D4A843;fill-opacity:.38}
-                       to{transform:none;fill:#EEECF2;fill-opacity:1}}
-      @keyframes eg1{from{transform:translate(0.39px,9.1px) scale(0.9821,0.8681);fill:#D4A843;fill-opacity:.66}
-                       to{transform:none;fill:#EEECF2;fill-opacity:1}}
-      @keyframes eg2{from{transform:translate(0.65px,9.1px) scale(0.9821,1.4171);fill:#D4A843;fill-opacity:1}
-                       to{transform:none;fill:#EEECF2;fill-opacity:1}}
-      @keyframes eg3{from{transform:translate(0.91px,9.1px) scale(0.9821,0.8314);fill:#A9A5B0;fill-opacity:1}
-                       to{transform:none;fill:#EEECF2;fill-opacity:1}}
+      /* 1 — le disque d'or descend, s'aplatit, et devient le bandeau */
+      @keyframes egforme{from{transform:translate(2.02px,-8.8px);rx:15px;ry:15px}to{transform:none;rx:10.2px;ry:4.3px}}
 
       /* 2 — la coiffe se gonfle depuis le bandeau */
       @keyframes eggonfle{from{rx:0;ry:0}to{rx:28px;ry:28px}}
 
-      /* 3 — les barres s'éteignent sous la coiffe */
-      @keyframes egeff{from{opacity:1}to{opacity:0}}
-
-      /* 4 — le bandeau se déroule */
-      @keyframes egband{from{transform:scaleX(0);opacity:0}to{transform:none;opacity:1}}
-
       /* 5 — les plis se posent */
       @keyframes egpli{from{opacity:0;transform:translateY(1.4px)}to{opacity:1;transform:none}}
 
-      .eg .bandeau{transform-origin:50% 50%}
-
-      #boot-eg .t0,#open-eg.go .t0{animation:eg0 .56s cubic-bezier(.65,0,.35,1) .18s both}
-      #boot-eg .t1,#open-eg.go .t1{animation:eg1 .56s cubic-bezier(.65,0,.35,1) .22s both}
-      #boot-eg .t2,#open-eg.go .t2{animation:eg2 .56s cubic-bezier(.65,0,.35,1) .26s both}
-      #boot-eg .t3,#open-eg.go .t3{animation:eg3 .56s cubic-bezier(.65,0,.35,1) .30s both}
-      #boot-eg .gonfle,#open-eg.go .gonfle{animation:eggonfle .48s cubic-bezier(.22,1,.36,1) .56s both}
-      #boot-eg .barres,#open-eg.go .barres{animation:egeff .26s ease-in .78s both}
-      #boot-eg .bandeau,#open-eg.go .bandeau{animation:egband .34s cubic-bezier(.34,1.4,.64,1) .94s both}
+      #boot-eg .hd,#open-eg .hd{animation:egforme .40s cubic-bezier(.65,0,.35,1) .40s both,hyfondu .12s linear .78s both}
+      #boot-eg .bandeau,#open-eg.go .bandeau{animation:hypose .14s linear .76s both}
+      #boot-eg .gonfle,#open-eg.go .gonfle{animation:eggonfle .48s cubic-bezier(.22,1,.36,1) .70s both}
       #boot-eg .pli1,#open-eg.go .pli1{animation:egpli .26s ease-out 1.04s both}
       #boot-eg .pli2,#open-eg.go .pli2{animation:egpli .26s ease-out 1.10s both}
       #boot-eg .pli3,#open-eg.go .pli3{animation:egpli .26s ease-out 1.16s both}
@@ -387,7 +356,6 @@
 
       @media (prefers-reduced-motion:reduce){
         #boot-eg *,#open-eg *{animation:none!important}
-        #boot-eg .barres,#open-eg .barres{opacity:0}
         #open-eg .word b{clip-path:none}
         #open-eg .sig span{opacity:1;transform:none}
         #open-eg .nib{display:none}
@@ -397,21 +365,34 @@
   </head>
   <body>
     <div id="boot" role="status" aria-label="Chargement">
-      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
-        <defs><clipPath id="bootDome"><ellipse class="dome" cx="16" cy="20" rx="13" ry="15" /></clipPath></defs>
-        <mask id="bootHorn" maskUnits="userSpaceOnUse" x="-6" y="-6" width="44" height="44">
-          <rect x="-6" y="-6" width="44" height="44" fill="#fff" />
-          <ellipse class="dome" cx="16" cy="20" rx="13" ry="15" fill="#000" />
-        </mask>
+      <svg class="hy" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <defs>
+          <clipPath id="bootDome"><ellipse cx="16" cy="20" rx="13" ry="15" /></clipPath>
+          <clipPath id="bootCoupe"><ellipse class="coupe" cx="16" cy="-40" rx="200" ry="60" /></clipPath>
+          <clipPath id="bootOeil"><ellipse class="oeil" cx="16" cy="16" rx="0" ry="0" /></clipPath>
+          <mask id="bootHorn" maskUnits="userSpaceOnUse" x="-8" y="-8" width="48" height="48">
+            <rect x="-8" y="-8" width="48" height="48" fill="#fff" />
+            <ellipse cx="16" cy="20" rx="13" ry="15" fill="#000" />
+          </mask>
+        </defs>
         <g mask="url(#bootHorn)">
           <polygon class="hornL" points="0.8,6 6.2,16.6 2.2,18.4" fill="#D4A843" />
           <polygon class="hornR" points="31.2,6 25.8,16.6 29.8,18.4" fill="#D4A843" />
         </g>
-        <g clip-path="url(#bootDome)">
+        <g clip-path="url(#bootCoupe)"><ellipse class="hd" cx="16" cy="20" rx="13" ry="15" fill="#D4A843" /></g>
+        <g class="lattes" clip-path="url(#bootDome)">
           <rect class="b b0" x="3" y="5" width="6.3" height="15" fill="#D4A843" fill-opacity=".45" />
           <rect class="b b1" x="9.8" y="5" width="6.3" height="15" fill="#D4A843" fill-opacity=".68" />
           <rect class="b b2" x="16.6" y="5" width="6.3" height="15" fill="#D4A843" />
           <rect class="b b3" x="23.4" y="5" width="6.3" height="15" fill="#D4A843" fill-opacity=".32" />
+        </g>
+        <circle class="anneau" cx="16" cy="16" r="11.6" stroke="#1b1a1f" stroke-width="1.3" />
+        <g clip-path="url(#bootOeil)">
+          <path d="M7.4 21.4 L10.6 18 L13.2 20.4 L16 16 L18.8 18.6 L24.6 12.4" stroke="#1b1a1f" stroke-width="3.9" stroke-linejoin="round" stroke-linecap="round" />
+          <circle cx="16" cy="16" r="3.9" fill="#1b1a1f" />
+          <path d="M7.4 21.4 L10.6 18 L13.2 20.4 L16 16 L18.8 18.6 L24.6 12.4" stroke="#EEECF2" stroke-width="2.3" />
+          <circle cx="16" cy="16" r="3.1" fill="#EEECF2" />
+          <circle cx="16" cy="16" r="1.5" fill="#1b1a1f" />
         </g>
         <rect class="brow" x="3" y="20.6" width="26" height="3.4" fill="#D4A843" />
         <polygon class="nasal" points="13.5,24 18.5,24 17.7,30.5 14.3,30.5" fill="#D4A843" />
@@ -420,23 +401,34 @@
     </div>
 
     <div id="open" role="status" aria-label="HodosLift">
-      <svg class="mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <svg class="mark hy" viewBox="0 0 32 32" fill="none" aria-hidden="true">
         <defs>
-          <clipPath id="openDome"><ellipse class="dome" cx="16" cy="20" rx="13" ry="15" /></clipPath>
+          <clipPath id="openDome"><ellipse cx="16" cy="20" rx="13" ry="15" /></clipPath>
+          <clipPath id="openCoupe"><ellipse class="coupe" cx="16" cy="-40" rx="200" ry="60" /></clipPath>
+          <clipPath id="openOeil"><ellipse class="oeil" cx="16" cy="16" rx="0" ry="0" /></clipPath>
           <mask id="openHorn" maskUnits="userSpaceOnUse" x="-8" y="-8" width="48" height="48">
             <rect x="-8" y="-8" width="48" height="48" fill="#fff" />
-            <ellipse class="dome" cx="16" cy="20" rx="13" ry="15" fill="#000" />
+            <ellipse cx="16" cy="20" rx="13" ry="15" fill="#000" />
           </mask>
         </defs>
         <g mask="url(#openHorn)">
           <polygon class="hornL hold" points="0.8,6 6.2,16.6 2.2,18.4" fill="#D4A843" />
           <polygon class="hornR hold" points="31.2,6 25.8,16.6 29.8,18.4" fill="#D4A843" />
         </g>
-        <g clip-path="url(#openDome)">
+        <g clip-path="url(#openCoupe)"><ellipse class="hd" cx="16" cy="20" rx="13" ry="15" fill="#D4A843" /></g>
+        <g class="lattes" clip-path="url(#openDome)">
           <rect class="b b0" x="3" y="5" width="6.3" height="15" fill="#D4A843" fill-opacity=".45" />
           <rect class="b b1" x="9.8" y="5" width="6.3" height="15" fill="#D4A843" fill-opacity=".68" />
           <rect class="b b2" x="16.6" y="5" width="6.3" height="15" fill="#D4A843" />
           <rect class="b b3" x="23.4" y="5" width="6.3" height="15" fill="#D4A843" fill-opacity=".32" />
+        </g>
+        <circle class="anneau" cx="16" cy="16" r="11.6" stroke="#1b1a1f" stroke-width="1.3" />
+        <g clip-path="url(#openOeil)">
+          <path d="M7.4 21.4 L10.6 18 L13.2 20.4 L16 16 L18.8 18.6 L24.6 12.4" stroke="#1b1a1f" stroke-width="3.9" stroke-linejoin="round" stroke-linecap="round" />
+          <circle cx="16" cy="16" r="3.9" fill="#1b1a1f" />
+          <path d="M7.4 21.4 L10.6 18 L13.2 20.4 L16 16 L18.8 18.6 L24.6 12.4" stroke="#EEECF2" stroke-width="2.3" />
+          <circle cx="16" cy="16" r="3.1" fill="#EEECF2" />
+          <circle cx="16" cy="16" r="1.5" fill="#1b1a1f" />
         </g>
         <rect class="brow hold" x="3" y="20.6" width="26" height="3.4" fill="#D4A843" />
         <polygon class="nasal hold" points="13.5,24 18.5,24 17.7,30.5 14.3,30.5" fill="#D4A843" />
@@ -450,18 +442,22 @@
 
 
     <div id="boot-sc" class="sc" role="status" aria-label="Chargement">
-      <svg class="mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <svg class="mark hy" viewBox="0 0 32 32" fill="none" aria-hidden="true">
         <defs>
+          <clipPath id="bootScOeil"><ellipse class="oeil" cx="16" cy="16" rx="0" ry="0" /></clipPath>
           <clipPath id="bootScLame"><ellipse class="lame" cx="16" cy="31.8" rx="34" ry="34" /></clipPath>
         </defs>
-        <g class="barres">
-          <rect class="s s0" x="13.1" y="8.8"  width="5.8" height="23"   fill="#EEECF2" />
-          <rect class="s s1" x="13.1" y="13.5" width="5.8" height="18.3" fill="#EEECF2" />
-          <rect class="s s2" x="13.1" y="13.5" width="5.8" height="18.3" fill="#EEECF2" />
-          <rect class="s s3" x="13.1" y="8.8"  width="5.8" height="23"   fill="#EEECF2" />
-        </g>
         <path class="corps" clip-path="url(#bootScLame)" fill-rule="evenodd" fill="#EEECF2"
               d="M3.6 8.8L16 16.2L28.4 8.8L27.5 16.6L16 31.8L4.5 16.6ZM10.8 18.5L12.3 17L19.7 17L21.2 18.5L19.7 20L12.3 20ZM16 21.6L18 23.5L16 25.4L14 23.5ZM16 22.6L17.05 23.5L16 24.4L14.95 23.5Z" />
+        <circle class="hd" cx="16" cy="8.75" r="3.3" fill="#D4A843" />
+        <circle class="anneau" cx="16" cy="16" r="11.6" stroke="#1b1a1f" stroke-width="1.3" />
+        <g clip-path="url(#bootScOeil)">
+          <path d="M7.4 21.4 L10.6 18 L13.2 20.4 L16 16 L18.8 18.6 L24.6 12.4" stroke="#1b1a1f" stroke-width="3.9" stroke-linejoin="round" stroke-linecap="round" />
+          <circle cx="16" cy="16" r="3.9" fill="#1b1a1f" />
+          <path d="M7.4 21.4 L10.6 18 L13.2 20.4 L16 16 L18.8 18.6 L24.6 12.4" stroke="#EEECF2" stroke-width="2.3" />
+          <circle cx="16" cy="16" r="3.1" fill="#EEECF2" />
+          <circle cx="16" cy="16" r="1.5" fill="#1b1a1f" />
+        </g>
         <path class="cornG" fill="#D4A843" d="M11.4 0.6C6.7 2 2 3.9 1.8 7C1.6 9.9 3.2 12.2 5.3 13.7L8.8 11.8C7.9 8.4 8.2 3.4 11.4 0.6Z" />
         <path class="cornD" fill="#D4A843" d="M20.6 0.6C25.3 2 30 3.9 30.2 7C30.4 9.9 28.8 12.2 26.7 13.7L23.2 11.8C24.1 8.4 23.8 3.4 20.6 0.6Z" />
         <polygon class="losange" points="16,3.9 20.6,8.75 16,13.6 11.4,8.75" fill="#D4A843" />
@@ -470,18 +466,22 @@
     </div>
 
     <div id="open-sc" class="sc" role="status" aria-label="HodosLift">
-      <svg class="mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <svg class="mark hy" viewBox="0 0 32 32" fill="none" aria-hidden="true">
         <defs>
+          <clipPath id="openScOeil"><ellipse class="oeil" cx="16" cy="16" rx="0" ry="0" /></clipPath>
           <clipPath id="openScLame"><ellipse class="lame" cx="16" cy="31.8" rx="34" ry="34" /></clipPath>
         </defs>
-        <g class="barres hold">
-          <rect class="s s0" x="13.1" y="8.8"  width="5.8" height="23"   fill="#EEECF2" />
-          <rect class="s s1" x="13.1" y="13.5" width="5.8" height="18.3" fill="#EEECF2" />
-          <rect class="s s2" x="13.1" y="13.5" width="5.8" height="18.3" fill="#EEECF2" />
-          <rect class="s s3" x="13.1" y="8.8"  width="5.8" height="23"   fill="#EEECF2" />
-        </g>
         <path class="corps hold" clip-path="url(#openScLame)" fill-rule="evenodd" fill="#EEECF2"
               d="M3.6 8.8L16 16.2L28.4 8.8L27.5 16.6L16 31.8L4.5 16.6ZM10.8 18.5L12.3 17L19.7 17L21.2 18.5L19.7 20L12.3 20ZM16 21.6L18 23.5L16 25.4L14 23.5ZM16 22.6L17.05 23.5L16 24.4L14.95 23.5Z" />
+        <circle class="hd" cx="16" cy="8.75" r="3.3" fill="#D4A843" />
+        <circle class="anneau" cx="16" cy="16" r="11.6" stroke="#1b1a1f" stroke-width="1.3" />
+        <g clip-path="url(#openScOeil)">
+          <path d="M7.4 21.4 L10.6 18 L13.2 20.4 L16 16 L18.8 18.6 L24.6 12.4" stroke="#1b1a1f" stroke-width="3.9" stroke-linejoin="round" stroke-linecap="round" />
+          <circle cx="16" cy="16" r="3.9" fill="#1b1a1f" />
+          <path d="M7.4 21.4 L10.6 18 L13.2 20.4 L16 16 L18.8 18.6 L24.6 12.4" stroke="#EEECF2" stroke-width="2.3" />
+          <circle cx="16" cy="16" r="3.1" fill="#EEECF2" />
+          <circle cx="16" cy="16" r="1.5" fill="#1b1a1f" />
+        </g>
         <path class="cornG hold" fill="#D4A843" d="M11.4 0.6C6.7 2 2 3.9 1.8 7C1.6 9.9 3.2 12.2 5.3 13.7L8.8 11.8C7.9 8.4 8.2 3.4 11.4 0.6Z" />
         <path class="cornD hold" fill="#D4A843" d="M20.6 0.6C25.3 2 30 3.9 30.2 7C30.4 9.9 28.8 12.2 26.7 13.7L23.2 11.8C24.1 8.4 23.8 3.4 20.6 0.6Z" />
         <polygon class="losange hold" points="16,3.9 20.6,8.75 16,13.6 11.4,8.75" fill="#D4A843" />
@@ -494,15 +494,19 @@
     </div>
 
     <div id="boot-eg" class="eg" role="status" aria-label="Chargement">
-      <svg class="mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <svg class="mark hy" viewBox="0 0 32 32" fill="none" aria-hidden="true">
         <defs>
+          <clipPath id="bootEgOeil"><ellipse class="oeil" cx="16" cy="16" rx="0" ry="0" /></clipPath>
           <clipPath id="bootEgToque"><ellipse class="gonfle" cx="16" cy="20.9" rx="28" ry="28" /></clipPath>
         </defs>
-        <g class="barres">
-          <rect class="t t0" x="1.82" y="3.75" width="5.6" height="17.15" fill="#EEECF2" />
-          <rect class="t t1" x="9.06" y="3.62" width="5.6" height="17.28" fill="#EEECF2" />
-          <rect class="t t2" x="16.3" y="4.67" width="5.6" height="16.23" fill="#EEECF2" />
-          <rect class="t t3" x="23.54" y="7.67" width="5.6" height="13.23" fill="#EEECF2" />
+        <ellipse class="hd" cx="13.98" cy="24.8" rx="10.2" ry="4.3" fill="#D4A843" />
+        <circle class="anneau" cx="16" cy="16" r="11.6" stroke="#1b1a1f" stroke-width="1.3" />
+        <g clip-path="url(#bootEgOeil)">
+          <path d="M7.4 21.4 L10.6 18 L13.2 20.4 L16 16 L18.8 18.6 L24.6 12.4" stroke="#1b1a1f" stroke-width="3.9" stroke-linejoin="round" stroke-linecap="round" />
+          <circle cx="16" cy="16" r="3.9" fill="#1b1a1f" />
+          <path d="M7.4 21.4 L10.6 18 L13.2 20.4 L16 16 L18.8 18.6 L24.6 12.4" stroke="#EEECF2" stroke-width="2.3" />
+          <circle cx="16" cy="16" r="3.1" fill="#EEECF2" />
+          <circle cx="16" cy="16" r="1.5" fill="#1b1a1f" />
         </g>
         <path class="coiffe" clip-path="url(#bootEgToque)" fill="#EEECF2" d="M6.74 2.89C7.91 2.72 8.85 2.78 10.39 2.89C11.93 3 13.96 3.09 16 3.54C18.04 4 20.72 4.74 22.65 5.63C24.59 6.52 26.5 8 27.61 8.89C28.72 9.78 28.89 10.28 29.3 10.98C29.72 11.67 30.09 13.07 30.09 13.07C30.09 13.07 29.37 13.02 28.65 12.67C27.93 12.33 26.39 11.26 25.78 10.98C25.17 10.7 25.22 10.83 25 10.98C24.78 11.13 24.7 11.74 24.48 11.89C24.26 12.04 23.7 11.89 23.7 11.89C23.7 11.89 23.28 12.11 23.17 12.93C23.07 13.76 23.17 15.57 23.04 16.85C22.91 18.13 22.39 20.63 22.39 20.63C22.39 20.63 18.04 21.7 16.52 21.93C15 22.17 14.37 22.11 13.26 22.07C12.15 22.02 10.83 21.85 9.87 21.67C8.91 21.5 7.52 21.02 7.52 21.02C7.52 21.02 8.39 15.46 8.57 13.59C8.74 11.72 8.57 9.8 8.57 9.8L8.04 9.8C8.04 9.8 8.09 12.7 7.91 14.5C7.74 16.3 7 20.63 7 20.63C7 20.63 6.33 20.67 6.09 20.63C5.85 20.59 5.57 20.37 5.57 20.37C5.57 20.37 5.7 19.61 5.57 18.93C5.43 18.26 5.04 17.98 4.78 16.33C4.52 14.67 4.3 10.48 4 9.02C3.7 7.57 3.22 7.83 2.96 7.59C2.7 7.35 2.43 7.59 2.43 7.59C2.43 7.59 3.2 7.85 3.48 9.28C3.76 10.72 3.87 14.5 4.13 16.2C4.39 17.89 4.89 18.8 5.04 19.46C5.2 20.11 5.04 20.11 5.04 20.11C5.04 20.11 4.89 20.37 4.65 20.11C4.41 19.85 4.15 19.98 3.61 18.54C3.07 17.11 1.83 13.07 1.39 11.5C0.96 9.93 1.02 10.07 1 9.15C0.98 8.24 1.26 6.02 1.26 6.02C1.26 6.02 1.93 6.46 3.22 6.67C4.5 6.89 6.96 6.7 8.96 7.33C10.96 7.96 13.74 9.78 15.22 10.46C16.7 11.13 16.87 11.11 17.83 11.37C18.78 11.63 20 11.91 20.96 12.02C21.91 12.13 23.57 12.02 23.57 12.02C23.57 12.02 18.89 11.33 16.39 10.46C13.89 9.59 10.63 7.5 8.57 6.8C6.5 6.11 5.15 6.48 4 6.28C2.85 6.09 1.65 5.63 1.65 5.63C1.65 5.63 2.5 4.39 3.35 3.93C4.2 3.48 5.57 3.07 6.74 2.89Z" />
         <path class="pli pli1" fill="#EEECF2" d="M25.26 11.5C25.74 11.46 26.96 12.15 26.96 12.15C26.96 12.15 27.24 11.8 26.96 12.67C26.67 13.54 25.74 16.33 25.26 17.37C24.78 18.41 24.33 18.48 24.09 18.93C23.85 19.39 23.98 19.87 23.83 20.11C23.67 20.35 23.17 20.37 23.17 20.37C23.17 20.37 23.54 14.65 23.7 13.33C23.85 12 23.83 12.72 24.09 12.41C24.35 12.11 24.78 11.54 25.26 11.5Z" />
@@ -514,15 +518,19 @@
     </div>
 
     <div id="open-eg" class="eg" role="status" aria-label="HodosLift">
-      <svg class="mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <svg class="mark hy" viewBox="0 0 32 32" fill="none" aria-hidden="true">
         <defs>
+          <clipPath id="openEgOeil"><ellipse class="oeil" cx="16" cy="16" rx="0" ry="0" /></clipPath>
           <clipPath id="openEgToque"><ellipse class="gonfle" cx="16" cy="20.9" rx="28" ry="28" /></clipPath>
         </defs>
-        <g class="barres hold">
-          <rect class="t t0" x="1.82" y="3.75" width="5.6" height="17.15" fill="#EEECF2" />
-          <rect class="t t1" x="9.06" y="3.62" width="5.6" height="17.28" fill="#EEECF2" />
-          <rect class="t t2" x="16.3" y="4.67" width="5.6" height="16.23" fill="#EEECF2" />
-          <rect class="t t3" x="23.54" y="7.67" width="5.6" height="13.23" fill="#EEECF2" />
+        <ellipse class="hd" cx="13.98" cy="24.8" rx="10.2" ry="4.3" fill="#D4A843" />
+        <circle class="anneau" cx="16" cy="16" r="11.6" stroke="#1b1a1f" stroke-width="1.3" />
+        <g clip-path="url(#openEgOeil)">
+          <path d="M7.4 21.4 L10.6 18 L13.2 20.4 L16 16 L18.8 18.6 L24.6 12.4" stroke="#1b1a1f" stroke-width="3.9" stroke-linejoin="round" stroke-linecap="round" />
+          <circle cx="16" cy="16" r="3.9" fill="#1b1a1f" />
+          <path d="M7.4 21.4 L10.6 18 L13.2 20.4 L16 16 L18.8 18.6 L24.6 12.4" stroke="#EEECF2" stroke-width="2.3" />
+          <circle cx="16" cy="16" r="3.1" fill="#EEECF2" />
+          <circle cx="16" cy="16" r="1.5" fill="#1b1a1f" />
         </g>
         <path class="coiffe hold" clip-path="url(#openEgToque)" fill="#EEECF2" d="M6.74 2.89C7.91 2.72 8.85 2.78 10.39 2.89C11.93 3 13.96 3.09 16 3.54C18.04 4 20.72 4.74 22.65 5.63C24.59 6.52 26.5 8 27.61 8.89C28.72 9.78 28.89 10.28 29.3 10.98C29.72 11.67 30.09 13.07 30.09 13.07C30.09 13.07 29.37 13.02 28.65 12.67C27.93 12.33 26.39 11.26 25.78 10.98C25.17 10.7 25.22 10.83 25 10.98C24.78 11.13 24.7 11.74 24.48 11.89C24.26 12.04 23.7 11.89 23.7 11.89C23.7 11.89 23.28 12.11 23.17 12.93C23.07 13.76 23.17 15.57 23.04 16.85C22.91 18.13 22.39 20.63 22.39 20.63C22.39 20.63 18.04 21.7 16.52 21.93C15 22.17 14.37 22.11 13.26 22.07C12.15 22.02 10.83 21.85 9.87 21.67C8.91 21.5 7.52 21.02 7.52 21.02C7.52 21.02 8.39 15.46 8.57 13.59C8.74 11.72 8.57 9.8 8.57 9.8L8.04 9.8C8.04 9.8 8.09 12.7 7.91 14.5C7.74 16.3 7 20.63 7 20.63C7 20.63 6.33 20.67 6.09 20.63C5.85 20.59 5.57 20.37 5.57 20.37C5.57 20.37 5.7 19.61 5.57 18.93C5.43 18.26 5.04 17.98 4.78 16.33C4.52 14.67 4.3 10.48 4 9.02C3.7 7.57 3.22 7.83 2.96 7.59C2.7 7.35 2.43 7.59 2.43 7.59C2.43 7.59 3.2 7.85 3.48 9.28C3.76 10.72 3.87 14.5 4.13 16.2C4.39 17.89 4.89 18.8 5.04 19.46C5.2 20.11 5.04 20.11 5.04 20.11C5.04 20.11 4.89 20.37 4.65 20.11C4.41 19.85 4.15 19.98 3.61 18.54C3.07 17.11 1.83 13.07 1.39 11.5C0.96 9.93 1.02 10.07 1 9.15C0.98 8.24 1.26 6.02 1.26 6.02C1.26 6.02 1.93 6.46 3.22 6.67C4.5 6.89 6.96 6.7 8.96 7.33C10.96 7.96 13.74 9.78 15.22 10.46C16.7 11.13 16.87 11.11 17.83 11.37C18.78 11.63 20 11.91 20.96 12.02C21.91 12.13 23.57 12.02 23.57 12.02C23.57 12.02 18.89 11.33 16.39 10.46C13.89 9.59 10.63 7.5 8.57 6.8C6.5 6.11 5.15 6.48 4 6.28C2.85 6.09 1.65 5.63 1.65 5.63C1.65 5.63 2.5 4.39 3.35 3.93C4.2 3.48 5.57 3.07 6.74 2.89Z" />
         <path class="pli pli1 hold" fill="#EEECF2" d="M25.26 11.5C25.74 11.46 26.96 12.15 26.96 12.15C26.96 12.15 27.24 11.8 26.96 12.67C26.67 13.54 25.74 16.33 25.26 17.37C24.78 18.41 24.33 18.48 24.09 18.93C23.85 19.39 23.98 19.87 23.83 20.11C23.67 20.35 23.17 20.37 23.17 20.37C23.17 20.37 23.54 14.65 23.7 13.33C23.85 12 23.83 12.72 24.09 12.41C24.35 12.11 24.78 11.54 25.26 11.5Z" />
