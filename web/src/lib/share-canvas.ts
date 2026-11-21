@@ -202,11 +202,13 @@ export async function drawHeader(ctx: CanvasRenderingContext2D, badge?: HeaderBa
     ctx.restore();
   }
 
-  ctx.font = `700 42px ${SANS}`;
+  // Le nom de l'APPLI, jamais celui de la structure : l'image circule hors de
+  // l'équipe. « LIFT » en or, comme `NomHodosLift` à l'écran.
+  ctx.font = `700 58px ${SANS}`;
   ctx.fillStyle = C.fg;
-  tracked(ctx, 'FRENCH FORGE', 212, 140, 4);
+  tracked(ctx, 'HODOS', 212, 156, 6);
   ctx.fillStyle = C.gold;
-  tracked(ctx, 'TRAINER', 212, 194, 13);
+  tracked(ctx, 'LIFT', 212 + trackedWidth(ctx, 'HODOS', 6) + 6, 156, 6);
 
   if (!badge) return;
   const bx = 820;
@@ -281,7 +283,7 @@ export function drawBand(ctx: CanvasRenderingContext2D, left: string, right: str
 export function drawFooterAndFrame(ctx: CanvasRenderingContext2D): void {
   ctx.font = `500 27px ${MONO}`;
   ctx.fillStyle = 'rgba(212, 168, 67, 0.5)';
-  const sign = 'FRENCH FORGE TRAINER';
+  const sign = 'HODOSLIFT';
   tracked(ctx, sign, (IMG_W - trackedWidth(ctx, sign, 8)) / 2, 1268, 8);
 
   ctx.strokeStyle = 'rgba(212, 168, 67, 0.55)';
