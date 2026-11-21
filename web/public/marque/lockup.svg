@@ -1,13 +1,5 @@
-<!-- ⚠️ LE TEXTE EST VIVANT, PAS VECTORISÉ. À convertir en tracés avant tout
-     usage imprimé ou hors navigateur : ailleurs que dans l'app, Barlow
-     Condensed et IBM Plex Mono ne sont pas garanties, et le lockup retomberait
-     sur une grotesque système — c'est-à-dire sur une autre marque.
-
-     ⚠️ ET C'EST POURQUOI LE CADRE EST LARGE. Mesuré dans la VRAIE police :
-     « HODOSLIFT » finit vers x=178, la signature à x=139 — le cadre en fait 260 :
-     un tiers reste vide. Ce n'est pas un oubli. Chargé en <img>, ce
-     fichier n'accède pas aux polices de la page et retombe sur une grotesque
-     système, où les deux lignes s'élargissent nettement. Un cadre ajusté au
-     millimètre les rognerait dans le cas le plus courant. Ne pas resserrer sans
-     vectoriser d'abord. -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 44" width="260" height="44" role="img" aria-label="HodosLift par French Forge"><title>HodosLift par French Forge</title><g transform="translate(2,6)"><rect x="2" y="21" width="5.5" height="9" fill="#D4A843" fill-opacity="0.38"/><rect x="9.5" y="15" width="5.5" height="15" fill="#D4A843" fill-opacity="0.66"/><rect x="17" y="7" width="5.5" height="23" fill="#D4A843"/><rect x="24.5" y="19" width="5.5" height="11" fill="#A9A5B0"/></g><text x="46" y="27" font-family="Barlow Condensed, Barlow, Helvetica, sans-serif" font-weight="700" font-size="30" letter-spacing="1.4" fill="#EEECF2">HODOS<tspan fill="#D4A843">LIFT</tspan></text><text x="47" y="39" font-family="IBM Plex Mono, monospace" font-size="7" letter-spacing="1.9" fill="#9A96A2">BY FRENCH FORGE</text></svg>
+<!-- ⚠️ LE TEXTE EST VIVANT, PAS VECTORISÉ. Chargé en <img> ou ouvert hors
+     navigateur, ce fichier n'accède pas à Barlow Condensed et retombe sur une
+     grotesque système, plus large : le cadre est large pour ne pas la rogner.
+     Ne pas resserrer sans vectoriser d'abord. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 230 40" width="230" height="40" role="img" aria-label="HodosLift"><title>HodosLift</title><g transform="translate(2,4)"><mask id="hl-or-l"><rect width="32" height="32" fill="#fff"/><circle cx="16" cy="16" r="11.6" fill="none" stroke="#000" stroke-width="1.3"/><path d="M7.4 21.4 L10.6 18 L13.2 20.4 L16 16 L18.8 18.6 L24.6 12.4" fill="none" stroke="#000" stroke-width="3.9" stroke-linejoin="round" stroke-linecap="round"/><circle cx="16" cy="16" r="3.9000000000000004" fill="#000"/></mask><circle cx="16" cy="16" r="15" fill="#D4A843" mask="url(#hl-or-l)"/><mask id="hl-or-l-n"><rect width="32" height="32" fill="#fff"/><circle cx="16" cy="16" r="1.5" fill="#000"/></mask><g mask="url(#hl-or-l-n)"><path d="M7.4 21.4 L10.6 18 L13.2 20.4 L16 16 L18.8 18.6 L24.6 12.4" fill="none" stroke="#EEECF2" stroke-width="2.3" stroke-linejoin="miter"/><circle cx="16" cy="16" r="3.1" fill="#EEECF2"/></g></g><text x="44" y="31" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="30" letter-spacing="1.4" fill="#EEECF2">HODOS<tspan fill="#D4A843">LIFT</tspan></text></svg>

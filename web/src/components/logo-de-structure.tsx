@@ -70,5 +70,5 @@ function Trace({ slug }: { slug: string }) {
       </svg>
     );
   }
-  return <SymboleHodos className="absolute inset-[12%] h-[76%] w-[76%] text-[#D4A843]" />;
+  return <SymboleHodos className="absolute inset-[12%] h-[76%] w-[76%]" />;
 }

@@ -21,10 +21,9 @@ export function AuthSpinner() {
 }
 
 export function AuthLogo() {
-  /* ⚠️ `object-cover` ET L'ANNEAU ONT SAUTÉ AVEC LE PNG. Ils habillaient une
-   * image pleine — un blason détouré sur fond noir opaque. Le symbole est un
-   * tracé sur fond transparent : le cadre arrondi lui dessinerait une vignette
-   * qui n'existe pas, et le recadrage rognerait la barre la plus haute. */
+  /* ⚠️ NI CADRE NI RECADRAGE : le symbole est un disque sur fond transparent.
+   * Un cadre arrondi lui dessinerait une vignette qui n'existe pas, et
+   * `object-cover` rognerait son bord. */
   return (
     <img
       src="/marque/symbole.svg"
