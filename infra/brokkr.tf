@@ -236,6 +236,17 @@ resource "google_cloud_run_v2_service" "brokkr" {
           }
         }
       }
+      # --- Rédaction assistée de la trame, cf. redacteur.tf. Le modèle se règle
+      # par `REDACTEUR_MODELE` ; absent, brokkr prend son défaut. --- #
+      env {
+        name = "ANTHROPIC_API_KEY"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.anthropic_api_key.secret_id
+            version = "latest"
+          }
+        }
+      }
       env {
         name  = "SCALEWAY_ENDPOINT"
         value = "https://s3.${var.scaleway_region}.scw.cloud"

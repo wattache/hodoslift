@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
-import type { ExerciseEditing, WeekEditing } from "@/api/types";
+import type { Exercise, ExerciseEditing, WeekDiff, WeekEditing } from "@/api/types";
 import { chaineSansLacher, estChronometre, leReposSeSaisit, libelleGroupe, natureDe, rangDansLeGroupe } from "@/lib/groupe";
 import { badgeKind, isTraining } from "@/lib/exercise-kind";
 import { afficherVariantes } from "@/lib/variantes";
@@ -37,6 +37,58 @@ import { EtiquetteElastique } from "@/components/training/etiquette-elastique";
 
 interface Props {
   week: WeekEditing;
+  /** Ce que cette semaine change à celle qui existe : une étiquette par ligne
+   *  touchée, et les lignes retirées, barrées. Calculé par brokkr (`week-diff`),
+   *  avec l'appariement qui sert aussi à l'écriture — l'écran ne compare rien. */
+  ecart?: WeekDiff | null;
+}
+
+type TFn = ReturnType<typeof useTranslation>['t'];
+
+/** Le mot qui dit ce qu'une ligne a de différent — `null` si elle n'a pas bougé. */
+function libelleDeLEcart(marque: WeekDiff['sessions'][number]['lines'][number], t: TFn): string | null {
+  if (marque.added) return t('base.ecart.ajoute');
+  // ⚠️ `groupId` et `groupKind` disent la même chose au coach : son groupe a changé.
+  const noms: Record<string, string> = {
+    sets: t('base.ecart.champ.series'), reps: t('base.ecart.champ.reps'), repsUnit: t('base.ecart.champ.reps'),
+    weight: t('base.ecart.champ.charge'), tempo: t('base.ecart.champ.tempo'), rest: t('base.ecart.champ.repos'),
+    aimedRPE: t('base.ecart.champ.rpe'), coachNote: t('base.ecart.champ.note'),
+    variant: t('base.ecart.champ.variantes'), format: t('base.ecart.champ.format'),
+    clusterMode: t('base.ecart.champ.format'), clusterRest: t('base.ecart.champ.format'),
+    assistance: t('base.ecart.champ.assistance'), assistanceResiste: t('base.ecart.champ.assistance'),
+    increment: t('base.ecart.champ.increment'), incrementUnit: t('base.ecart.champ.increment'),
+    weightLocked: t('base.ecart.champ.charge'), kind: t('base.ecart.champ.nature'),
+    tier: t('base.ecart.champ.tier'), groupId: t('base.ecart.champ.groupe'),
+    groupKind: t('base.ecart.champ.groupe'), unbroken: t('base.ecart.champ.groupe'),
+  };
+  const champs = [...new Set(marque.fields.map(c => noms[c] ?? c))].join(', ');
+  if (marque.movedFrom) {
+    return champs
+      ? t('base.ecart.venuDeEtModifie', { seance: marque.movedFrom, champs })
+      : t('base.ecart.venuDe', { seance: marque.movedFrom });
+  }
+  return champs ? t('base.ecart.modifie', { champs }) : null;
+}
+
+/** Une ligne qui disparaît : barrée, sous les lignes qui restent. */
+function LigneRetiree({ ligne, t }: { ligne: Exercise; t: TFn }) {
+  return (
+    <li className={cn(GRILLE, "items-baseline border-b border-border/40 py-2 text-destructive")}>
+      <span aria-hidden />
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+        <span className="min-w-0 truncate text-[15px] font-medium leading-6 line-through">
+          {ligne.name || "—"}
+          {afficherVariantes(ligne.variant) && <span className="font-normal italic"> · {afficherVariantes(ligne.variant)}</span>}
+        </span>
+        <span className="shrink-0 rounded border border-destructive/70 px-1.5 font-display text-[11px] font-bold uppercase tracking-[0.08em]">
+          {t('base.ecart.retire')}
+        </span>
+      </div>
+      <span className="text-right font-mono text-[13px] leading-6 line-through">
+        {`${ligne.sets || "—"} × ${formatReps(ligne.reps, ligne.repsUnit, null)}`}
+      </span>
+    </li>
+  );
 }
 
 function exerciseNumbers(exercises: ExerciseEditing[]): number[] {
@@ -64,7 +116,7 @@ function exerciseNumbers(exercises: ExerciseEditing[]): number[] {
  *  charge, pas cinq colonnes de 40 pixels. */
 const GRILLE = "grid grid-cols-[1.25rem_minmax(0,1fr)_4.25rem] sm:grid-cols-[1.5rem_minmax(0,1fr)_4.5rem_5.5rem_6.5rem] gap-x-3";
 
-export function WeekOverview({ week }: Props) {
+export function WeekOverview({ week, ecart }: Props) {
   const { t } = useTranslation();
 
   return (
@@ -124,6 +176,8 @@ export function WeekOverview({ week }: Props) {
                   const tempo = exercise.tempo || "";
                   const rpeColor = exercise.aimedRPE ? rpeDotColor(exercise.aimedRPE) : undefined;
                   const repsLabel = formatReps(exercise.reps, exercise.repsUnit, exercise.repsDone);
+                  const marque = ecart?.sessions[sessionIndex]?.lines[exerciseIndex];
+                  const change = marque ? libelleDeLEcart(marque, t) : null;
                   const charge = weightParts.charge || weightParts.elastique ? (
                     <span className="inline-flex flex-wrap items-baseline justify-end gap-x-1.5">
                       {weightParts.charge && <span>{weightParts.charge}</span>}
@@ -227,6 +281,11 @@ export function WeekOverview({ week }: Props) {
                               {formatBadgeSuffix(exercise)}
                             </span>
                           )}
+                          {change && (
+                            <span className="shrink-0 rounded border border-success/70 px-1.5 font-display text-[11px] font-bold uppercase tracking-[0.08em] text-success">
+                              {change}
+                            </span>
+                          )}
                         </div>
                         {/* Sous `sm`, la charge et les annexes reviennent sous le
                             nom — les colonnes ne tiennent pas sur un téléphone,
@@ -271,10 +330,26 @@ export function WeekOverview({ week }: Props) {
                     </Fragment>
                   );
                 })}
+                {(ecart?.sessions[sessionIndex]?.removed ?? []).map((retiree, i) => (
+                  <LigneRetiree key={`retiree-${i}`} ligne={retiree.line} t={t} />
+                ))}
               </ol>
             </section>
           );
         })}
+        {/* Les séances qui disparaissent en entier : un jour que la trame vide. */}
+        {(ecart?.removedSessions ?? []).map((seance, i) => (
+          <section key={`disparue-${i}`}>
+            <h4 className="mb-2 truncate font-display text-lg font-bold uppercase leading-none tracking-[0.08em] text-destructive line-through">
+              {seance.name}
+            </h4>
+            <ol className="flex flex-col border-t border-border/70">
+              {seance.removed.map((retiree, j) => (
+                <LigneRetiree key={j} ligne={retiree.line} t={t} />
+              ))}
+            </ol>
+          </section>
+        ))}
       </div>
     </article>
   );

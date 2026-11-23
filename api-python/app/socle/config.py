@@ -19,6 +19,11 @@ class Settings(BaseSettings):
     vapid_private_key: str = ""
     vapid_public_key: str = ""
     vapid_contact: str = "mailto:attachew974@gmail.com"
+    # La rédaction assistée de la trame (`app/entrainement/redacteur.py`). Clé
+    # VIDE = brique éteinte : la route refuse, et le front ne montre pas la zone.
+    # C'est un secret. Le modèle se change ici, sans toucher au code.
+    anthropic_api_key: str = ""
+    redacteur_modele: str = "claude-haiku-5-5"
     # `production` sur Cloud Run. Sépare les flux dans Sentry, et décide de
     # `regex_d_origines` plus bas.
     sentry_environment: str = "local"

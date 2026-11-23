@@ -1,0 +1,216 @@
+"""La rédaction assistée : la boucle qui joue les gestes du modèle, et la route qui la sert.
+
+⚠️ AUCUN APPEL RÉSEAU : `redacteur._demander` — le seul point de sortie — est
+remplacé par un faux qui rend des tours écrits d'avance. Ce que le VRAI modèle
+fait d'une description s'éprouve ailleurs, contre l'API (`scripts/eprouver_redacteur.py`).
+"""
+
+from __future__ import annotations
+
+import copy
+from types import SimpleNamespace
+
+import anthropic
+import httpx2
+import pytest
+
+from app.entrainement import redacteur
+from app.entrainement.generation_semaine import generer_semaine
+from app.socle.config import settings
+from app.socle.erreurs import ErreurMetier
+from tests.cas_du_23_novembre import GESTES, base_apres, base_avant, trame_complete
+from tests.test_generation_semaine import _AUTH, _P, _accessoire, _base, _client, _principe
+
+_BIBLIOTHEQUE = {"exercices": ["PULLOVER", "HORIZONTAL ROW", "SHRUG", "PECTORAL FLY", "REAR DELT FLY"],
+                 "variantes": ["ORIENTAL"], "tempos": ["3203"], "formats": ["EMOM"]}
+
+
+def _gestes(*gestes: tuple[str, dict]) -> SimpleNamespace:
+    """Un tour où le modèle appelle des outils."""
+    return SimpleNamespace(stop_reason="tool_use", content=[
+        SimpleNamespace(type="tool_use", id=f"outil-{i}", name=nom, input=copy.deepcopy(arguments))
+        for i, (nom, arguments) in enumerate(gestes)])
+
+
+def _fin(texte: str = "Rien à signaler.") -> SimpleNamespace:
+    return SimpleNamespace(stop_reason="end_turn", content=[SimpleNamespace(type="text", text=texte)])
+
+
+@pytest.fixture
+def modele(monkeypatch):
+    """Allume la brique et remplace le modèle par une file de tours. Rend ce qu'il a reçu."""
+    monkeypatch.setattr(settings, "anthropic_api_key", "cle-de-test")
+    recu: list[dict] = []
+
+    def installer(*tours):
+        file = list(tours)
+
+        def faux(systeme, messages):
+            recu.append({"systeme": systeme, "messages": copy.deepcopy(messages)})
+            tour = file.pop(0)
+            if isinstance(tour, Exception):
+                raise tour
+            return tour
+
+        monkeypatch.setattr(redacteur, "_demander", faux)
+        return recu
+
+    return installer
+
+
+def test_les_gestes_du_modele_donnent_la_trame_d_apres(modele):
+    modele(_gestes(*GESTES), _fin())
+    rendu = redacteur.proposer(base_avant(), "la retouche du 23 novembre", _BIBLIOTHEQUE)
+    assert trame_complete(rendu["base"]) == trame_complete(base_apres())
+    assert rendu["remarks"] == [] and rendu["operations"] == len(GESTES)
+    assert rendu["unknownMovements"] == [
+        {"name": "SCAPULAR FLY", "suggestions": ["PECTORAL FLY", "REAR DELT FLY"]}]
+
+
+def test_un_geste_refuse_revient_au_modele_et_ne_touche_rien(modele):
+    recu = modele(
+        _gestes(("modifier_ligne", {"etiquette": "A7", "champs": {"rest": "90"}}),
+                ("modifier_ligne", {"etiquette": "Z9", "champs": {"rest": "60"}}),
+                ("modifier_ligne", {"etiquette": "A4", "champs": {"repos": "60"}}),
+                ("placer_mouvement", {"mouvement": "DIPS"})),
+        _fin("Je n'ai pas trouvé la ligne Z9."))
+    rendu = redacteur.proposer(base_avant(), "repos plus courts", _BIBLIOTHEQUE)
+
+    resultats = recu[1]["messages"][-1]["content"]
+    assert [r["tool_use_id"] for r in resultats] == ["outil-0", "outil-1", "outil-2", "outil-3"]
+    assert [r["is_error"] for r in resultats] == [False, True, True, True]
+    assert "Z9" in resultats[1]["content"] and "repos" in resultats[2]["content"]
+    # Seul le premier geste a porté : tout le reste de la trame est intact.
+    attendue = base_avant()
+    attendue["accessories"][7]["rest"] = "90"
+    assert rendu["base"] == attendue
+    assert rendu["operations"] == 1
+    assert rendu["remarks"] == ["Je n'ai pas trouvé la ligne Z9."]
+
+
+def test_la_requete_ne_porte_que_la_trame_le_vocabulaire_et_le_texte(modele):
+    recu = modele(_fin())
+    redacteur.proposer(base_avant(), "mets les dips au lundi", _BIBLIOTHEQUE)
+    (premier,) = recu
+    assert [m["role"] for m in premier["messages"]] == ["user"]
+    contenu = premier["messages"][0]["content"]
+    assert contenu.startswith("LA TRAME\nORDRE DES MOUVEMENTS : MUSCLE UP, PULL UP, DIPS")
+    assert contenu.endswith("CE QUE LE COACH DEMANDE\nmets les dips au lundi")
+    assert "P7 DIPS · tier 1 · 4 × 8 · charge 35 · incrément 5 kg" in contenu
+    # La partie stable — consigne puis vocabulaire — ne porte ni la trame ni le texte.
+    stable = "\n".join(bloc["text"] for bloc in premier["systeme"])
+    assert "EXERCICES : PULLOVER, HORIZONTAL ROW" in stable and "VARIANTES : ORIENTAL" in stable
+    assert "dips au lundi" not in stable and "P7" not in stable
+    assert premier["systeme"][-1]["cache_control"] == {"type": "ephemeral"}
+
+
+@pytest.mark.parametrize("arret", ["refusal", "max_tokens"])
+def test_un_modele_qui_ne_conclut_pas_est_une_proposition_inapplicable(modele, arret):
+    modele(SimpleNamespace(stop_reason=arret, content=[]))
+    with pytest.raises(ErreurMetier) as refus:
+        redacteur.proposer(base_avant(), "n'importe quoi", _BIBLIOTHEQUE)
+    assert refus.value.code == "proposition_inapplicable" and refus.value.status_code == 422
+
+
+def test_la_boucle_s_arrete_au_plafond_de_tours(modele):
+    tour = _gestes(("modifier_ligne", {"etiquette": "A7", "champs": {"rest": "90"}}))
+    recu = modele(*[tour] * (redacteur.TOURS_MAX + 3))
+    with pytest.raises(ErreurMetier) as refus:
+        redacteur.proposer(base_avant(), "sans fin", _BIBLIOTHEQUE)
+    assert refus.value.code == "proposition_inapplicable"
+    assert len(recu) == redacteur.TOURS_MAX
+
+
+def test_un_service_qui_ne_repond_pas_est_un_redacteur_indisponible(modele):
+    modele(anthropic.APIConnectionError(request=httpx2.Request("POST", "https://api.anthropic.com/v1/messages")))
+    with pytest.raises(ErreurMetier) as refus:
+        redacteur.proposer(base_avant(), "repos plus courts", _BIBLIOTHEQUE)
+    assert refus.value.code == "redacteur_indisponible" and refus.value.status_code == 503
+
+
+def test_sans_cle_la_brique_est_eteinte_et_rien_ne_sort(monkeypatch):
+    monkeypatch.setattr(settings, "anthropic_api_key", "")
+    monkeypatch.setattr(redacteur, "_demander", lambda *a: pytest.fail("le modèle a été appelé sans clé"))
+    assert redacteur.configure() is False
+    with pytest.raises(ErreurMetier) as refus:
+        redacteur.proposer(base_avant(), "repos plus courts", _BIBLIOTHEQUE)
+    assert refus.value.code == "redacteur_indisponible"
+
+
+def test_chaque_outil_est_une_operation_du_brouillon_aux_memes_arguments():
+    """Un outil annoncé au modèle que le brouillon ne sait pas jouer finirait en « outil inconnu »."""
+    import inspect
+
+    from app.entrainement.operations_de_trame import Brouillon
+
+    for outil in redacteur.OUTILS:
+        signature = inspect.signature(getattr(Brouillon, outil["name"]))
+        arguments = [p for p in signature.parameters if p != "self"]
+        assert sorted(outil["input_schema"]["properties"]) == sorted(arguments), outil["name"]
+        obligatoires = [n for n, p in signature.parameters.items()
+                        if n != "self" and p.default is inspect.Parameter.empty]
+        assert sorted(outil["input_schema"]["required"]) == sorted(obligatoires), outil["name"]
+
+
+# --------------------------------------------------------------------------- #
+# La route
+# --------------------------------------------------------------------------- #
+
+def _trame() -> dict:
+    return _base(
+        daySplit=[{"day": "J1", "tiers": {"DIPS": 1}}],
+        principles=[_principe("DIPS", 1, sets="4", reps="8", weight="35", increment="5")],
+        accessories=[_accessoire("CURL", "J1", rest="150")],
+    )
+
+
+def _proposer(monde, texte: str = "ajoute un shrug et un exercice inconnu"):
+    return _client().post(f"/programs/{_P}/blocks/{monde['bloc']}/base/proposal", headers=_AUTH,
+                          json={"text": texte, "base": _trame()})
+
+
+def test_la_route_rend_une_trame_au_contrat_et_n_ecrit_rien(monde, modele):
+    modele(_gestes(("ajouter_accessoire", {"jour": "J1", "nom": "shrug", "champs": {"sets": "3", "reps": "10"}}),
+                   ("ajouter_accessoire", {"jour": "J1", "nom": "SCAPULAR FLY", "champs": {"sets": "3"}})),
+           _fin())
+    r = _proposer(monde)
+    assert r.status_code == 200, r.text[:400]
+    proposition = r.json()
+    # Le nom prend la graphie de la bibliothèque du programme ; l'inconnu est gardé et signalé.
+    assert [a["name"] for a in proposition["base"]["accessories"]] == ["CURL", "SHRUG", "SCAPULAR FLY"]
+    assert [m["name"] for m in proposition["unknownMovements"]] == ["SCAPULAR FLY"]
+    # Une ligne neuve n'a pas d'identité, et le champ de calcul du front n'est pas rendu.
+    assert proposition["base"]["accessories"][1]["id"] == ""
+    assert "incrementRef" not in proposition["base"]["principles"][0]
+    assert proposition["base"]["principles"][0]["increment"] == "5"
+    # La proposition génère une semaine, comme n'importe quel brouillon.
+    assert [l["name"] for l in generer_semaine(proposition["base"])["sessions"][0]["exercises"]] == [
+        "DIPS", "CURL", "SHRUG", "SCAPULAR FLY"]
+    # Rien n'a été écrit : le bloc n'a toujours aucune ligne de trame.
+    from sqlalchemy import text
+    assert monde["pg"].execute(text(
+        "SELECT (SELECT count(*) FROM training_base_principles) + (SELECT count(*) FROM training_base_accessories)"
+    )).scalar() == 0
+
+
+def test_la_route_dit_quand_la_brique_est_eteinte(monde, monkeypatch):
+    monkeypatch.setattr(settings, "anthropic_api_key", "")
+    r = _proposer(monde)
+    assert r.status_code == 503 and r.json()["code"] == "redacteur_indisponible"
+    diff = _client().post(f"/programs/{_P}/blocks/{monde['bloc']}/base/week-diff", headers=_AUTH,
+                          json={"base": _trame()}).json()
+    assert diff["canPropose"] is False
+
+
+def test_week_diff_annonce_la_brique_allumee(monde, modele):
+    modele()
+    diff = _client().post(f"/programs/{_P}/blocks/{monde['bloc']}/base/week-diff", headers=_AUTH,
+                          json={"base": _trame()}).json()
+    assert diff["canPropose"] is True
+
+
+def test_un_texte_vide_ou_trop_long_est_refuse_avant_le_modele(monde, modele):
+    recu = modele()
+    assert _proposer(monde, "").status_code == 422
+    assert _proposer(monde, "x" * 2001).status_code == 422
+    assert recu == []

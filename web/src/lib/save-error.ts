@@ -34,6 +34,9 @@ import i18n from '@/i18n';
 export const CODES_TRADUITS = [
   'coach_encore_reference', 'kine_a_des_athletes', 'slug_deja_pris', 'slug_immuable',
   'entree_deja_existante', 'dernier_bloc', 'semaine_deja_remplie',
+  // Le report de la trame sur la semaine 1, et la rédaction assistée : trois
+  // refus dont le remède est le même — retoucher la trame à la main.
+  'semaine_non_alignable', 'redacteur_indisponible', 'proposition_inapplicable',
   // FRE-188 : déplacer une ligne reste dans la semaine ; le code se lit dès le geste.
   'seance_d_une_autre_semaine',
   // FRE-204 : une annonce ne baisse pas — l'écran grise la charge, le serveur la refuse.

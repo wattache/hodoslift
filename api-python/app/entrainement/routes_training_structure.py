@@ -24,7 +24,7 @@ from app.socle.db import get_session
 from app.socle.erreurs import ErreurMetier
 from app.entrainement.schemas_block_objectives import ObjectivesReplace
 from app.entrainement.schemas_training_structure import (
-    BasePreview, BaseReplace, BlockCreate, BlockPatch, MacroCreate, MacroPatch, Order,
+    BaseCompare, BasePreview, BaseProposal, BaseReplace, BlockCreate, BlockPatch, MacroCreate, MacroPatch, Order,
     SessionCreate, SessionPatch, WeekContentReplace, WeekCreate, WeekPatch,
 )
 from app.socle.schemas_ecriture import (ArbreCree, ChampsEcrits, Confirmation, ContenuRealise,
@@ -38,7 +38,13 @@ from app.entrainement.generation_semaine import generer_semaine
 from app.entrainement.semaine_suivante import semaine_suivante
 from app.entrainement.avancement_objectifs import cle_du_lien
 from app.entrainement.training_tree import objectifs_du_bloc, version_des_objectifs
-from app.entrainement.schemas_training_lecture import SemaineLue
+from app.entrainement.schemas_training_lecture import PropositionDeTrame, SemaineComparee, SemaineLue
+from app.entrainement import redacteur
+from app.bibliotheque.vocabulaire import vocabulaire_du_programme
+from app.entrainement.alignement_semaine import (
+    aligner_la_semaine_1, raison_de_ne_pas_aligner, seances_voulues,
+)
+from app.entrainement.ecart_semaine import ecart
 from app.entrainement import metier_training_structure as metier
 from app.notifications.metier_push import notifier_nouvelle_semaine
 
@@ -177,19 +183,31 @@ def delete_block(program_id: str, block_id: str,
     return {"ok": True}
 
 
-@router.put("/blocks/{block_id}/base", response_model=Confirmation, responses=erreurs(401, 403, 404))
+@router.put("/blocks/{block_id}/base", response_model=Confirmation, responses=erreurs(401, 403, 404, 409))
 def replace_base(program_id: str, block_id: str, payload: BaseReplace,
                  access: ProgramAccess = Depends(_coach)) -> dict:
     """Remplace INTÉGRALEMENT la BASE, et redate les semaines du bloc.
 
     Les lignes sont supprimées puis réinsérées : leur identité est leur position,
-    elles n'ont pas de clé propre côté client."""
+    elles n'ont pas de clé propre côté client.
+
+    Avec `alignWeek`, la semaine 1 est reportée sur la trame qui vient d'être
+    écrite : elle redevient ce que la trame génère, en gardant l'identité de ses
+    lignes.
+
+    Raises:
+        ErreurMetier: `semaine_non_alignable` (409), sous `alignWeek` seulement —
+            et la trame n'est alors pas écrite non plus."""
     base = payload.base
     with get_session() as conn:
-        metier.verifier(conn, "bloc", program_id, block_id)
+        bloc = metier.verifier(conn, "bloc", program_id, block_id)
         metier.ecrire_la_base(conn, block_id, base)
         # Dans la MÊME transaction : la trame ne diverge jamais du calendrier.
         metier.redater_les_semaines(conn, block_id, payload.weekDates or [])
+        if payload.alignWeek:
+            # Dans la MÊME transaction aussi : un refus ou un défaut d'alignement
+            # emporte l'écriture de la trame, qui ne reste pas seule en avance.
+            aligner_la_semaine_1(conn, program_id, str(bloc["id"]), access.claims["uid"])
     log_write(uid=access.claims["uid"], resource="training_base",
               doc_path=f"programs/{program_id}/blocks/{block_id}/base",
               fields=["base"], count=len(base.principles) + len(base.accessories))
@@ -374,6 +392,69 @@ def preview_week(program_id: str, block_id: str, payload: BasePreview,
         metier.verifier(conn, "bloc", program_id, block_id)
     semaine = generer_semaine(payload.base.model_dump(), graine_id="apercu")
     return metier.en_semaine_lue(semaine, identifiant="apercu")
+
+
+@router.post("/blocks/{block_id}/base/week-diff", response_model=SemaineComparee,
+             responses=erreurs(401, 403, 404))
+def week_diff(program_id: str, block_id: str, payload: BaseCompare,
+              access: ProgramAccess = Depends(_coach)) -> dict:
+    """Rend la semaine que la BASE ENVOYÉE produirait, et ce qu'elle change — sans rien écrire.
+
+    L'aperçu de `preview-week`, plus l'écart avec la semaine de référence
+    (cf. `SemaineComparee`). Le même appariement que l'écriture de `alignWeek` :
+    la grille annonce ce qui sera écrit."""
+    with get_session() as conn:
+        bloc_sql = metier.verifier(conn, "bloc", program_id, block_id)
+        bloc = metier.bloc_de_l_arbre(conn, program_id, str(bloc_sql["id"]))
+        alignable = raison_de_ne_pas_aligner(conn, program_id, bloc) is None
+    base = payload.base.model_dump()
+    voulues = seances_voulues(base)
+    if alignable:
+        reference = bloc["weeks"][0]["sessions"]
+    elif payload.reference is not None:
+        # Habillée au contrat de lecture : l'écart rend les lignes retirées telles
+        # qu'une lecture les rendrait.
+        trame = payload.reference.model_dump()
+        reference = metier.en_semaine_lue(
+            {**generer_semaine(trame), "sessions": seances_voulues(trame)},
+            identifiant="reference")["sessions"]
+    else:
+        # Rien à quoi comparer : la semaine se compare à elle-même.
+        reference = metier.en_semaine_lue(
+            {**generer_semaine(base), "sessions": voulues}, identifiant="reference")["sessions"]
+    return {
+        "week": metier.en_semaine_lue(generer_semaine(base, graine_id="apercu"), identifiant="apercu"),
+        "diff": ecart(reference, voulues),
+        "alignable": alignable,
+        "canPropose": redacteur.configure(),
+    }
+
+
+@router.post("/blocks/{block_id}/base/proposal", response_model=PropositionDeTrame,
+             responses=erreurs(401, 403, 404, 503))
+def propose_base(program_id: str, block_id: str, payload: BaseProposal,
+                 access: ProgramAccess = Depends(_coach)) -> dict:
+    """Traduit des retouches DÉCRITES en une trame proposée — sans rien écrire.
+
+    Le coach lit ensuite la proposition dans la grille (`week-diff`) et
+    l'enregistre, ou non, par `PUT /base`.
+
+    Raises:
+        ErreurMetier: `redacteur_indisponible` (503), `proposition_inapplicable`
+            (422) — par `redacteur.proposer`."""
+    with get_session() as conn:
+        metier.verifier(conn, "bloc", program_id, block_id)
+        vocabulaire = vocabulaire_du_programme(conn, program_id)
+    # ⚠️ La connexion est RENDUE avant l'appel au modèle : il dure des secondes, et
+    # le pool est plus petit que le nombre de requêtes qu'une instance accepte.
+    proposition = redacteur.proposer(payload.base.model_dump(), payload.text, vocabulaire)
+    # Les NOMS de champs seulement, jamais le texte du coach (`log_write`).
+    log_write(uid=access.claims["uid"], resource="training_base_proposal",
+              doc_path=f"programs/{program_id}/blocks/{block_id}/base/proposal",
+              fields=["proposal"], count=proposition["operations"])
+    return {"base": redacteur.base_au_contrat(proposition["base"]),
+            "remarks": proposition["remarks"],
+            "unknownMovements": proposition["unknownMovements"]}
 
 
 @router.post("/blocks/{block_id}/generate-week", status_code=status.HTTP_201_CREATED,

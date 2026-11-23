@@ -202,6 +202,48 @@
     "foisEnTier_one": "{{count}} fois en {{tier}}",
     "foisEnTier_other": "{{count}} fois en {{tier}}",
     "format": "Format",
+    "decrire": {
+      "titre": "Décrire les changements",
+      "aide": "Écris ce que tu veux changer, comme tu le dirais. Rien n’est enregistré avant que tu aies vu la grille.",
+      "exemple": "dips au lundi, j’enlève le squat comp, 3 × 10 de shrug le mardi…",
+      "proposer": "Proposer",
+      "enCours": "Rédaction…",
+      "aVerifier": "Proposition à vérifier : rien n’est encore enregistré.",
+      "rienNeChange": "La description ne change rien à la trame.",
+      "appliquer": "Appliquer à la trame",
+      "appliquerEtReporter": "Appliquer à la trame et à la semaine 1",
+      "abandonner": "Abandonner",
+      "inconnu": "« {{nom}} » n’est pas dans la bibliothèque.",
+      "creer": "Créer l’exercice",
+      "remplacerPar": "Remplacer par {{nom}}"
+    },
+    "reporter": {
+      "bouton": "Reporter sur la semaine 1",
+      "explication": "La semaine 1 ne suit plus la trame. En vert et en rouge : ce que le report y changera."
+    },
+    "ecart": {
+      "ajoute": "ajouté",
+      "retire": "retiré",
+      "venuDe": "venu de {{seance}}",
+      "venuDeEtModifie": "venu de {{seance}} · {{champs}}",
+      "modifie": "modifié · {{champs}}",
+      "champ": {
+        "series": "séries",
+        "reps": "reps",
+        "charge": "charge",
+        "tempo": "tempo",
+        "repos": "repos",
+        "rpe": "RPE",
+        "note": "note",
+        "variantes": "variantes",
+        "format": "format",
+        "assistance": "assistance",
+        "increment": "incrément",
+        "nature": "nature",
+        "tier": "tier",
+        "groupe": "groupe"
+      }
+    },
     "genererLaSemaine1": "Générer la semaine 1",
     "historique": "Historique",
     "incrAbrege": "Incr.",
@@ -1405,6 +1447,18 @@
       "base_sans_dates": {
         "title": "La trame n’a pas ses dates",
         "hint": "Pose le début et la fin de la semaine 1 dans la trame avant de générer : c’est d’elles que les semaines suivantes tirent les leurs."
+      },
+      "semaine_non_alignable": {
+        "title": "La semaine 1 ne peut plus suivre la trame",
+        "hint": "Elle a été entraînée, ou le bloc a déjà une semaine suivante. La trame n’a pas été modifiée."
+      },
+      "redacteur_indisponible": {
+        "title": "La rédaction assistée ne répond pas",
+        "hint": "Réessaie dans un instant, ou retouche la trame à la main."
+      },
+      "proposition_inapplicable": {
+        "title": "La description n’a pas pu être traduite",
+        "hint": "Reformule-la plus simplement, ou retouche la trame à la main."
       },
       "semaine_deja_remplie": {
         "title": "La semaine contient déjà des séances",

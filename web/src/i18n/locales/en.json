@@ -202,6 +202,48 @@
     "foisEnTier_one": "{{count}} time as {{tier}}",
     "foisEnTier_other": "{{count}} times as {{tier}}",
     "format": "Format",
+    "decrire": {
+      "titre": "Describe the changes",
+      "aide": "Write what you want to change, the way you would say it. Nothing is saved until you have seen the grid.",
+      "exemple": "dips on Monday, drop the comp squat, 3 × 10 shrugs on Tuesday…",
+      "proposer": "Propose",
+      "enCours": "Drafting…",
+      "aVerifier": "Proposal to review: nothing is saved yet.",
+      "rienNeChange": "The description changes nothing in the template.",
+      "appliquer": "Apply to the template",
+      "appliquerEtReporter": "Apply to the template and week 1",
+      "abandonner": "Discard",
+      "inconnu": "“{{nom}}” is not in the library.",
+      "creer": "Create the exercise",
+      "remplacerPar": "Replace with {{nom}}"
+    },
+    "reporter": {
+      "bouton": "Carry over to week 1",
+      "explication": "Week 1 no longer follows the template. In green and red: what carrying it over will change."
+    },
+    "ecart": {
+      "ajoute": "added",
+      "retire": "removed",
+      "venuDe": "moved from {{seance}}",
+      "venuDeEtModifie": "moved from {{seance}} · {{champs}}",
+      "modifie": "changed · {{champs}}",
+      "champ": {
+        "series": "sets",
+        "reps": "reps",
+        "charge": "load",
+        "tempo": "tempo",
+        "repos": "rest",
+        "rpe": "RPE",
+        "note": "note",
+        "variantes": "variants",
+        "format": "format",
+        "assistance": "assistance",
+        "increment": "increment",
+        "nature": "kind",
+        "tier": "tier",
+        "groupe": "group"
+      }
+    },
     "genererLaSemaine1": "Generate week 1",
     "historique": "History",
     "incrAbrege": "Incr.",
@@ -1405,6 +1447,18 @@
       "base_sans_dates": {
         "title": "The base has no dates",
         "hint": "Set week 1’s start and end in the base before generating: the following weeks derive theirs from them."
+      },
+      "semaine_non_alignable": {
+        "title": "Week 1 can no longer follow the template",
+        "hint": "It has been trained, or the block already has a following week. The template was not changed."
+      },
+      "redacteur_indisponible": {
+        "title": "Assisted drafting is not responding",
+        "hint": "Try again in a moment, or edit the template by hand."
+      },
+      "proposition_inapplicable": {
+        "title": "The description could not be translated",
+        "hint": "Rephrase it more simply, or edit the template by hand."
       },
       "semaine_deja_remplie": {
         "title": "This week already has sessions",

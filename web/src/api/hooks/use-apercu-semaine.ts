@@ -1,19 +1,24 @@
 import { useEffect, useState } from 'react';
 
 import { api } from '@/api/client';
-import type { BasePreview, BlockBase, Week } from '@/api/types';
+import type { BaseCompare, BlockBase, WeekCompared } from '@/api/types';
 import { isFirebaseConfigured } from '@/firebase';
 
 const isMock = !isFirebaseConfigured;
 
-/** L'APERÇU DE LA SEMAINE QUE LA BASE PRODUIRAIT (FRE-29, déplacé le 26/08).
+/** L'APERÇU DE LA SEMAINE QUE LA BASE PRODUIRAIT, ET CE QU'IL CHANGE (FRE-29).
  *
- *  ⚠️ POURQUOI CE N'EST PLUS UN CALCUL LOCAL. Il l'était — 239 lignes de
- *  TypeScript — et la génération réelle est passée côté serveur. Garder l'aperçu
- *  ici aurait laissé LA MÊME RÈGLE ÉCRITE EN DEUX LANGUES : invisible jusqu'au
- *  jour où l'aperçu et la génération ne diraient plus la même chose, c'est-à-dire
- *  exactement quand ça compte. Le serveur répond aux deux, et une spec brokkr
- *  vérifie qu'ils s'accordent.
+ *  ⚠️ CE N'EST PAS UN CALCUL LOCAL. La génération vit côté serveur ; garder
+ *  l'aperçu ici laisserait LA MÊME RÈGLE ÉCRITE EN DEUX LANGUES, invisible
+ *  jusqu'au jour où l'aperçu et la génération ne disent plus la même chose. Le
+ *  serveur répond aux deux, et une spec brokkr vérifie qu'ils s'accordent.
+ *
+ *  ⚠️ L'ÉCART NON PLUS. Ce qu'une retouche change à la semaine 1 est calculé
+ *  par brokkr, avec l'appariement que l'écriture (`alignWeek`) emprunte :
+ *  l'écran annonce ce qui sera écrit, il ne le devine pas.
+ *
+ *  `reference` est la trame à laquelle comparer quand la semaine 1 ne peut pas
+ *  servir de repère — celle d'avant une proposition.
  *
  *  ⚠️ PAS `useQuery`, ET C'EST DÉLIBÉRÉ. Ce qu'on interroge n'est pas une
  *  ressource : c'est un BROUILLON en cours de frappe, qui n'a ni identité ni
@@ -23,9 +28,15 @@ const isMock = !isFirebaseConfigured;
  *  ⚠️ ET LE DERNIER MOT EST AU DERNIER APPEL. Deux aperçus peuvent être en vol :
  *  sans le drapeau `perime`, une réponse lente arrivée après une plus récente
  *  repeindrait l'écran avec un état ancien — le coach verrait sa modification
- *  s'annuler toute seule. */
-export function useApercuSemaine(base: BlockBase, blockId: string, programId: string | null | undefined) {
-  const [semaine, setSemaine] = useState<Week | null>(null);
+ *  s'annuler toute seule.
+ *
+ *  `relire` change quand la semaine 1 a été réécrite : l'écart se recalcule
+ *  alors que la trame, elle, n'a pas bougé. */
+export function useApercuSemaine(
+  base: BlockBase, blockId: string, programId: string | null | undefined,
+  reference?: BlockBase | null, relire = 0,
+) {
+  const [apercu, setApercu] = useState<WeekCompared | null>(null);
 
   useEffect(() => {
     // En maquette il n'y a personne à qui demander, et on ne resimule pas : ce
@@ -36,8 +47,10 @@ export function useApercuSemaine(base: BlockBase, blockId: string, programId: st
     // Le même délai que les écritures de l'éditeur : une rafale de clics sur la
     // grille ne produit qu'un aperçu.
     const timer = setTimeout(() => {
-      api.post<Week, BasePreview>(`/programs/${programId}/blocks/${blockId}/base/preview-week`, { base })
-        .then(res => { if (!perime) setSemaine(res); })
+      api.post<WeekCompared, BaseCompare>(
+        `/programs/${programId}/blocks/${blockId}/base/week-diff`,
+        { base, ...(reference ? { reference } : {}) })
+        .then(res => { if (!perime) setApercu(res); })
         // ⚠️ SILENCIEUX, ET C'EST LE SEUL ENDROIT OÙ JE L'ACCEPTE : un aperçu
         // est une aide à la composition, pas une écriture. Un toast à chaque
         // frappe pendant une coupure réseau serait pire que l'aperçu figé.
@@ -45,7 +58,7 @@ export function useApercuSemaine(base: BlockBase, blockId: string, programId: st
     }, 400);
 
     return () => { perime = true; clearTimeout(timer); };
-  }, [base, blockId, programId]);
+  }, [base, blockId, programId, reference, relire]);
 
-  return semaine;
+  return apercu;
 }

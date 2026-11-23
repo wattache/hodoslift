@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarDays, ChevronUp, ChevronDown, Dumbbell, Eye, EyeOff, Link2, Link2Off, Lock, LockOpen, ListChecks, Minus, Plus, RotateCw, Settings2, Sparkles, Target, TriangleAlert, Trash2, Wand2, Copy } from 'lucide-react';
 import type {
-  IncrementUnit, BlockBase, BlockObjective, DayTiers, ExerciseKind, Principle, BaseAccessory, OneRepMax } from '@/api/types';
+  IncrementUnit, BlockBase, BlockObjective, DayTiers, ExerciseKind, Principle, BaseAccessory, OneRepMax,
+  TrameProposal } from '@/api/types';
 import type { BlockEditing } from '@/api/types';
 import { abregerMouvements, couleurDuJour, CYCLE_MAX, CYCLE_MIN, joursDuCycle, mouvementsDeLaTrame, nomDuJour, normaliseDaySplit, sansNomsDeSemaine, rangDeCycle, versJourDeCycle } from '@/lib/constants';
 import { datesDeS1 } from '@/lib/program-selection';
@@ -9,6 +10,10 @@ import { addDays } from '@/lib/dates';
 import { createEmptyBlockBase } from '@/lib/exercise';
 import { kindToWrite, parseTier } from '@/lib/exercise-kind';
 import { useApercuSemaine } from '@/api/hooks/use-apercu-semaine';
+import { useProposition } from '@/api/hooks/use-proposition';
+import { useCreateLibraryEntry } from '@/api/hooks/use-library';
+import { DescriptionDeTrame } from '@/components/training/description-de-trame';
+import { toastSaveError } from '@/lib/save-error';
 import { orderedPrincipaux } from '@/lib/principaux';
 import { AIMED_RPE_OPTIONS } from '@/lib/rpe';
 import { champsDeGroupe, estChronometre, leReposSeSaisit, natureDe, type NatureDeGroupe } from '@/lib/groupe';
@@ -66,6 +71,9 @@ interface Props {
   canGenerate: boolean;
   onChange: (base: BlockBase) => void;
   onGenerate: () => void;
+  /** Écrit la trame ET la reporte sur la semaine 1, en une écriture (`alignWeek`).
+   *  Rend `true` si brokkr l'a acceptée. Absent : le report n'est pas proposé. */
+  onReporter?: (base: BlockBase) => Promise<boolean>;
   /** Y a-t-il une écriture locale non encore acquittée par le serveur ?
    *
    *  ⚠️ C'EST LA MÊME QUESTION QUE SE POSE LE RESYNC DE L'ARBRE, et c'est
@@ -214,7 +222,7 @@ function dureeDuCycle(split: DayTiers[]): number {
   return joursDuCycle(Math.max(split.length, dernier)).length;
 }
 
-export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, canGenerate, onChange, onGenerate, hasPendingWrites, pastBlocks = [], onAjouterObjectif, objectifs = [], onModifierObjectif, disques = [] }: Props) {
+export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, canGenerate, onChange, onGenerate, onReporter, hasPendingWrites, pastBlocks = [], onAjouterObjectif, objectifs = [], onModifierObjectif, disques = [] }: Props) {
   /* `index` : l'objectif existant que la ligne rouvre ; `null`, un nouveau. */
   const [objectifDepuis, setObjectifDepuisEtat] = useState<{
     o: BlockObjective; index: number | null; ligne?: Principle | BaseAccessory;
@@ -278,8 +286,19 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
     setDraft(baseLisible(base ?? createEmptyBlockBase()));
   }, [base, hasPendingWrites]);
 
+  /** LA PROPOSITION EN ATTENTE : la trame que brokkr a rédigée depuis une
+   *  description, PAS ENCORE appliquée. L'aperçu la montre à la place du
+   *  brouillon, avec son écart ; le brouillon, lui, n'a pas bougé. */
+  const [proposition, setProposition] = useState<TrameProposal | null>(null);
+  // Compte les reports : l'écart se recalcule quand la SEMAINE a changé, alors
+  // que la trame envoyée à l'aperçu est restée la même.
+  const [reports, setReports] = useState(0);
+  const [application, setApplication] = useState(false);
+
   // Persiste + met à jour le draft local.
-  const commit = (next: BlockBase) => { setDraft(next); onChange(next); };
+  // ⚠️ UNE RETOUCHE À LA MAIN ABANDONNE LA PROPOSITION : elle a été rédigée
+  // pour la trame d'avant, et l'appliquer ensuite écraserait la retouche.
+  const commit = (next: BlockBase) => { setProposition(null); setDraft(next); onChange(next); };
   const previousBase = useMemo(() => {
     return [...pastBlocks].reverse().find((block) => block.base)?.base;
   }, [pastBlocks]);
@@ -342,7 +361,48 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
    *  Le prix est une latence : l'aperçu suit la frappe à 400 ms au lieu d'être
    *  instantané. `null` tant qu'il n'a pas répondu — au premier montage, et en
    *  maquette où personne ne répond. */
-  const previewWeek = useApercuSemaine(draft, blockId, programId);
+  const apercu = useApercuSemaine(proposition?.base ?? draft, blockId, programId,
+                                  proposition ? draft : null, reports);
+  const previewWeek = apercu?.week ?? null;
+
+  const redaction = useProposition(programId, blockId);
+  const creerEntree = useCreateLibraryEntry();
+  const decrire = (text: string) =>
+    redaction.mutate({ text, base: draft }, { onSuccess: setProposition, onError: toastSaveError });
+  /** Un exercice inconnu de la bibliothèque : le coach le remplace par un voisin… */
+  const remplacerLInconnu = (inconnu: string, par: string) => setProposition(p => p && ({
+    ...p,
+    base: {
+      ...p.base,
+      principles: p.base.principles.map(l => l.name === inconnu ? { ...l, name: par } : l),
+      accessories: p.base.accessories.map(l => l.name === inconnu ? { ...l, name: par } : l),
+    },
+    unknownMovements: p.unknownMovements.filter(m => m.name !== inconnu),
+  }));
+  /** … ou le crée, et la proposition peut alors s'enregistrer telle quelle. */
+  const creerLInconnu = (nom: string) => creerEntree.mutate({ category: 'exercices', name: nom }, {
+    onSuccess: () => setProposition(p => p && ({
+      ...p, unknownMovements: p.unknownMovements.filter(m => m.name !== nom) })),
+    onError: toastSaveError,
+  });
+  /** La trame part avec son report quand la semaine 1 peut suivre ; sinon seule,
+   *  par le chemin de toutes les retouches. */
+  const reporter = async (base: BlockBase): Promise<boolean> => {
+    if (!onReporter) return false;
+    setApplication(true);
+    const acceptee = await onReporter(base);
+    setApplication(false);
+    if (acceptee) { setDraft(base); setReports(n => n + 1); }
+    return acceptee;
+  };
+  const appliquerLaProposition = async () => {
+    if (!proposition) return;
+    if (apercu?.alignable && onReporter) {
+      if (await reporter(proposition.base)) setProposition(null);
+      return;
+    }
+    commit(proposition.base);
+  };
 
   /* ---- Handlers (mutations de la base, sur le draft local) ---- */
   /** Le NOM que le coach donne à un jour du cycle (FRE-187).
@@ -1332,9 +1392,43 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
             <span>{raisonDeNePasGenerer}</span>
           </p>
         )}
+        {(apercu?.canPropose || proposition) && (
+          <DescriptionDeTrame
+            proposition={proposition}
+            change={apercu ? apercu.diff.changed : null}
+            reporte={!!apercu?.alignable && !!onReporter}
+            enLigne={enLigne}
+            redaction={redaction.isPending}
+            application={application}
+            onDecrire={decrire}
+            onCreer={creerLInconnu}
+            onRemplacer={remplacerLInconnu}
+            onAppliquer={() => void appliquerLaProposition()}
+            onAbandonner={() => setProposition(null)}
+          />
+        )}
+        {/* LA SEMAINE 1 NE SUIT PLUS LA TRAME : une retouche faite après la
+            génération. Le report la réaligne sans la supprimer — proposé
+            seulement là où brokkr l'accepte (`alignable`). */}
+        {!proposition && apercu?.alignable && apercu.diff.changed && onReporter && (
+          <div role="status"
+               className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gold/25 bg-gold/5 px-3 py-2 text-xs text-muted-foreground">
+            <span>{t("base.reporter.explication")}</span>
+            <button
+              type="button"
+              disabled={application || !enLigne}
+              onClick={() => void reporter(draft)}
+              className={cn('rounded-md px-3 py-1.5 font-medium',
+                application || !enLigne ? 'cursor-not-allowed bg-muted text-muted-foreground'
+                                        : 'bg-gold text-gold-foreground hover:bg-gold/90')}
+            >
+              {t("base.reporter.bouton")}
+            </button>
+          </div>
+        )}
         <div className="rounded-lg border border-dashed border-border p-3">
           {previewWeek?.sessions?.length ? (
-            <WeekOverview week={previewWeek} />
+            <WeekOverview week={previewWeek} ecart={apercu?.diff.changed ? apercu.diff : null} />
           ) : (
             <p className="py-6 text-center text-sm text-muted-foreground">{t("base.configureLaRepartitionEt")}</p>
           )}

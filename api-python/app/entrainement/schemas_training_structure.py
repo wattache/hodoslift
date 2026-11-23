@@ -212,6 +212,32 @@ class BasePreview(BaseModel):
     base: BaseContent
 
 
+class BaseCompare(BaseModel):
+    """Le brouillon de BASE dont on veut voir la semaine ET ce qu'elle change.
+
+    `reference` est la trame à laquelle comparer quand la semaine 1 ne peut pas
+    servir de référence (cf. `SemaineComparee`) : celle d'avant une proposition.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    base: BaseContent
+    reference: BaseContent | None = None
+
+
+class BaseProposal(BaseModel):
+    """Des retouches DÉCRITES en langage courant, et la trame à laquelle les appliquer.
+
+    ⚠️ `text` est borné : au-delà, ce n'est plus une retouche. Il part chez le
+    fournisseur du modèle tel quel — c'est la seule donnée libre de la requête.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    text: str = Field(min_length=1, max_length=2000)
+    base: BaseContent
+
+
 class BaseReplace(BaseModel):
     """Remplacement INTÉGRAL de la BASE, ET re-datation des semaines du bloc.
 
@@ -228,3 +254,12 @@ class BaseReplace(BaseModel):
 
     base: BaseContent
     weekDates: list[WeekDate] | None = Field(default=None, max_length=60)
+    # ⚠️ ABSENT = FAUX, et c'est ce qui le tient hors de la file hors ligne : une
+    # trame rejouée plus tard ne réécrit pas une semaine qu'on a peut-être
+    # entraînée entre-temps. Seul un geste en ligne le pose.
+    # `| None` pour que le contrat le dise FACULTATIF : un défaut non nul est
+    # rendu obligatoire dans les types du front, et la file devrait l'écrire.
+    alignWeek: bool | None = Field(
+        default=None,
+        description="Reporte aussi la trame sur la semaine 1, dans la même transaction. "
+                    "Refusé (409) si la semaine n'est pas alignable.")

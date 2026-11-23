@@ -1861,6 +1861,14 @@ export interface paths {
          *
          *     Les lignes sont supprimées puis réinsérées : leur identité est leur position,
          *     elles n'ont pas de clé propre côté client.
+         *
+         *     Avec `alignWeek`, la semaine 1 est reportée sur la trame qui vient d'être
+         *     écrite : elle redevient ce que la trame génère, en gardant l'identité de ses
+         *     lignes.
+         *
+         *     Raises:
+         *         ErreurMetier: `semaine_non_alignable` (409), sous `alignWeek` seulement —
+         *             et la trame n'est alors pas écrite non plus.
          */
         put: operations["replace_base_programs__program_id__blocks__block_id__base_put"];
         post?: never;
@@ -2022,6 +2030,57 @@ export interface paths {
          *     étiquettes d'affichage (`apercu-…`) : rien n'existe en base.
          */
         post: operations["preview_week_programs__program_id__blocks__block_id__base_preview_week_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/programs/{program_id}/blocks/{block_id}/base/week-diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Week Diff
+         * @description Rend la semaine que la BASE ENVOYÉE produirait, et ce qu'elle change — sans rien écrire.
+         *
+         *     L'aperçu de `preview-week`, plus l'écart avec la semaine de référence
+         *     (cf. `SemaineComparee`). Le même appariement que l'écriture de `alignWeek` :
+         *     la grille annonce ce qui sera écrit.
+         */
+        post: operations["week_diff_programs__program_id__blocks__block_id__base_week_diff_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/programs/{program_id}/blocks/{block_id}/base/proposal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Propose Base
+         * @description Traduit des retouches DÉCRITES en une trame proposée — sans rien écrire.
+         *
+         *     Le coach lit ensuite la proposition dans la grille (`week-diff`) et
+         *     l'enregistre, ou non, par `PUT /base`.
+         *
+         *     Raises:
+         *         ErreurMetier: `redacteur_indisponible` (503), `proposition_inapplicable`
+         *             (422) — par `redacteur.proposer`.
+         */
+        post: operations["propose_base_programs__program_id__blocks__block_id__base_proposal_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3117,6 +3176,17 @@ export interface components {
             semaines: components["schemas"]["SemaineDObjectif"][];
         };
         /**
+         * BaseCompare
+         * @description Le brouillon de BASE dont on veut voir la semaine ET ce qu'elle change.
+         *
+         *     `reference` est la trame à laquelle comparer quand la semaine 1 ne peut pas
+         *     servir de référence (cf. `SemaineComparee`) : celle d'avant une proposition.
+         */
+        BaseCompare: {
+            base: components["schemas"]["BaseContent"];
+            reference?: components["schemas"]["BaseContent"] | null;
+        };
+        /**
          * BaseContent
          * @description La trame elle-même.
          */
@@ -3185,6 +3255,18 @@ export interface components {
             base: components["schemas"]["BaseContent"];
         };
         /**
+         * BaseProposal
+         * @description Des retouches DÉCRITES en langage courant, et la trame à laquelle les appliquer.
+         *
+         *     ⚠️ `text` est borné : au-delà, ce n'est plus une retouche. Il part chez le
+         *     fournisseur du modèle tel quel — c'est la seule donnée libre de la requête.
+         */
+        BaseProposal: {
+            /** Text */
+            text: string;
+            base: components["schemas"]["BaseContent"];
+        };
+        /**
          * BaseReplace
          * @description Remplacement INTÉGRAL de la BASE, ET re-datation des semaines du bloc.
          *
@@ -3200,6 +3282,11 @@ export interface components {
             base: components["schemas"]["BaseContent"];
             /** Weekdates */
             weekDates?: components["schemas"]["WeekDate"][] | null;
+            /**
+             * Alignweek
+             * @description Reporte aussi la trame sur la semaine 1, dans la même transaction. Refusé (409) si la semaine n'est pas alignable.
+             */
+            alignWeek?: boolean | null;
         };
         /**
          * BibliothequeLue
@@ -4072,6 +4159,21 @@ export interface components {
              */
             exercices: components["schemas"]["ExerciceDeDouleur"][];
         };
+        /** EcartDeSemaine */
+        EcartDeSemaine: {
+            /**
+             * Sessions
+             * @description Alignées sur les séances de `week`.
+             */
+            sessions: components["schemas"]["SeanceComparee"][];
+            /** Removedsessions */
+            removedSessions: components["schemas"]["SeanceDisparue"][];
+            /**
+             * Changed
+             * @description Faux quand la semaine de référence est déjà celle de l'aperçu.
+             */
+            changed: boolean;
+        };
         /**
          * EntreeCreee
          * @description ⚠️ PAS DE `ok`, comme `AthleteCree`. Voir là-bas.
@@ -4118,7 +4220,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "erreur_interne" | "route_introuvable" | "methode_non_autorisee" | "token_invalide" | "email_non_verifie" | "reserve_aux_coachs" | "reserve_aux_admins" | "reserve_au_staff" | "reserve_aux_kines" | "reserve_aux_membres" | "athlete_hors_perimetre" | "programme_hors_perimetre" | "champs_reserves_au_staff" | "prescription_reservee_au_staff" | "athlete_introuvable" | "programme_introuvable" | "utilisateur_introuvable" | "structure_inconnue" | "profil_introuvable" | "profil_requis_avant_photo" | "competition_introuvable" | "evenement_introuvable" | "bilan_introuvable" | "douleur_introuvable" | "modele_introuvable" | "note_introuvable" | "rubrique_introuvable" | "test_introuvable" | "resultat_introuvable" | "entree_introuvable" | "record_introuvable" | "seance_introuvable" | "signalement_introuvable" | "exercice_introuvable" | "objet_arbre_introuvable" | "identifiant_pris" | "objectif_introuvable" | "coach_encore_reference" | "kine_a_des_athletes" | "bilan_deja_finalise" | "bilan_incomplet" | "mouvement_inconnu" | "test_non_bilateral" | "test_sans_mesure" | "modele_vide" | "modele_utilise" | "rubrique_non_vide" | "test_utilise" | "email_fige_par_le_compte" | "email_fige_par_le_dossier_kine" | "slug_deja_pris" | "slug_immuable" | "entree_deja_existante" | "dernier_bloc" | "semaine_deja_remplie" | "base_sans_dates" | "essais_perdus" | "slug_requis" | "pas_un_kine" | "identifiant_invalide" | "pas_un_lift_de_competition" | "jour_hors_competition" | "categorie_exige_le_genre" | "categorie_invalide" | "motif_exige_un_echec" | "verdict_sans_charge" | "annonce_en_baisse" | "categorie_dans_deux_flights" | "flight_en_double" | "fin_avant_debut" | "date_invalide" | "date_future" | "intervalle_inverse" | "competition_hors_exercices" | "reordonnancement_incoherent" | "seance_d_une_autre_semaine" | "objectifs_perimes" | "objectif_en_double" | "competition_perimee" | "coach_inconnu" | "coach_d_une_autre_structure" | "photo_trop_lourde" | "media_trop_lourd" | "media_format_refuse" | "photo_pas_png" | "base_injoignable" | "corps_invalide";
+            code: "erreur_interne" | "route_introuvable" | "methode_non_autorisee" | "token_invalide" | "email_non_verifie" | "reserve_aux_coachs" | "reserve_aux_admins" | "reserve_au_staff" | "reserve_aux_kines" | "reserve_aux_membres" | "athlete_hors_perimetre" | "programme_hors_perimetre" | "champs_reserves_au_staff" | "prescription_reservee_au_staff" | "athlete_introuvable" | "programme_introuvable" | "utilisateur_introuvable" | "structure_inconnue" | "profil_introuvable" | "profil_requis_avant_photo" | "competition_introuvable" | "evenement_introuvable" | "bilan_introuvable" | "douleur_introuvable" | "modele_introuvable" | "note_introuvable" | "rubrique_introuvable" | "test_introuvable" | "resultat_introuvable" | "entree_introuvable" | "record_introuvable" | "seance_introuvable" | "signalement_introuvable" | "exercice_introuvable" | "objet_arbre_introuvable" | "identifiant_pris" | "objectif_introuvable" | "coach_encore_reference" | "kine_a_des_athletes" | "bilan_deja_finalise" | "bilan_incomplet" | "mouvement_inconnu" | "proposition_inapplicable" | "test_non_bilateral" | "test_sans_mesure" | "modele_vide" | "modele_utilise" | "rubrique_non_vide" | "test_utilise" | "email_fige_par_le_compte" | "email_fige_par_le_dossier_kine" | "slug_deja_pris" | "slug_immuable" | "entree_deja_existante" | "dernier_bloc" | "semaine_deja_remplie" | "semaine_non_alignable" | "base_sans_dates" | "essais_perdus" | "slug_requis" | "pas_un_kine" | "identifiant_invalide" | "pas_un_lift_de_competition" | "jour_hors_competition" | "categorie_exige_le_genre" | "categorie_invalide" | "motif_exige_un_echec" | "verdict_sans_charge" | "annonce_en_baisse" | "categorie_dans_deux_flights" | "flight_en_double" | "fin_avant_debut" | "date_invalide" | "date_future" | "intervalle_inverse" | "competition_hors_exercices" | "reordonnancement_incoherent" | "seance_d_une_autre_semaine" | "objectifs_perimes" | "objectif_en_double" | "competition_perimee" | "coach_inconnu" | "coach_d_une_autre_structure" | "photo_trop_lourde" | "media_trop_lourd" | "media_format_refuse" | "photo_pas_png" | "base_injoignable" | "redacteur_indisponible" | "corps_invalide";
             /** Detail */
             detail: string;
             /** Status */
@@ -4709,6 +4811,27 @@ export interface components {
             supports?: string[] | null;
         };
         /**
+         * LigneComparee
+         * @description Ce qui distingue une ligne de l'aperçu de la ligne existante qu'elle devient.
+         */
+        LigneComparee: {
+            /**
+             * Added
+             * @description La ligne n'existe pas encore : elle sera créée.
+             */
+            added: boolean;
+            /**
+             * Movedfrom
+             * @description Le nom de la séance qu'elle quitte, si elle en change.
+             */
+            movedFrom: string | null;
+            /**
+             * Fields
+             * @description Les champs dont la valeur diffère. `groupId` y dit un groupe dont les MEMBRES changent, pas une étiquette refabriquée.
+             */
+            fields: string[];
+        };
+        /**
          * LigneDeMatrice
          * @description Une case de la matrice coach × jour d'UNE compétition.
          *
@@ -4804,6 +4927,15 @@ export interface components {
             link: string | null;
             /** Mechano */
             mechano: number | null;
+        };
+        /** LigneRetiree */
+        LigneRetiree: {
+            /**
+             * At
+             * @description Son rang dans la séance qu'elle quitte.
+             */
+            at: number;
+            line: components["schemas"]["LigneDeSeance"];
         };
         /**
          * LigneSupprimee
@@ -5052,6 +5184,16 @@ export interface components {
             preferences?: components["schemas"]["Preferences"];
             /** Structures */
             structures: components["schemas"]["StructureDeMoi"][];
+        };
+        /**
+         * MouvementInconnu
+         * @description Un exercice proposé qui n'est pas dans la bibliothèque, et ceux qui lui ressemblent.
+         */
+        MouvementInconnu: {
+            /** Name */
+            name: string;
+            /** Suggestions */
+            suggestions: string[];
         };
         /**
          * MouvementLu
@@ -5737,6 +5879,24 @@ export interface components {
             langues?: string[] | null;
         };
         /**
+         * PropositionDeTrame
+         * @description La trame retouchée selon la description — RIEN n'est écrit.
+         *
+         *     ⚠️ Elle ne s'enregistre pas telle quelle tant que `unknownMovements` n'est pas
+         *     vide : l'écriture refuserait ces noms (`mouvement_inconnu`). Le coach crée
+         *     l'entrée ou remplace l'exercice d'abord.
+         */
+        PropositionDeTrame: {
+            base: components["schemas"]["BaseDuBloc"];
+            /**
+             * Remarks
+             * @description Ce que la rédaction n'a pas su trancher, pour le coach.
+             */
+            remarks: string[];
+            /** Unknownmovements */
+            unknownMovements: components["schemas"]["MouvementInconnu"][];
+        };
+        /**
          * RecordLu
          * @description Une case du tableau des records, AVEC son contexte.
          *
@@ -5905,6 +6065,25 @@ export interface components {
             /** Ordre */
             ordre?: number | null;
         };
+        /** SeanceComparee */
+        SeanceComparee: {
+            /** Added */
+            added: boolean;
+            /**
+             * Lines
+             * @description Une entrée par ligne de la séance de l'aperçu, dans le même ordre.
+             */
+            lines: components["schemas"]["LigneComparee"][];
+            /** Removed */
+            removed: components["schemas"]["LigneRetiree"][];
+        };
+        /** SeanceDisparue */
+        SeanceDisparue: {
+            /** Name */
+            name: string;
+            /** Removed */
+            removed: components["schemas"]["LigneRetiree"][];
+        };
         /** SeanceDuJour */
         SeanceDuJour: {
             /** Sessionid */
@@ -5951,6 +6130,28 @@ export interface components {
             macroNumber: number | null;
             /** Blocknumber */
             blockNumber: number | null;
+        };
+        /**
+         * SemaineComparee
+         * @description L'aperçu d'une trame, et son écart avec la semaine de référence.
+         *
+         *     La référence est la semaine 1 quand elle est ALIGNABLE — c'est elle que
+         *     l'écriture retoucherait. Sinon, la semaine que génère la trame `reference`
+         *     envoyée par l'appelant ; sans elle, l'écart est vide.
+         */
+        SemaineComparee: {
+            week: components["schemas"]["SemaineLue"];
+            diff: components["schemas"]["EcartDeSemaine"];
+            /**
+             * Alignable
+             * @description La trame peut se reporter sur la semaine 1 (`alignWeek` de `PUT /base`) : une seule semaine dans le bloc, sans réalisé.
+             */
+            alignable: boolean;
+            /**
+             * Canpropose
+             * @description La rédaction assistée est allumée : `POST /base/proposal` répondra.
+             */
+            canPropose: boolean;
         };
         /**
          * SemaineDObjectif
@@ -11383,6 +11584,15 @@ export interface operations {
                     "application/json": components["schemas"]["Erreur"];
                 };
             };
+            /** @description Conflit avec l'état existant (unicité, ou dépendance qui empêche). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -11900,6 +12110,141 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    week_diff_programs__program_id__blocks__block_id__base_week_diff_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                program_id: string;
+                block_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BaseCompare"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SemaineComparee"];
+                };
+            };
+            /** @description Jeton absent, expiré ou invalide. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Authentifié, mais hors de son périmètre. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    propose_base_programs__program_id__blocks__block_id__base_proposal_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                program_id: string;
+                block_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BaseProposal"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PropositionDeTrame"];
+                };
+            };
+            /** @description Jeton absent, expiré ou invalide. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Authentifié, mais hors de son périmètre. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Dépendance indisponible. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
                 };
             };
         };

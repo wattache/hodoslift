@@ -219,6 +219,48 @@
     "foisEnTier_many": "{{count}} razy jako {{tier}}",
     "foisEnTier_other": "{{count}} razy jako {{tier}}",
     "format": "Format",
+    "decrire": {
+      "titre": "Opisz zmiany",
+      "aide": "Napisz, co chcesz zmienić, tak jak byś to powiedział. Nic nie zostanie zapisane, dopóki nie zobaczysz siatki.",
+      "exemple": "dipy w poniedziałek, usuwam przysiad startowy, 3 × 10 szrugsów we wtorek…",
+      "proposer": "Zaproponuj",
+      "enCours": "Przygotowywanie…",
+      "aVerifier": "Propozycja do sprawdzenia: nic nie zostało jeszcze zapisane.",
+      "rienNeChange": "Opis niczego nie zmienia w szablonie.",
+      "appliquer": "Zastosuj do szablonu",
+      "appliquerEtReporter": "Zastosuj do szablonu i tygodnia 1",
+      "abandonner": "Odrzuć",
+      "inconnu": "„{{nom}}” nie ma w bibliotece.",
+      "creer": "Utwórz ćwiczenie",
+      "remplacerPar": "Zastąp przez {{nom}}"
+    },
+    "reporter": {
+      "bouton": "Przenieś na tydzień 1",
+      "explication": "Tydzień 1 nie odpowiada już szablonowi. Na zielono i czerwono: co zmieni przeniesienie."
+    },
+    "ecart": {
+      "ajoute": "dodane",
+      "retire": "usunięte",
+      "venuDe": "przeniesione z: {{seance}}",
+      "venuDeEtModifie": "przeniesione z: {{seance}} · {{champs}}",
+      "modifie": "zmienione · {{champs}}",
+      "champ": {
+        "series": "serie",
+        "reps": "powtórzenia",
+        "charge": "obciążenie",
+        "tempo": "tempo",
+        "repos": "przerwa",
+        "rpe": "RPE",
+        "note": "notatka",
+        "variantes": "warianty",
+        "format": "format",
+        "assistance": "asysta",
+        "increment": "przyrost",
+        "nature": "rodzaj",
+        "tier": "tier",
+        "groupe": "grupa"
+      }
+    },
     "genererLaSemaine1": "Wygeneruj tydzień 1",
     "historique": "Historia",
     "incrAbrege": "Przyrost",
@@ -1518,6 +1560,18 @@
       "base_sans_dates": {
         "title": "Szablon nie ma dat",
         "hint": "Ustaw początek i koniec tygodnia 1 w szablonie przed generowaniem: kolejne tygodnie biorą z nich swoje daty."
+      },
+      "semaine_non_alignable": {
+        "title": "Tydzień 1 nie może już podążać za szablonem",
+        "hint": "Został już przetrenowany albo blok ma kolejny tydzień. Szablon nie został zmieniony."
+      },
+      "redacteur_indisponible": {
+        "title": "Asystent redakcji nie odpowiada",
+        "hint": "Spróbuj ponownie za chwilę albo popraw szablon ręcznie."
+      },
+      "proposition_inapplicable": {
+        "title": "Opisu nie udało się przełożyć",
+        "hint": "Sformułuj go prościej albo popraw szablon ręcznie."
       },
       "semaine_deja_remplie": {
         "title": "Ten tydzień ma już sesje",

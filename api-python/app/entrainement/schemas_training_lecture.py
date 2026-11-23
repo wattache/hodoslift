@@ -444,3 +444,90 @@ class ArbreLu(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     macros: list[MacroLu] = Field(description="Ordonnés par numéro, comme tous les niveaux")
+
+
+# --------------------------------------------------------------------------- #
+# L'ÉCART — ce qu'une trame retouchée change à la semaine qui existe
+# --------------------------------------------------------------------------- #
+
+class LigneComparee(BaseModel):
+    """Ce qui distingue une ligne de l'aperçu de la ligne existante qu'elle devient."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    added: bool = Field(description="La ligne n'existe pas encore : elle sera créée.")
+    movedFrom: str | None = Field(description="Le nom de la séance qu'elle quitte, si elle en change.")
+    fields: list[str] = Field(
+        description="Les champs dont la valeur diffère. `groupId` y dit un groupe dont "
+                    "les MEMBRES changent, pas une étiquette refabriquée.")
+
+
+class LigneRetiree(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    at: int = Field(description="Son rang dans la séance qu'elle quitte.")
+    line: LigneDeSeance
+
+
+class SeanceComparee(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    added: bool
+    lines: list[LigneComparee] = Field(description="Une entrée par ligne de la séance de l'aperçu, dans le même ordre.")
+    removed: list[LigneRetiree]
+
+
+class SeanceDisparue(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    removed: list[LigneRetiree]
+
+
+class EcartDeSemaine(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    sessions: list[SeanceComparee] = Field(description="Alignées sur les séances de `week`.")
+    removedSessions: list[SeanceDisparue]
+    changed: bool = Field(description="Faux quand la semaine de référence est déjà celle de l'aperçu.")
+
+
+class SemaineComparee(BaseModel):
+    """L'aperçu d'une trame, et son écart avec la semaine de référence.
+
+    La référence est la semaine 1 quand elle est ALIGNABLE — c'est elle que
+    l'écriture retoucherait. Sinon, la semaine que génère la trame `reference`
+    envoyée par l'appelant ; sans elle, l'écart est vide."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    week: SemaineLue
+    diff: EcartDeSemaine
+    alignable: bool = Field(
+        description="La trame peut se reporter sur la semaine 1 (`alignWeek` de "
+                    "`PUT /base`) : une seule semaine dans le bloc, sans réalisé.")
+    canPropose: bool = Field(
+        description="La rédaction assistée est allumée : `POST /base/proposal` répondra.")
+
+
+class MouvementInconnu(BaseModel):
+    """Un exercice proposé qui n'est pas dans la bibliothèque, et ceux qui lui ressemblent."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    suggestions: list[str]
+
+
+class PropositionDeTrame(BaseModel):
+    """La trame retouchée selon la description — RIEN n'est écrit.
+
+    ⚠️ Elle ne s'enregistre pas telle quelle tant que `unknownMovements` n'est pas
+    vide : l'écriture refuserait ces noms (`mouvement_inconnu`). Le coach crée
+    l'entrée ou remplace l'exercice d'abord."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    base: BaseDuBloc
+    remarks: list[str] = Field(description="Ce que la rédaction n'a pas su trancher, pour le coach.")
+    unknownMovements: list[MouvementInconnu]

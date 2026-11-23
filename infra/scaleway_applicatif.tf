@@ -204,6 +204,7 @@ resource "scaleway_container" "api_python" {
     DB_PASSWORD         = local.base_conteneurs.password
     SCALEWAY_SECRET_KEY = scaleway_iam_api_key.brokkr.secret_key
     VAPID_PRIVATE_KEY   = data.google_secret_manager_secret_version.vapid_private_key.secret_data
+    ANTHROPIC_API_KEY   = data.google_secret_manager_secret_version.anthropic_api_key.secret_data
   }
 
   # `/health` ne touche pas la base : un réveil de Neon ou une base lente ne

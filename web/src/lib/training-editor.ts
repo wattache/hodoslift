@@ -6,7 +6,7 @@ import { clesDeLArbre } from '@/api/cles';
 import { cleContenuDeBloc, contenuDeBloc, useBlockContent } from '@/api/hooks/use-block-content';
 import { useProgramStructure } from '@/api/hooks/use-structure';
 import { useTraining } from '@/api/hooks/use-training';
-import type { BlockBase, BlockObjective, ContenuDeBloc, Exercise, ExerciseEditing, ExerciseKind, MacroDeStructure, MacrocycleEditing, OneRepMax, Week, WeekEditing } from '@/api/types';
+import type { BaseReplace, BlockBase, BlockObjective, ContenuDeBloc, Exercise, ExerciseEditing, ExerciseKind, MacroDeStructure, MacrocycleEditing, OneRepMax, Week, WeekEditing } from '@/api/types';
 import { objectifsSynchronises, semainesDuBloc } from '@/lib/objectif-de-base';
 import { isFirebaseConfigured } from '@/firebase';
 import { appliquerLaFile, useFileHorsLigne, type CibleSupprimable, type Geste } from '@/lib/file-hors-ligne';
@@ -222,6 +222,7 @@ export interface TrainingEditor {
   /* BASE du bloc */
   updateBlockBase: (blockIndex: number, base: BlockBase) => Promise<void>;
   generateWeekOneFromBase: (blockIndex: number) => Promise<void>;
+  reporterLaTrame: (blockIndex: number, base: BlockBase) => Promise<boolean>;
 
   /** L'arbre ENTIER — vide tant que `arbreComplet` n'est pas demandé.
    *
@@ -1352,6 +1353,33 @@ export function useTrainingEditor(
     invalidate();
   }, [appelStructurel, commit, invalidate, oublierPatchs, programId]);
 
+  /** REPORTER LA TRAME SUR LA SEMAINE 1 : la trame et la semaine dans la MÊME
+   *  écriture (`alignWeek`). Rend `true` si brokkr l'a acceptée.
+   *
+   *  ⚠️ EN DIRECT, PAS PAR LA FILE. Le report réécrit des lignes de séance :
+   *  rejoué plus tard, il porterait sur une semaine que l'athlète a peut-être
+   *  entraînée entre-temps. brokkr le refuserait — mais le coach l'apprendrait
+   *  après coup, sur une trame qu'il croyait reportée. */
+  const reporterLaTrame = useCallback(async (blockIndex: number, base: BlockBase): Promise<boolean> => {
+    const { macroIndex } = selectionRef.current;
+    const macro = macrosRef.current[macroIndex];
+    const block = macro?.blocks[blockIndex];
+    if (!macro || !block) return false;
+
+    const res = await appelStructurel(() => api.put<unknown, BaseReplace>(
+      `/programs/${programId}/blocks/${block.id}/base`, { base, alignWeek: true }));
+    if (res === null) return false;
+    // Les lignes que le report retire emportent leurs frappes en attente.
+    if (block.weeks[0]) oublierPatchs(idsDuSousArbre(block.weeks[0]));
+    const next = deepClone(macrosRef.current);
+    const b = next[macroIndex]?.blocks[blockIndex];
+    if (b) b.base = base;
+    commit(next);
+    // La semaine a changé de forme côté serveur : on la relit, on ne la devine pas.
+    invalidate();
+    return true;
+  }, [appelStructurel, commit, invalidate, oublierPatchs, programId]);
+
   return {
     macros,
     arbreComplet: arbre ?? [],
@@ -1397,6 +1425,7 @@ export function useTrainingEditor(
     moveObjective,
     updateBlockBase,
     generateWeekOneFromBase,
+    reporterLaTrame,
     // ⚠️ EXPOSÉ POUR L'ÉDITEUR DE BASE (FRE-66), qui tient son propre brouillon
     // hors de cet arbre et doit savoir quand il peut le resemer sans écraser une
     // frappe. C'est la MÊME question que se pose le resync ci-dessus ; la poser

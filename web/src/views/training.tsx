@@ -562,6 +562,7 @@ export function TrainingView() {
                 pastBlocks={pastBlocksForBase}
                 onChange={base => { if (blockIndex >= 0) void editor.updateBlockBase(blockIndex, base); }}
                 onGenerate={() => { if (blockIndex >= 0) { void editor.generateWeekOneFromBase(blockIndex); setShowBase(false); } }}
+                onReporter={base => blockIndex >= 0 ? editor.reporterLaTrame(blockIndex, base) : Promise.resolve(false)}
                 onAjouterObjectif={o => editor.addObjective(o)}
                 objectifs={block.objectives ?? []}
                 onModifierObjectif={(i, o) => editor.replaceObjective(i, o)}

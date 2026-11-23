@@ -291,6 +291,12 @@ CODES: dict[str, str] = {
     # depuis une liste de noms en Python (FRE-122) : c'est la base qui refuse,
     # `_mouvement_inconnu` traduit.
     "mouvement_inconnu": "Ce mouvement n'existe pas dans la bibliothèque.",
+    # La rédaction assistée (`redacteur.py`) : le modèle n'a pas rendu de retouche
+    # applicable — refus, plafond de tours, réponse coupée. Rien n'est écrit.
+    "proposition_inapplicable": (
+        "La description n'a pas pu être traduite en retouches de la trame. "
+        "La reformuler, ou retoucher la trame à la main."
+    ),
     "test_non_bilateral": "Ce test n'a qu'un seul résultat : une mesure droite n'a pas de sens.",
     "test_sans_mesure": "Ce test ne se mesure pas : seul le ressenti est attendu.",
     "modele_vide": "Ce modèle ne contient aucun test : un bilan vide ne mesure rien.",
@@ -323,6 +329,14 @@ CODES: dict[str, str] = {
     "semaine_deja_remplie": (
         "La semaine porte déjà des séances : son contenu ne se remplace pas. "
         "Pour la régénérer, il faut la supprimer explicitement."
+    ),
+    # ⚠️ Reporter la trame RÉÉCRIT les lignes de la semaine 1. Ce n'est sûr que
+    # là où la semaine vaut encore ce que la trame génère : une seule semaine
+    # dans le bloc (la suivante RECOPIE la précédente, pas la trame), et aucune
+    # trace de réalisé dessus.
+    "semaine_non_alignable": (
+        "La trame ne se reporte que sur une semaine 1 non entraînée, tant que le "
+        "bloc n'en a pas d'autre."
     ),
     # ⚠️ Une trame sans dates fabrique du réalisé qui n'entre dans AUCUNE courbe
     # (FRE-138). La date de S1 est la source de toutes les autres : la génération
@@ -392,6 +406,9 @@ CODES: dict[str, str] = {
     "photo_pas_png": "Un fichier PNG est attendu.",
     # — Infrastructure ——————————————————————————————————————
     "base_injoignable": "La base de données ne répond pas.",
+    # Clé absente, service en panne ou délai dépassé : la trame se retouche
+    # toujours à la main.
+    "redacteur_indisponible": "La rédaction assistée ne répond pas pour le moment.",
     # — Le filet ————————————————————————————————————————————
     # ⚠️ La validation de Pydantic a son code à elle, distinct des 422 MÉTIER :
     # c'est la FORME du corps qui ne colle pas, pas une règle du domaine. Les

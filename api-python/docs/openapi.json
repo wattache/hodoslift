@@ -6766,7 +6766,7 @@
           "training"
         ],
         "summary": "Replace Base",
-        "description": "Remplace INTÉGRALEMENT la BASE, et redate les semaines du bloc.\n\nLes lignes sont supprimées puis réinsérées : leur identité est leur position,\nelles n'ont pas de clé propre côté client.",
+        "description": "Remplace INTÉGRALEMENT la BASE, et redate les semaines du bloc.\n\nLes lignes sont supprimées puis réinsérées : leur identité est leur position,\nelles n'ont pas de clé propre côté client.\n\nAvec `alignWeek`, la semaine 1 est reportée sur la trame qui vient d'être\nécrite : elle redevient ce que la trame génère, en gardant l'identité de ses\nlignes.\n\nRaises:\n    ErreurMetier: `semaine_non_alignable` (409), sous `alignWeek` seulement —\n        et la trame n'est alors pas écrite non plus.",
         "operationId": "replace_base_programs__program_id__blocks__block_id__base_put",
         "security": [
           {
@@ -6836,6 +6836,16 @@
           },
           "404": {
             "description": "La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflit avec l'état existant (unicité, ou dépendance qui empêche).",
             "content": {
               "application/json": {
                 "schema": {
@@ -7597,6 +7607,210 @@
           },
           "404": {
             "description": "La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/programs/{program_id}/blocks/{block_id}/base/week-diff": {
+      "post": {
+        "tags": [
+          "training"
+        ],
+        "summary": "Week Diff",
+        "description": "Rend la semaine que la BASE ENVOYÉE produirait, et ce qu'elle change — sans rien écrire.\n\nL'aperçu de `preview-week`, plus l'écart avec la semaine de référence\n(cf. `SemaineComparee`). Le même appariement que l'écriture de `alignWeek` :\nla grille annonce ce qui sera écrit.",
+        "operationId": "week_diff_programs__program_id__blocks__block_id__base_week_diff_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "program_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Program Id"
+            }
+          },
+          {
+            "name": "block_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Block Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BaseCompare"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SemaineComparee"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authentifié, mais hors de son périmètre.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/programs/{program_id}/blocks/{block_id}/base/proposal": {
+      "post": {
+        "tags": [
+          "training"
+        ],
+        "summary": "Propose Base",
+        "description": "Traduit des retouches DÉCRITES en une trame proposée — sans rien écrire.\n\nLe coach lit ensuite la proposition dans la grille (`week-diff`) et\nl'enregistre, ou non, par `PUT /base`.\n\nRaises:\n    ErreurMetier: `redacteur_indisponible` (503), `proposition_inapplicable`\n        (422) — par `redacteur.proposer`.",
+        "operationId": "propose_base_programs__program_id__blocks__block_id__base_proposal_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "program_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Program Id"
+            }
+          },
+          {
+            "name": "block_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Block Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BaseProposal"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropositionDeTrame"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authentifié, mais hors de son périmètre.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dépendance indisponible.",
             "content": {
               "application/json": {
                 "schema": {
@@ -12338,6 +12552,30 @@
         "title": "AvancementObjectif",
         "description": "Où en est l'athlète sur un objectif de bloc, calculé par brokkr (FRE-254).\n\n`fait` : meilleure charge réalisée sur le bloc par une ligne du même geste au\nschéma au moins égal ; `semaine` : celle de cette charge ; `depart` : la\ncharge de la première semaine mesurée ; `reste` : jusqu'à la borne basse ;\n`jauge` : le chemin fait, de 0 à 1. Tous `null` quand rien ne se mesure."
       },
+      "BaseCompare": {
+        "properties": {
+          "base": {
+            "$ref": "#/components/schemas/BaseContent"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BaseContent"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "base"
+        ],
+        "title": "BaseCompare",
+        "description": "Le brouillon de BASE dont on veut voir la semaine ET ce qu'elle change.\n\n`reference` est la trame à laquelle comparer quand la semaine 1 ne peut pas\nservir de référence (cf. `SemaineComparee`) : celle d'avant une proposition."
+      },
       "BaseContent": {
         "properties": {
           "daySplit": {
@@ -12569,6 +12807,27 @@
         "title": "BasePreview",
         "description": "Le brouillon de BASE dont on veut voir la semaine — sans l'enregistrer.\n\n⚠️ Même forme que `BaseReplace.base`, et le même modèle : un aperçu plus\npermissif montrerait une semaine que l'enregistrement refuserait ensuite."
       },
+      "BaseProposal": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "base": {
+            "$ref": "#/components/schemas/BaseContent"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text",
+          "base"
+        ],
+        "title": "BaseProposal",
+        "description": "Des retouches DÉCRITES en langage courant, et la trame à laquelle les appliquer.\n\n⚠️ `text` est borné : au-delà, ce n'est plus une retouche. Il part chez le\nfournisseur du modèle tel quel — c'est la seule donnée libre de la requête."
+      },
       "BaseReplace": {
         "properties": {
           "base": {
@@ -12588,6 +12847,18 @@
               }
             ],
             "title": "Weekdates"
+          },
+          "alignWeek": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alignweek",
+            "description": "Reporte aussi la trame sur la semaine 1, dans la même transaction. Refusé (409) si la semaine n'est pas alignable."
           }
         },
         "additionalProperties": false,
@@ -14809,6 +15080,38 @@
         "title": "DouleurSignalee",
         "description": "Une douleur notée ce jour-là.\n\n⚠️ TYPÉE, LÀ OÙ LE QUESTIONNAIRE ÉTAIT LIBRE. Le bloc `kine` n'était pas\ndécrit au contrat parce que les questions n'étaient pas arrêtées — c'était le\nbon compromis tant qu'on cherchait leur forme. Elles le sont : une douleur a\nune zone, une intensité et un commentaire. Ce qui reste libre est le TEXTE,\npas la structure autour."
       },
+      "EcartDeSemaine": {
+        "properties": {
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/SeanceComparee"
+            },
+            "type": "array",
+            "title": "Sessions",
+            "description": "Alignées sur les séances de `week`."
+          },
+          "removedSessions": {
+            "items": {
+              "$ref": "#/components/schemas/SeanceDisparue"
+            },
+            "type": "array",
+            "title": "Removedsessions"
+          },
+          "changed": {
+            "type": "boolean",
+            "title": "Changed",
+            "description": "Faux quand la semaine de référence est déjà celle de l'aperçu."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sessions",
+          "removedSessions",
+          "changed"
+        ],
+        "title": "EcartDeSemaine"
+      },
       "EntreeCreee": {
         "properties": {
           "id": {
@@ -14902,6 +15205,7 @@
               "bilan_deja_finalise",
               "bilan_incomplet",
               "mouvement_inconnu",
+              "proposition_inapplicable",
               "test_non_bilateral",
               "test_sans_mesure",
               "modele_vide",
@@ -14915,6 +15219,7 @@
               "entree_deja_existante",
               "dernier_bloc",
               "semaine_deja_remplie",
+              "semaine_non_alignable",
               "base_sans_dates",
               "essais_perdus",
               "slug_requis",
@@ -14946,6 +15251,7 @@
               "media_format_refuse",
               "photo_pas_png",
               "base_injoignable",
+              "redacteur_indisponible",
               "corps_invalide"
             ],
             "title": "Code"
@@ -16935,6 +17241,44 @@
         "type": "object",
         "title": "LibraryEntryPatch"
       },
+      "LigneComparee": {
+        "properties": {
+          "added": {
+            "type": "boolean",
+            "title": "Added",
+            "description": "La ligne n'existe pas encore : elle sera créée."
+          },
+          "movedFrom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Movedfrom",
+            "description": "Le nom de la séance qu'elle quitte, si elle en change."
+          },
+          "fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Fields",
+            "description": "Les champs dont la valeur diffère. `groupId` y dit un groupe dont les MEMBRES changent, pas une étiquette refabriquée."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "added",
+          "movedFrom",
+          "fields"
+        ],
+        "title": "LigneComparee",
+        "description": "Ce qui distingue une ligne de l'aperçu de la ligne existante qu'elle devient."
+      },
       "LigneDeMatrice": {
         "properties": {
           "coachUid": {
@@ -17377,6 +17721,25 @@
         ],
         "title": "LigneDeSeance",
         "description": "Une ligne d'exercice DANS une séance : la prescription et son réalisé."
+      },
+      "LigneRetiree": {
+        "properties": {
+          "at": {
+            "type": "integer",
+            "title": "At",
+            "description": "Son rang dans la séance qu'elle quitte."
+          },
+          "line": {
+            "$ref": "#/components/schemas/LigneDeSeance"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "at",
+          "line"
+        ],
+        "title": "LigneRetiree"
       },
       "LigneSupprimee": {
         "properties": {
@@ -18088,6 +18451,29 @@
         ],
         "title": "MoiLu",
         "description": "`GET /users/me` — qui suis-je, et à quels titres. Ouverte à tout compte authentifié.\n\nLes trois booléens sont ce sur quoi le front branche sa navigation : le rôle\ny est un FAIT, pas une permission. Ce que chacun ouvre se décide côté serveur,\nprogramme par programme (`app/socle/authz.py`)."
+      },
+      "MouvementInconnu": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "suggestions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Suggestions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "suggestions"
+        ],
+        "title": "MouvementInconnu",
+        "description": "Un exercice proposé qui n'est pas dans la bibliothèque, et ceux qui lui ressemblent."
       },
       "MouvementLu": {
         "properties": {
@@ -20208,6 +20594,37 @@
         "title": "ProfilCoachLu",
         "description": "La forme COMMUNE aux deux GET (`/me` et `/{slug}`), miroir de `_payload`.\n\nUn seul modèle, comme il n'y a qu'une fonction de mappage : une divergence de\nnom ou de casse se paierait au front en `undefined` silencieux.\n\n⚠️ `langues` est NULLABLE et distinct d'une liste vide : le front n'affiche\naucune section « Langues » quand c'est `null`."
       },
+      "PropositionDeTrame": {
+        "properties": {
+          "base": {
+            "$ref": "#/components/schemas/BaseDuBloc"
+          },
+          "remarks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Remarks",
+            "description": "Ce que la rédaction n'a pas su trancher, pour le coach."
+          },
+          "unknownMovements": {
+            "items": {
+              "$ref": "#/components/schemas/MouvementInconnu"
+            },
+            "type": "array",
+            "title": "Unknownmovements"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "base",
+          "remarks",
+          "unknownMovements"
+        ],
+        "title": "PropositionDeTrame",
+        "description": "La trame retouchée selon la description — RIEN n'est écrit.\n\n⚠️ Elle ne s'enregistre pas telle quelle tant que `unknownMovements` n'est pas\nvide : l'écriture refuserait ces noms (`mouvement_inconnu`). Le coach crée\nl'entrée ou remplace l'exercice d'abord."
+      },
       "RecordLu": {
         "properties": {
           "movement": {
@@ -20694,6 +21111,59 @@
         "type": "object",
         "title": "RubriquePatch"
       },
+      "SeanceComparee": {
+        "properties": {
+          "added": {
+            "type": "boolean",
+            "title": "Added"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/LigneComparee"
+            },
+            "type": "array",
+            "title": "Lines",
+            "description": "Une entrée par ligne de la séance de l'aperçu, dans le même ordre."
+          },
+          "removed": {
+            "items": {
+              "$ref": "#/components/schemas/LigneRetiree"
+            },
+            "type": "array",
+            "title": "Removed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "added",
+          "lines",
+          "removed"
+        ],
+        "title": "SeanceComparee"
+      },
+      "SeanceDisparue": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "removed": {
+            "items": {
+              "$ref": "#/components/schemas/LigneRetiree"
+            },
+            "type": "array",
+            "title": "Removed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "removed"
+        ],
+        "title": "SeanceDisparue"
+      },
       "SeanceDuJour": {
         "properties": {
           "sessionId": {
@@ -20847,6 +21317,36 @@
         ],
         "title": "SemaineAthlete",
         "description": "Une semaine TOUS MOUVEMENTS CONFONDUS — le RPE global de l'athlète."
+      },
+      "SemaineComparee": {
+        "properties": {
+          "week": {
+            "$ref": "#/components/schemas/SemaineLue"
+          },
+          "diff": {
+            "$ref": "#/components/schemas/EcartDeSemaine"
+          },
+          "alignable": {
+            "type": "boolean",
+            "title": "Alignable",
+            "description": "La trame peut se reporter sur la semaine 1 (`alignWeek` de `PUT /base`) : une seule semaine dans le bloc, sans réalisé."
+          },
+          "canPropose": {
+            "type": "boolean",
+            "title": "Canpropose",
+            "description": "La rédaction assistée est allumée : `POST /base/proposal` répondra."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "week",
+          "diff",
+          "alignable",
+          "canPropose"
+        ],
+        "title": "SemaineComparee",
+        "description": "L'aperçu d'une trame, et son écart avec la semaine de référence.\n\nLa référence est la semaine 1 quand elle est ALIGNABLE — c'est elle que\nl'écriture retoucherait. Sinon, la semaine que génère la trame `reference`\nenvoyée par l'appelant ; sans elle, l'écart est vide."
       },
       "SemaineDObjectif": {
         "properties": {

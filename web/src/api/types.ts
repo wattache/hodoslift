@@ -379,9 +379,20 @@ export type ExerciseMove = components['schemas']['ExerciseMove'];
  *  semaines, en UNE écriture atomique. */
 export type BaseReplace = components['schemas']['BaseReplace'];
 
-/** Le corps du `POST /blocks/{id}/base/preview-week` — l'aperçu ne persiste
- *  rien, mais il passe par le même modèle de trame. */
-export type BasePreview = components['schemas']['BasePreview'];
+/** Le corps du `POST /blocks/{id}/base/week-diff` : la trame en brouillon, et
+ *  celle à laquelle la comparer quand la semaine 1 ne peut pas servir de repère. */
+export type BaseCompare = components['schemas']['BaseCompare'];
+
+/** L'aperçu d'une trame ET ce qu'il change — calculé par brokkr, avec
+ *  l'appariement qui sert aussi à l'écriture. `alignable` et `canPropose` disent
+ *  ce que l'éditeur a le droit de proposer sur ce bloc. */
+export type WeekCompared = components['schemas']['SemaineComparee'];
+export type WeekDiff = components['schemas']['EcartDeSemaine'];
+
+/** Des retouches décrites en langage courant (`POST /blocks/{id}/base/proposal`),
+ *  et la trame que brokkr en propose. Rien n'est écrit par cette route. */
+export type BaseProposal = components['schemas']['BaseProposal'];
+export type TrameProposal = components['schemas']['PropositionDeTrame'];
 
 /** Le corps du `PUT /blocks/{id}/objectives` — remplacement complet.
  *
