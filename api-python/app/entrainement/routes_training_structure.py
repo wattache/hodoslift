@@ -37,7 +37,7 @@ from app.entrainement.arbre_creation import (
 from app.entrainement.generation_semaine import generer_semaine
 from app.entrainement.semaine_suivante import semaine_suivante
 from app.entrainement.avancement_objectifs import cle_du_lien
-from app.entrainement.training_tree import objectifs_du_bloc, version_des_objectifs
+from app.entrainement.training_tree import objectifs_du_bloc, read_block_weeks, version_des_objectifs
 from app.entrainement.schemas_training_lecture import PropositionDeTrame, SemaineComparee, SemaineLue
 from app.entrainement import redacteur
 from app.bibliotheque.vocabulaire import vocabulaire_du_programme
@@ -405,12 +405,15 @@ def week_diff(program_id: str, block_id: str, payload: BaseCompare,
     la grille annonce ce qui sera écrit."""
     with get_session() as conn:
         bloc_sql = metier.verifier(conn, "bloc", program_id, block_id)
-        bloc = metier.bloc_de_l_arbre(conn, program_id, str(bloc_sql["id"]))
-        alignable = raison_de_ne_pas_aligner(conn, program_id, bloc) is None
+        # ⚠️ LES SEMAINES SEULES, pas le bloc entier : cette route répond à chaque
+        # retouche de la trame, et ne compare que des lignes. La trame, elle,
+        # vient du corps de la requête.
+        semaines = read_block_weeks(conn, program_id, str(bloc_sql["id"]))
+        alignable = raison_de_ne_pas_aligner(conn, program_id, semaines) is None
     base = payload.base.model_dump()
     voulues = seances_voulues(base)
     if alignable:
-        reference = bloc["weeks"][0]["sessions"]
+        reference = semaines[0]["sessions"]
     elif payload.reference is not None:
         # Habillée au contrat de lecture : l'écart rend les lignes retirées telles
         # qu'une lecture les rendrait.

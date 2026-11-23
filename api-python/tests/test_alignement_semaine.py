@@ -9,7 +9,7 @@ Ce que ces specs gardent :
   3. L'ANNONCE. `week-diff` dit ce que `alignWeek` écrit, et plus rien une fois écrit.
 """
 
-from sqlalchemy import text
+from sqlalchemy import event, text
 
 from tests.test_generation_semaine import _AUTH, _P, _accessoire, _base, _client, _generer, _poser_la_base, _principe
 
@@ -133,6 +133,30 @@ def test_week_diff_annonce_ce_que_le_report_ecrit(monde):
 
     assert _ecrire(monde, _apres(), alignWeek=True).status_code == 200
     assert _comparer(monde, _apres())["diff"]["changed"] is False
+
+
+def test_week_diff_ne_lit_que_ce_qu_il_compare(monde):
+    """Appelé à chaque retouche de la trame : il lit les séances, pas le bloc entier.
+
+    Mesuré en production avant ce test : douze lectures par frappe, dont sept pour
+    des objectifs, un avancement et une trame que la comparaison n'utilise pas."""
+    _semaine_generee(monde)
+    lectures: list[str] = []
+
+    def compter(conn, cursor, statement, parameters, context, executemany):
+        if statement.lstrip().upper().startswith("SELECT"):
+            lectures.append(statement)
+
+    event.listen(monde["pg"], "before_cursor_execute", compter)
+    try:
+        annonce = _comparer(monde, _apres())
+    finally:
+        event.remove(monde["pg"], "before_cursor_execute", compter)
+    # Le résultat n'a pas changé…
+    assert annonce["alignable"] is True and annonce["diff"]["changed"] is True
+    # … et il coûte six lectures : le droit d'accès, l'appartenance du bloc, ses
+    # semaines, leurs séances, leurs lignes, et la garde de réalisé.
+    assert len(lectures) <= 6, "\n".join(l[:80] for l in lectures)
 
 
 def test_sans_alignWeek_la_semaine_ne_bouge_pas(monde):

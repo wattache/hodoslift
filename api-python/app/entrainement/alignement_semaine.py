@@ -44,11 +44,12 @@ def seances_voulues(base: dict[str, Any]) -> list[dict[str, Any]]:
     return seances
 
 
-def raison_de_ne_pas_aligner(conn, program_id: str, bloc: dict[str, Any]) -> str | None:
+def raison_de_ne_pas_aligner(conn, program_id: str, semaines: list[dict[str, Any]]) -> str | None:
     """Pourquoi la trame ne peut pas se reporter sur ce bloc — `None` si elle le peut.
 
-    `bloc` est dans la forme de `bloc_de_l_arbre`."""
-    semaines = bloc.get("weeks") or []
+    `semaines` : celles du bloc, avec leurs séances lues (`read_block_weeks`, ou
+    `weeks` de `bloc_de_l_arbre`). L'aperçu et l'écriture posent la question par
+    cette seule fonction."""
     if not semaines:
         return "le bloc n'a pas de semaine 1"
     if len(semaines) > 1:
@@ -72,7 +73,7 @@ def aligner_la_semaine_1(conn, program_id: str, block_id: str, uid: str) -> dict
             défaut de ce module, qui annule la transaction.
     """
     bloc = metier.bloc_de_l_arbre(conn, program_id, block_id)
-    raison = raison_de_ne_pas_aligner(conn, program_id, bloc)
+    raison = raison_de_ne_pas_aligner(conn, program_id, bloc["weeks"])
     if raison is not None:
         raise ErreurMetier("semaine_non_alignable", status.HTTP_409_CONFLICT, raison)
     semaine = bloc["weeks"][0]

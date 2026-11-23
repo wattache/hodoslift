@@ -423,6 +423,26 @@ def read_structure(conn, program_id: str, voit_les_masquees: bool = True) -> dic
     } for m in macros]}
 
 
+def read_block_weeks(conn, program_id: str, block_id: str) -> list[dict]:
+    """Rend les semaines d'un bloc et leurs séances — sans la trame, les objectifs ni l'avancement.
+
+    Pour qui COMPARE une semaine à autre chose : `week-diff` est appelé à chaque
+    retouche de la trame, et n'a besoin que des lignes. Trois lectures, là où
+    `read_block` en fait dix.
+
+    ⚠️ Les mêmes requêtes et la même projection (`_sortie_seance`) que
+    `read_block_content` : une séance ne se lit que d'une façon (FRE-119).
+    Les semaines masquées sont là : l'appelant est du staff.
+    """
+    p = {"pid": program_id, "bid": block_id}
+    semaines = conn.execute(_SEMAINES_DU_BLOC, p).mappings().all()
+    seances = _grouper(conn.execute(_SEANCES_DU_BLOC, p).mappings().all(), "week_id")
+    exercices = _grouper(conn.execute(_EXERCICES_DU_BLOC, p).mappings().all(), "session_id")
+    return [{"id": str(w["id"]),
+             "sessions": [_sortie_seance(s, exercices) for s in seances.get(str(w["id"]), [])]}
+            for w in semaines]
+
+
 def read_block_content(conn, program_id: str, block_id: str,
                        voit_les_masquees: bool = True) -> dict | None:
     """Rend le CONTENU d'un seul bloc : sa trame, et les séances de ses semaines.
