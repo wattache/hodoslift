@@ -36,6 +36,10 @@ class Settings(BaseSettings):
     anthropic_service_account_id: str = ""   # svac_… — facultatif, la règle le fixe
     anthropic_workspace_id: str = ""         # wrkspc_… — exigé si la règle couvre plusieurs espaces
     anthropic_api_key: str = ""
+    #  · en LOCAL seulement, la connexion de la CLI `ant` (`ant auth login`) : un
+    #    poste de développeur n'a ni le jeton Google du service ni une clé. Jamais
+    #    posé en production, où personne n'est connecté à cette CLI.
+    redacteur_par_la_cli: bool = False
     # `production` sur Cloud Run. Sépare les flux dans Sentry, et décide de
     # `regex_d_origines` plus bas.
     sentry_environment: str = "local"

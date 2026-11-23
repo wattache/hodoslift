@@ -180,6 +180,18 @@ def test_une_cle_l_emporte_sur_la_federation(client_construit, monkeypatch):
     assert arguments["api_key"] == "cle-de-test" and "credentials" not in arguments
 
 
+def test_en_local_la_connexion_de_la_cli_allume_la_brique(client_construit, monkeypatch):
+    """Un poste de développeur n'a ni clé ni jeton Google : le SDK prend la connexion `ant`."""
+    monkeypatch.setattr(settings, "redacteur_par_la_cli", False)
+    assert redacteur.configure() is False
+    monkeypatch.setattr(settings, "redacteur_par_la_cli", True)
+    assert redacteur.configure() is True
+    redacteur._client()
+    (arguments,) = client_construit
+    # Ni clé ni identité fédérée : c'est ce qui laisse le SDK chercher le profil de la CLI.
+    assert arguments["api_key"] is None and "credentials" not in arguments
+
+
 def test_un_jeton_google_introuvable_est_un_redacteur_indisponible(modele):
     import google.auth.exceptions
     modele(google.auth.exceptions.DefaultCredentialsError("pas d'identité Google ici"))

@@ -113,7 +113,7 @@ def main() -> int:
                         help="sans ANTHROPIC_API_KEY : passer par le profil de la CLI `ant` (`ant auth login`)")
     args = parser.parse_args()
     if args.profil:
-        redacteur.configure = lambda: True
+        settings.redacteur_par_la_cli = True
     if not redacteur.configure():
         print("Ni clé ni fédération réglée : rien à éprouver (ou --profil, après `ant auth login`).",
               file=sys.stderr)

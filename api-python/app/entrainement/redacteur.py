@@ -168,8 +168,9 @@ def _fede() -> bool:
 
 
 def configure() -> bool:
-    """La brique est-elle allumée ? Sans clé NI fédération, la route refuse et le front ne propose rien."""
-    return bool(settings.anthropic_api_key) or _fede()
+    """La brique est-elle allumée ? Sans clé, ni fédération, ni CLI en local, la route
+    refuse et le front ne propose rien."""
+    return bool(settings.anthropic_api_key) or _fede() or settings.redacteur_par_la_cli
 
 
 def _jeton_google() -> str:
