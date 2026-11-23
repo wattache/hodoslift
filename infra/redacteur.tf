@@ -8,10 +8,16 @@
 # ⚠️ L'ORDRE DU PREMIER `apply`, et il compte : Cloud Run refuse une révision qui
 # référence un secret SANS version, et le bloc `data` ci-dessous échoue de même.
 #
-#   1. terraform apply -target=google_secret_manager_secret.anthropic_api_key
-#   2. gcloud secrets versions add brokkr-anthropic-api-key --data-file=-
-#      (coller la clé, puis Ctrl-D — jamais en argument, ni recopiée à la main)
-#   3. terraform apply
+#   1. terraform apply \
+#        -target=google_secret_manager_secret.anthropic_api_key \
+#        -target=google_secret_manager_secret_iam_member.brokkr_anthropic
+#   2. pbpaste | gcloud secrets versions add brokkr-anthropic-api-key --data-file=-
+#      (depuis le presse-papiers — jamais en argument, ni recopiée à la main)
+#   3. terraform apply -target=google_cloud_run_v2_service.brokkr
+#
+# ⚠️ CIBLÉ aux trois temps, et pas un `apply` nu : tant que la pile Scaleway
+# (scaleway_*.tf) n'est pas appliquée, un `apply` sans cible la créerait entière.
+# Le bloc `data` ci-dessous ne sert qu'à elle ; les cibles ne le lisent pas.
 #
 # Le plafond de dépense se pose sur la clé, dans la console Anthropic : pas de
 # limiteur dans le code.
