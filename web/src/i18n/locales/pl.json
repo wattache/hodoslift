@@ -261,6 +261,20 @@
         "groupe": "grupa"
       }
     },
+    "resume": {
+      "titre": "Zastosować te zmiany?",
+      "trameEtSemaine": "Szablon i tydzień 1 zostaną zmienione.",
+      "trameSeule": "Zmieniony zostanie tylko szablon: istniejące tygodnie pozostaną bez zmian.",
+      "valider": "Zastosuj",
+      "rien": "brak",
+      "ligneAjoutee": "+ {{seance}} · {{ligne}}",
+      "ligneRetiree": "− {{seance}} · {{ligne}}",
+      "ligneDeplacee": "→ {{ligne}}: {{de}} → {{vers}}",
+      "ligneModifiee": "~ {{seance}} · {{ligne}}: {{champs}}",
+      "seanceAjoutee": "+ sesja {{seance}}",
+      "seanceRetiree": "− sesja {{seance}}",
+      "ordreSeul": "Zmienia się kolejność wierszy."
+    },
     "genererLaSemaine1": "Wygeneruj tydzień 1",
     "historique": "Historia",
     "incrAbrege": "Przyrost",

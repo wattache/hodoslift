@@ -3562,6 +3562,24 @@ export interface components {
             F: string[];
         };
         /**
+         * ChampModifie
+         * @description Un champ d'une ligne, avant et après la retouche — de quoi écrire le résumé à valider.
+         */
+        ChampModifie: {
+            /** Field */
+            field: string;
+            /**
+             * Before
+             * @description La valeur d'avant, en texte ; `null` si le champ était vide.
+             */
+            before: string | null;
+            /**
+             * After
+             * @description La valeur d'après, en texte ; `null` si le champ se vide.
+             */
+            after: string | null;
+        };
+        /**
          * ChampsEcrits
          * @description Les PATCH partiels : ce qui a réellement été écrit.
          *
@@ -4830,6 +4848,11 @@ export interface components {
              * @description Les champs dont la valeur diffère. `groupId` y dit un groupe dont les MEMBRES changent, pas une étiquette refabriquée.
              */
             fields: string[];
+            /**
+             * Changes
+             * @description Les mêmes champs que `fields`, dans le même ordre, avec leurs valeurs.
+             */
+            changes: components["schemas"]["ChampModifie"][];
         };
         /**
          * LigneDeMatrice

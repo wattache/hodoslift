@@ -13591,6 +13591,47 @@
         "title": "CategoriesDePoids",
         "description": "Les codes de catégorie par genre, dans l'ordre logique.\n\n⚠️ Les DEUX clés sont toujours là, éventuellement vides : la route les force,\npour qu'un front qui indexe `categories.F` ne plante pas sur une base sans\ncatégorie féminine.\n\n⚠️ Donc AUCUN défaut ici. La règle des modèles de lecture a trois branches :\n\n* clé TOUJOURS envoyée → pas de défaut. Un `default_factory` la rendrait\n  optionnelle dans le contrat généré, donc `X | undefined` côté front ;\n* clé parfois OMISE (route servie avec `exclude_unset`) → `default_factory` ;\n* clé toujours envoyée mais parfois NULLE → `X | None`, sans défaut."
       },
+      "ChampModifie": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "title": "Field"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before",
+            "description": "La valeur d'avant, en texte ; `null` si le champ était vide."
+          },
+          "after": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After",
+            "description": "La valeur d'après, en texte ; `null` si le champ se vide."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "field",
+          "before",
+          "after"
+        ],
+        "title": "ChampModifie",
+        "description": "Un champ d'une ligne, avant et après la retouche — de quoi écrire le résumé à valider."
+      },
       "ChampsEcrits": {
         "properties": {
           "ok": {
@@ -17267,6 +17308,14 @@
             "type": "array",
             "title": "Fields",
             "description": "Les champs dont la valeur diffère. `groupId` y dit un groupe dont les MEMBRES changent, pas une étiquette refabriquée."
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/ChampModifie"
+            },
+            "type": "array",
+            "title": "Changes",
+            "description": "Les mêmes champs que `fields`, dans le même ordre, avec leurs valeurs."
           }
         },
         "additionalProperties": false,
@@ -17274,7 +17323,8 @@
         "required": [
           "added",
           "movedFrom",
-          "fields"
+          "fields",
+          "changes"
         ],
         "title": "LigneComparee",
         "description": "Ce qui distingue une ligne de l'aperçu de la ligne existante qu'elle devient."

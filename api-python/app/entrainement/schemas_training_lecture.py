@@ -450,6 +450,16 @@ class ArbreLu(BaseModel):
 # L'ÉCART — ce qu'une trame retouchée change à la semaine qui existe
 # --------------------------------------------------------------------------- #
 
+class ChampModifie(BaseModel):
+    """Un champ d'une ligne, avant et après la retouche — de quoi écrire le résumé à valider."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    field: str
+    before: str | None = Field(description="La valeur d'avant, en texte ; `null` si le champ était vide.")
+    after: str | None = Field(description="La valeur d'après, en texte ; `null` si le champ se vide.")
+
+
 class LigneComparee(BaseModel):
     """Ce qui distingue une ligne de l'aperçu de la ligne existante qu'elle devient."""
 
@@ -460,6 +470,8 @@ class LigneComparee(BaseModel):
     fields: list[str] = Field(
         description="Les champs dont la valeur diffère. `groupId` y dit un groupe dont "
                     "les MEMBRES changent, pas une étiquette refabriquée.")
+    changes: list[ChampModifie] = Field(
+        description="Les mêmes champs que `fields`, dans le même ordre, avec leurs valeurs.")
 
 
 class LigneRetiree(BaseModel):

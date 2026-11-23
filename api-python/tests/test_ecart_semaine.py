@@ -116,6 +116,25 @@ def test_l_ecart_du_contrat_range_les_retirees_dans_leur_seance():
     assert rendu["changed"] is True and rendu["removedSessions"] == []
 
 
+def test_chaque_champ_modifie_dit_sa_valeur_d_avant_et_d_apres():
+    """De quoi écrire le résumé que le coach valide : « repos 150 → 90 », pas seulement « repos »."""
+    lundi = ecart(semaine_existante(base_avant()), generer_semaine(base_apres())["sessions"])["sessions"][0]
+    par_nom = {l["name"]: marque for l, marque in
+               zip(generer_semaine(base_apres())["sessions"][0]["exercises"], lundi["lines"])}
+    assert par_nom["CABLE ILIAC ROW"]["changes"] == [{"field": "rest", "before": "150", "after": "90"}]
+    assert par_nom["PUSH UPS"]["changes"] == [
+        {"field": "reps", "before": "10/12", "after": "8"},
+        {"field": "rest", "before": "210", "after": "120"},
+        # Le bi-set est défait : sa nature s'efface, et l'étiquette de groupe n'a rien à montrer.
+        {"field": "groupKind", "before": "biset", "after": None},
+        {"field": "groupId", "before": None, "after": None},
+    ]
+    # Les noms de champs restent ceux de `fields`, dans le même ordre.
+    assert all([c["field"] for c in m["changes"]] == m["fields"] for m in lundi["lines"])
+    # Une ligne déplacée sans retouche n'a aucun champ à dire.
+    assert par_nom["DIPS"]["movedFrom"] == "Jeudi" and par_nom["DIPS"]["changes"] == []
+
+
 def test_un_jour_vide_de_la_grille_emporte_sa_seance():
     apres = base_avant()
     apres["daySplit"][1]["tiers"] = {}

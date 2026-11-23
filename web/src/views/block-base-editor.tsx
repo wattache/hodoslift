@@ -14,6 +14,7 @@ import { useProposition } from '@/api/hooks/use-proposition';
 import { useCreateLibraryEntry } from '@/api/hooks/use-library';
 import { DescriptionDeTrame } from '@/components/training/description-de-trame';
 import { toastSaveError } from '@/lib/save-error';
+import { resumeDeLEcart } from '@/lib/resume-de-l-ecart';
 import { orderedPrincipaux } from '@/lib/principaux';
 import { AIMED_RPE_OPTIONS } from '@/lib/rpe';
 import { champsDeGroupe, estChronometre, leReposSeSaisit, natureDe, type NatureDeGroupe } from '@/lib/groupe';
@@ -364,6 +365,9 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
   const apercu = useApercuSemaine(proposition?.base ?? draft, blockId, programId,
                                   proposition ? draft : null, reports);
   const previewWeek = apercu?.week ?? null;
+  // L'aperçu parle-t-il de la trame qui est à l'écran ? Une frappe plus récente
+  // que sa réponse, et ce qu'il annonce n'est plus ce qui s'écrirait.
+  const apercuAJour = !!apercu && apercu.pour === (proposition?.base ?? draft);
 
   const redaction = useProposition(programId, blockId);
   const creerEntree = useCreateLibraryEntry();
@@ -387,8 +391,23 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
   });
   /** La trame part avec son report quand la semaine 1 peut suivre ; sinon seule,
    *  par le chemin de toutes les retouches. */
+  /** RIEN NE S'ÉCRIT SANS UN OUI SUR LE RÉSUMÉ — le plan d'un `terraform apply`.
+   *
+   *  ⚠️ Le résumé est celui de l'écart que brokkr a rendu pour CETTE trame
+   *  (`apercuAJour`) : pas d'aperçu à jour, pas de validation, donc pas d'écriture.
+   *  Il dit aussi OÙ ça s'écrit — la trame seule, ou la trame et la semaine 1. */
+  const validerLeResume = async (reporte: boolean): Promise<boolean> => {
+    if (!apercu || !apercuAJour) return false;
+    return confirm({
+      title: t('base.resume.titre'),
+      description: reporte ? t('base.resume.trameEtSemaine') : t('base.resume.trameSeule'),
+      details: resumeDeLEcart(apercu.week, apercu.diff, t),
+      confirmLabel: t('base.resume.valider'),
+      tone: 'commit',
+    });
+  };
   const reporter = async (base: BlockBase): Promise<boolean> => {
-    if (!onReporter) return false;
+    if (!onReporter || !(await validerLeResume(true))) return false;
     setApplication(true);
     const acceptee = await onReporter(base);
     setApplication(false);
@@ -401,7 +420,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
       if (await reporter(proposition.base)) setProposition(null);
       return;
     }
-    commit(proposition.base);
+    if (await validerLeResume(false)) commit(proposition.base);
   };
 
   /* ---- Handlers (mutations de la base, sur le draft local) ---- */
@@ -1395,7 +1414,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
         {(apercu?.canPropose || proposition) && (
           <DescriptionDeTrame
             proposition={proposition}
-            change={apercu ? apercu.diff.changed : null}
+            change={apercu && apercuAJour ? apercu.diff.changed : null}
             reporte={!!apercu?.alignable && !!onReporter}
             enLigne={enLigne}
             redaction={redaction.isPending}
@@ -1410,7 +1429,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
         {/* LA SEMAINE 1 NE SUIT PLUS LA TRAME : une retouche faite après la
             génération. Le report la réaligne sans la supprimer — proposé
             seulement là où brokkr l'accepte (`alignable`). */}
-        {!proposition && apercu?.alignable && apercu.diff.changed && onReporter && (
+        {!proposition && apercuAJour && apercu?.alignable && apercu.diff.changed && onReporter && (
           <div role="status"
                className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gold/25 bg-gold/5 px-3 py-2 text-xs text-muted-foreground">
             <span>{t("base.reporter.explication")}</span>

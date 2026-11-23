@@ -244,6 +244,20 @@
         "groupe": "group"
       }
     },
+    "resume": {
+      "titre": "Apply these changes?",
+      "trameEtSemaine": "The template and week 1 will be changed.",
+      "trameSeule": "Only the template will be changed: existing weeks stay as they are.",
+      "valider": "Apply",
+      "rien": "none",
+      "ligneAjoutee": "+ {{seance}} · {{ligne}}",
+      "ligneRetiree": "− {{seance}} · {{ligne}}",
+      "ligneDeplacee": "→ {{ligne}}: {{de}} → {{vers}}",
+      "ligneModifiee": "~ {{seance}} · {{ligne}}: {{champs}}",
+      "seanceAjoutee": "+ session {{seance}}",
+      "seanceRetiree": "− session {{seance}}",
+      "ordreSeul": "The order of the lines changes."
+    },
     "genererLaSemaine1": "Generate week 1",
     "historique": "History",
     "incrAbrege": "Incr.",

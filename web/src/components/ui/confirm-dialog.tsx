@@ -29,6 +29,9 @@ export interface ConfirmOptions {
   title: string;
   /** Conséquence non évidente : ce qui part avec, ce qui est irréversible. */
   description?: string;
+  /** Le détail de ce qui va s'écrire, une ligne par changement — ce qu'on
+   *  valide en connaissance de cause, comme le plan d'un `terraform apply`. */
+  details?: string[];
   /** Verbe du bouton d'action. Défaut « Supprimer ». */
   confirmLabel?: string;
   /** `commit` : une validation définitive qui ne détruit rien (finaliser un
@@ -124,6 +127,17 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
                 )}
               </div>
             </div>
+
+            {/* Défilant : un résumé de trente lignes ne pousse pas les boutons hors
+                de l'écran, et le coach valide en voyant « Annuler ». */}
+            {pending?.options.details?.length ? (
+              <ul aria-label={pending.options.title}
+                  className="mt-4 max-h-64 overflow-y-auto rounded-md border border-border/60 bg-background/50 px-3 py-2 font-mono text-[11px] leading-relaxed text-foreground">
+                {pending.options.details.map((ligne, i) => (
+                  <li key={i} className="whitespace-pre-wrap">{ligne}</li>
+                ))}
+              </ul>
+            ) : null}
 
             <div className="mt-5 flex justify-end gap-2">
               <Button size="sm" variant="outline" onClick={() => settle(false)}>

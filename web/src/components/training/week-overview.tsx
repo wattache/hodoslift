@@ -4,6 +4,7 @@ import type { Exercise, ExerciseEditing, WeekDiff, WeekEditing } from "@/api/typ
 import { chaineSansLacher, estChronometre, leReposSeSaisit, libelleGroupe, natureDe, rangDansLeGroupe } from "@/lib/groupe";
 import { badgeKind, isTraining } from "@/lib/exercise-kind";
 import { afficherVariantes } from "@/lib/variantes";
+import { nomsDesChamps } from "@/lib/resume-de-l-ecart";
 import { rpeDotColor } from "@/lib/rpe";
 import { cn } from "@/lib/utils";
 import { champsDuGroupe, formatBadgeSuffix, formatReps, formatRestWithActual } from "./format";
@@ -48,19 +49,8 @@ type TFn = ReturnType<typeof useTranslation>['t'];
 /** Le mot qui dit ce qu'une ligne a de différent — `null` si elle n'a pas bougé. */
 function libelleDeLEcart(marque: WeekDiff['sessions'][number]['lines'][number], t: TFn): string | null {
   if (marque.added) return t('base.ecart.ajoute');
-  // ⚠️ `groupId` et `groupKind` disent la même chose au coach : son groupe a changé.
-  const noms: Record<string, string> = {
-    sets: t('base.ecart.champ.series'), reps: t('base.ecart.champ.reps'), repsUnit: t('base.ecart.champ.reps'),
-    weight: t('base.ecart.champ.charge'), tempo: t('base.ecart.champ.tempo'), rest: t('base.ecart.champ.repos'),
-    aimedRPE: t('base.ecart.champ.rpe'), coachNote: t('base.ecart.champ.note'),
-    variant: t('base.ecart.champ.variantes'), format: t('base.ecart.champ.format'),
-    clusterMode: t('base.ecart.champ.format'), clusterRest: t('base.ecart.champ.format'),
-    assistance: t('base.ecart.champ.assistance'), assistanceResiste: t('base.ecart.champ.assistance'),
-    increment: t('base.ecart.champ.increment'), incrementUnit: t('base.ecart.champ.increment'),
-    weightLocked: t('base.ecart.champ.charge'), kind: t('base.ecart.champ.nature'),
-    tier: t('base.ecart.champ.tier'), groupId: t('base.ecart.champ.groupe'),
-    groupKind: t('base.ecart.champ.groupe'), unbroken: t('base.ecart.champ.groupe'),
-  };
+  // Les mêmes noms que le résumé à valider : une seule table (`resume-de-l-ecart`).
+  const noms = nomsDesChamps(t);
   const champs = [...new Set(marque.fields.map(c => noms[c] ?? c))].join(', ');
   if (marque.movedFrom) {
     return champs

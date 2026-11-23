@@ -76,7 +76,21 @@ test('la grille annonce le report, puis « Reporter » réaligne la semaine 1 sa
   await apercu.screenshot({ path: 'test-results/ecart-de-trame.png' });
 
   const reporter = page.getByRole('button', { name: /Reporter sur la semaine 1|Carry over to week 1/ });
+
+  // RIEN NE S'ÉCRIT SANS UN OUI SUR LE RÉSUMÉ. Le dialogue dit chaque changement ;
+  // « Annuler » laisse la semaine telle qu'elle était.
   await reporter.click();
+  const resume = page.getByRole('dialog');
+  await expect(resume).toContainText(/Appliquer ces changements|Apply these changes/);
+  await expect(resume).toContainText('→ DIPS : J2 → J1');
+  await expect(resume).toContainText('− J2 · LEG CURL');
+  await resume.screenshot({ path: 'test-results/resume-a-valider.png' });
+  await resume.getByRole('button', { name: /Annuler|Cancel/ }).click();
+  await expect(resume).toHaveCount(0);
+  expect(lignesDeLaSemaine(bloc.id)).toEqual(avant);
+
+  await reporter.click();
+  await page.getByRole('dialog').getByRole('button', { name: /^Appliquer$|^Apply$/ }).click();
   // L'écart est vide une fois la semaine réalignée : le bouton n'a plus lieu d'être.
   await expect(reporter).toHaveCount(0, { timeout: 10_000 });
   await expect(apercu).not.toContainText(/venu de J2|moved from J2/);

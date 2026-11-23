@@ -81,7 +81,9 @@ export function DescriptionDeTrame({
   }
 
   const inconnus = proposition.unknownMovements;
-  const bloque = inconnus.length > 0 || application || !enLigne || change === false;
+  // `change === null` : l'aperçu de CETTE proposition n'est pas encore arrivé, il
+  // n'y a donc pas de résumé à faire valider.
+  const bloque = inconnus.length > 0 || application || !enLigne || change !== true;
   return (
     <div role="status" className="mb-3 rounded-lg border border-gold/40 bg-gold/5 p-3 text-xs">
       <p className="mb-2 font-semibold">{t('base.decrire.aVerifier')}</p>

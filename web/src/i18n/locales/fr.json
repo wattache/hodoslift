@@ -244,6 +244,20 @@
         "groupe": "groupe"
       }
     },
+    "resume": {
+      "titre": "Appliquer ces changements ?",
+      "trameEtSemaine": "La trame et la semaine 1 seront modifiées.",
+      "trameSeule": "Seule la trame sera modifiée : les semaines qui existent ne bougent pas.",
+      "valider": "Appliquer",
+      "rien": "rien",
+      "ligneAjoutee": "+ {{seance}} · {{ligne}}",
+      "ligneRetiree": "− {{seance}} · {{ligne}}",
+      "ligneDeplacee": "→ {{ligne}} : {{de}} → {{vers}}",
+      "ligneModifiee": "~ {{seance}} · {{ligne}} : {{champs}}",
+      "seanceAjoutee": "+ séance {{seance}}",
+      "seanceRetiree": "− séance {{seance}}",
+      "ordreSeul": "L’ordre des lignes change."
+    },
     "genererLaSemaine1": "Générer la semaine 1",
     "historique": "Historique",
     "incrAbrege": "Incr.",

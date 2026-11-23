@@ -143,6 +143,28 @@ def apparier(actuelles: list[dict[str, Any]], voulues: list[dict[str, Any]]) -> 
     return Appariement(seances, [(s, rang, ligne) for s, rang, ligne, _ in libres], seances_libres)
 
 
+def _lisible(valeur: Any) -> str | None:
+    """Une valeur de champ telle qu'un résumé l'écrit ; `None` quand il n'y a rien."""
+    if _vide(valeur) is None:
+        return None
+    if isinstance(valeur, list):
+        return " + ".join(str(v) for v in valeur)
+    if isinstance(valeur, bool):
+        return "true" if valeur else "false"
+    return str(valeur)
+
+
+def _changement(champ: str, ligne: Appariee) -> dict[str, Any]:
+    """Un champ qui diffère, avec sa valeur d'avant et celle d'après.
+
+    ⚠️ `groupId` n'a pas de valeur à montrer : c'est l'appartenance à un groupe qui
+    change, et l'étiquette refabriquée ne dit rien au coach."""
+    if champ == "groupId":
+        return {"field": champ, "before": None, "after": None}
+    return {"field": champ, "before": _lisible(ligne.actuelle.get(champ)),
+            "after": _lisible(ligne.voulue.get(champ))}
+
+
 def ecart(actuelles: list[dict[str, Any]], voulues: list[dict[str, Any]]) -> dict[str, Any]:
     """Rend l'écart dans la forme du contrat : une entrée par ligne voulue, alignée
     sur les séances voulues, puis ce qui disparaît.
@@ -153,7 +175,8 @@ def ecart(actuelles: list[dict[str, Any]], voulues: list[dict[str, Any]]) -> dic
     for seance in appariement.seances:
         seances.append({
             "added": seance.actuelle is None,
-            "lines": [{"added": l.actuelle is None, "movedFrom": l.venue_de, "fields": list(l.champs)}
+            "lines": [{"added": l.actuelle is None, "movedFrom": l.venue_de, "fields": list(l.champs),
+                       "changes": [_changement(c, l) for c in l.champs]}
                       for l in seance.lignes],
             # Les lignes retirées de CETTE séance, à leur rang d'origine.
             "removed": [{"at": rang, "line": ligne} for origine, rang, ligne in appariement.en_trop
