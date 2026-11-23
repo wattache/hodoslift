@@ -188,6 +188,15 @@ def test_un_jeton_google_introuvable_est_un_redacteur_indisponible(modele):
     assert refus.value.code == "redacteur_indisponible" and refus.value.status_code == 503
 
 
+def test_un_echange_de_federation_refuse_est_un_redacteur_indisponible(modele):
+    """Vu pour de vrai le 23/11, avec un identifiant de règle faux : l'échange refusé
+    n'est pas une `APIStatusError`, et sortait en 500."""
+    modele(anthropic.WorkloadIdentityError("Token exchange failed (HTTP 401)", status_code=401))
+    with pytest.raises(ErreurMetier) as refus:
+        redacteur.proposer(base_avant(), "repos plus courts", _BIBLIOTHEQUE)
+    assert refus.value.code == "redacteur_indisponible" and refus.value.status_code == 503
+
+
 def test_chaque_outil_est_une_operation_du_brouillon_aux_memes_arguments():
     """Un outil annoncé au modèle que le brouillon ne sait pas jouer finirait en « outil inconnu »."""
     import inspect

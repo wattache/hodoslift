@@ -309,9 +309,12 @@ def proposer(base: dict[str, Any], texte: str, vocabulaire: dict[str, list[str]]
     for _ in range(TOURS_MAX):
         try:
             reponse = _demander(systeme, messages)
-        # `GoogleAuthError` : sous fédération, le jeton Google se demande avant
-        # l'appel — un serveur de métadonnées muet est la même panne, vue d'ici.
-        except (anthropic.APIConnectionError, anthropic.APIStatusError,
+        # Sous fédération, deux pannes de plus précèdent l'appel, et ce sont les
+        # mêmes vues d'ici : le jeton Google introuvable (`GoogleAuthError`), et
+        # l'échange refusé par Anthropic (`WorkloadIdentityError` — une règle qui
+        # ne reconnaît plus le compte de service). Ni l'une ni l'autre n'est une
+        # `APIStatusError`.
+        except (anthropic.APIConnectionError, anthropic.APIStatusError, anthropic.WorkloadIdentityError,
                 google.auth.exceptions.GoogleAuthError) as defaut:
             # ⚠️ Le TYPE seulement : le message d'une erreur du SDK peut reprendre
             # un morceau de la requête, donc du texte du coach.

@@ -33,6 +33,6 @@
 locals {
   anthropic_organization_id    = "a2502dea-3335-41d1-b847-72a2ffd0a455"
   anthropic_workspace_id       = "wrkspc_01MPUa6gQuaohGP228PCYuH2"
-  anthropic_federation_rule_id = "" # fdrl_… — rendu par l'assistant
-  anthropic_service_account_id = "" # svac_… — rendu par l'assistant
+  anthropic_federation_rule_id = "fdrl_01XeAhv8mHUCJdUaurfY1FJi" # la règle `brokkr-cloud-run`
+  anthropic_service_account_id = "svac_01Jhf8LQjszrfygGkkzeuUbo" # le compte de service `brokkr` côté Anthropic
 }
