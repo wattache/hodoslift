@@ -12,10 +12,12 @@ bilan — ce module ne les reçoit pas.
 
 from __future__ import annotations
 
+import functools
 import logging
 from typing import Any
 
 import anthropic
+import google.auth.exceptions
 from fastapi import status
 
 from app.entrainement.operations_de_trame import Brouillon, OperationRefusee
@@ -157,20 +159,61 @@ OUTILS: list[dict[str, Any]] = [
 _NOMS_DES_OUTILS = frozenset(o["name"] for o in OUTILS)
 
 
+#: Ce qu'Anthropic exige comme audience du jeton Google présenté à l'échange.
+_AUDIENCE = "https://api.anthropic.com"
+
+
+def _fede() -> bool:
+    return bool(settings.anthropic_federation_rule_id and settings.anthropic_organization_id)
+
+
 def configure() -> bool:
-    """La brique est-elle allumée ? Sans clé, la route refuse et le front ne propose rien."""
-    return bool(settings.anthropic_api_key)
+    """La brique est-elle allumée ? Sans clé NI fédération, la route refuse et le front ne propose rien."""
+    return bool(settings.anthropic_api_key) or _fede()
+
+
+def _jeton_google() -> str:
+    """Le jeton d'identité du compte de service de brokkr, pour l'audience d'Anthropic.
+
+    Sur Cloud Run il vient du serveur de métadonnées ; en local, du fichier de
+    `GOOGLE_APPLICATION_CREDENTIALS`. Il vit une heure : le SDK rappelle cette
+    fonction avant l'expiration, on ne le garde donc nulle part."""
+    import google.auth.transport.requests
+    import google.oauth2.id_token
+
+    return google.oauth2.id_token.fetch_id_token(google.auth.transport.requests.Request(), _AUDIENCE)
+
+
+@functools.lru_cache(maxsize=1)
+def _client() -> anthropic.Anthropic:
+    """Le client Anthropic, construit une fois.
+
+    ⚠️ UNE FOIS, et c'est ce qui rend la fédération tenable : l'échange du jeton
+    Google contre un accès Anthropic appartient au client, qui le garde et le
+    renouvelle. Un client par appel referait l'échange à chaque tour de modèle.
+
+    ⚠️ La CLÉ l'emporte sur la fédération, comme dans le SDK. Sans l'une ni
+    l'autre, `api_key=None` laisse le SDK chercher ailleurs (le profil de la CLI
+    `ant`) : seul le script d'épreuve arrive là, la route est fermée par `configure()`.
+    """
+    if not settings.anthropic_api_key and _fede():
+        return anthropic.Anthropic(
+            credentials=anthropic.WorkloadIdentityCredentials(
+                identity_token_provider=_jeton_google,
+                federation_rule_id=settings.anthropic_federation_rule_id,
+                organization_id=settings.anthropic_organization_id,
+                service_account_id=settings.anthropic_service_account_id or None,
+                workspace_id=settings.anthropic_workspace_id or None,
+            ),
+            timeout=60.0, max_retries=1)
+    return anthropic.Anthropic(api_key=settings.anthropic_api_key or None, timeout=60.0, max_retries=1)
 
 
 def _demander(systeme: list[dict[str, Any]], messages: list[dict[str, Any]]) -> Any:
     """UN tour de modèle. La seule fonction qui sort sur le réseau : les tests la remplacent.
 
     Lève les erreurs du SDK telles quelles ; `proposer` les traduit."""
-    # `or None` : sans clé, le SDK cherche ses identifiants ailleurs (le profil de
-    # la CLI `ant`). Seul le script d'épreuve arrive ici sans clé — la route, elle,
-    # est fermée par `configure()`.
-    client = anthropic.Anthropic(api_key=settings.anthropic_api_key or None, timeout=60.0, max_retries=1)
-    return client.messages.create(
+    return _client().messages.create(
         model=settings.redacteur_modele,
         max_tokens=8000,
         system=systeme,
@@ -249,8 +292,8 @@ def proposer(base: dict[str, Any], texte: str, vocabulaire: dict[str, list[str]]
     `vocabulaire` est la bibliothèque de la structure, par catégorie.
 
     Raises:
-        ErreurMetier: `redacteur_indisponible` (503), sans clé ou quand le service
-            ne répond pas ; `proposition_inapplicable` (422), quand le modèle
+        ErreurMetier: `redacteur_indisponible` (503), sans clé ni fédération, ou
+            quand le service ne répond pas ; `proposition_inapplicable` (422), quand le modèle
             refuse, se coupe ou ne conclut pas en `TOURS_MAX` tours.
     """
     if not configure():
@@ -266,7 +309,10 @@ def proposer(base: dict[str, Any], texte: str, vocabulaire: dict[str, list[str]]
     for _ in range(TOURS_MAX):
         try:
             reponse = _demander(systeme, messages)
-        except (anthropic.APIConnectionError, anthropic.APIStatusError) as defaut:
+        # `GoogleAuthError` : sous fédération, le jeton Google se demande avant
+        # l'appel — un serveur de métadonnées muet est la même panne, vue d'ici.
+        except (anthropic.APIConnectionError, anthropic.APIStatusError,
+                google.auth.exceptions.GoogleAuthError) as defaut:
             # ⚠️ Le TYPE seulement : le message d'une erreur du SDK peut reprendre
             # un morceau de la requête, donc du texte du coach.
             logger.warning("rédacteur injoignable : %s", type(defaut).__name__)

@@ -137,6 +137,57 @@ def test_sans_cle_la_brique_est_eteinte_et_rien_ne_sort(monkeypatch):
     assert refus.value.code == "redacteur_indisponible"
 
 
+@pytest.fixture
+def client_construit(monkeypatch):
+    """Remplace `anthropic.Anthropic` par un témoin, et rend ce avec quoi le client a été construit."""
+    construits: list[dict] = []
+    monkeypatch.setattr(anthropic, "Anthropic", lambda **arguments: construits.append(arguments) or object())
+    for reglage in ("anthropic_api_key", "anthropic_federation_rule_id", "anthropic_organization_id",
+                    "anthropic_service_account_id", "anthropic_workspace_id"):
+        monkeypatch.setattr(settings, reglage, "")
+    redacteur._client.cache_clear()
+    yield construits
+    redacteur._client.cache_clear()
+
+
+def test_la_federation_d_identite_allume_la_brique_sans_aucune_cle(client_construit, monkeypatch):
+    """La production n'a pas de clé : brokkr présente le jeton Google de son compte de service."""
+    assert redacteur.configure() is False
+    monkeypatch.setattr(settings, "anthropic_federation_rule_id", "fdrl_test")
+    # La règle sans l'organisation ne suffit pas : l'échange exige les deux.
+    assert redacteur.configure() is False
+    monkeypatch.setattr(settings, "anthropic_organization_id", "00000000-0000-0000-0000-000000000000")
+    monkeypatch.setattr(settings, "anthropic_service_account_id", "svac_test")
+    assert redacteur.configure() is True
+
+    redacteur._client()
+    (arguments,) = client_construit
+    assert "api_key" not in arguments
+    identite = arguments["credentials"]
+    assert isinstance(identite, anthropic.WorkloadIdentityCredentials)
+    # Le client est construit UNE fois : l'échange du jeton lui appartient.
+    redacteur._client()
+    assert len(client_construit) == 1
+
+
+def test_une_cle_l_emporte_sur_la_federation(client_construit, monkeypatch):
+    """Comme dans le SDK : une clé présente masque la fédération, elle ne s'y ajoute pas."""
+    monkeypatch.setattr(settings, "anthropic_federation_rule_id", "fdrl_test")
+    monkeypatch.setattr(settings, "anthropic_organization_id", "00000000-0000-0000-0000-000000000000")
+    monkeypatch.setattr(settings, "anthropic_api_key", "cle-de-test")
+    redacteur._client()
+    (arguments,) = client_construit
+    assert arguments["api_key"] == "cle-de-test" and "credentials" not in arguments
+
+
+def test_un_jeton_google_introuvable_est_un_redacteur_indisponible(modele):
+    import google.auth.exceptions
+    modele(google.auth.exceptions.DefaultCredentialsError("pas d'identité Google ici"))
+    with pytest.raises(ErreurMetier) as refus:
+        redacteur.proposer(base_avant(), "repos plus courts", _BIBLIOTHEQUE)
+    assert refus.value.code == "redacteur_indisponible" and refus.value.status_code == 503
+
+
 def test_chaque_outil_est_une_operation_du_brouillon_aux_memes_arguments():
     """Un outil annoncé au modèle que le brouillon ne sait pas jouer finirait en « outil inconnu »."""
     import inspect

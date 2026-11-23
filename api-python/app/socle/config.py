@@ -19,11 +19,23 @@ class Settings(BaseSettings):
     vapid_private_key: str = ""
     vapid_public_key: str = ""
     vapid_contact: str = "mailto:attachew974@gmail.com"
-    # La rédaction assistée de la trame (`app/entrainement/redacteur.py`). Clé
-    # VIDE = brique éteinte : la route refuse, et le front ne montre pas la zone.
-    # C'est un secret. Le modèle se change ici, sans toucher au code.
-    anthropic_api_key: str = ""
+    # La rédaction assistée de la trame (`app/entrainement/redacteur.py`). Le
+    # modèle se change ici, sans toucher au code.
     redacteur_modele: str = "claude-haiku-5-5"
+    # Deux façons de s'authentifier auprès d'Anthropic, et sans aucune des deux la
+    # brique est ÉTEINTE : la route refuse, et le front ne montre pas la zone.
+    #
+    #  · la FÉDÉRATION D'IDENTITÉ (celle de la production) : brokkr présente le
+    #    jeton Google de son compte de service, qu'Anthropic échange contre un
+    #    accès court. Rien de secret ici — ce sont des identifiants, et la règle
+    #    de fédération côté Anthropic dit quel compte de service a le droit.
+    #  · une CLÉ d'API, qui est un secret. Présente, elle l'emporte — comme dans
+    #    le SDK, où une clé laissée dans l'environnement masque la fédération.
+    anthropic_federation_rule_id: str = ""   # fdrl_…
+    anthropic_organization_id: str = ""      # l'uuid de l'organisation
+    anthropic_service_account_id: str = ""   # svac_… — facultatif, la règle le fixe
+    anthropic_workspace_id: str = ""         # wrkspc_… — exigé si la règle couvre plusieurs espaces
+    anthropic_api_key: str = ""
     # `production` sur Cloud Run. Sépare les flux dans Sentry, et décide de
     # `regex_d_origines` plus bas.
     sentry_environment: str = "local"

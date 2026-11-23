@@ -10,7 +10,7 @@ centimes). Ce script n'est pas dans `make test` : les tests remplacent le modèl
 par un faux, et ne disent rien de ce qu'il comprend. C'est ici que se décide si
 le modèle réglé suffit.
 
-Il lit `ANTHROPIC_API_KEY` dans l'environnement ou le `.env`, n'ouvre aucune base
+Il prend les réglages de brokkr (fédération ou `ANTHROPIC_API_KEY`), n'ouvre aucune base
 et n'envoie que la trame de `tests/cas_du_23_novembre.py`.
 """
 
@@ -115,7 +115,7 @@ def main() -> int:
     if args.profil:
         redacteur.configure = lambda: True
     if not redacteur.configure():
-        print("ANTHROPIC_API_KEY est vide : rien à éprouver (ou --profil, après `ant auth login`).",
+        print("Ni clé ni fédération réglée : rien à éprouver (ou --profil, après `ant auth login`).",
               file=sys.stderr)
         return 2
     settings.redacteur_modele = args.modele
