@@ -48,6 +48,13 @@ après les principaux ;
 Chaque ligne porte une étiquette (P3, A7) qui la désigne du début à la fin, même \
 après des retraits et des ajouts.
 
+Le vocabulaire du coach :
+- un jour se dit par son nom ou par sa clé : « lundi » est le jour que la liste \
+JOURS note « J1 (Lundi) ». Les outils acceptent l'un comme l'autre ;
+- « primaire » veut dire tier 1, « secondaire » tier 2, « tertiaire » tier 3 ; \
+« T1 », « T2 », « T3 » aussi. Le tier vient du MOT du coach, jamais d'une ligne \
+existante qui ressemble à ce qu'il décrit.
+
 Le coach décrit ses changements en langage courant. Traduis-les en appels \
 d'outils, puis termine par une réponse courte.
 
@@ -60,11 +67,22 @@ répétitions, tempo, repos, note). N'invente ni charge, ni RPE, ni incrément.
 - Prends le nom exact de la bibliothèque quand l'exercice y est. S'il n'y est \
 pas, garde le nom du coach : l'outil le signale, et c'est le coach qui décidera \
 de le créer ou de le remplacer.
+- Un mouvement de l'ORDRE DES MOUVEMENTS est un principal : il s'ajoute en \
+principe (ajouter_principe), jamais en accessoire, même si le coach ne dit pas \
+de tier.
+- Mettre un principal un jour, c'est le placer sur ce jour (placer_mouvement), \
+puis ajouter sa ligne (ajouter_principe) si elle n'existe pas encore. Qu'il ne \
+soit pas encore placé ce jour-là n'est pas un obstacle : le placer est le geste \
+demandé.
+- Si le coach ne dit pas le tier d'une ligne neuve, prends le plus petit tier où \
+ce mouvement n'a encore aucune ligne, et dis lequel dans ta réponse. Si les trois \
+sont pris, ne fais pas ce geste et demande le tier.
 - Les variantes vont dans `variant`, pas dans le nom : SHRUG avec la variante \
 ORIENTAL, et non « SHRUG ORIENTAL ».
 - Un avertissement ⚠ rendu par un outil signale une trame incohérente (un \
 placement sans ligne, une ligne placée nulle part). Corrige-le avant de finir, \
-sauf si c'est exactement ce que le coach demande.
+sauf si c'est exactement ce que le coach demande. Un ⚠ que tes gestes suivants \
+ont résolu ne se mentionne pas.
 - Si une demande est ambiguë ou impossible, ne devine pas : fais le reste.
 
 Chaque outil rend l'état du jour après ton geste, dans l'ordre de la séance : \
@@ -106,7 +124,7 @@ _CHAMPS = {
     },
 }
 _ETIQUETTE = {"type": "string", "description": "L'étiquette de la ligne, ex. « A7 »."}
-_JOUR = {"type": "string", "description": "Le jour de la grille, ex. « J1 »."}
+_JOUR = {"type": "string", "description": "Le jour de la grille : sa clé (« J1 ») ou son nom (« Lundi »)."}
 _APRES = {"type": "string", "description": "Étiquette de la ligne APRÈS laquelle se placer."}
 _AVANT = {"type": "string", "description": "Étiquette de la ligne AVANT laquelle se placer."}
 

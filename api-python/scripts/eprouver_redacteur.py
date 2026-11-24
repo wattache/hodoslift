@@ -63,6 +63,20 @@ CAS: list[tuple[str, str, list[tuple[str, dict[str, Any]]]]] = [
     ("rien-d-invente",
      "Ajoute du face pull le vendredi, en dernier, 3×15.",
      [("ajouter_accessoire", {"jour": "J5", "nom": "FACE PULL", "champs": {"sets": "3", "reps": "15"}})]),
+    # Un principal demandé un jour où la grille ne le place pas : le placer EST le geste.
+    # ⚠️ Le mot du coach dit le tier : le bench 3×8 qui existe déjà est de tier 1,
+    # et ce n'est pas lui qu'il demande.
+    ("secondaire",
+     "bench mardi en secondaire 3x8 a 60kg",
+     [("placer_mouvement", {"mouvement": "BENCH PRESS", "jour": "J2", "tier": 2}),
+      ("ajouter_principe", {"mouvement": "BENCH PRESS", "tier": 2,
+                            "champs": {"sets": "3", "reps": "8", "weight": "60"}})]),
+    # Sans tier dit, un principal reste un principe — au premier tier libre (le
+    # squat tient déjà les tiers 1 et 2) — et ne devient pas un accessoire.
+    ("tier-non-dit",
+     "Lundi je veux du squat, 3×10.",
+     [("placer_mouvement", {"mouvement": "SQUAT", "jour": "J1", "tier": 3}),
+      ("ajouter_principe", {"mouvement": "SQUAT", "tier": 3, "champs": {"sets": "3", "reps": "10"}})]),
 ]
 
 

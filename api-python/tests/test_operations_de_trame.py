@@ -153,3 +153,33 @@ def test_la_description_porte_les_etiquettes_et_les_increments():
     assert "P7 DIPS · tier 1 · 4 × 8 · charge 35 · incrément 5 kg" in texte
     assert "A5 BACK EXTENSION · 3 × 20 s · repos 150 · RPE 7 · incrément 0.5 rpe · groupe g-dos (biset), sans lâcher" in texte
     assert "J1 (Lundi) — principaux : DIPS tier 3, PULL UP tier 1, MUSCLE UP tier 1" in texte
+
+
+def test_un_jour_se_designe_par_son_nom_et_s_ecrit_par_sa_cle():
+    """`day` rattache l'accessoire à sa séance par égalité de chaîne : rangé sous
+    « lundi », il ne tomberait nulle part."""
+    brouillon = Brouillon(base_avant())
+    brouillon.ajouter_accessoire("lundi", "CURL", {"sets": "3"})
+    assert [a["day"] for a in brouillon.base["accessories"] if a["name"] == "CURL"] == ["J4", "J1"]
+    brouillon.placer_mouvement("BENCH PRESS", "Mardi", 2)
+    assert brouillon.base["daySplit"][1]["tiers"]["BENCH PRESS"] == 2
+    brouillon.deplacer_accessoire("A0", "VENDREDI")
+    assert next(a for a in brouillon.base["accessories"] if a["name"] == "HIPTHRUST")["day"] == "J5"
+    assert "J3 (Mercredi)" in brouillon.etat_du_jour("mercredi")
+    lundi = next(s for s in generer_semaine(brouillon.base)["sessions"] if s["name"] == "Lundi")
+    assert "CURL" in [l["name"] for l in lundi["exercises"]]
+
+
+def test_un_jour_se_designe_par_le_libelle_du_coach_s_il_est_seul_a_le_porter():
+    base = base_avant()
+    base["daySplit"][2]["label"] = "Jambes"
+    brouillon = Brouillon(base)
+    brouillon.ajouter_accessoire("jambes", "CURL", {"sets": "3"})
+    assert brouillon.base["accessories"][-1]["day"] == "J3"
+    # Deux jours du même nom : le nom ne désigne plus rien, la clé si.
+    base["daySplit"][5]["label"] = "Jambes"
+    double = Brouillon(base)
+    with pytest.raises(OperationRefusee, match="plusieurs jours"):
+        double.ajouter_accessoire("Jambes", "CURL", {"sets": "3"})
+    assert double.base == base
+    double.ajouter_accessoire("J6", "CURL", {"sets": "3"})

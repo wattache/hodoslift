@@ -13,6 +13,7 @@ from __future__ import annotations
 import copy
 import difflib
 import re
+import unicodedata
 from typing import Any
 
 from app.entrainement.generation_semaine import nom_du_jour
@@ -32,6 +33,12 @@ _VOCABULAIRES: dict[str, tuple[str, ...]] = {
 }
 _NATURES: tuple[str, ...] = ("biset", "dropset", "circuit", "emom", "amrap")
 _SECONDES = re.compile(r"^[0-9]+$")
+
+
+def _sans_forme(texte: Any) -> str:
+    """Un nom comparé sans casse ni accents : « mercredi » désigne « Mercredi »."""
+    brut = unicodedata.normalize("NFD", str(texte or ""))
+    return "".join(c for c in brut if not unicodedata.combining(c)).strip().upper()
 
 
 class OperationRefusee(ValueError):
@@ -81,6 +88,7 @@ class Brouillon:
         l'appelant prend pour l'ordre de la séance. Une ligne insérée en tête et
         listée en dernier, il la redéplace sans fin."""
         entree = self._jour(jour)
+        jour = entree["day"]
         tiers = ", ".join(f"{m} tier {t}" for m, t in (entree.get("tiers") or {}).items()) or "aucun"
         accessoires = [f"    {self._etiquette(l)} {self._texte(l)}"
                        for l in self.base["accessories"] if l.get("day") == jour]
@@ -107,6 +115,7 @@ class Brouillon:
         if tier not in (0, 1, 2, 3):
             raise OperationRefusee("le tier vaut 1, 2 ou 3 — ou 0 pour retirer le mouvement du jour")
         entree = self._jour(jour)
+        jour = entree["day"]
         tiers = entree.setdefault("tiers", {})
         if tier == 0:
             if mouvement not in tiers:
@@ -169,7 +178,7 @@ class Brouillon:
     def ajouter_accessoire(self, jour: str, nom: str, champs: dict[str, Any],
                            apres: str | None = None, avant: str | None = None) -> str:
         """Ajoute un accessoire un jour donné : en fin de jour, ou après / avant une ligne."""
-        self._jour(jour)
+        jour = self._jour(jour)["day"]
         ligne = self._neuve(self._nom_connu(nom), champs, principe=False)
         ligne.update(day=jour, groupId=None, groupKind=None, unbroken=False)
         self._inserer(self.base["accessories"], ligne, apres=apres, avant=avant, prefixe="A", jour=jour)
@@ -182,8 +191,7 @@ class Brouillon:
         if not etiquette.startswith("A"):
             raise OperationRefusee("seul un accessoire se déplace ; un principe se place avec placer_mouvement")
         ligne = self._ligne(etiquette)
-        cible = jour or ligne["day"]
-        self._jour(cible)
+        cible = self._jour(jour or ligne["day"])["day"]
         deplaces = self._membres(ligne) or [ligne]
         if any(self._lignes.get(repere) in deplaces for repere in (apres, avant) if repere):
             raise OperationRefusee("le repère fait partie de ce qui se déplace")
@@ -246,10 +254,24 @@ class Brouillon:
         return self._lignes[etiquette]
 
     def _jour(self, jour: str) -> dict[str, Any]:
-        for entree in self.base["daySplit"]:
+        """L'entrée de la grille que `jour` désigne : par sa clé (« J1 ») ou par
+        son nom (« lundi », le libellé posé par le coach).
+
+        ⚠️ L'appelant écrit `entree["day"]`, jamais ce qu'il a reçu : `day`
+        rattache les accessoires à leur jour par égalité de chaîne, et un
+        accessoire rangé sous « lundi » ne tomberait dans aucune séance."""
+        grille = self.base["daySplit"]
+        for entree in grille:
             if entree.get("day") == jour:
                 return entree
-        connus = ", ".join(j.get("day", "") for j in self.base["daySplit"])
+        voulu = _sans_forme(jour)
+        nommes = [e for e in grille
+                  if voulu and voulu in (_sans_forme(e.get("day")), _sans_forme(nom_du_jour(e, len(grille))))]
+        if len(nommes) == 1:
+            return nommes[0]
+        connus = ", ".join(f"{e.get('day', '')} ({nom_du_jour(e, len(grille))})" for e in grille)
+        if nommes:
+            raise OperationRefusee(f"plusieurs jours s'appellent {jour} : donner sa clé (jours : {connus})")
         raise OperationRefusee(f"le jour {jour} n'existe pas dans la grille (jours : {connus})")
 
     def _membres(self, ligne: dict[str, Any]) -> list[dict[str, Any]]:
