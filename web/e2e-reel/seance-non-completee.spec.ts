@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { ATHLETE, BROKKR, COACH, PROGRAMME, arbre, colonne, jeton, modeCoach, nettoyer, patchBrut, poserUnMacro, seConnecter } from './aides';
+import { ATHLETE, BROKKR, COACH, PROGRAMME, arbre, colonne, jeton, jourLocal, modeCoach, nettoyer, patchBrut, poserUnMacro, seConnecter } from './aides';
 
 /** OÙ L'APP S'OUVRE, ET JUSQU'OÙ VA UNE SEMAINE — 20/09.
  *
@@ -68,7 +68,7 @@ test('le coach étire une semaine, et la BASE ne bouge pas', async ({ page }) =>
 
   // Cinq jours chacune, enchaînées — et la BASE qui porte la durée de référence.
   const debut = new Date(); debut.setDate(debut.getDate() + 7);
-  const iso = (d: Date) => d.toISOString().slice(0, 10);
+  const iso = jourLocal;
   const plus = (d: Date, n: number) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
   // ⚠️ BORNÉ AU BLOC DE TEST, TOUJOURS. Le bac à sable est une COPIE DE LA
   // PRODUCTION : un `WHERE number = 1` sans son bloc rédate la semaine 1 de

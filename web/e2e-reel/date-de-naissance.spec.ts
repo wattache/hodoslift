@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { BROKKR, COACH, colonne, jeton, seConnecter } from './aides';
+import { BROKKR, COACH, colonne, jeton, jourLocal, seConnecter } from './aides';
 
 /** UNE DATE DE NAISSANCE, DONT L'ÂGE SE CALCULE — FRE-168.
  *
@@ -24,7 +24,7 @@ const ilYATrenteAnsDemain = () => {
   const d = new Date();
   d.setFullYear(d.getFullYear() - 30);
   d.setDate(d.getDate() + 1);
-  return d.toISOString().slice(0, 10);
+  return jourLocal(d);
 };
 
 async function effacerLaDate() {

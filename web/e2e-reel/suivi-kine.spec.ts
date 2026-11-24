@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { ATHLETE, COACH, KINE, colonne, jeton, seConnecter, BROKKR } from './aides';
+import { ATHLETE, COACH, KINE, colonne, jeton, jourLocal, seConnecter, BROKKR } from './aides';
 
 /** LES DOULEURS SUIVIES, DE BOUT EN BOUT : l'athlète rapporte, son staff voit.
  *
@@ -21,8 +21,8 @@ import { ATHLETE, COACH, KINE, colonne, jeton, seConnecter, BROKKR } from './aid
  *  sans lien avec la veille.
  */
 
-const AUJOURD_HUI = new Date().toISOString().slice(0, 10);
-const HIER = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+const AUJOURD_HUI = jourLocal();
+const HIER = (() => { const d = new Date(); d.setDate(d.getDate() - 1); return jourLocal(d); })();
 
 const entete = async (compte: typeof COACH) => ({
   Authorization: `Bearer ${await jeton(compte)}`,

@@ -372,6 +372,15 @@ async function attendreLApp(page: Page, compte: { email: string }, popup: Page |
   }
 }
 
+/** Le jour d'une date, `AAAA-MM-JJ`, tel que le lit l'HORLOGE LOCALE.
+ *
+ *  ⚠️ PAS `toISOString()`, qui rend le jour UTC : entre minuit et 1 h (2 h l'été)
+ *  c'est la veille, alors que brokkr-e2e et le navigateur comptent en heure
+ *  locale. Une spec qui dit « aujourd'hui », « hier » ou « demain » par l'UTC
+ *  rougit dans cette heure-là sans qu'aucun code n'ait changé. */
+export const jourLocal = (d: Date = new Date()): string =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
 /** Pose un macro AVEC une ligne nommée, par l'API.
  *
  *  Le décor se monte par le serveur, pas par l'interface : ces tests portent sur
