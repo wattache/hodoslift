@@ -91,6 +91,14 @@ def test_le_plan_s_affiche_avant_la_premiere_seance():
     assert all(x["fait"] is None for x in s)
 
 
+def test_sans_exception_le_plan_est_celui_d_avant():
+    """FRE-272 ne change rien aux trames sans exception, même à l'incrément à
+    trois décimales qu'une trame de production porte (3,755). MUTATION QUI
+    ROUGIT : compter l'incrément de proche en proche."""
+    s = avancement(objectif(), [], [base(weight="72,5", increment="3,755", semaines=8)])
+    assert [x["prevu"] for x in s["semaines"]] == [round(72.5 + i * 3.755, 2) for i in range(8)]
+
+
 def test_le_plan_suit_les_exceptions_de_la_trame():
     """FRE-272 : une S4 à 70 % de la S3 est prévue allégée, arrondie au disque de
     l'athlète (1,25 doublé à la barre). MUTATION QUI ROUGIT : le plan linéaire —

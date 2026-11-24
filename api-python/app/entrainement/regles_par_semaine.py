@@ -110,11 +110,16 @@ def charges_prevues(mouvement: str | None, depart: float, increment: float,
     écrirait sans réalisé : l'incrément chaque semaine, sauf celles qu'une règle
     en pourcentage allège, arrondies au disque."""
     pas = pas_de_disque(mouvement, disques)
+    # L'incrément se compte depuis la dernière ancre (S1, ou la dernière semaine
+    # allégée), jamais de proche en proche : un incrément à trois décimales
+    # dériverait d'un arrondi à chaque semaine.
+    ancre, rang_ancre = depart, 1
     charges = [depart]
     for k in range(2, semaines + 1):
         regle = regle_de_la_semaine({"weekRules": regles}, k)
         if regle and regle.get("loadPercent") is not None:
-            charges.append(arrondi_au_disque(charges[-1] * regle["loadPercent"] / 100, pas))
+            ancre, rang_ancre = arrondi_au_disque(charges[-1] * regle["loadPercent"] / 100, pas), k
+            charges.append(ancre)
         else:
-            charges.append(round(charges[-1] + increment, 2))
+            charges.append(round(ancre + (k - rang_ancre) * increment, 2))
     return charges
