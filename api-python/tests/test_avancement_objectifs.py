@@ -91,6 +91,14 @@ def test_le_plan_s_affiche_avant_la_premiere_seance():
     assert all(x["fait"] is None for x in s)
 
 
+def test_le_plan_suit_les_exceptions_de_la_trame():
+    """FRE-272 : une S4 à 70 % de la S3 est prévue allégée, arrondie au disque de
+    l'athlète (1,25 doublé à la barre). MUTATION QUI ROUGIT : le plan linéaire —
+    S4 prévue à 70, l'athlète « en retard » sur sa semaine allégée."""
+    s = avancement(objectif(), [], [base(regles=[{"week": 4, "loadPercent": 70}], disques=[1.25, 2.5])])
+    assert [x["prevu"] for x in s["semaines"]] == [62.5, 65.0, 67.5, 47.5]
+
+
 def test_pas_de_plan_sans_la_ligne_ou_hors_des_kilos():
     """L'objectif d'une autre ligne, un incrément en reps, une ligne sans
     incrément, un objectif libre : aucun plan. MUTATION QUI ROUGIT : apparier

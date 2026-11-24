@@ -101,3 +101,20 @@ def arrondi_au_disque(kg: float, pas: float) -> float:
     ⚠️ Pas `round()`, qui arrondit au pair : 71,25 au pas de 2,5 donnerait 70.
     """
     return round(math.floor(kg / pas + 0.5) * pas, 2)
+
+
+def charges_prevues(mouvement: str | None, depart: float, increment: float,
+                    regles: list[dict[str, Any]] | None, semaines: int,
+                    disques: list[float] | None) -> list[float]:
+    """Les charges prescrites de S1 à `semaines`, telles que la génération les
+    écrirait sans réalisé : l'incrément chaque semaine, sauf celles qu'une règle
+    en pourcentage allège, arrondies au disque."""
+    pas = pas_de_disque(mouvement, disques)
+    charges = [depart]
+    for k in range(2, semaines + 1):
+        regle = regle_de_la_semaine({"weekRules": regles}, k)
+        if regle and regle.get("loadPercent") is not None:
+            charges.append(arrondi_au_disque(charges[-1] * regle["loadPercent"] / 100, pas))
+        else:
+            charges.append(round(charges[-1] + increment, 2))
+    return charges

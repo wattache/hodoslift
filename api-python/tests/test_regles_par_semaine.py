@@ -13,7 +13,8 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
-from app.entrainement.regles_par_semaine import A_LA_BARRE
+from app.entrainement.avancement_objectifs import bases_des_blocs
+from app.entrainement.regles_par_semaine import A_LA_BARRE, charges_prevues
 from app.entrainement.semaine_suivante import semaine_suivante
 from tests.conftest import AUTH
 from tests.test_semaine_suivante import _client, base_vide, bloc, ligne, monde, seance, semaine  # noqa: F401
@@ -59,6 +60,17 @@ def test_la_generation_rend_les_semaines_que_l_editeur_projette(cas):
     rougir l'un des deux."""
     lignes = _derouler(_principe(**cas["ligne"]), len(cas["attendu"]), cas["disques"])
     assert [[l["sets"], l["weight"]] for l in lignes] == cas["attendu"]
+
+
+@pytest.mark.parametrize("cas", [c for c in _CAS if c["ligne"]["weight"].replace(".", "").isdigit()
+                                 and c["ligne"]["increment"]], ids=lambda c: c["nom"])
+def test_le_plan_d_objectif_prevoit_les_charges_de_la_generation(cas):
+    """Le plan d'objectif (`avancement_objectifs`) projette les mêmes charges que
+    la génération et l'éditeur, sur les cas à charge et incrément chiffrés : sans
+    eux, l'objectif n'a pas de plan."""
+    l = cas["ligne"]
+    assert charges_prevues(l["name"], float(l["weight"]), float(l["increment"]), l["weekRules"],
+                           len(cas["attendu"]), cas["disques"]) == [float(w) for _, w in cas["attendu"]]
 
 
 def test_A_LA_BARRE_est_la_meme_liste_qu_au_front():
@@ -248,3 +260,14 @@ def test_la_route_arrondit_avec_les_disques_de_l_athlete(monde):
     r = _client().post(f"/programs/p1/blocks/{monde['bloc']}/next-week", headers=AUTH)
     assert r.status_code == 201, r.text[:300]
     assert r.json()["sessions"][0]["exercises"][0]["weight"] == "73"
+
+
+def test_le_plan_d_objectif_lit_les_exceptions_et_les_disques(monde):
+    """MUTATION QUI ROUGIT : `_BASES` sans les exceptions — le plan redevient
+    linéaire sans erreur."""
+    monde["pg"].execute(text("UPDATE athletes SET disques_techniques = '{0.5}'"))
+    _poser(monde, {"name": "SQUAT", "tier": 1, "weight": "100", "increment": "5",
+                   "weekRules": [{"week": 2, "sets": 3}, {"week": 4, "loadPercent": 70}]})
+    [principe] = bases_des_blocs(monde["pg"], block_id=monde["bloc"])[monde["bloc"]]
+    assert principe["regles"] == [{"week": 4, "loadPercent": 70}]
+    assert [float(d) for d in principe["disques"]] == [0.5]

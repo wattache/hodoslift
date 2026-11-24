@@ -11,9 +11,10 @@ part d'un pas sous la charge de la première semaine mesurée : la S1 réussie
 compte.
 
 SEMAINE PAR SEMAINE (FRE-267) : quand la ligne de BASE porte une charge et un
-incrément en kilos, chaque semaine a sa charge PRÉVUE (départ + rang ×
-incrément, sur les semaines prévues du bloc, quatre par défaut) et, une fois
-jouée, sa charge FAITE — la meilleure des lignes comparables de cette semaine.
+incrément en kilos, chaque semaine a sa charge PRÉVUE (celle que la génération
+écrirait, exceptions de la trame comprises, sur les semaines prévues du bloc,
+quatre par défaut) et, une fois jouée, sa charge FAITE — la meilleure des lignes
+comparables de cette semaine.
 
 ⚠️ RIEN N'EST INVENTÉ : non lié à une ligne (posé avant la règle), `sans_ligne` ;
 sans série réalisée, `sans_mesure` (jamais une jauge à zéro) ; sans charge visée,
@@ -26,6 +27,7 @@ import re
 from sqlalchemy import text
 
 from app.entrainement.records import TRACE_ARBRE
+from app.entrainement.regles_par_semaine import charges_prevues
 
 # Les lignes réalisées du programme, réduites à ce que l'appariement lit. Une
 # ligne sans charge lisible (`ff_charge` NULL : poids du corps écrit en lettres)
@@ -43,17 +45,28 @@ _LIGNES = f"""
 
 
 # Les lignes de BASE et les semaines prévues de chaque bloc : de quoi écrire le
-# plan d'un objectif. Une ligne sans nom ne porte aucun objectif.
-_BASES = """
+# plan d'un objectif. Une ligne sans nom ne porte aucun objectif. Les exceptions
+# d'un principe et les disques de l'athlète changent les charges prévues ; un
+# renfo n'a pas d'exception.
+_DISQUES = """(SELECT a.disques_techniques FROM training_macros mm
+               JOIN programs p ON p.id = mm.program_id JOIN athletes a ON a.id = p.athlete_id
+               WHERE mm.id = b.macro_id)"""
+_BASES = f"""
     SELECT l.block_id::text AS bloc, 'principe' AS source, l.tier, l.name, l.variant, l.format,
-           l.tempo, l.weight, l.increment, l.increment_unit, b.semaines_prevues
+           l.tempo, l.weight, l.increment, l.increment_unit, b.semaines_prevues,
+           (SELECT jsonb_agg(jsonb_build_object('week', r.semaine, 'loadPercent', r.pourcentage)
+                             ORDER BY r.semaine)
+            FROM regles_de_principe r
+            WHERE r.principe_id = l.id AND r.pourcentage IS NOT NULL) AS regles,
+           {_DISQUES} AS disques
     FROM training_base_principles l JOIN training_blocks b ON b.id = l.block_id
-    {portee} AND l.name IS NOT NULL
+    {{portee}} AND l.name IS NOT NULL
     UNION ALL
     SELECT l.block_id::text, 'renfo', NULL, l.name, l.variant, l.format,
-           l.tempo, l.weight, l.increment, l.increment_unit, b.semaines_prevues
+           l.tempo, l.weight, l.increment, l.increment_unit, b.semaines_prevues,
+           NULL, {_DISQUES}
     FROM training_base_accessories l JOIN training_blocks b ON b.id = l.block_id
-    {portee} AND l.name IS NOT NULL
+    {{portee}} AND l.name IS NOT NULL
 """
 
 
@@ -128,7 +141,9 @@ def _plan(objectif: dict, base: list[dict]) -> list[float]:
     depart, pas = _nombre(ligne["weight"]), _nombre(ligne["increment"])
     if depart is None or not pas:
         return []
-    return [round(depart + i * pas, 2) for i in range(ligne["semaines_prevues"] or 4)]
+    return charges_prevues(ligne["name"], depart, pas, ligne.get("regles"),
+                           ligne["semaines_prevues"] or 4,
+                           [float(d) for d in ligne.get("disques") or []])
 
 
 def avancement(objectif: dict, lignes: list[dict], base: list[dict] | None = None) -> dict:
