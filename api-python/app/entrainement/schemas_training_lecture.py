@@ -22,6 +22,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.entrainement.regles_par_semaine import RegleDeSemaine
 from app.socle.schemas_common import NatureDeGroupe
 
 
@@ -131,6 +132,9 @@ class PrincipeDeBase(_LigneCommune):
     """
 
     tier: Literal[1, 2, 3]
+    #: Les exceptions par semaine (FRE-272), triées par semaine. Liste toujours
+    #: présente, comme `variant` : NULL en base se lit `[]`.
+    weekRules: list[RegleDeSemaine]
 
 
 class AccessoireDeBase(_LigneCommune):

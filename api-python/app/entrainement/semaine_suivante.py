@@ -17,6 +17,9 @@ from datetime import date, timedelta
 from typing import Any
 
 from app.entrainement.prescription import realise_vide
+from app.entrainement.regles_par_semaine import (
+    arrondi_au_disque, pas_de_disque, regle_de_la_semaine, series_a_la_semaine,
+)
 
 def _nombre(valeur: Any) -> float | None:
     """Lit un nombre écrit par un coach : « 47,5 » comme « 47.5 ».
@@ -45,6 +48,9 @@ def resoudre_increment(ligne: dict[str, Any]) -> float | None:
     différente selon le jour du clic, sans trace du 1RM qui a servi. Seul le coach
     sait sur quel 1RM il raisonne (du jour, du début de bloc, de l'objectif) ; il
     écrit donc des kilos.
+
+    Le pourcentage d'une RÈGLE PAR SEMAINE (FRE-272) n'est pas cette unité : il
+    porte sur la ligne de la semaine précédente, qui est en base.
     """
     brut = str(ligne.get("increment") or "").strip()
     if not brut:
@@ -72,16 +78,26 @@ def _meme_ligne(a: dict[str, Any], b: dict[str, Any]) -> bool:
     )
 
 
-def _ligne_de_la_base(ligne: dict[str, Any], base: dict[str, Any]) -> dict[str, Any] | None:
-    """Rend la ligne de TRAME dont cette ligne de semaine descend, ou `None`.
+def _ligne_de_la_base(ligne: dict[str, Any], base: dict[str, Any],
+                      semaine: int = 1) -> dict[str, Any] | None:
+    """Rend la ligne de TRAME dont cette ligne de la semaine `semaine` descend, ou `None`.
+
+    Un principe se compare tel que ses règles le font en semaine `semaine`
+    (FRE-272) : posées en S2, trois séries sont encore celles de S3, et la ligne
+    2×3 de la trame doit se reconnaître dans le 3×3 de S3. Sans cela, la règle de
+    S4 ne jouerait jamais.
 
     ⚠️ `_meme_ligne` compare `sets` et `reps` — limite assumée : avec les unités
-    `sets` et `reps`, la ligne s'éloigne de la trame dès la première progression
-    et l'appariement se perd. Elle retombe alors sur ses propres valeurs.
+    `sets` et `reps`, ou des séries retouchées à la main dans une semaine, la
+    ligne s'éloigne de la trame et l'appariement se perd. Elle retombe alors sur
+    ses propres valeurs, et les règles des semaines suivantes ne jouent plus.
     """
-    for ligne_de_base in (base.get("principles") or []) + (base.get("accessories") or []):
-        if _meme_ligne(ligne_de_base, ligne):
-            return ligne_de_base
+    for principe in base.get("principles") or []:
+        if _meme_ligne({**principe, "sets": series_a_la_semaine(principe, semaine)}, ligne):
+            return principe
+    for accessoire in base.get("accessories") or []:
+        if _meme_ligne(accessoire, ligne):
+            return accessoire
     return None
 
 
@@ -140,8 +156,12 @@ def _series_tenues(ligne: dict[str, Any]) -> int | None:
     return sum(1 for v in par_serie[:prescrites] if v.upper() != "FAIL")
 
 
-def semaine_suivante(bloc: dict[str, Any]) -> dict[str, Any]:
-    """Rend la semaine qui suit la dernière du bloc. N'écrit rien, ne modifie pas `bloc`."""
+def semaine_suivante(bloc: dict[str, Any], disques: list[float] | None = None) -> dict[str, Any]:
+    """Rend la semaine qui suit la dernière du bloc. N'écrit rien, ne modifie pas `bloc`.
+
+    `disques` : les disques techniques de la salle de l'athlète, qui arrondissent
+    la charge d'une règle en pourcentage (`pas_de_disque`).
+    """
     base = bloc.get("base") or {}
     semaines = bloc.get("weeks") or []
     numero = len(semaines) + 1
@@ -185,7 +205,10 @@ def semaine_suivante(bloc: dict[str, Any]) -> dict[str, Any]:
             # Le repli reste la valeur de la LIGNE : une ligne ajoutée à la main
             # n'a pas de contrepartie dans la trame, et la priver d'incrément
             # effacerait sa charge.
-            de_la_base = _ligne_de_la_base(ligne, base)
+            de_la_base = _ligne_de_la_base(ligne, base, numero - 1)
+            # La règle de CETTE semaine (FRE-272), lue dans la trame comme l'incrément.
+            regle = regle_de_la_semaine(de_la_base, numero) if de_la_base is not None else None
+            pourcentage = (regle or {}).get("loadPercent")
             if de_la_base is not None and str(de_la_base.get("increment") or "").strip():
                 increment = str(de_la_base["increment"]).strip()
                 unite = de_la_base.get("incrementUnit")
@@ -214,7 +237,17 @@ def semaine_suivante(bloc: dict[str, Any]) -> dict[str, Any]:
             # l'écriture pose en NULL (`valeur_ligne`).
             ligne.update(realise_vide())
 
-            if increment:
+            if pourcentage is not None:
+                # ⚠️ Le pourcentage REMPLACE l'incrément cette semaine-là, et part
+                # du FAIT comme lui. Il s'arrondit au disque, l'incrément non :
+                # 70 % de 105 ne se charge pas. Sans charge chiffrée (« PDC »),
+                # rien ne bouge.
+                charge = charge_reelle if charge_reelle is not None else _nombre(ligne.get("weight"))
+                if charge is not None:
+                    allegee = arrondi_au_disque(charge * pourcentage / 100,
+                                                pas_de_disque(ligne.get("name"), disques))
+                    ligne["weight"] = str(int(allegee) if allegee.is_integer() else allegee)
+            elif increment:
                 if unite == "sets":
                     # Progresser en VOLUME plutôt qu'en charge : 3×5 → 4×5. Entier
                     # seulement — une demi-série n'existe pas.
@@ -246,7 +279,12 @@ def semaine_suivante(bloc: dict[str, Any]) -> dict[str, Any]:
             if not ligne.get("aimedRPE") and rpe_precedent and not increment_de_rpe:
                 ligne["aimedRPE"] = rpe_precedent
 
-            if not ligne.get("weightLocked"):
+            # Les séries d'une règle s'appliquent APRÈS la copie et l'incrément :
+            # en S2, « 3 séries » et « +5 kg » jouent tous les deux.
+            if regle is not None and regle.get("sets") is not None:
+                ligne["sets"] = str(regle["sets"])
+
+            if not ligne.get("weightLocked") and pourcentage is None:
                 # La charge ne survit que si quelque chose la PORTE. Sans
                 # incrément, ou sous un incrément de RPE, elle s'efface : la
                 # semaine progresse par le ressenti visé, et une charge recopiée

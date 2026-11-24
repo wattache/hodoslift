@@ -213,6 +213,10 @@ export type DayTiers = components['schemas']['JourDeLaGrille'];
  *  semaine vient de la grille du bloc (`daySplit`), pas d'une date. */
 export type Principle = components['schemas']['PrincipeDeBase'];
 
+/** Une exception par semaine sur un principe (FRE-272) : ses séries, ou sa charge
+ *  en pourcentage de la semaine d'avant. */
+export type RegleDeSemaine = components['schemas']['RegleDeSemaine'];
+
 /** Un ACCESSOIRE de la trame : porte un `day` et un `groupId`, et PAS de tier.
  *
  *  ⚠️ CETTE ASYMÉTRIE EST UNE RÈGLE MÉTIER, pas un oubli (FRE-31). `groupId` lie

@@ -10,8 +10,9 @@ stricts. Un champ inconnu est une faute du client, pas une donnée à transporte
 from uuid import UUID
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, field_validator, model_validator
 
+from app.entrainement.regles_par_semaine import regles_normalisees
 from app.socle.schemas_common import vide_en_none
 
 _STR_MAX = 2000
@@ -188,6 +189,17 @@ class BaseContent(BaseModel):
     autoObjectives: bool | None = None
     principles: list[dict[str, Any]] = Field(default_factory=list, max_length=100)
     accessories: list[dict[str, Any]] = Field(default_factory=list, max_length=100)
+
+    @field_validator("principles")
+    @classmethod
+    def _regles_par_semaine(cls, principes: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Les règles par semaine (FRE-272), validées ici : les lignes sont des
+        dictionnaires LIBRES, et l'aperçu doit refuser ce que l'enregistrement
+        refuserait."""
+        for principe in principes:
+            if "weekRules" in principe:
+                principe["weekRules"] = regles_normalisees(principe["weekRules"]) or []
+        return principes
 
 
 class WeekDate(BaseModel):

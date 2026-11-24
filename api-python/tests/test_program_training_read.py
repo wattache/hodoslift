@@ -323,7 +323,7 @@ def test_principes_et_accessoires_n_ont_PAS_les_memes_champs(monde):
     assert base["principles"] and base["accessories"], \
         "la fixture n'a pas les deux : ce test ne prouverait rien"
 
-    assert set(base["principles"][0]) == _BASE_COMMUN | {"tier"}
+    assert set(base["principles"][0]) == _BASE_COMMUN | {"tier", "weekRules"}
     assert set(base["accessories"][0]) == _BASE_COMMUN | {"day", "groupId", "groupKind", "unbroken"}
 
 

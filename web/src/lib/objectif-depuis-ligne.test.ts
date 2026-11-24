@@ -63,3 +63,14 @@ describe('la progression sur N semaines', () => {
     expect(progressionSurSemaines(ligne({ weight: '100', increment: '0.5', incrementUnit: 'rpe' }), 4)).toEqual({});
   });
 });
+
+describe('avec une semaine allégée (FRE-272)', () => {
+  /** L'objectif vise le PIC, pas la dernière semaine : 2×3 à 100, +5, trois
+   *  séries en S2, 70 % de S3 en S4 → 3×3 à 110. MUTATION QUI ROUGIT : viser la
+   *  dernière semaine — 115, ou les séries de la trame — 2. */
+  it('vise la charge et les séries du pic', () => {
+    const ligne = { name: 'SQUAT', variant: [], sets: '2', reps: '3', weight: '100', increment: '5', incrementUnit: 'kg',
+      tier: 1, weekRules: [{ week: 2, sets: 3 }, { week: 4, loadPercent: 70 }] } as unknown as Principle;
+    expect(objectifDepuisLaLigne(ligne, 'principe', 4)).toMatchObject({ sets: '3', weightMin: '110' });
+  });
+});

@@ -259,6 +259,14 @@ def bloc_de_l_arbre(conn, program_id: str, block_id: str) -> dict[str, Any]:
     return bloc
 
 
+def disques_de_l_athlete(conn, program_id: str) -> list[float]:
+    """Les disques techniques de la salle de l'athlète du programme (FRE-272)."""
+    disques = conn.execute(text(
+        "SELECT a.disques_techniques FROM programs p JOIN athletes a ON a.id = p.athlete_id "
+        "WHERE p.id = :p"), {"p": program_id}).scalar()
+    return [float(d) for d in disques or []]
+
+
 def relire_semaine(conn, program_id: str, week_id: str) -> dict[str, Any]:
     """Rend la semaine telle qu'elle EXISTE, relue par le chemin de lecture normal.
 

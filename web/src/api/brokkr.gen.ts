@@ -5857,6 +5857,8 @@ export interface components {
              * @enum {integer}
              */
             tier: 1 | 2 | 3;
+            /** Weekrules */
+            weekRules: components["schemas"]["RegleDeSemaine"][];
         };
         /**
          * ProfilCoachEcrit
@@ -5952,6 +5954,18 @@ export interface components {
             date: string;
             /** Location */
             location: string;
+        };
+        /**
+         * RegleDeSemaine
+         * @description Ce qui change une semaine donnée : les séries, la charge, ou les deux.
+         */
+        RegleDeSemaine: {
+            /** Week */
+            week: number;
+            /** Sets */
+            sets?: number | null;
+            /** Loadpercent */
+            loadPercent?: number | null;
         };
         /**
          * ResultatEcrit

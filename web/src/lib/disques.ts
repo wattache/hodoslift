@@ -5,8 +5,10 @@
 /** Les disques qu'une salle peut porter, en kg (le CHECK de `athletes`). */
 export const DISQUES_TECHNIQUES = [0.25, 0.5, 1, 1.25, 1.5, 2, 2.5] as const;
 
-/** À la barre, un disque se met DE CHAQUE CÔTÉ : il compte double. */
-const A_LA_BARRE = new Set(['SQUAT', 'BENCH PRESS', 'DEADLIFT']);
+/** À la barre, un disque se met DE CHAQUE CÔTÉ : il compte double.
+ *  ⚠️ brokkr tient la même liste pour arrondir (`regles_par_semaine.A_LA_BARRE`) ;
+ *  `test_regles_par_semaine.py` compare les deux. */
+export const A_LA_BARRE = new Set(['SQUAT', 'BENCH PRESS', 'DEADLIFT']);
 
 /** Les disques ajoutent toujours un multiple de 0,25 kg : on raisonne en quarts
  *  de kilo, des entiers, pour que 1,25 + 2,5 vaille exactement 3,75. */

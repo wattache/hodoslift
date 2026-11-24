@@ -94,7 +94,8 @@ def test_les_differences_entre_tables_sont_celles_du_PLACEMENT():
     extra = {t: sorted(c - CHAMPS_PRESCRIPTION) for t, c in COLONNES_PAR_TABLE.items()}
     # `unbroken` suit les groupes (FRE-116) : là où il y a un `groupId`, pas ailleurs.
     assert extra["training_exercises"] == ["groupId", "groupKind", "kind", "link", "tier", "unbroken"]
-    assert extra["training_base_principles"] == ["kind", "tier"]
+    # `weekRules` (FRE-272) n'existe que sur les principes de la trame.
+    assert extra["training_base_principles"] == ["kind", "tier", "weekRules"]
     assert extra["training_base_accessories"] == ["day", "groupId", "groupKind", "kind", "unbroken"]
 
 

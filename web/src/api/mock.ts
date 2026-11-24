@@ -402,7 +402,7 @@ export const mockTraining: Macrocycle[] = [
             { day: 'J4', tiers: { SQUAT: 1, DIPS: 2 } },
           ],
           principles: [
-            { ...BASE_LIGNE, name: 'MUSCLE UP', tier: 1, variant: ['Strict'], format: '', clusterMode: '', clusterRest: '', tempo: '', sets: '5', reps: '3', weight: '6', weightLocked: false, assistanceResiste: false, rest: '180', aimedRPE: '8', assistance: '', increment: '1', incrementUnit: 'kg' },
+            { ...BASE_LIGNE, name: 'MUSCLE UP', tier: 1, variant: ['Strict'], format: '', clusterMode: '', clusterRest: '', tempo: '', sets: '5', reps: '3', weight: '6', weightLocked: false, assistanceResiste: false, rest: '180', aimedRPE: '8', assistance: '', increment: '1', incrementUnit: 'kg', weekRules: [] },
           ],
         },
       },
@@ -434,8 +434,8 @@ export const mockTraining: Macrocycle[] = [
             { ...BASE_LIGNE, groupId: '', groupKind: null, unbroken: false, day: 'J5', name: 'PLANK', variant: [], format: '', clusterMode: '', clusterRest: '', tempo: '', sets: '3', reps: '12', repsUnit: 'count', weight: '7', weightLocked: false, assistanceResiste: false, rest: '90', aimedRPE: '', assistance: '', increment: '', incrementUnit: 'kg' },
           ],
           principles: [
-            { ...BASE_LIGNE, name: 'SQUAT', tier: 1, variant: [], format: '', clusterMode: '', clusterRest: '', tempo: '', sets: '5', reps: '3', repsUnit: 'count', weight: '140', weightLocked: false, assistanceResiste: false, rest: '180', aimedRPE: '8', assistance: '', increment: '', incrementUnit: 'kg' },
-            { ...BASE_LIGNE, name: 'MUSCLE UP', tier: 2, variant: [], format: '', clusterMode: '', clusterRest: '', tempo: '', sets: '4', reps: '4', repsUnit: 'count', weight: '12', weightLocked: false, assistanceResiste: false, rest: '180', aimedRPE: '8', assistance: '', increment: '', incrementUnit: 'kg' },
+            { ...BASE_LIGNE, name: 'SQUAT', tier: 1, variant: [], format: '', clusterMode: '', clusterRest: '', tempo: '', sets: '5', reps: '3', repsUnit: 'count', weight: '140', weightLocked: false, assistanceResiste: false, rest: '180', aimedRPE: '8', assistance: '', increment: '', incrementUnit: 'kg', weekRules: [] },
+            { ...BASE_LIGNE, name: 'MUSCLE UP', tier: 2, variant: [], format: '', clusterMode: '', clusterRest: '', tempo: '', sets: '4', reps: '4', repsUnit: 'count', weight: '12', weightLocked: false, assistanceResiste: false, rest: '180', aimedRPE: '8', assistance: '', increment: '', incrementUnit: 'kg', weekRules: [] },
           ],
         },
         weeks: [

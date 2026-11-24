@@ -1,0 +1,61 @@
+{
+  "_": "Les semaines qu'une ligne de trame engendre d'après ses règles (FRE-272), sans réalisé. Joué par tests/test_regles_par_semaine.py (la génération) ET web/src/lib/regles-par-semaine.test.ts (la projection de l'éditeur) : les deux calculs ne divergent pas sans qu'un des deux rougisse.",
+  "cas": [
+    {
+      "nom": "le cas du ticket : 3 séries en S2, 70 % de S3 en S4",
+      "disques": [1.25, 2.5],
+      "ligne": {"name": "SQUAT", "sets": "2", "reps": "3", "weight": "100", "weightLocked": false,
+                "increment": "5", "incrementUnit": "kg",
+                "weekRules": [{"week": 2, "sets": 3}, {"week": 4, "loadPercent": 70}]},
+      "attendu": [["2", "100"], ["3", "105"], ["3", "110"], ["3", "77.5"]]
+    },
+    {
+      "nom": "à la ceinture, le pas est le plus petit disque",
+      "disques": [1.25],
+      "ligne": {"name": "DIPS", "sets": "3", "reps": "6", "weight": "40", "weightLocked": false,
+                "increment": "2.5", "incrementUnit": "kg",
+                "weekRules": [{"week": 4, "loadPercent": 70}]},
+      "attendu": [["3", "40"], ["3", "42.5"], ["3", "45"], ["3", "31.25"]]
+    },
+    {
+      "nom": "à la barre, le même calcul au pas double",
+      "disques": [1.25],
+      "ligne": {"name": "BENCH PRESS", "sets": "3", "reps": "6", "weight": "40", "weightLocked": false,
+                "increment": "2.5", "incrementUnit": "kg",
+                "weekRules": [{"week": 4, "loadPercent": 70}]},
+      "attendu": [["3", "40"], ["3", "42.5"], ["3", "45"], ["3", "32.5"]]
+    },
+    {
+      "nom": "sans disque coché, 2,5 kg même à la ceinture",
+      "disques": [],
+      "ligne": {"name": "DIPS", "sets": "3", "reps": "6", "weight": "40", "weightLocked": false,
+                "increment": "2.5", "incrementUnit": "kg",
+                "weekRules": [{"week": 4, "loadPercent": 70}]},
+      "attendu": [["3", "40"], ["3", "42.5"], ["3", "45"], ["3", "32.5"]]
+    },
+    {
+      "nom": "une semaine allégée au milieu : l'incrément repart de la charge allégée",
+      "disques": [1.25, 2.5],
+      "ligne": {"name": "SQUAT", "sets": "3", "reps": "5", "weight": "100", "weightLocked": false,
+                "increment": "5", "incrementUnit": "kg",
+                "weekRules": [{"week": 3, "loadPercent": 50}]},
+      "attendu": [["3", "100"], ["3", "105"], ["3", "52.5"], ["3", "57.5"]]
+    },
+    {
+      "nom": "à égale distance de deux disques, vers le haut",
+      "disques": [1.25],
+      "ligne": {"name": "SQUAT", "sets": "1", "reps": "1", "weight": "95", "weightLocked": true,
+                "increment": null, "incrementUnit": "kg",
+                "weekRules": [{"week": 2, "loadPercent": 75}]},
+      "attendu": [["1", "95"], ["1", "72.5"]]
+    },
+    {
+      "nom": "sans charge chiffrée, seules les séries bougent",
+      "disques": [1.25, 2.5],
+      "ligne": {"name": "PULL UP", "sets": "3", "reps": "5", "weight": "PDC", "weightLocked": true,
+                "increment": null, "incrementUnit": "kg",
+                "weekRules": [{"week": 3, "sets": 2}, {"week": 4, "loadPercent": 70}]},
+      "attendu": [["3", "PDC"], ["3", "PDC"], ["2", "PDC"], ["2", "PDC"]]
+    }
+  ]
+}

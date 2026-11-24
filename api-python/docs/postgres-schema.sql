@@ -296,8 +296,9 @@ CREATE TABLE athletes (
     poids_depart_kg numeric CONSTRAINT poids_depart_kg_positif CHECK (poids_depart_kg > 0),
     poids_depart_le date,
     CONSTRAINT poids_depart_par_paire CHECK ((poids_depart_kg IS NULL) = (poids_depart_le IS NULL)),
-    -- Les disques techniques de sa salle : un rappel au coach, pas un calcul —
-    -- l'incrément s'applique tel qu'écrit, l'écran avertit s'il ne se charge pas.
+    -- Les disques techniques de sa salle. L'incrément s'applique tel qu'écrit,
+    -- l'écran avertit s'il ne se charge pas ; le pourcentage d'une règle par
+    -- semaine s'arrondit au plus petit d'entre eux (FRE-272).
     disques_techniques numeric[] NOT NULL DEFAULT '{1.25,2.5}'
         CONSTRAINT disques_techniques_connus
         CHECK (disques_techniques <@ '{0.25,0.5,1,1.25,1.5,2,2.5}'::numeric[]),
@@ -1793,6 +1794,14 @@ CREATE TABLE training_base_principles (
     UNIQUE (block_id, position) DEFERRABLE INITIALLY DEFERRED
 );
 CREATE INDEX ON training_base_principles (block_id);
+
+-- Les exceptions par semaine (FRE-272) : `[{week, sets?, loadPercent?}]`, lues
+-- par la génération de semaine. NULL quand il n'y en a pas, jamais `[]`.
+ALTER TABLE training_base_principles
+    ADD COLUMN regles_par_semaine jsonb
+        CONSTRAINT regles_par_semaine_liste_non_vide
+        CHECK (jsonb_typeof(regles_par_semaine) = 'array'
+               AND jsonb_array_length(regles_par_semaine) > 0);
 
 CREATE TABLE training_base_accessories (
     id       uuid PRIMARY KEY DEFAULT gen_random_uuid(),

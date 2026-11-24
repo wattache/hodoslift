@@ -20508,6 +20508,13 @@
               3
             ],
             "title": "Tier"
+          },
+          "weekRules": {
+            "items": {
+              "$ref": "#/components/schemas/RegleDeSemaine"
+            },
+            "type": "array",
+            "title": "Weekrules"
           }
         },
         "additionalProperties": false,
@@ -20533,7 +20540,8 @@
           "coachNote",
           "increment",
           "incrementUnit",
-          "tier"
+          "tier",
+          "weekRules"
         ],
         "title": "PrincipeDeBase",
         "description": "Un PRINCIPE de la trame : un `tier`, et PAS de jour.\n\nSa place dans la semaine vient de la grille du bloc (`daySplit`).\n\n⚠️ `tier` est NON NULLABLE ici, contrairement à la ligne de séance : la colonne\nest `NOT NULL`. `int | None` obligerait le front à se défendre d'un cas\nimpossible."
@@ -20739,6 +20747,49 @@
         ],
         "title": "RecordLu",
         "description": "Une case du tableau des records, AVEC son contexte.\n\nLa meilleure charge d'un mouvement pour un nombre de répétitions donné.\n\n⚠️ Le contexte n'est pas décoratif : la cellule affiche « 3x3 [DS] @ 9 » et\nl'endroit où le record a été fait. Sans lui, un chiffre seul ne se vérifie\npas, et le coach ne peut pas remonter à la séance."
+      },
+      "RegleDeSemaine": {
+        "properties": {
+          "week": {
+            "type": "integer",
+            "maximum": 16.0,
+            "minimum": 2.0,
+            "title": "Week"
+          },
+          "sets": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 50.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sets"
+          },
+          "loadPercent": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Loadpercent"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "week"
+        ],
+        "title": "RegleDeSemaine",
+        "description": "Ce qui change une semaine donnée : les séries, la charge, ou les deux."
       },
       "ResultatEcrit": {
         "properties": {

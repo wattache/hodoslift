@@ -32,7 +32,8 @@ export function chargesParSemaine(l: Ligne, semaines: number): number[] | null {
   return Array.from({ length: semaines }, (_, i) => arrondi(depart + i * inc));
 }
 
-/** Le départ qui mène à `objectif` en dernière semaine. Sans incrément, on part
+/** Le départ qui mène à `objectif` en semaine `semaines` — le PIC, que l'appelant
+ *  lit dans `semaineDuPic` quand la ligne porte une semaine allégée. Sans incrément, on part
  *  de l'objectif. `null` quand l'objectif ou l'incrément ne se lit pas comme un
  *  nombre — une frappe en cours (« 2, ») ne doit rien écrire. */
 export function departPourObjectif(

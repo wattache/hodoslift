@@ -1,4 +1,5 @@
 import type { BaseAccessory, BlockObjective, Principle } from '@/api/types';
+import { semaineDuPic, seriesALaSemaine } from '@/lib/regles-par-semaine';
 
 /** UNE LIGNE DE BASE DEVIENT UN OBJECTIF PRÉ-REMPLI (FRE-252) — tout ce que la
  *  ligne prescrit et qu'un objectif sait porter : mouvement, variantes, format
@@ -18,7 +19,8 @@ export const nombre = (v: string | null | undefined): number | null => {
 
 /** La valeur que l'incrément de la ligne atteint en DERNIÈRE semaine sur
  *  `semaines` : la semaine 1 porte le départ, d'où `semaines − 1` incréments
- *  (0 · 2,5 · 5 · 7,5 sur quatre semaines). La charge en kg (borne basse de
+ *  (0 · 2,5 · 5 · 7,5 sur quatre semaines). En kilos, la semaine visée est le
+ *  PIC (FRE-272) : une semaine allégée en fin de bloc n'est pas l'objectif. La charge en kg (borne basse de
  *  l'objectif), les reps ou les séries. Rien quand la
  *  ligne n'a pas d'incrément, que la valeur de départ n'est pas un nombre, ou que
  *  l'incrément porte sur le RPE — qu'un objectif ne porte pas. La virgule du
@@ -32,7 +34,8 @@ export function progressionSurSemaines(l: Principle | BaseAccessory, semaines: n
     : unite === 'sets' ? ['sets', l.sets] as const : [null, null] as const;
   const n = champ ? nombre(depart) : null;
   if (!champ || n === null) return {};
-  const valeur = String(Math.round((n + (semaines - 1) * inc) * 100) / 100);
+  const visee = unite === 'kg' && 'weekRules' in l ? semaineDuPic(l, semaines) : semaines;
+  const valeur = String(Math.round((n + (visee - 1) * inc) * 100) / 100);
   const virgule = (depart ?? '').includes(',') || (l.increment ?? '').includes(',');
   return { [champ]: virgule ? valeur.replace('.', ',') : valeur };
 }
@@ -49,7 +52,8 @@ export function objectifDepuisLaLigne(
     clusterMode: texte(l.clusterMode),
     clusterRest: texte(l.clusterRest),
     tempo: texte(l.tempo),
-    sets: texte(l.sets),
+    // Les séries du PIC quand une règle les change (FRE-272) : 3×3 à 110, pas 2×3.
+    sets: texte('weekRules' in l ? seriesALaSemaine(l, semaineDuPic(l, semaines)) : l.sets),
     reps: texte(l.reps),
     weightMin: texte(l.weight),
     weightMax: '',

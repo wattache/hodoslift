@@ -36,6 +36,14 @@ def _fin(texte: str = "Rien à signaler.") -> SimpleNamespace:
     return SimpleNamespace(stop_reason="end_turn", content=[SimpleNamespace(type="text", text=texte)])
 
 
+@pytest.fixture(autouse=True)
+def _sans_la_cli(monkeypatch):
+    """⚠️ Le `.env` d'un poste de développeur allume souvent `REDACTEUR_PAR_LA_CLI` :
+    sans ce réglage forcé, « sans clé, la brique est éteinte » passe au rouge chez
+    lui et au vert ailleurs. Le test de la CLI le rallume lui-même."""
+    monkeypatch.setattr(settings, "redacteur_par_la_cli", False)
+
+
 @pytest.fixture
 def modele(monkeypatch):
     """Allume la brique et remplace le modèle par une file de tours. Rend ce qu'il a reçu."""

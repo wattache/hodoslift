@@ -244,7 +244,8 @@ def _iso(v):
 # LISTE, et l'écran d'édition tombe sur `null`. Une clé de type liste est toujours
 # présente et toujours une liste, comme `objectives` et `base.principles`.
 # (`selectedPrincipaux` est l'exception : cf. `_sortie_base`.)
-_LISTES = {"variant", "felt_rpe_by_set", "reps_done_by_set", "weight_done_by_set"}
+_LISTES = {"variant", "felt_rpe_by_set", "reps_done_by_set", "weight_done_by_set",
+           "regles_par_semaine"}
 
 def _sortie(ligne, correspondance: dict) -> dict:
     sortie = {}

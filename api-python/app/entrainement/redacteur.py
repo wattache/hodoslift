@@ -261,7 +261,9 @@ def _ligne_au_contrat(ligne: dict[str, Any], modele: type) -> dict[str, Any]:
         valeur = ligne.get(champ)
         if champ == "id":
             valeur = valeur or ""
-        elif champ == "variant":
+        elif champ in ("variant", "weekRules"):
+            # ⚠️ Les règles par semaine (FRE-272) traversent : le rédacteur ne sait
+            # pas en poser, il ne doit pas en effacer.
             valeur = list(valeur or [])
         elif champ in BOOLEENS:
             valeur = bool(valeur)

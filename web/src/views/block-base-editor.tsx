@@ -39,6 +39,8 @@ import { useEnLigne } from '@/lib/reseau';
 import { ComboboxMultiple } from '@/components/ui/combobox';
 import { MAX_VARIANTES } from '@/lib/variantes';
 import { incrementChargeable } from '@/lib/disques';
+import { semaineDuPic } from '@/lib/regles-par-semaine';
+import { SemainesDuPrincipe } from '@/components/training/semaines-du-principe';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { SensElastique } from "@/components/training/sens-elastique";
 
@@ -527,7 +529,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
       // trame s'écrit en entier (`PUT /blocks/{id}/base`), jamais ligne à ligne.
       // C'est ce qui la distingue d'une ligne de séance, dont l'id sert à
       // l'adresser et qui reste donc sans id tant que le serveur n'a pas répondu.
-      id: '', kind: null,
+      id: '', kind: null, weekRules: [],
       name: movement, tier: defaultTier, variant: [], format: '', clusterMode: '', clusterRest: '', tempo: '', sets: '', reps: '', repsUnit: 'count',
       weight: '', weightLocked: false, assistanceResiste: false, rest: '', aimedRPE: '', assistance: '', coachNote: '', increment: '', incrementUnit: 'kg',
     }] });
@@ -547,7 +549,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
     const borne = Math.min(SEMAINES_MAX, Math.max(1, n));
     const suivants = !draft.autoObjectives ? principles : principles.map(p => {
       const objectif = chargesParSemaine(p, semaines) ? progressionSurSemaines(p, semaines).weightMin : null;
-      const depart = objectif ? departPourObjectif(objectif, p.increment, borne) : null;
+      const depart = objectif ? departPourObjectif(objectif, p.increment, semaineDuPic(p, borne)) : null;
       return depart === null ? p : { ...p, weight: depart };
     });
     commit({ ...draft, daySplit, principles: suivants, weeksPlanned: borne });
@@ -1585,7 +1587,7 @@ export function PrincipleRow({ p, lib, usedTiers, disques = [], semaines = SEMAI
     const suivant = [...ordre.filter(c => c !== champ), champ];
     setOrdre(suivant);
     const valeurs = { weight: p.weight ?? '', increment: p.increment ?? '', objectif: objectifTape ?? '', [champ]: v };
-    const deduit = champDeduit(valeurs, suivant, semaines);
+    const deduit = champDeduit(valeurs, suivant, semaineDuPic(p, semaines));
     if (champ === 'objectif') setObjectifTape(v);
     else if (deduit?.champ === 'objectif') setObjectifTape(null);
     const patch: Partial<Principle> = {
@@ -1597,7 +1599,6 @@ export function PrincipleRow({ p, lib, usedTiers, disques = [], semaines = SEMAI
   const saisirLObjectif = (v: string) => saisir('objectif', v);
   const saisirLIncrement = (v: string) => saisir('increment', v);
   const saisirLaCharge = (v: string) => saisir('weight', v);
-  const departNegatif = !!charges && charges[0] < 0;
 
   return (
     <div className={cn('flex flex-wrap items-center gap-1.5 rounded-md border bg-background/40 p-2', tier ? [tier.border, tier.bgSoft, tier.shadow] : 'border-border')}>
@@ -1692,14 +1693,11 @@ export function PrincipleRow({ p, lib, usedTiers, disques = [], semaines = SEMAI
       <button type="button" onClick={onRemove} className={cn('flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/15 hover:text-destructive', !onDuplicate && !onObjectif && 'ml-auto')}>
         <Trash2 className="h-3.5 w-3.5" />
       </button>
-      {/* La charge de chaque semaine du bloc, de S1 à la dernière : un rappel,
-          rien n'est écrit. Un départ négatif se montre, il ne se corrige pas. */}
-      {charges && (
-        <p data-progression className={cn('basis-full font-mono text-[11px]', departNegatif ? 'text-warning' : 'text-muted-foreground')}>
-          {t("base.semaineParSemaine", { n: semaines })}{' '}
-          {charges.map(c => String(c).replace('.', ',')).join(' · ')} kg
-          {departNegatif && <span className="ml-2 font-sans">{t("base.departNegatif")}</span>}
-        </p>
+      {/* Les semaines du bloc telles que la génération les produirait, et les
+          exceptions qu'on y pose (FRE-272). Un départ négatif se montre, il ne
+          se corrige pas. */}
+      {onPatch && (p.name ?? '').trim() && (
+        <SemainesDuPrincipe p={p} semaines={semaines} disques={disques} onRegles={weekRules => onPatch({ weekRules })} />
       )}
     </div>
   );

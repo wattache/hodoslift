@@ -522,7 +522,7 @@ def create_next_week(program_id: str, block_id: str,
         bloc = metier.bloc_de_l_arbre(conn, program_id, str(bloc_sql["id"]))
         # AVANT toute écriture : un refus rendu après coup laisserait une semaine.
         metier.exiger_les_dates_de_s1(bloc.get("base") or {})
-        semaine = semaine_suivante(bloc)
+        semaine = semaine_suivante(bloc, metier.disques_de_l_athlete(conn, program_id))
 
         week_id = metier.inserer_la_semaine(conn, str(bloc_sql["id"]), semaine)
         creees = creer_seances(conn, week_id, semaine["sessions"])
