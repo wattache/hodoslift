@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2, PenLine } from 'lucide-react';
+import { Loader2, Mic, PenLine } from 'lucide-react';
 
 import type { ProposalTurn, TrameProposal } from '@/api/types';
+import { langueDeDictee, useDictee } from '@/lib/dictee';
 import { cn } from '@/lib/utils';
 
 /** DÉCRIRE SES RETOUCHES, LES LIRE DANS LA GRILLE, PUIS LES CORRIGER.
@@ -17,6 +18,9 @@ import { cn } from '@/lib/utils';
  *  la proposition change : il affiche ce que brokkr a rendu (les réponses, les
  *  exercices inconnus) et remonte les gestes. L'état vit dans l'éditeur, parce
  *  que c'est lui qui tient l'aperçu.
+ *
+ *  Le coach peut DICTER au lieu de taper, là où le navigateur sait écouter : le
+ *  texte s'écrit dans la zone, il le relit, puis l'envoie comme s'il l'avait tapé.
  *
  *  ⚠️ UN EXERCICE INCONNU BLOQUE « APPLIQUER ». brokkr refuserait la ligne à
  *  l'enregistrement (`mouvement_inconnu`), et la trame entière avec elle : le
@@ -44,21 +48,27 @@ export function DescriptionDeTrame({
   proposition, echange, change, reporte, enLigne, redaction, application,
   onDecrire, onCreer, onRemplacer, onAppliquer, onAbandonner,
 }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [texte, setTexte] = useState('');
+  const dictee = useDictee(langueDeDictee(i18n.language), setTexte);
   // Un tour de plus est arrivé (ou l'échange est clos) : la zone se vide. Une
   // demande restée sans réponse garde son texte, le coach n'a pas à le retaper.
   useEffect(() => { setTexte(''); }, [echange.length]);
 
   const vide = texte.trim() === '';
   const envoiBloque = vide || redaction || application || !enLigne;
-  const envoyer = () => { if (!envoiBloque) onDecrire(texte.trim()); };
+  const envoyer = () => {
+    if (envoiBloque) return;
+    dictee.couper();
+    onDecrire(texte.trim());
+  };
   const saisie = (id: string, exemple: string, bouton: string, rangs: number) => (
     <>
       <textarea
         id={id}
         value={texte}
-        onChange={e => setTexte(e.target.value)}
+        // Une frappe reprend la main : la dictée réécrirait par-dessus.
+        onChange={e => { dictee.couper(); setTexte(e.target.value); }}
         onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); envoyer(); } }}
         rows={rangs}
         maxLength={2000}
@@ -67,7 +77,28 @@ export function DescriptionDeTrame({
         className="w-full resize-y rounded-md border border-border bg-background px-3 py-2 text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-gold"
       />
       <div className="mt-2 flex items-center justify-end gap-2">
+        {dictee.erreur && (
+          <span role="alert" className="mr-auto text-xs text-destructive">
+            {t(dictee.erreur === 'refus' ? 'base.decrire.microRefuse' : 'base.decrire.dicteeEnPanne')}
+          </span>
+        )}
         {!enLigne && <span className="text-xs text-muted-foreground">{t('training.disponibleAuRetourDuReseau')}</span>}
+        {dictee.disponible && (
+          <button
+            type="button"
+            aria-pressed={dictee.ecoute}
+            aria-label={t(dictee.ecoute ? 'base.decrire.arreterLaDictee' : 'base.decrire.dicter')}
+            title={t(dictee.ecoute ? 'base.decrire.arreterLaDictee' : 'base.decrire.dicter')}
+            disabled={redaction || application || !enLigne}
+            onClick={() => dictee.basculer(texte)}
+            className={cn('flex h-7 w-7 items-center justify-center rounded-md border',
+              dictee.ecoute ? 'animate-pulse border-destructive/60 bg-destructive/10 text-destructive'
+                            : 'border-border text-muted-foreground hover:bg-muted hover:text-foreground',
+              (redaction || application || !enLigne) && 'cursor-not-allowed opacity-50')}
+          >
+            <Mic className="h-3.5 w-3.5" />
+          </button>
+        )}
         <button
           type="button"
           disabled={envoiBloque}

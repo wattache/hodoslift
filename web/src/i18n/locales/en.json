@@ -216,6 +216,10 @@
       "suite": "Correct or add to the proposal",
       "suiteExemple": "make it 4 sets, and put it last…",
       "envoyer": "Send",
+      "dicter": "Dictate",
+      "arreterLaDictee": "Stop dictating",
+      "microRefuse": "The browser denies this page the microphone.",
+      "dicteeEnPanne": "Dictation did not start.",
       "inconnu": "“{{nom}}” is not in the library.",
       "creer": "Create the exercise",
       "remplacerPar": "Replace with {{nom}}"

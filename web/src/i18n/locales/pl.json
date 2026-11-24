@@ -233,6 +233,10 @@
       "suite": "Popraw lub uzupełnij propozycję",
       "suiteExemple": "raczej 4 serie i daj to na koniec…",
       "envoyer": "Wyślij",
+      "dicter": "Dyktuj",
+      "arreterLaDictee": "Zatrzymaj dyktowanie",
+      "microRefuse": "Przeglądarka odmawia tej stronie dostępu do mikrofonu.",
+      "dicteeEnPanne": "Dyktowanie nie ruszyło.",
       "inconnu": "„{{nom}}” nie ma w bibliotece.",
       "creer": "Utwórz ćwiczenie",
       "remplacerPar": "Zastąp przez {{nom}}"

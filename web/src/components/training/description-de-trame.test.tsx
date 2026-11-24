@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import i18n from '@/i18n';
@@ -7,7 +7,7 @@ import type { TrameProposal } from '@/api/types';
 import { DescriptionDeTrame } from './description-de-trame';
 
 beforeAll(async () => { await i18n.changeLanguage('fr'); });
-afterEach(cleanup);
+afterEach(() => { cleanup(); delete (window as unknown as Record<string, unknown>).webkitSpeechRecognition; });
 
 const proposition = (inconnus: string[] = []): TrameProposal => ({
   base: { principles: [], accessories: [] }, remarks: [],
@@ -78,5 +78,79 @@ describe('décrire ses retouches', () => {
     expect((screen.getByRole('button', { name: 'Appliquer à la trame' }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(zone(), { target: { value: 'remplace-le par du pectoral fly' } });
     expect((screen.getByRole('button', { name: 'Envoyer' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+});
+
+/** Le navigateur qui sait écouter, réduit à ce que la dictée lui demande. */
+class FausseEcoute {
+  static derniere: FausseEcoute | null = null;
+  lang = ''; continuous = false; interimResults = false;
+  onresult: ((e: { results: unknown }) => void) | null = null;
+  onerror: ((e: { error: string }) => void) | null = null;
+  onend: (() => void) | null = null;
+  demarree = false; coupee = false;
+  constructor() { FausseEcoute.derniere = this; }
+  start() { this.demarree = true; }
+  stop() { this.onend?.(); }
+  abort() { this.coupee = true; this.onend?.(); }
+  dire(...dits: string[]) {
+    this.onresult?.({ results: Object.assign(dits.map(transcript => [{ transcript }]), { length: dits.length }) });
+  }
+}
+const avecLEcoute = () => {
+  (window as unknown as Record<string, unknown>).webkitSpeechRecognition = FausseEcoute;
+  FausseEcoute.derniere = null;
+};
+const ecoute = () => FausseEcoute.derniere!;
+
+/** William, 24/11 : « on peut intégrer les vocaux ? » — le micro du navigateur,
+ *  là où il existe.
+ *  MUTATIONS QUI ROUGISSENT : le bouton montré sans reconnaissance ; ce qui est
+ *  dit écrit ailleurs que dans la zone, ou à la place de ce qu'elle portait ; une
+ *  frappe qui laisse la dictée réécrire par-dessus ; un refus du micro muet. */
+describe('dicter ses retouches', () => {
+  it('ne montre pas de micro à un navigateur qui ne sait pas écouter', () => {
+    monter();
+    expect(screen.queryByRole('button', { name: 'Dicter' })).toBeNull();
+  });
+
+  it('écrit ce qui est dit à la suite de la zone, dans la langue de l’interface', () => {
+    avecLEcoute();
+    const { gestes } = monter();
+    fireEvent.change(zone(), { target: { value: 'dips au lundi' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Dicter' }));
+    expect(ecoute().demarree).toBe(true);
+    expect(ecoute().lang).toBe('fr-FR');
+    act(() => ecoute().dire('et trois séries ', 'de shrug'));
+    expect(zone().value).toBe('dips au lundi et trois séries de shrug');
+    // Un second appui arrête l'écoute ; le texte reste, et part comme s'il était tapé.
+    fireEvent.click(screen.getByRole('button', { name: 'Arrêter la dictée' }));
+    expect(screen.getByRole('button', { name: 'Dicter' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Proposer' }));
+    expect(gestes.onDecrire).toHaveBeenCalledWith('dips au lundi et trois séries de shrug');
+  });
+
+  it('rend la main à la première frappe', () => {
+    avecLEcoute();
+    monter();
+    fireEvent.click(screen.getByRole('button', { name: 'Dicter' }));
+    const premiere = ecoute();
+    act(() => premiere.dire('dips au lundi'));
+    fireEvent.change(zone(), { target: { value: 'dips au mardi' } });
+    expect(premiere.coupee).toBe(true);
+    act(() => premiere.dire('dips au lundi et puis'));
+    expect(zone().value).toBe('dips au mardi');
+  });
+
+  it('dit que le micro est refusé', () => {
+    avecLEcoute();
+    monter();
+    fireEvent.click(screen.getByRole('button', { name: 'Dicter' }));
+    act(() => { ecoute().onerror?.({ error: 'not-allowed' }); ecoute().onend?.(); });
+    expect(screen.getByRole('alert').textContent).toBe('Le navigateur refuse le micro à cette page.');
+    // Un silence n'est pas une erreur.
+    fireEvent.click(screen.getByRole('button', { name: 'Dicter' }));
+    act(() => { ecoute().onerror?.({ error: 'no-speech' }); ecoute().onend?.(); });
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });
