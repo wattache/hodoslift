@@ -2,7 +2,7 @@
 
     uv run python -m scripts.eprouver_redacteur                      # le modèle réglé
     uv run python -m scripts.eprouver_redacteur --modele claude-sonnet-5-5
-    uv run python -m scripts.eprouver_redacteur --cas repos
+    uv run python -m scripts.eprouver_redacteur --cas repos       # un cas, ou un échange
     uv run python -m scripts.eprouver_redacteur --profil             # identifiants de `ant auth login`
 
 ⚠️ CHAQUE PASSE APPELLE L'API ANTHROPIC, donc coûte de l'argent (quelques
@@ -80,6 +80,26 @@ CAS: list[tuple[str, str, list[tuple[str, dict[str, Any]]]]] = [
 ]
 
 
+#: (nom, les tours : ce que le coach écrit, et les gestes que CE tour ajoute).
+#: Chaque tour repart de la trame que le précédent a proposée, avec ce qui s'est dit.
+ECHANGES: list[tuple[str, list[tuple[str, list[tuple[str, dict[str, Any]]]]]]] = [
+    # Le coach corrige : « plutôt » parle de la ligne du tour d'avant, qui ne se rejoue pas.
+    ("correction", [
+        ("Ajoute du face pull le vendredi, en dernier, 3×15.",
+         [("ajouter_accessoire", {"jour": "J5", "nom": "FACE PULL", "champs": {"sets": "3", "reps": "15"}})]),
+        ("plutôt 4 séries, et 90 secondes de repos",
+         [("modifier_ligne", {"etiquette": "A11", "champs": {"sets": "4", "rest": "90"}})]),
+    ]),
+    # Les dips tiennent déjà les trois tiers : le rédacteur demande, le coach répond d'un mot.
+    ("reponse", [
+        ("Ajoute des dips le mercredi, 3×6.", []),
+        ("en secondaire",
+         [("placer_mouvement", {"mouvement": "DIPS", "jour": "J3", "tier": 2}),
+          ("ajouter_principe", {"mouvement": "DIPS", "tier": 2, "champs": {"sets": "3", "reps": "6"}})]),
+    ]),
+]
+
+
 def _sans_forme(texte: Any) -> str:
     """Une consigne comparée sans casse, accents ni ponctuation : le modèle la recopie à sa façon."""
     brut = unicodedata.normalize("NFD", str(texte or ""))
@@ -148,22 +168,31 @@ def main() -> int:
     redacteur._demander = compter
 
     rouges = 0
-    for nom, texte, gestes in CAS:
+    echanges = [(nom, tours) for nom, tours in ECHANGES]
+    for nom, tours in [(nom, [(texte, gestes)]) for nom, texte, gestes in CAS] + echanges:
         if args.cas and args.cas != nom:
             continue
-        try:
-            rendu = redacteur.proposer(base_avant(), texte, VOCABULAIRE)
-        except Exception as defaut:  # noqa: BLE001 — le compte rendu doit couvrir tous les cas
-            rouges += 1
-            print(f"ROUGE {nom} — {type(defaut).__name__} : {getattr(defaut, 'detail', defaut)}")
-            continue
-        ecarts = _ecarts(_attendue(gestes), rendu["base"])
-        rouges += bool(ecarts)
-        print(f"{'ROUGE' if ecarts else 'VERT '} {nom} — {rendu['operations']} gestes"
-              + (f", inconnus : {[m['name'] for m in rendu['unknownMovements']]}" if rendu["unknownMovements"] else ""))
-        for remarque in rendu["remarks"]:
-            print(f"  remarque : {remarque}")
-        print("\n".join(ecarts), end="\n" if ecarts else "")
+        base, precedents, joues = base_avant(), [], []
+        for rang, (texte, gestes) in enumerate(tours, start=1):
+            titre = nom if len(tours) == 1 else f"{nom} (tour {rang})"
+            joues += gestes
+            try:
+                rendu = redacteur.proposer(base, texte, VOCABULAIRE, precedents)
+            except Exception as defaut:  # noqa: BLE001 — le compte rendu doit couvrir tous les cas
+                rouges += 1
+                print(f"ROUGE {titre} — {type(defaut).__name__} : {getattr(defaut, 'detail', defaut)}")
+                break
+            ecarts = _ecarts(_attendue(joues), rendu["base"])
+            rouges += bool(ecarts)
+            print(f"{'ROUGE' if ecarts else 'VERT '} {titre} — {rendu['operations']} gestes"
+                  + (f", inconnus : {[m['name'] for m in rendu['unknownMovements']]}"
+                     if rendu["unknownMovements"] else ""))
+            for remarque in rendu["remarks"]:
+                print(f"  remarque : {remarque}")
+            print("\n".join(ecarts), end="\n" if ecarts else "")
+            # Le tour suivant reçoit ce que le front renverrait : la proposition, et l'échange.
+            base = redacteur.base_au_contrat(rendu["base"])
+            precedents = [*precedents, {"text": texte, "remarks": rendu["remarks"]}]
     print(f"\n{args.modele} — {jetons['lus']} jetons lus (dont {jetons['du_cache']} du cache), "
           f"{jetons['ecrits']} écrits.")
     return 1 if rouges else 0

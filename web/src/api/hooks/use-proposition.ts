@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 
 import { api } from '@/api/client';
-import type { BaseProposal, BlockBase, TrameProposal } from '@/api/types';
+import type { BaseProposal, BlockBase, ProposalTurn, TrameProposal } from '@/api/types';
 
 /** LA TRAME QUE BROKKR PROPOSE POUR DES RETOUCHES DÉCRITES.
  *
@@ -15,7 +15,7 @@ import type { BaseProposal, BlockBase, TrameProposal } from '@/api/types';
  *  (`canPropose` de `week-diff`). */
 export function useProposition(programId: string | null | undefined, blockId: string) {
   return useMutation({
-    mutationFn: (corps: { text: string; base: BlockBase }) =>
+    mutationFn: (corps: { text: string; base: BlockBase; previous: ProposalTurn[] }) =>
       api.post<TrameProposal, BaseProposal>(
         `/programs/${programId}/blocks/${blockId}/base/proposal`, corps),
   });

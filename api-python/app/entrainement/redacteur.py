@@ -5,9 +5,13 @@ Le modèle n'écrit jamais la trame. Il appelle les opérations de
 chaque refus lui revient, il se corrige. Rien n'est écrit en base : la route rend
 une proposition que le coach lit dans la grille avant de l'appliquer.
 
+Un échange se poursuit sans mémoire côté serveur : l'appelant renvoie la trame
+PROPOSÉE et les tours déjà joués, et le modèle retouche la proposition.
+
 ⚠️ CE QUI PART CHEZ ANTHROPIC : la trame étiquetée, le vocabulaire de la
-bibliothèque et le texte du coach. Jamais un nom d'athlète, du réalisé ni un
-bilan — ce module ne les reçoit pas.
+bibliothèque et les textes de l'échange — ceux du coach, et les réponses déjà
+rendues. Jamais un nom d'athlète, du réalisé ni un bilan — ce module ne les
+reçoit pas.
 """
 
 from __future__ import annotations
@@ -84,6 +88,10 @@ placement sans ligne, une ligne placée nulle part). Corrige-le avant de finir, 
 sauf si c'est exactement ce que le coach demande. Un ⚠ que tes gestes suivants \
 ont résolu ne se mentionne pas.
 - Si une demande est ambiguë ou impossible, ne devine pas : fais le reste.
+- Quand un ÉCHANGE précède la demande, la trame porte DÉJÀ ce que tes réponses \
+précédentes ont fait : ne rejoue aucun de ces gestes. La demande du coach \
+corrige, complète, ou répond à ta dernière question — lis-la à la lumière de \
+l'échange (« plutôt 4 séries » parle de la ligne dont il vient d'être question).
 
 Chaque outil rend l'état du jour après ton geste, dans l'ordre de la séance : \
 fie-toi à lui plutôt que de refaire un geste déjà passé. Regroupe dans un même \
@@ -307,10 +315,28 @@ def base_au_contrat(base: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def proposer(base: dict[str, Any], texte: str, vocabulaire: dict[str, list[str]]) -> dict[str, Any]:
+def _echange(precedents: list[dict[str, Any]]) -> str:
+    """Les tours déjà joués, en clair, à glisser entre la trame et la demande.
+
+    ⚠️ Du TEXTE dans le message du coach, pas des tours de modèle rejoués : les
+    gestes d'alors ont déjà porté sur la trame qu'on envoie, et les rendre au
+    modèle comme siens l'inviterait à les refaire."""
+    if not precedents:
+        return ""
+    lignes = []
+    for tour in precedents:
+        lignes.append(f"Coach : {tour['text']}")
+        lignes.append("Toi : " + (" ".join(tour.get("remarks") or []) or "(fait, rien à signaler)"))
+    return "L'ÉCHANGE JUSQU'ICI (déjà appliqué à la trame ci-dessus)\n" + "\n".join(lignes) + "\n\n"
+
+
+def proposer(base: dict[str, Any], texte: str, vocabulaire: dict[str, list[str]],
+             precedents: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     """Rend la trame retouchée selon `texte`, sans rien écrire.
 
     `vocabulaire` est la bibliothèque de la structure, par catégorie.
+    `precedents` sont les tours déjà joués de l'échange (`text`, `remarks`) ;
+    `base` est alors la trame que le dernier a proposée.
 
     Raises:
         ErreurMetier: `redacteur_indisponible` (503), sans clé ni fédération, ou
@@ -324,7 +350,8 @@ def proposer(base: dict[str, Any], texte: str, vocabulaire: dict[str, list[str]]
     systeme = _systeme(vocabulaire)
     messages: list[dict[str, Any]] = [{
         "role": "user",
-        "content": f"LA TRAME\n{brouillon.decrire()}\n\nCE QUE LE COACH DEMANDE\n{texte}",
+        "content": f"LA TRAME\n{brouillon.decrire()}\n\n{_echange(precedents or [])}"
+                   f"CE QUE LE COACH DEMANDE\n{texte}",
     }]
     gestes = 0
     for _ in range(TOURS_MAX):

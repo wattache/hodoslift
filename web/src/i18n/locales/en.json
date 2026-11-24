@@ -212,6 +212,10 @@
       "appliquer": "Apply to the template",
       "appliquerEtReporter": "Apply to the template and week 1",
       "abandonner": "Discard",
+      "echange": "The exchange with the drafter",
+      "suite": "Correct or add to the proposal",
+      "suiteExemple": "make it 4 sets, and put it last…",
+      "envoyer": "Send",
       "inconnu": "“{{nom}}” is not in the library.",
       "creer": "Create the exercise",
       "remplacerPar": "Replace with {{nom}}"

@@ -3258,13 +3258,19 @@ export interface components {
          * BaseProposal
          * @description Des retouches DÉCRITES en langage courant, et la trame à laquelle les appliquer.
          *
-         *     ⚠️ `text` est borné : au-delà, ce n'est plus une retouche. Il part chez le
-         *     fournisseur du modèle tel quel — c'est la seule donnée libre de la requête.
+         *     Un échange se poursuit en renvoyant la trame PROPOSÉE comme `base` et les
+         *     tours déjà joués dans `previous` : rien n'est gardé côté serveur.
+         *
+         *     ⚠️ `text` est borné : au-delà, ce n'est plus une retouche. Avec `previous`,
+         *     ce sont les seules données libres de la requête, et elles partent telles
+         *     quelles chez le fournisseur du modèle.
          */
         BaseProposal: {
             /** Text */
             text: string;
             base: components["schemas"]["BaseContent"];
+            /** Previous */
+            previous?: components["schemas"]["TourPrecedent"][];
         };
         /**
          * BaseReplace
@@ -6611,6 +6617,16 @@ export interface components {
             retire?: boolean | null;
             /** Mediaids */
             mediaIds?: string[] | null;
+        };
+        /**
+         * TourPrecedent
+         * @description Un tour déjà joué de l'échange : ce que le coach a écrit, ce qui lui a été répondu.
+         */
+        TourPrecedent: {
+            /** Text */
+            text: string;
+            /** Remarks */
+            remarks?: string[];
         };
         /**
          * TravailRefait

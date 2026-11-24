@@ -237,17 +237,31 @@ class BaseCompare(BaseModel):
     reference: BaseContent | None = None
 
 
+class TourPrecedent(BaseModel):
+    """Un tour déjà joué de l'échange : ce que le coach a écrit, ce qui lui a été répondu."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    text: str = Field(min_length=1, max_length=2000)
+    remarks: list[Annotated[str, Field(max_length=2000)]] = Field(default_factory=list, max_length=4)
+
+
 class BaseProposal(BaseModel):
     """Des retouches DÉCRITES en langage courant, et la trame à laquelle les appliquer.
 
-    ⚠️ `text` est borné : au-delà, ce n'est plus une retouche. Il part chez le
-    fournisseur du modèle tel quel — c'est la seule donnée libre de la requête.
+    Un échange se poursuit en renvoyant la trame PROPOSÉE comme `base` et les
+    tours déjà joués dans `previous` : rien n'est gardé côté serveur.
+
+    ⚠️ `text` est borné : au-delà, ce n'est plus une retouche. Avec `previous`,
+    ce sont les seules données libres de la requête, et elles partent telles
+    quelles chez le fournisseur du modèle.
     """
 
     model_config = ConfigDict(extra="forbid")
 
     text: str = Field(min_length=1, max_length=2000)
     base: BaseContent
+    previous: list[TourPrecedent] = Field(default_factory=list, max_length=10)
 
 
 class BaseReplace(BaseModel):

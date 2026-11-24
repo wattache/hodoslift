@@ -450,7 +450,8 @@ def propose_base(program_id: str, block_id: str, payload: BaseProposal,
         vocabulaire = vocabulaire_du_programme(conn, program_id)
     # ⚠️ La connexion est RENDUE avant l'appel au modèle : il dure des secondes, et
     # le pool est plus petit que le nombre de requêtes qu'une instance accepte.
-    proposition = redacteur.proposer(payload.base.model_dump(), payload.text, vocabulaire)
+    proposition = redacteur.proposer(payload.base.model_dump(), payload.text, vocabulaire,
+                                     [tour.model_dump() for tour in payload.previous])
     # Les NOMS de champs seulement, jamais le texte du coach (`log_write`).
     log_write(uid=access.claims["uid"], resource="training_base_proposal",
               doc_path=f"programs/{program_id}/blocks/{block_id}/base/proposal",

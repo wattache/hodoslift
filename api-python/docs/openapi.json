@@ -12817,6 +12817,14 @@
           },
           "base": {
             "$ref": "#/components/schemas/BaseContent"
+          },
+          "previous": {
+            "items": {
+              "$ref": "#/components/schemas/TourPrecedent"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Previous"
           }
         },
         "additionalProperties": false,
@@ -12826,7 +12834,7 @@
           "base"
         ],
         "title": "BaseProposal",
-        "description": "Des retouches DÉCRITES en langage courant, et la trame à laquelle les appliquer.\n\n⚠️ `text` est borné : au-delà, ce n'est plus une retouche. Il part chez le\nfournisseur du modèle tel quel — c'est la seule donnée libre de la requête."
+        "description": "Des retouches DÉCRITES en langage courant, et la trame à laquelle les appliquer.\n\nUn échange se poursuit en renvoyant la trame PROPOSÉE comme `base` et les\ntours déjà joués dans `previous` : rien n'est gardé côté serveur.\n\n⚠️ `text` est borné : au-delà, ce n'est plus une retouche. Avec `previous`,\nce sont les seules données libres de la requête, et elles partent telles\nquelles chez le fournisseur du modèle."
       },
       "BaseReplace": {
         "properties": {
@@ -22801,6 +22809,32 @@
         "additionalProperties": false,
         "type": "object",
         "title": "TestPatch"
+      },
+      "TourPrecedent": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "remarks": {
+            "items": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Remarks"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "TourPrecedent",
+        "description": "Un tour déjà joué de l'échange : ce que le coach a écrit, ce qui lui a été répondu."
       },
       "TravailRefait": {
         "properties": {

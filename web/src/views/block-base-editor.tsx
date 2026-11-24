@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarDays, ChevronUp, ChevronDown, Dumbbell, Eye, EyeOff, Link2, Link2Off, Lock, LockOpen, ListChecks, Minus, Plus, RotateCw, Settings2, Sparkles, Target, TriangleAlert, Trash2, Wand2, Copy } from 'lucide-react';
 import type {
   IncrementUnit, BlockBase, BlockObjective, DayTiers, ExerciseKind, Principle, BaseAccessory, OneRepMax,
-  TrameProposal } from '@/api/types';
+  ProposalTurn, TrameProposal } from '@/api/types';
 import type { BlockEditing } from '@/api/types';
 import { abregerMouvements, couleurDuJour, CYCLE_MAX, CYCLE_MIN, joursDuCycle, mouvementsDeLaTrame, nomDuJour, normaliseDaySplit, sansNomsDeSemaine, rangDeCycle, versJourDeCycle } from '@/lib/constants';
 import { datesDeS1 } from '@/lib/program-selection';
@@ -11,6 +11,7 @@ import { createEmptyBlockBase } from '@/lib/exercise';
 import { kindToWrite, parseTier } from '@/lib/exercise-kind';
 import { useApercuSemaine } from '@/api/hooks/use-apercu-semaine';
 import { useProposition } from '@/api/hooks/use-proposition';
+import { propositionSuivante, toursAEnvoyer } from '@/lib/echange-de-trame';
 import { useCreateLibraryEntry } from '@/api/hooks/use-library';
 import { DescriptionDeTrame } from '@/components/training/description-de-trame';
 import { toastSaveError } from '@/lib/save-error';
@@ -293,6 +294,12 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
    *  description, PAS ENCORE appliquée. L'aperçu la montre à la place du
    *  brouillon, avec son écart ; le brouillon, lui, n'a pas bougé. */
   const [proposition, setProposition] = useState<TrameProposal | null>(null);
+  /** L'ÉCHANGE qui a mené à cette proposition : chaque message du coach la
+   *  retouche, et brokkr relit les tours d'avant pour comprendre le suivant.
+   *  Il se ferme avec elle — appliquée, abandonnée, ou périmée par une retouche
+   *  à la main. */
+  const [echange, setEchange] = useState<ProposalTurn[]>([]);
+  const fermerLaProposition = () => { setProposition(null); setEchange([]); };
   // Compte les reports : l'écart se recalcule quand la SEMAINE a changé, alors
   // que la trame envoyée à l'aperçu est restée la même.
   const [reports, setReports] = useState(0);
@@ -301,7 +308,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
   // Persiste + met à jour le draft local.
   // ⚠️ UNE RETOUCHE À LA MAIN ABANDONNE LA PROPOSITION : elle a été rédigée
   // pour la trame d'avant, et l'appliquer ensuite écraserait la retouche.
-  const commit = (next: BlockBase) => { setProposition(null); setDraft(next); onChange(next); };
+  const commit = (next: BlockBase) => { fermerLaProposition(); setDraft(next); onChange(next); };
   const previousBase = useMemo(() => {
     return [...pastBlocks].reverse().find((block) => block.base)?.base;
   }, [pastBlocks]);
@@ -373,8 +380,17 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
 
   const redaction = useProposition(programId, blockId);
   const creerEntree = useCreateLibraryEntry();
-  const decrire = (text: string) =>
-    redaction.mutate({ text, base: draft }, { onSuccess: setProposition, onError: toastSaveError });
+  /** Le premier message porte sur le brouillon ; les suivants sur la PROPOSITION,
+   *  que la grille continue de comparer au brouillon. */
+  const decrire = (text: string) => redaction.mutate(
+    { text, base: proposition?.base ?? draft, previous: toursAEnvoyer(echange) },
+    {
+      onSuccess: suite => {
+        setProposition(propositionSuivante(proposition, suite));
+        setEchange(tours => [...tours, { text, remarks: suite.remarks }]);
+      },
+      onError: toastSaveError,
+    });
   /** Un exercice inconnu de la bibliothèque : le coach le remplace par un voisin… */
   const remplacerLInconnu = (inconnu: string, par: string) => setProposition(p => p && ({
     ...p,
@@ -419,7 +435,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
   const appliquerLaProposition = async () => {
     if (!proposition) return;
     if (apercu?.alignable && onReporter) {
-      if (await reporter(proposition.base)) setProposition(null);
+      if (await reporter(proposition.base)) fermerLaProposition();
       return;
     }
     if (await validerLeResume(false)) commit(proposition.base);
@@ -1416,6 +1432,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
         {(apercu?.canPropose || proposition) && (
           <DescriptionDeTrame
             proposition={proposition}
+            echange={echange}
             change={apercu && apercuAJour ? apercu.diff.changed : null}
             reporte={!!apercu?.alignable && !!onReporter}
             enLigne={enLigne}
@@ -1425,7 +1442,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
             onCreer={creerLInconnu}
             onRemplacer={remplacerLInconnu}
             onAppliquer={() => void appliquerLaProposition()}
-            onAbandonner={() => setProposition(null)}
+            onAbandonner={fermerLaProposition}
           />
         )}
         {/* LA SEMAINE 1 NE SUIT PLUS LA TRAME : une retouche faite après la

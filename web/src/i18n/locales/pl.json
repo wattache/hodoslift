@@ -229,6 +229,10 @@
       "appliquer": "Zastosuj do szablonu",
       "appliquerEtReporter": "Zastosuj do szablonu i tygodnia 1",
       "abandonner": "Odrzuć",
+      "echange": "Rozmowa z redaktorem",
+      "suite": "Popraw lub uzupełnij propozycję",
+      "suiteExemple": "raczej 4 serie i daj to na koniec…",
+      "envoyer": "Wyślij",
       "inconnu": "„{{nom}}” nie ma w bibliotece.",
       "creer": "Utwórz ćwiczenie",
       "remplacerPar": "Zastąp przez {{nom}}"

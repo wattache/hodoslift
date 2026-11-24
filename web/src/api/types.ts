@@ -397,6 +397,9 @@ export type WeekDiff = components['schemas']['EcartDeSemaine'];
  *  et la trame que brokkr en propose. Rien n'est écrit par cette route. */
 export type BaseProposal = components['schemas']['BaseProposal'];
 export type TrameProposal = components['schemas']['PropositionDeTrame'];
+/** Un tour déjà joué de l'échange autour d'une proposition : la demande, et ce
+ *  qui lui a été répondu. */
+export type ProposalTurn = components['schemas']['TourPrecedent'];
 
 /** Le corps du `PUT /blocks/{id}/objectives` — remplacement complet.
  *

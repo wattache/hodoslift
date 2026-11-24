@@ -294,3 +294,52 @@ def test_un_texte_vide_ou_trop_long_est_refuse_avant_le_modele(monde, modele):
     assert _proposer(monde, "").status_code == 422
     assert _proposer(monde, "x" * 2001).status_code == 422
     assert recu == []
+
+
+# ------------------------------------------------------------- l'échange
+
+_TOURS = [{"text": "ajoute du pullover le mardi, 3×8", "remarks": []},
+          {"text": "et du squat le lundi", "remarks": ["En quel tier ? Les tiers 1 et 2 sont pris."]}]
+
+
+def test_un_echange_part_avec_la_demande_et_la_trame_deja_retouchee(modele):
+    """La suite d'un échange : la trame reçue EST la proposition d'avant, et le
+    modèle lit ce qui s'est dit — sa question comprise — avant la réponse du coach."""
+    recu = modele(_fin())
+    proposee = base_avant()
+    proposee["accessories"].append({**proposee["accessories"][0], "name": "PULLOVER", "day": "J2"})
+    redacteur.proposer(proposee, "en tertiaire", _BIBLIOTHEQUE, _TOURS)
+    contenu = recu[0]["messages"][0]["content"]
+    trame, _, suite = contenu.partition("\n\nL'ÉCHANGE JUSQU'ICI (déjà appliqué à la trame ci-dessus)\n")
+    assert "PULLOVER" in trame
+    assert suite == ("Coach : ajoute du pullover le mardi, 3×8\n"
+                     "Toi : (fait, rien à signaler)\n"
+                     "Coach : et du squat le lundi\n"
+                     "Toi : En quel tier ? Les tiers 1 et 2 sont pris.\n\n"
+                     "CE QUE LE COACH DEMANDE\nen tertiaire")
+    # Un seul message : les tours d'avant ne sont pas rendus au modèle comme les siens.
+    assert [m["role"] for m in recu[0]["messages"]] == ["user"]
+    # La partie mise en cache ne porte rien de l'échange.
+    assert "pullover le mardi" not in "\n".join(bloc["text"] for bloc in recu[0]["systeme"])
+
+
+def test_sans_echange_la_requete_est_celle_d_une_premiere_demande(modele):
+    recu = modele(_fin(), _fin())
+    redacteur.proposer(base_avant(), "repos plus courts", _BIBLIOTHEQUE)
+    redacteur.proposer(base_avant(), "repos plus courts", _BIBLIOTHEQUE, [])
+    assert recu[0]["messages"] == recu[1]["messages"]
+    assert "ÉCHANGE" not in recu[0]["messages"][0]["content"]
+
+
+def test_la_route_transmet_l_echange_et_en_borne_la_taille(monde, modele):
+    recu = modele(_fin())
+    appel = lambda corps: _client().post(  # noqa: E731
+        f"/programs/{_P}/blocks/{monde['bloc']}/base/proposal", headers=_AUTH, json=corps)
+    r = appel({"text": "en tertiaire", "base": _trame(), "previous": _TOURS})
+    assert r.status_code == 200, r.text[:400]
+    assert "Coach : et du squat le lundi\nToi : En quel tier ?" in recu[0]["messages"][0]["content"]
+    # Bornés avant le modèle : le nombre de tours, et la longueur de chacun.
+    assert appel({"text": "x", "base": _trame(), "previous": [_TOURS[0]] * 11}).status_code == 422
+    assert appel({"text": "x", "base": _trame(), "previous": [{"text": "y" * 2001}]}).status_code == 422
+    assert appel({"text": "x", "base": _trame(), "previous": [{"text": "y", "auteur": "z"}]}).status_code == 422
+    assert len(recu) == 1

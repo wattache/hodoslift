@@ -212,6 +212,10 @@
       "appliquer": "Appliquer à la trame",
       "appliquerEtReporter": "Appliquer à la trame et à la semaine 1",
       "abandonner": "Abandonner",
+      "echange": "L’échange avec le rédacteur",
+      "suite": "Corriger ou compléter la proposition",
+      "suiteExemple": "plutôt 4 séries, et mets-le en dernier…",
+      "envoyer": "Envoyer",
       "inconnu": "« {{nom}} » n’est pas dans la bibliothèque.",
       "creer": "Créer l’exercice",
       "remplacerPar": "Remplacer par {{nom}}"
