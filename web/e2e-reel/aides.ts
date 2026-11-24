@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 
-import { expect, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 export const BROKKR = process.env.E2E_BROKKR_URL ?? 'http://127.0.0.1:8082';
 export const EMULATEUR = process.env.E2E_AUTH_EMULATOR ?? '127.0.0.1:9099';
@@ -212,14 +212,52 @@ export async function seConnecter(page: Page, compte: { email: string } = COACH)
   if (enCache?.length && await rejouerLaSession(page, compte, enCache)) return;
 
   await page.goto('/');
+  let p = await choisirLeCompte(page, compte);
+
+  // ⚠️ UNE REPRISE, SUR UNE PAGE NEUVE. La popup rend le compte choisi par
+  // l'iframe relais de l'émulateur (`/emulator/auth/iframe`), dans la page de
+  // l'app. Dans le Chromium de Playwright, cette iframe reste parfois bloquée
+  // en `readyState: loading`, sans `gapi`, alors que le net-log montre sa
+  // requête `api.js` servie en 200 : le compte est choisi, personne ne
+  // l'écoute, et la popup ne se ferme jamais. Environ une campagne sur deux
+  // trébuchait ainsi, surtout à froid, en tête de campagne, où deux essais de
+  // suite pouvaient échouer. Recharger crée une iframe neuve ; le chemin du
+  // produit reste le même.
+  for (let reprise = 0; reprise < 2 && !p.isClosed(); reprise++) {
+    test.info().setTimeout(test.info().timeout + 15_000);
+    await p.close();
+    await page.goto('/');
+    p = await choisirLeCompte(page, compte);
+  }
+
+  await attendreLApp(page, compte, p);
+
+  // ⚠️ ON NE GARDE QUE CE QUI A MARCHÉ. La lecture vient APRÈS l'attente : une
+  // session capturée avant que l'app ne confirme serait un cache empoisonné,
+  // rejoué par toutes les specs suivantes du même compte.
+  SESSIONS.set(compte.email, await lireLaSession(page));
+}
+
+/** Ouvre la popup de l'émulateur et y choisit le compte. Rend la popup : fermée
+ *  si l'émulateur a rendu son jeton, encore ouverte sinon. */
+async function choisirLeCompte(page: Page, compte: { email: string }): Promise<Page> {
   // Le clic peut partir AVANT que le SDK Firebase n'ait fini de s'initialiser :
   // `signInWithPopup` n'est alors pas appelé et aucune popup ne vient. On
   // re-clique tant qu'elle n'apparaît pas, plutôt que d'attendre 30 s un
   // événement qui ne viendra jamais.
+  //
+  // ⚠️ LE CLIC D'ESSAI D'ABORD. L'animation d'ouverture (`#open`, `index.html`)
+  // couvre le bouton plusieurs secondes : un clic réel attendait sa fin et
+  // partait APRÈS l'expiration de l'attente de popup. Le harnais recliquait,
+  // deux `signInWithPopup` partaient, et la popup gardée était orpheline — le
+  // compte s'y cliquait sans que rien ne revienne. Le clic d'essai attend que le
+  // bouton reçoive le pointeur ; l'attente de popup ne court qu'ensuite.
+  const bouton = page.getByRole('button', { name: /connexion|connecter|sign in|google/i }).first();
   let p: Page | null = null;
   for (let essai = 0; essai < 4 && !p; essai++) {
+    await bouton.click({ trial: true });
     const popup = page.waitForEvent('popup', { timeout: 4000 }).catch(() => null);
-    await page.getByRole('button', { name: /connexion|connecter|sign in|google/i }).first().click();
+    await bouton.click();
     p = await popup;
   }
   if (!p) throw new Error('la popup de connexion n’est jamais venue (4 essais)');
@@ -252,13 +290,7 @@ export async function seConnecter(page: Page, compte: { email: string } = COACH)
     if (p.isClosed()) break;
     await p.waitForEvent('close', { timeout: 500 }).catch(() => null);
   }
-
-  await attendreLApp(page, compte, p);
-
-  // ⚠️ ON NE GARDE QUE CE QUI A MARCHÉ. La lecture vient APRÈS l'attente : une
-  // session capturée avant que l'app ne confirme serait un cache empoisonné,
-  // rejoué par toutes les specs suivantes du même compte.
-  SESSIONS.set(compte.email, await lireLaSession(page));
+  return p;
 }
 
 /** Rejoue une session capturée. Rend `false` si elle n'a pas pris — l'appelant
