@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.entrainement.regles_par_semaine import regles_en_json
+from app.entrainement.regles_par_semaine import regles_normalisees
 from app.socle.schemas_common import vide_en_none
 
 #: Les champs de prescription, communs aux trois tables de lignes (séance, BASE
@@ -136,7 +136,7 @@ def valeur_ligne(cle: str, v: Any) -> Any:
     if cle in VOCABULAIRES:
         return v or None          # `''` violerait le CHECK de la colonne
     if cle == "weekRules":
-        return regles_en_json(v)
+        return regles_normalisees(v)
     return vide_vaut_absence(cle, v)
 
 
@@ -155,7 +155,8 @@ COLONNES_PAR_TABLE: dict[str, frozenset[str]] = {
     #
     # ⚠️ `weekRules` (FRE-272) n'existe QUE sur la trame, et hors de
     # `CHAMPS_PRESCRIPTION` : la génération la relit dans la BASE à chaque
-    # semaine, elle ne la recopie jamais sur une ligne de semaine.
+    # semaine, elle ne la recopie jamais sur une ligne de semaine. Elle vit dans
+    # sa propre table, `regles_de_principe` (`inserer_ligne`).
     "training_base_principles": CHAMPS_PRESCRIPTION | {"tier", "kind", "weekRules"},
     "training_base_accessories": CHAMPS_PRESCRIPTION | {"day", "groupId", "groupKind", "unbroken", "kind"},
 }
@@ -283,5 +284,7 @@ COLONNES_LIGNE = {
     "coachNote": "coach_note", "link": "link", "groupId": "group_id",
     "groupKind": "group_kind", "unbroken": "unbroken",
     "increment": "increment", "incrementUnit": "increment_unit",
+    # Pas une colonne : l'agrégat de `regles_de_principe` que la lecture de la
+    # trame calcule sous ce nom (`training_tree`).
     "weekRules": "regles_par_semaine",
 }

@@ -1,19 +1,22 @@
--- DES EXCEPTIONS PAR SEMAINE SUR UN PRINCIPE DE BASE (FRE-272) : les séries
--- d'une semaine donnée, ou sa charge en pourcentage de la semaine d'avant.
+-- LES EXCEPTIONS PAR SEMAINE D'UN PRINCIPE DE TRAME (FRE-272).
 --
--- Une liste de `{week, sets?, loadPercent?}`, validée par brokkr
--- (`regles_par_semaine.py`). NULL quand il n'y en a pas : `[]` ne s'écrit
--- jamais (FRE-137), le CHECK le refuse.
---
--- Additive : aucune vue ne lit `training_base_principles` par `SELECT *`.
+-- Une ligne par semaine où le principe s'écarte de sa progression : ses séries,
+-- ou sa charge en pourcentage de la semaine d'avant, ou les deux. La semaine 1
+-- est la trame elle-même, elle n'a pas d'exception.
 
 BEGIN;
 
-ALTER TABLE training_base_principles
-    ADD COLUMN regles_par_semaine jsonb
-        CONSTRAINT regles_par_semaine_liste_non_vide
-        CHECK (jsonb_typeof(regles_par_semaine) = 'array'
-               AND jsonb_array_length(regles_par_semaine) > 0);
+CREATE TABLE regles_de_principe (
+    principe_id uuid NOT NULL REFERENCES training_base_principles(id) ON DELETE CASCADE,
+    semaine     smallint NOT NULL CONSTRAINT semaine_hors_trame CHECK (semaine BETWEEN 2 AND 16),
+    series      smallint CONSTRAINT series_bornees CHECK (series BETWEEN 1 AND 50),
+    pourcentage smallint CONSTRAINT pourcentage_borne CHECK (pourcentage BETWEEN 1 AND 100),
+    CONSTRAINT regle_non_vide CHECK (series IS NOT NULL OR pourcentage IS NOT NULL),
+    PRIMARY KEY (principe_id, semaine)
+);
+
+-- Sans ce GRANT, la table naît invisible à l'application.
+GRANT SELECT, INSERT, UPDATE, DELETE ON regles_de_principe TO brokkr_app;
 
 INSERT INTO schema_migrations (fichier)
 VALUES ('2026-11-24_regles_par_semaine.sql')

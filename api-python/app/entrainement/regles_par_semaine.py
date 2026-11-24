@@ -10,7 +10,6 @@ Les deux calculs jouent les mêmes cas (`tests/cas_regles_par_semaine.json`).
 
 from __future__ import annotations
 
-import json
 import math
 from typing import Any
 
@@ -53,8 +52,6 @@ _LISTE = TypeAdapter(list[RegleDeSemaine])
 def regles_normalisees(valeur: Any) -> list[dict[str, Any]] | None:
     """Les règles validées, triées par semaine. `None` quand il n'y en a pas.
 
-    ⚠️ `[]` rend `None` (FRE-137) : la colonne ne connaît qu'une absence.
-
     Raises:
         ValueError: une règle invalide, ou deux règles sur la même semaine.
     """
@@ -65,12 +62,6 @@ def regles_normalisees(valeur: Any) -> list[dict[str, Any]] | None:
     if len(set(semaines)) != len(semaines):
         raise ValueError("une seule règle par semaine")
     return [r.model_dump(exclude_none=True) for r in regles]
-
-
-def regles_en_json(valeur: Any) -> str | None:
-    """Ce que la colonne `regles_par_semaine` reçoit."""
-    regles = regles_normalisees(valeur)
-    return json.dumps(regles) if regles else None
 
 
 def regle_de_la_semaine(principe: dict[str, Any], semaine: int) -> dict[str, Any] | None:

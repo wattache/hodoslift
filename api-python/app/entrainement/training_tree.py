@@ -165,8 +165,17 @@ def _exercices(portee: str):
 """)
 
 
-def _base_lignes(table: str, portee: str):
-    return text(f"SELECT l.* FROM {table} l {portee} ORDER BY l.position")
+def _base_lignes(table: str, portee: str, en_plus: str = ""):
+    return text(f"SELECT l.*{en_plus} FROM {table} l {portee} ORDER BY l.position")
+
+
+# Les exceptions d'un principe, dans la forme du contrat (`RegleDeSemaine`) ;
+# NULL sans exception, que `_LISTES` sert en `[]`.
+_REGLES_DU_PRINCIPE = """,
+    (SELECT jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+                'week', r.semaine, 'sets', r.series, 'loadPercent', r.pourcentage))
+            ORDER BY r.semaine)
+     FROM regles_de_principe r WHERE r.principe_id = l.id) AS regles_par_semaine"""
 
 
 def _objectifs(portee: str):
@@ -188,8 +197,8 @@ _SEANCES = _seances(_par_programme("w.block_id"))
 _SEANCES_DU_BLOC = _seances(_par_bloc("w.block_id"))
 _EXERCICES = _exercices(_par_programme("w.block_id"))
 _EXERCICES_DU_BLOC = _exercices(_par_bloc("w.block_id"))
-_PRINCIPES = _base_lignes("training_base_principles", _par_programme("l.block_id"))
-_PRINCIPES_DU_BLOC = _base_lignes("training_base_principles", _par_bloc("l.block_id"))
+_PRINCIPES = _base_lignes("training_base_principles", _par_programme("l.block_id"), _REGLES_DU_PRINCIPE)
+_PRINCIPES_DU_BLOC = _base_lignes("training_base_principles", _par_bloc("l.block_id"), _REGLES_DU_PRINCIPE)
 _ACCESSOIRES = _base_lignes("training_base_accessories", _par_programme("l.block_id"))
 _ACCESSOIRES_DU_BLOC = _base_lignes("training_base_accessories", _par_bloc("l.block_id"))
 _OBJECTIFS = _objectifs(_par_programme("o.block_id"))

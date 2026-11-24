@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 
 from app.entrainement.regles_par_semaine import A_LA_BARRE
 from app.entrainement.semaine_suivante import semaine_suivante
@@ -145,28 +146,82 @@ def _poser(monde, principe):
         "base": {"s1StartDate": "2026-03-02", "s1EndDate": "2026-03-08", "principles": [principe]}})
 
 
-def _colonne(monde):
-    return monde["pg"].execute(text(
-        "SELECT regles_par_semaine FROM training_base_principles WHERE block_id = CAST(:b AS uuid)"),
-        {"b": monde["bloc"]}).scalar()
+def _regles_en_base(monde):
+    return [tuple(r) for r in monde["pg"].execute(text(
+        "SELECT r.semaine, r.series, r.pourcentage FROM regles_de_principe r "
+        "JOIN training_base_principles l ON l.id = r.principe_id "
+        "WHERE l.block_id = CAST(:b AS uuid) ORDER BY r.semaine"), {"b": monde["bloc"]})]
 
 
-def test_des_regles_VIDES_s_ecrivent_NULL_et_se_lisent_en_liste(monde):
-    """`[]` et NULL disent la même absence (FRE-137) ; le CHECK refuse `[]`.
-    MUTATION QUI ROUGIT : écrire la liste telle que reçue — la contrainte lève."""
+def _principes_lus(monde, bloc=None):
+    lue = _client().get("/programs/p1/training", headers=AUTH).json()
+    return [p for m in lue["macros"] for b in m["blocks"] if b["id"] == (bloc or monde["bloc"])
+            for p in b["base"]["principles"]]
+
+
+def test_sans_regle_rien_n_est_ecrit_et_la_lecture_rend_une_liste(monde):
     r = _poser(monde, {"name": "SQUAT", "tier": 1, "weekRules": []})
     assert r.status_code == 200, r.text[:300]
-    assert _colonne(monde) is None
-    lue = _client().get("/programs/p1/training", headers=AUTH).json()
-    principes = [p for m in lue["macros"] for b in m["blocks"] if b["id"] == monde["bloc"]
-                 for p in b["base"]["principles"]]
-    assert principes[0]["weekRules"] == []
+    assert _regles_en_base(monde) == []
+    assert _principes_lus(monde)[0]["weekRules"] == []
 
 
-def test_les_regles_s_ecrivent_triees_et_se_relisent(monde):
+def test_les_regles_s_ecrivent_une_ligne_par_semaine_et_se_relisent(monde):
     regles = [{"week": 4, "loadPercent": 70}, {"week": 2, "sets": 3}]
     assert _poser(monde, {"name": "SQUAT", "tier": 1, "weekRules": regles}).status_code == 200
-    assert _colonne(monde) == [{"week": 2, "sets": 3}, {"week": 4, "loadPercent": 70}]
+    assert _regles_en_base(monde) == [(2, 3, None), (4, None, 70)]
+    assert _principes_lus(monde)[0]["weekRules"] == [{"week": 2, "sets": 3, "loadPercent": None},
+                                                     {"week": 4, "sets": None, "loadPercent": 70}]
+
+
+def test_reecrire_la_trame_ne_laisse_pas_d_anciennes_regles(monde):
+    """La trame se remplace en entier : les règles partent avec leur principe.
+    MUTATION QUI ROUGIT : `ON DELETE CASCADE` retiré — la suppression lève."""
+    _poser(monde, {"name": "SQUAT", "tier": 1, "weekRules": [{"week": 2, "sets": 3}]})
+    assert _poser(monde, {"name": "SQUAT", "tier": 1, "weekRules": [{"week": 3, "loadPercent": 80}]}).status_code == 200
+    assert _regles_en_base(monde) == [(3, None, 80)]
+
+
+def test_dupliquer_un_bloc_garde_ses_regles(monde):
+    """Le front duplique un bloc en renvoyant la trame lue (`POST …/blocks`)."""
+    regles = [{"week": 2, "sets": 3}, {"week": 4, "loadPercent": 70}]
+    _poser(monde, {"name": "SQUAT", "tier": 1, "weekRules": regles})
+    macro = str(monde["pg"].execute(text("SELECT macro_id FROM training_blocks WHERE id = CAST(:b AS uuid)"),
+                                    {"b": monde["bloc"]}).scalar())
+    lue = [b for m in _client().get("/programs/p1/training", headers=AUTH).json()["macros"]
+           for b in m["blocks"] if b["id"] == monde["bloc"]][0]["base"]
+    r = _client().post(f"/programs/p1/macros/{macro}/blocks", headers=AUTH, json={"name": "Copie", "base": lue})
+    assert r.status_code in (200, 201), r.text[:300]
+    assert _principes_lus(monde, r.json()["ids"]["block"])[0]["weekRules"] == [
+        {"week": 2, "sets": 3, "loadPercent": None}, {"week": 4, "sets": None, "loadPercent": 70}]
+
+
+@pytest.mark.parametrize("valeurs", [
+    {"semaine": 1, "series": 3, "pourcentage": None},
+    {"semaine": 3, "series": None, "pourcentage": None},
+    {"semaine": 3, "series": None, "pourcentage": 120},
+    {"semaine": 3, "series": 0, "pourcentage": None},
+], ids=["semaine 1", "règle vide", "plus de 100 %", "zéro série"])
+def test_la_base_refuse_seule_une_regle_invalide(monde, valeurs):
+    """La forme est gardée par Postgres, pas seulement par brokkr : une écriture
+    à la main ne la contourne pas. MUTATION QUI ROUGIT : le CHECK retiré du schéma."""
+    _poser(monde, {"name": "SQUAT", "tier": 1})
+    principe = monde["pg"].execute(text(
+        "SELECT id FROM training_base_principles WHERE block_id = CAST(:b AS uuid)"), {"b": monde["bloc"]}).scalar()
+    with pytest.raises(IntegrityError), monde["pg"].begin_nested():
+        monde["pg"].execute(text(
+            "INSERT INTO regles_de_principe (principe_id, semaine, series, pourcentage) "
+            "VALUES (:p, :semaine, :series, :pourcentage)"), {"p": principe, **valeurs})
+
+
+def test_la_base_refuse_deux_regles_la_meme_semaine(monde):
+    _poser(monde, {"name": "SQUAT", "tier": 1, "weekRules": [{"week": 2, "sets": 3}]})
+    principe = monde["pg"].execute(text(
+        "SELECT id FROM training_base_principles WHERE block_id = CAST(:b AS uuid)"), {"b": monde["bloc"]}).scalar()
+    with pytest.raises(IntegrityError), monde["pg"].begin_nested():
+        monde["pg"].execute(text(
+            "INSERT INTO regles_de_principe (principe_id, semaine, pourcentage) VALUES (:p, 2, 70)"),
+            {"p": principe})
 
 
 @pytest.mark.parametrize("regles", [

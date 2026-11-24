@@ -1795,13 +1795,17 @@ CREATE TABLE training_base_principles (
 );
 CREATE INDEX ON training_base_principles (block_id);
 
--- Les exceptions par semaine (FRE-272) : `[{week, sets?, loadPercent?}]`, lues
--- par la génération de semaine. NULL quand il n'y en a pas, jamais `[]`.
-ALTER TABLE training_base_principles
-    ADD COLUMN regles_par_semaine jsonb
-        CONSTRAINT regles_par_semaine_liste_non_vide
-        CHECK (jsonb_typeof(regles_par_semaine) = 'array'
-               AND jsonb_array_length(regles_par_semaine) > 0);
+-- Les exceptions par semaine d'un principe (FRE-272), lues par la génération de
+-- semaine : ses séries, ou sa charge en pourcentage de la semaine d'avant. La
+-- semaine 1 est la trame elle-même, elle n'a pas d'exception.
+CREATE TABLE regles_de_principe (
+    principe_id uuid NOT NULL REFERENCES training_base_principles(id) ON DELETE CASCADE,
+    semaine     smallint NOT NULL CONSTRAINT semaine_hors_trame CHECK (semaine BETWEEN 2 AND 16),
+    series      smallint CONSTRAINT series_bornees CHECK (series BETWEEN 1 AND 50),
+    pourcentage smallint CONSTRAINT pourcentage_borne CHECK (pourcentage BETWEEN 1 AND 100),
+    CONSTRAINT regle_non_vide CHECK (series IS NOT NULL OR pourcentage IS NOT NULL),
+    PRIMARY KEY (principe_id, semaine)
+);
 
 CREATE TABLE training_base_accessories (
     id       uuid PRIMARY KEY DEFAULT gen_random_uuid(),

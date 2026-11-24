@@ -808,6 +808,13 @@ type PushSubscription struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type ReglesDePrincipe struct {
+	PrincipeID  pgtype.UUID
+	Semaine     int16
+	Series      *int16
+	Pourcentage *int16
+}
+
 type SchemaMigration struct {
 	Fichier    string
 	AppliqueLe pgtype.Timestamptz

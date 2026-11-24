@@ -262,13 +262,22 @@ def inserer_ligne(conn, table: str, parent_col: str, parent_id, position: int,
         # `''` — une chaîne vide violerait la clé étrangère, donc 500. La lecture
         # reconvertit en `''` pour le front.
         fourni["name"] = None
+    # Les règles d'un principe vivent dans leur table, sous la ligne.
+    regles = fourni.pop("weekRules", None)
     # Seules les colonnes de CETTE table partent (`COLONNES_PAR_TABLE`) : un
     # accessoire porte un `day` et pas de tier, un principe l'inverse. Une
     # colonne de trop fait un `UndefinedColumn`, donc un 500.
     cols = ", ".join([parent_col, "position", *(COLONNE_SQL(k) for k in fourni)])
     binds = ", ".join([":parent", ":position", *(f":{k}" for k in fourni)])
-    return str(conn.execute(text(f"INSERT INTO {table} ({cols}) VALUES ({binds}) RETURNING id"),
-                            {"parent": parent_id, "position": position, **fourni}).scalar())
+    ligne_id = str(conn.execute(text(f"INSERT INTO {table} ({cols}) VALUES ({binds}) RETURNING id"),
+                                {"parent": parent_id, "position": position, **fourni}).scalar())
+    for regle in regles or []:
+        conn.execute(text(
+            "INSERT INTO regles_de_principe (principe_id, semaine, series, pourcentage) "
+            "VALUES (CAST(:p AS uuid), :semaine, :series, :pourcentage)"),
+            {"p": ligne_id, "semaine": regle["week"], "series": regle.get("sets"),
+             "pourcentage": regle.get("loadPercent")})
+    return ligne_id
 
 
 
