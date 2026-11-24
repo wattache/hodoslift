@@ -240,8 +240,15 @@ export async function seConnecter(page: Page, compte: { email: string } = COACH)
   // pour un test qui expire à 30. Elle transformait donc un flaky en DÉPASSEMENT —
   // un échec plus lent, et qui ne dit plus rien puisque la page est déjà morte
   // quand le diagnostic s'exécute. 4 × 2 s laissent 22 s au total, sous la limite.
+  //
+  // ⚠️ LA LIGNE DU COMPTE, PAS SON TEXTE. Une fois la liste stylée, la ligne
+  // (`li.js-reuse-account`) intercepte le pointeur au-dessus de l'adresse : un
+  // clic sur le texte est refusé par Playwright jusqu'à l'expiration. Et
+  // l'adresse EXACTE : « e2e@french-forge.test » est aussi la fin de
+  // « athlete-e2e@… » et « kine-e2e@… ».
+  const ligne = p.locator('li.js-reuse-account').filter({ has: p.getByText(compte.email, { exact: true }) });
   for (let essai = 0; essai < 4 && !p.isClosed(); essai++) {
-    await p.getByText(compte.email).first().click({ timeout: 1500 }).catch(() => {});
+    await ligne.click({ timeout: 1500 }).catch(() => {});
     if (p.isClosed()) break;
     await p.waitForEvent('close', { timeout: 500 }).catch(() => null);
   }
