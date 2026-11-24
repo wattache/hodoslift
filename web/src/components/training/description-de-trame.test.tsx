@@ -7,7 +7,11 @@ import type { TrameProposal } from '@/api/types';
 import { DescriptionDeTrame } from './description-de-trame';
 
 beforeAll(async () => { await i18n.changeLanguage('fr'); });
-afterEach(() => { cleanup(); delete (window as unknown as Record<string, unknown>).webkitSpeechRecognition; });
+afterEach(() => {
+  cleanup();
+  delete (window as unknown as Record<string, unknown>).webkitSpeechRecognition;
+  delete (navigator as unknown as Record<string, unknown>).brave;
+});
 
 const proposition = (inconnus: string[] = []): TrameProposal => ({
   base: { principles: [], accessories: [] }, remarks: [],
@@ -107,11 +111,31 @@ const ecoute = () => FausseEcoute.derniere!;
  *  là où il existe.
  *  MUTATIONS QUI ROUGISSENT : le bouton montré sans reconnaissance ; ce qui est
  *  dit écrit ailleurs que dans la zone, ou à la place de ce qu'elle portait ; une
- *  frappe qui laisse la dictée réécrire par-dessus ; un refus du micro muet. */
+ *  frappe qui laisse la dictée réécrire par-dessus ; un refus du micro muet ;
+ *  le bouton montré à Brave ; `network` rendu comme une panne quelconque. */
 describe('dicter ses retouches', () => {
   it('ne montre pas de micro à un navigateur qui ne sait pas écouter', () => {
     monter();
     expect(screen.queryByRole('button', { name: 'Dicter' })).toBeNull();
+  });
+
+  // Brave expose la classe sans service derrière : l'écoute n'y démarre jamais.
+  it('ne montre pas de micro à Brave, qui expose l’écoute sans pouvoir transcrire', () => {
+    avecLEcoute();
+    (navigator as unknown as Record<string, unknown>).brave = {};
+    monter();
+    expect(screen.queryByRole('button', { name: 'Dicter' })).toBeNull();
+  });
+
+  it('dit qu’un navigateur sans service de transcription ne sait pas dicter', () => {
+    avecLEcoute();
+    monter();
+    fireEvent.click(screen.getByRole('button', { name: 'Dicter' }));
+    act(() => { ecoute().onerror?.({ error: 'network' }); ecoute().onend?.(); });
+    expect(screen.getByRole('alert').textContent).toBe('Ce navigateur ne sait pas dicter. Essaie Chrome ou Safari.');
+    fireEvent.click(screen.getByRole('button', { name: 'Dicter' }));
+    act(() => { ecoute().onerror?.({ error: 'audio-capture' }); ecoute().onend?.(); });
+    expect(screen.getByRole('alert').textContent).toBe('La dictée n’a pas démarré.');
   });
 
   it('écrit ce qui est dit à la suite de la zone, dans la langue de l’interface', () => {

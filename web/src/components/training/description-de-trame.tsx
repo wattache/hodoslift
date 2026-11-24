@@ -6,6 +6,12 @@ import type { ProposalTurn, TrameProposal } from '@/api/types';
 import { langueDeDictee, useDictee } from '@/lib/dictee';
 import { cn } from '@/lib/utils';
 
+const MESSAGES_DE_DICTEE = {
+  refus: 'base.decrire.microRefuse',
+  sansService: 'base.decrire.dicteeSansService',
+  panne: 'base.decrire.dicteeEnPanne',
+} as const;
+
 /** DÉCRIRE SES RETOUCHES, LES LIRE DANS LA GRILLE, PUIS LES CORRIGER.
  *
  *  Le coach écrit ce qu'il veut changer ; brokkr rend une trame PROPOSÉE, que
@@ -79,7 +85,7 @@ export function DescriptionDeTrame({
       <div className="mt-2 flex items-center justify-end gap-2">
         {dictee.erreur && (
           <span role="alert" className="mr-auto text-xs text-destructive">
-            {t(dictee.erreur === 'refus' ? 'base.decrire.microRefuse' : 'base.decrire.dicteeEnPanne')}
+            {t(MESSAGES_DE_DICTEE[dictee.erreur])}
           </span>
         )}
         {!enLigne && <span className="text-xs text-muted-foreground">{t('training.disponibleAuRetourDuReseau')}</span>}

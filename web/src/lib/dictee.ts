@@ -6,6 +6,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
  *  installer, pas de fournisseur de plus. Chrome et Safari la fournissent,
  *  Firefox non — `disponible` le dit, et le bouton n'existe que là où elle est.
  *
+ *  ⚠️ LA CLASSE NE PROUVE PAS LE SERVICE. Les navigateurs bâtis sur Chromium
+ *  l'exposent tous, mais seul Chrome a le service de Google derrière : ailleurs
+ *  l'écoute s'arrête aussitôt sur `network`. Brave se reconnaît (`navigator.brave`)
+ *  et n'a donc pas de bouton ; les autres le découvrent à l'essai (`sansService`).
+ *
  *  ⚠️ LA VOIX NE PASSE PAS PAR HODOS. Le navigateur l'envoie à son propre
  *  service (Google pour Chrome, Apple pour Safari) et ne rend que du texte. */
 
@@ -25,7 +30,7 @@ interface Reconnaissance {
 type Fabrique = new () => Reconnaissance;
 
 const fabrique = (): Fabrique | null => {
-  if (typeof window === 'undefined') return null;
+  if (typeof window === 'undefined' || 'brave' in navigator) return null;
   const fenetre = window as unknown as { SpeechRecognition?: Fabrique; webkitSpeechRecognition?: Fabrique };
   return fenetre.SpeechRecognition ?? fenetre.webkitSpeechRecognition ?? null;
 };
@@ -47,10 +52,13 @@ export function texteDicte(avant: string, resultats: Resultats): string {
 }
 
 /** Pourquoi la dictée s'est arrêtée sans rien rendre. `refus` : le micro est
- *  interdit à la page ; `panne` : tout le reste. Un silence n'est pas une erreur. */
-export type ErreurDeDictee = 'refus' | 'panne';
+ *  interdit à la page ; `sansService` : le navigateur n'a personne pour
+ *  transcrire ; `panne` : tout le reste. Un silence n'est pas une erreur. */
+export type ErreurDeDictee = 'refus' | 'sansService' | 'panne';
 const SILENCES = new Set(['no-speech', 'aborted']);
 const REFUS = new Set(['not-allowed', 'service-not-allowed']);
+const erreurDe = (code: string): ErreurDeDictee =>
+  REFUS.has(code) ? 'refus' : code === 'network' ? 'sansService' : 'panne';
 
 export function useDictee(langue: string, surTexte: (texte: string) => void) {
   const [ecoute, setEcoute] = useState(false);
@@ -82,7 +90,7 @@ export function useDictee(langue: string, surTexte: (texte: string) => void) {
     r.continuous = !/Android/i.test(navigator.userAgent);
     r.onresult = evenement => rendre.current(texteDicte(avant, evenement.results));
     r.onerror = evenement => {
-      if (!SILENCES.has(evenement.error)) setErreur(REFUS.has(evenement.error) ? 'refus' : 'panne');
+      if (!SILENCES.has(evenement.error)) setErreur(erreurDe(evenement.error));
     };
     r.onend = () => { reconnaissance.current = null; setEcoute(false); };
     reconnaissance.current = r;

@@ -220,6 +220,7 @@
       "arreterLaDictee": "Arrêter la dictée",
       "microRefuse": "Le navigateur refuse le micro à cette page.",
       "dicteeEnPanne": "La dictée n’a pas démarré.",
+      "dicteeSansService": "Ce navigateur ne sait pas dicter. Essaie Chrome ou Safari.",
       "inconnu": "« {{nom}} » n’est pas dans la bibliothèque.",
       "creer": "Créer l’exercice",
       "remplacerPar": "Remplacer par {{nom}}"
