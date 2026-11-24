@@ -46,7 +46,7 @@ Celles de l'app, servies par `web/node_modules/@fontsource` :
 
 ## Instagram
 
-`instagram/` : 6 posts 1080×1350 et trois photos de profil (une par coloris) dans `posts/`,
+`instagram/` : 8 posts 1080×1350 et trois photos de profil (une par coloris) dans `posts/`,
 légendes, bio et hashtags dans `legendes.md`. Les visuels sortent de
 `posts.html`. Les captures (`captures/`) viennent du dev-mock : l'athlète est
 fictive, et aucun visuel ne doit montrer une donnée de production.

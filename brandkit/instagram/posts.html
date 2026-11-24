@@ -39,6 +39,17 @@
   /* Photo de profil : le symbole seul, centré pour le rognage en cercle. */
   .avatar { width: 1080px; height: 1080px; background: var(--bg); display: grid; place-items: center; }
   .avatar svg { width: 760px; height: 760px; }
+
+  /* Escalier des charges : une marche par semaine. */
+  .escalier { position: absolute; left: 72px; right: 72px; top: 600px; height: 420px; display: flex; align-items: flex-end; gap: 28px; z-index: 2; }
+  .marche { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; }
+  .marche .kg { font-family: 'M'; font-weight: 500; font-size: 44px; margin-bottom: 14px; }
+  .marche .kg small { font-size: 26px; color: var(--muted); }
+  .marche .barre { background: var(--card); border: 2px solid var(--border); border-radius: 14px 14px 0 0; }
+  .marche .s { font-family: 'BC'; font-weight: 700; font-size: 30px; letter-spacing: .1em; color: var(--muted); margin-top: 14px; }
+  .marche .plus { font-family: 'M'; font-size: 24px; color: var(--muted); margin-bottom: 6px; height: 30px; }
+  .marche.fin .kg { color: var(--gold); }
+  .marche.fin .barre { background: rgba(212,168,67,.16); border-color: var(--gold); }
 </style>
 </head>
 <body>
@@ -67,7 +78,7 @@
   <div class="texte">
     <p class="sur">Pour les coachs</p>
     <h1>Le prévu<br><em>face au réel.</em></h1>
-    <p class="sous">Ligne par ligne, la cible et le ressenti de l'athlète : la suite s'ajuste sur ce qui s'est vraiment passé.</p>
+    <p class="sous">Ligne par ligne, la cible et le ressenti de l'athlète : tu vois l'écart avant d'écrire la suite.</p>
   </div>
   <div class="pc" style="left: 36px; top: 690px; width: 1008px; height: 582px;">
     <img src="captures/pc-seance.png" style="width: 1008px; left: 0; top: 0;">
@@ -104,10 +115,13 @@
   <div class="marque"><i data-symbole></i><span>HODOS<b>LIFT</b></span></div>
   <div class="texte">
     <p class="sur">Le jour J</p>
-    <h1>Tes tentatives,<br><em>au plateau.</em></h1>
-    <p class="sous">Poids du jour, catégorie, essais validés ou ratés : la compétition se suit mouvement par mouvement.</p>
+    <h1>Feuille de match<br><em>et compétition.</em></h1>
+    <p class="sous">La veille, trois charges par essai. Au plateau, chaque essai validé ou refusé, avec son motif de no-rep.</p>
   </div>
-  <div class="tel" style="left: 280px; top: 760px;"><img src="captures/tel-compet.png" style="margin-top:-560px"></div>
+  <div class="pc" style="left: 36px; top: 700px; width: 1008px; height: 620px;">
+    <img src="captures/pc-feuilles.png" style="width: 1341px; left: -259px; top: -165px;">
+  </div>
+  <div class="tel" style="left: 620px; top: 800px; width: 420px;"><img src="captures/tel-live.png" style="margin-top:-250px"></div>
 </section>
 
 <!-- 6. Ressenti -->
@@ -119,6 +133,38 @@
     <p class="sous">Poids, sommeil, forme du jour, RPE : le contexte de chaque séance, pour ajuster la suivante.</p>
   </div>
   <div class="tel" style="left: 280px; top: 760px;"><img src="captures/tel-tracker.png"></div>
+</section>
+
+<!-- 7. La BASE -->
+<section class="post" id="post-7">
+  <div class="marque"><i data-symbole></i><span>HODOS<b>LIFT</b></span></div>
+  <div class="texte">
+    <p class="sur">La BASE du bloc</p>
+    <h1 style="font-size: 96px">Écris la règle.<br><em>Les semaines suivent.</em></h1>
+    <p class="sous">Squat, 5×5 à 100 kg, +2,5 kg par semaine : chaque semaine reprend la précédente, avec son incrément.</p>
+  </div>
+  <div class="escalier">
+    <div class="marche"><div class="plus"></div><div class="kg">100<small> kg</small></div><div class="barre" style="height: 120px"></div><div class="s">S1</div></div>
+    <div class="marche"><div class="plus">+2,5</div><div class="kg">102,5</div><div class="barre" style="height: 160px"></div><div class="s">S2</div></div>
+    <div class="marche"><div class="plus">+2,5</div><div class="kg">105</div><div class="barre" style="height: 200px"></div><div class="s">S3</div></div>
+    <div class="marche fin"><div class="plus">+2,5</div><div class="kg">107,5</div><div class="barre" style="height: 240px"></div><div class="s">S4</div></div>
+  </div>
+  <div class="pc" style="left: 36px; top: 1070px; width: 1008px; height: 221px;">
+    <img src="captures/pc-base.png" style="width: 1008px; left: 0; top: 0;">
+  </div>
+</section>
+
+<!-- 8. Objectifs du bloc -->
+<section class="post" id="post-8">
+  <div class="marque"><i data-symbole></i><span>HODOS<b>LIFT</b></span></div>
+  <div class="texte">
+    <p class="sur">Objectifs du bloc</p>
+    <h1>Un objectif.<br><em>Semaine par semaine.</em></h1>
+    <p class="sous">Posé sur une ligne de la BASE : chaque semaine a sa charge prévue, et en face, ce que l'athlète a vraiment soulevé.</p>
+  </div>
+  <div class="pc" style="left: 36px; top: 800px; width: 1008px; height: 276px;">
+    <img src="captures/pc-objectifs.png" style="width: 1553px; left: -12px; top: -6px;">
+  </div>
 </section>
 
 <script>

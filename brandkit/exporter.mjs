@@ -37,7 +37,7 @@ for (const coloris of ['or', 'blanc', 'noir']) {
 const posts = await navigateur.newPage({ viewport: { width: 1200, height: 1500 } });
 await posts.goto('file://' + join(KIT, 'instagram/posts.html'));
 await posts.evaluate(() => document.fonts.ready);
-for (const id of ['avatar', 'avatar-blanc', 'avatar-noir', 'post-1', 'post-2', 'post-3', 'post-4', 'post-5', 'post-6'])
+for (const id of ['avatar', 'avatar-blanc', 'avatar-noir', 'post-1', 'post-2', 'post-3', 'post-4', 'post-5', 'post-6', 'post-7', 'post-8'])
   await posts.locator('#' + id).screenshot({ path: join(KIT, 'instagram/posts', `${id}.png`) });
 
 await navigateur.close();
