@@ -392,7 +392,9 @@
     "caseVide": "Puste pole powtarza poprzedni tydzień.",
     "pourcentDuFaitCourt": "% liczy się od tego, co zawodnik faktycznie zrobi.",
     "termine": "Gotowe",
-    "fermer": "Zamknij"
+    "fermer": "Zamknij",
+    "notePourLAthlete": "Notatka dla zawodnika",
+    "communsAuGroupe": "wspólne dla {{n}} ćwiczeń"
   },
   "bilan": {
     "ajouterUneRubrique": "Dodaj sekcję",

@@ -357,7 +357,9 @@
     "caseVide": "An empty field follows the week before.",
     "pourcentDuFaitCourt": "A % starts from what the athlete will have done.",
     "termine": "Done",
-    "fermer": "Close"
+    "fermer": "Close",
+    "notePourLAthlete": "Note for the athlete",
+    "communsAuGroupe": "shared by the {{n}} exercises"
   },
   "bilan": {
     "ajouterUneRubrique": "Add a section",

@@ -97,7 +97,8 @@ test('les variantes se cumulent aussi dans la BASE', async ({ page }) => {
   const champ = page.getByRole('button', { name: 'Variantes' }).first();
   await champ.click();
   await page.getByRole('button', { name: 'Tempo', exact: true }).click();
-  await expect(champ).toContainText('Strict + Tempo');
+  // Une pastille par variante dans la BASE : toutes visibles, rien ne se tronque.
+  await expect(champ.locator('span.rounded-full')).toHaveText(['Strict', 'Tempo']);
 
   // ⚠️ LE REPORT DANS LA SEMAINE GÉNÉRÉE EST ÉPROUVÉ CÔTÉ SERVEUR depuis le
   // 26/08 — `test_les_VARIANTES_cumulées_suivent_la_génération`, plus une spec

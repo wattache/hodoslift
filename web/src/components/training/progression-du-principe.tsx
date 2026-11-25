@@ -49,7 +49,7 @@ export function ProgressionDuPrincipe({ p, semaines, disques, onRegles }: {
               className={cn('flex h-7 items-center gap-2 rounded-md border px-2 transition-colors',
                 regles.length ? 'border-gold/60 bg-gold/10' : 'border-border bg-background hover:border-gold/50')}>
         <Barres charges={charges} exceptions={projetees.map(s => !!s.regle)} />
-        <span className="font-mono text-xs">{resume}</span>
+        <span className="whitespace-nowrap font-mono text-xs">{resume}</span>
         {regles.length > 0 && (
           <span className="rounded-full bg-gold px-1.5 text-[10px] font-semibold leading-4 text-gold-foreground">
             {t('base.nExceptions', { count: regles.length })}

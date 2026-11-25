@@ -16,9 +16,9 @@ test('objectif puis charge, charge puis objectif : l’incrément se déduit', a
   await page.getByRole('switch', { name: /Objectifs automatiques|Automatic goals/ }).check();
 
   const objectif = page.getByLabel(/Objectif de la ligne|Goal of the line/).first();
-  const ligne = objectif.locator('xpath=ancestor::div[contains(@class,"flex-wrap")][1]');
-  const champ = (nom: RegExp) => ligne.locator('label').filter({ hasText: nom }).locator('input').first();
-  const charge = champ(/^Charge$/i);
+  const ligne = objectif.locator('xpath=ancestor::div[@data-ligne-de-trame][1]');
+  const champ = (nom: RegExp) => ligne.getByLabel(nom).first();
+  const charge = champ(/^Charge/i);
   const increment = champ(/^Incr/i);
 
   // Objectif PUIS charge : l'objectif tient, l'incrément se déduit.

@@ -230,6 +230,7 @@ export function ComboboxMultiple({
   max,
   onCommit,
   className,
+  pastilles = false,
 }: {
   values: string[];
   options: string[];
@@ -239,6 +240,8 @@ export function ComboboxMultiple({
   max?: number;
   onCommit: (v: string[]) => void;
   className?: string;
+  /** Chaque valeur en pastille, toutes visibles : rien ne se tronque. */
+  pastilles?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const complet = max !== undefined && values.length >= max;
@@ -261,6 +264,15 @@ export function ComboboxMultiple({
     <PopoverPrimitive.Root open={open} onOpenChange={ouvrir}>
       <PopoverPrimitive.Trigger asChild>
         <button type="button" aria-label={label} className={cn(TRIGGER_CLASS, className)}>
+          {pastilles ? (
+            <span className="flex flex-wrap items-center gap-1">
+              {values.length === 0
+                ? <span className="text-muted-foreground">{placeholder}</span>
+                : values.map(v => (
+                  <span key={v} className="whitespace-nowrap rounded-full bg-foreground/10 px-1.5 text-xs font-medium">{v}</span>
+                ))}
+            </span>
+          ) : (<>
           <span className={cn('min-w-0 flex-1 truncate text-left', values.length === 0 && 'text-muted-foreground')}>
             {values.length > 0 ? values.join(' + ') : placeholder}
           </span>
@@ -272,6 +284,7 @@ export function ComboboxMultiple({
             </span>
           )}
           <ChevronsUpDown className="h-3 w-3 shrink-0 text-muted-foreground/60" />
+          </>)}
         </button>
       </PopoverPrimitive.Trigger>
 

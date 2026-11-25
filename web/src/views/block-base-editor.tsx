@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { CalendarDays, ChevronUp, ChevronDown, Dumbbell, Eye, EyeOff, Link2, Link2Off, Lock, LockOpen, ListChecks, Minus, Plus, RotateCw, Settings2, Sparkles, Target, TriangleAlert, Trash2, Wand2, Copy } from 'lucide-react';
 import type {
   IncrementUnit, BlockBase, BlockObjective, DayTiers, ExerciseKind, Principle, BaseAccessory, OneRepMax,
@@ -180,16 +180,6 @@ const TIER_TONES = {
 } as const;
 
 type ToneKey = keyof typeof COLOR_TONES;
-
-/** ⚠️ PLUS AUCUNE COULEUR PAR JOUR (20/09). Il y en avait une par jour de
- *  semaine, et deux coachs ont confondu jeudi (orange) et vendredi (rouge). Le
- *  fond du défaut n'était pas la nuance : une couleur par jour ne portait aucun
- *  sens, et ne tenait pas au-delà de sept. La couleur est désormais réservée au
- *  TIER, qui, lui, en a un — et le chiffre reste écrit dans la case, pour que la
- *  couleur ne soit jamais la seule information. */
-function tierTone(tier: number | undefined) {
-  return tier === 1 || tier === 2 || tier === 3 ? TIER_TONES[tier] : null;
-}
 
 /** LA TRAME TELLE QU'ON LA LIT — jours de semaine convertis (20/09).
  *
@@ -1006,77 +996,72 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
             <span className="hidden font-mono text-[11px] uppercase tracking-wider text-muted-foreground sm:inline">
               {t("base.dureeDuCycle")}
             </span>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center rounded-full bg-background/80 ring-1 ring-inset ring-border">
               <button type="button" onClick={() => void retirerUnJour()} disabled={cycle <= CYCLE_MIN}
                       aria-label={t("base.retirerUnJour")}
-                      className="flex h-11 w-11 items-center justify-center rounded-lg border border-border bg-background text-foreground transition-colors hover:bg-accent/40 disabled:opacity-40">
+                      className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground disabled:opacity-40">
                 <Minus className="h-4 w-4" />
               </button>
-              <span className="min-w-[4.5rem] text-center text-sm font-semibold tabular-nums">
+              <span className="min-w-[4.5rem] text-center font-mono text-sm font-medium tabular-nums">
                 {t("base.nJours", { count: cycle })}
               </span>
               <button type="button" onClick={ajouterUnJour} disabled={cycle >= CYCLE_MAX}
                       aria-label={t("base.ajouterUnJour")}
-                      className="flex h-11 w-11 items-center justify-center rounded-lg border border-border bg-background text-foreground transition-colors hover:bg-accent/40 disabled:opacity-40">
+                      className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground disabled:opacity-40">
                 <Plus className="h-4 w-4" />
               </button>
             </div>
           </div>
         }
       >
-        {/* Picker principaux */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          {movements.map((m, idx) => (
-            <span
-              key={m}
-              draggable
-              onDragStart={() => setDragChip(idx)}
-              onDragOver={e => { if (dragChip !== null) e.preventDefault(); }}
-              onDrop={() => { if (dragChip !== null && dragChip !== idx) reorderPrincipaux(dragChip, idx); setDragChip(null); }}
-              className={cn('flex cursor-grab items-center gap-1 rounded-full border border-border/80 bg-background/60 px-2 py-0.5 text-[11px] font-medium text-foreground/85', dragChip === idx && 'opacity-40')}
-            >
-              {m}
-              <button type="button" onClick={() => void removeSelectedPrincipal(m)} className="text-muted-foreground hover:text-destructive">×</button>
-            </span>
-          ))}
-          {addablePrincipaux.length > 0 && (
-            <select value="" onChange={e => addSelectedPrincipal(e.target.value)}
-              className="h-7 rounded-md border border-dashed border-border bg-background px-2 text-[11px] text-muted-foreground outline-none focus:border-gold">
-              <option value="">{t("misc.addPrincipal")}</option>
-              {addablePrincipaux.map(m => <option key={m} value={m}>{m}</option>)}
-            </select>
-          )}
-        </div>
         {/* La grille du cycle : Jn × mouvements. ⚠️ `table-fixed` et pas de
             défilement horizontal — à 390 px, quatre colonnes doivent tenir. */}
-        <div className="rounded-lg border border-border">
+        <div>
           <table className="w-full table-fixed text-sm">
-            <thead className="bg-muted/30 text-[11px] uppercase tracking-wider text-muted-foreground">
+            <thead>
               <tr>
-                <th className="w-[4.5rem] px-2 py-2 text-left font-medium sm:w-24 sm:px-3">{t("base.jour")}</th>
-                {movements.map(m => (
-                  <th key={m} className="px-1 py-2 text-center font-medium sm:px-2">
-                    {/* Le nom entier dès qu'il y a la place ; sinon l'abrégé, qui
-                        reste unique dans la liste (`abregerMouvements`). */}
-                    <span className="sm:hidden" title={m}>{abreges[m]}</span>
-                    <span className="hidden truncate sm:inline">{m}</span>
+                <th className="w-[4.5rem] px-2 pb-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/80 sm:w-36 sm:px-3">{t("base.jour")}</th>
+                {movements.map((m, idx) => (
+                  <th key={m} className="px-0.5 pb-2.5 font-normal sm:px-2">
+                    {/* Le mouvement EST l'en-tête : on le retire d'ici, on le range
+                        en le glissant. */}
+                    <span
+                      draggable
+                      onDragStart={() => setDragChip(idx)}
+                      onDragOver={e => { if (dragChip !== null) e.preventDefault(); }}
+                      onDrop={() => { if (dragChip !== null && dragChip !== idx) reorderPrincipaux(dragChip, idx); setDragChip(null); }}
+                      className={cn('mx-auto flex w-fit max-w-full cursor-grab items-center gap-1 rounded-full bg-muted/60 py-1 pl-2.5 pr-1 font-display text-sm font-semibold tracking-wide text-foreground ring-1 ring-inset ring-border',
+                        dragChip === idx && 'opacity-40')}
+                    >
+                      {/* Le nom entier dès qu'il y a la place ; sinon l'abrégé, qui
+                          reste unique dans la liste (`abregerMouvements`). */}
+                      <span className="sm:hidden" title={m}>{abreges[m]}</span>
+                      <span className="hidden truncate sm:inline">{m}</span>
+                      <button type="button" onClick={() => void removeSelectedPrincipal(m)}
+                              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs text-muted-foreground hover:bg-destructive/15 hover:text-destructive">×</button>
+                    </span>
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody>
               {daySplit.map(d => {
                 const repos = Object.keys(d.tiers).length === 0;
                 return (
-                <tr key={d.day} className="hover:bg-accent/20">
+                <tr key={d.day}
+                    className={cn('border-t border-border/50 first:border-t-0 hover:bg-accent/15',
+                      repos && 'bg-[repeating-linear-gradient(135deg,color-mix(in_oklab,var(--foreground)_2%,transparent)_0_6px,transparent_6px_12px)]')}>
                   {/* ⚠️ LA COULEUR DU JOUR EST SUR LE LISERÉ ET SUR SON NOM, pas
                       dans les cases : celles-ci portent déjà celle du TIER, et
                       deux langages de couleur dans la même grille se lisent l'un
                       pour l'autre. */}
-                  <td className="px-2 py-1.5 sm:px-3"
-                      style={{ boxShadow: `inset 3px 0 0 ${couleurDuJour(d.day)}` }}>
-                    <span className="block text-sm font-semibold leading-tight"
-                          style={{ color: couleurDuJour(d.day) }}>{d.day}</span>
+                  <td className="px-2 py-1.5 sm:px-3">
+                    <span className="flex items-center gap-2">
+                      <span aria-hidden className={cn('h-2 w-2 shrink-0 rounded-full', repos && 'opacity-35')}
+                            style={{ backgroundColor: couleurDuJour(d.day), boxShadow: `0 0 10px color-mix(in oklab, ${couleurDuJour(d.day)} 35%, transparent)` }} />
+                      <span className={cn('font-display text-base font-semibold leading-tight tracking-wide', repos && 'opacity-50')}
+                            style={{ color: couleurDuJour(d.day) }}>{d.day}</span>
+                    </span>
                     {/* ⚠️ LE NOM EST SOUS SON JOUR, JAMAIS À SA PLACE (FRE-187).
                         `J1` reste affiché : c'est lui qui relie la ligne aux
                         accessoires datés du même jour, juste en dessous, et le
@@ -1094,13 +1079,12 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
                     {/* ⚠️ « REPOS » SE DÉDUIT, IL NE SE SAISIT PAS : une ligne sans
                         tier EST un jour de repos, et un interrupteur de plus
                         aurait créé un second état à tenir d'accord avec celui-ci. */}
-                    {repos && <span className="block text-[11px] leading-tight text-muted-foreground">{t("base.repos")}</span>}
+                    {repos && <span className="block pl-1 text-[10px] font-semibold uppercase leading-tight tracking-[0.12em] text-muted-foreground/70">{t("base.repos")}</span>}
                   </td>
                   {movements.map(m => {
                     const selectedTier = d.tiers[m];
-                    const tone = tierTone(selectedTier);
                     return (
-                      <td key={m} className="px-1 py-1.5 text-center sm:px-2">
+                      <td key={m} className="px-0.5 py-1.5 text-center sm:px-2">
                         {/* Un vrai bouton : le clavier (Entrée / Espace) le fait
                             tourner comme le doigt, sans une ligne de plus. */}
                         <button
@@ -1111,10 +1095,10 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
                             tier: selectedTier ? t(`base.tier${selectedTier}`) : t("base.tierAucun"),
                           })}
                           className={cn(
-                            'mx-auto flex h-11 w-full max-w-[3.25rem] items-center justify-center rounded-lg border text-sm font-semibold transition-colors',
-                            tone ? [tone.border, tone.bg, tone.text]
-                                 : 'border-dashed border-border/70 text-muted-foreground/70 hover:border-border hover:text-foreground',
-                            selectedTier === 3 && 'border-dashed',
+                            'mx-auto flex h-11 w-11 items-center justify-center rounded-full font-display text-lg font-semibold transition-colors',
+                            selectedTier === 1 || selectedTier === 2 || selectedTier === 3
+                              ? TIER_MEDAILLE[selectedTier]
+                              : 'text-muted-foreground/30 hover:bg-accent/40 hover:text-muted-foreground',
                           )}
                         >
                           {selectedTier ?? '–'}
@@ -1129,9 +1113,9 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
             {/* ⚠️ CE QUE LA GRILLE NE MONTRE PAS SANS ELLE : un principal placé
                 NULLE PART. Il a ses lignes de principe, il ne sort dans aucune
                 séance, et rien à l'écran ne le disait. */}
-            <tfoot className="border-t border-border bg-muted/20">
+            <tfoot className="border-t border-border/70">
               <tr>
-                <td className="px-2 py-2 font-mono text-[11px] uppercase tracking-wider text-muted-foreground sm:px-3">
+                <td className="px-2 pt-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/80 sm:px-3">
                   {t("base.surLeCycle")}
                 </td>
                 {movements.map(m => {
@@ -1139,7 +1123,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
                     tier, n: daySplit.filter(d => d.tiers[m] === tier).length,
                   })).filter(x => x.n > 0);
                   return (
-                    <td key={m} className="px-1 py-2 sm:px-2">
+                    <td key={m} className="px-0.5 pt-3 sm:px-2">
                       <div className="flex flex-wrap items-center justify-center gap-1">
                         {par.length === 0
                           ? <span className="text-[11px] text-muted-foreground">{t("base.jamais")}</span>
@@ -1148,7 +1132,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
                             return (
                               <span key={tier}
                                     aria-label={t("base.foisEnTier", { count: n, tier: t(`base.tier${tier}`) })}
-                                    className={cn('rounded-full border px-1.5 text-[11px] font-medium tabular-nums', tone.border, tone.text)}>
+                                    className={cn('rounded-full border px-2 py-px font-mono text-[11px] font-medium tabular-nums', tone.border, tone.bg, tone.text, tier === 3 && 'border-dashed')}>
                                 {n}×
                               </span>
                             );
@@ -1161,19 +1145,26 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
             </tfoot>
           </table>
         </div>
-        <p className="text-[11px] text-muted-foreground">{t("base.leCycleRepart", { dernier: `J${cycle}` })}</p>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-muted-foreground">
-          {([1, 2, 3] as const).map(tier => (
-            <span key={tier} className="flex items-center gap-1.5">
-              <span className={cn('flex h-5 w-5 items-center justify-center rounded-full border text-[11px] font-semibold',
-                                  TIER_TONES[tier].border, TIER_TONES[tier].text, tier === 3 && 'border-dashed')}>
-                {tier}
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border/50 pt-3 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            {([1, 2, 3] as const).map(tier => (
+              <span key={tier} className="flex items-center gap-1.5">
+                <span className={cn('flex h-[22px] w-[22px] items-center justify-center rounded-full font-display text-xs font-semibold', TIER_MEDAILLE[tier])}>
+                  {tier}
+                </span>
+                {t(`base.tier${tier}`)}
               </span>
-              {t(`base.tier${tier}`)}
-            </span>
-          ))}
-          <span>{t("base.toucheUneCase")}</span>
+            ))}
+          </div>
+          <span className="text-muted-foreground/80">{t("base.toucheUneCase")} · {t("base.leCycleRepart", { dernier: `J${cycle}` })}</span>
         </div>
+        {addablePrincipaux.length > 0 && (
+          <select value="" onChange={e => addSelectedPrincipal(e.target.value)}
+            className="h-8 w-fit cursor-pointer rounded-full border border-dashed border-border bg-transparent px-3 text-xs text-muted-foreground outline-none hover:border-gold/50 hover:text-foreground focus:border-gold">
+            <option value="">{t("misc.addPrincipal")}</option>
+            {addablePrincipaux.map(m => <option key={m} value={m}>{m}</option>)}
+          </select>
+        )}
       </SectionShell>
 
       {/* Principes par mouvement */}
@@ -1207,34 +1198,32 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
           const rows = principles.map((p, i) => ({ p, i })).filter(({ p }) => p.name === movement);
           const usedTiers = tiersUsedForMovement(movement);
           return (
-            <div key={movement} className="overflow-hidden rounded-xl border border-border/80 bg-background/35 transition-colors">
-              <div className="flex items-center justify-between gap-3 border-b border-border/60 bg-muted/15 px-3 py-2">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="h-2 w-2 rounded-full bg-muted-foreground/50" aria-hidden />
-                    <span className="truncate text-sm font-semibold text-foreground">{movement}</span>
-                  </div>
-                  <div className="text-[11px] uppercase tracking-wider text-muted-foreground">
+            <div key={movement} className="overflow-hidden rounded-2xl bg-gradient-to-b from-card to-background/40 ring-1 ring-inset ring-border/80">
+              <div className="flex items-end justify-between gap-3 px-4 pb-3 pt-4">
+                <div className="flex min-w-0 items-baseline gap-3">
+                  <span className="truncate font-display text-2xl font-semibold leading-none tracking-wide text-foreground">{movement}</span>
+                  <span className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                     {t('base.principesCount', { count: rows.length })}
-                  </div>
+                  </span>
                 </div>
                 <button type="button" onClick={() => addPrinciple(movement)}
-                  className="flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] text-muted-foreground hover:bg-accent hover:text-foreground">
-                  <Plus className="h-3 w-3" /> {t('base.principe')}
+                  className="flex shrink-0 items-center gap-1.5 rounded-[9px] border border-gold/45 bg-gold/5 px-3 py-1.5 text-xs font-semibold text-gold hover:bg-gold/15">
+                  <Plus className="h-3.5 w-3.5" /> {t('base.principe')}
                 </button>
               </div>
+              <div aria-hidden className="mx-4 h-px bg-gradient-to-r from-gold/55 via-gold/15 to-transparent" />
               {showHistory && <MovementHistory movement={movement} pastBlocks={pastBlocks} />}
               {rows.length === 0 ? (
-                <p className="px-3 py-3 text-[11px] italic text-muted-foreground">{t("base.aucunPrincipeAjouteEn")}</p>
+                <p className="px-4 py-3 text-[11px] italic text-muted-foreground">{t("base.aucunPrincipeAjouteEn")}</p>
               ) : (
-                <div className="flex flex-col gap-2 p-3">
+                <div className="flex flex-col gap-2.5 p-3 sm:p-4">
                   {rows.map(({ p, i }, rpos) => {
                     // Voisins dans le MÊME mouvement (rows est déjà filtré) → flèches ▲▼.
                     const upIdx = rpos > 0 ? rows[rpos - 1].i : null;
                     const downIdx = rpos < rows.length - 1 ? rows[rpos + 1].i : null;
                     return (
                       <div key={i} className="flex items-start gap-1">
-                        <div className="mt-0.5 flex shrink-0 flex-col">
+                        <div className="mt-3 flex shrink-0 flex-col">
                           <button type="button" title={t("base.monterDansCeMouvement")} disabled={upIdx === null}
                             onClick={() => upIdx !== null && reorderPrinciple(i, upIdx)}
                             className="flex h-4 w-5 items-center justify-center rounded text-muted-foreground hover:text-gold disabled:opacity-20 disabled:hover:text-muted-foreground">
@@ -1288,7 +1277,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
               <span className="text-[11px] text-muted-foreground">{t('base.nouvelAccessoireAide', { jour: libelleDuJour(brouillonAcc.day) })}</span>
             </div>
             <AccessoryRow a={brouillonAcc} lib={lib} disques={disques} jours={joursDuCycle(cycle)} libelleDuJour={libelleDuJour} sortedRenforcement={sortedRenforcement}
-              ouvreLeGroupe={false} suiteDuGroupe={false} tailleDuGroupe={0} onSetGroupKind={() => {}}
+              suiteDuGroupe={false}
               onUpdate={(f, v) => setBrouillonAcc(b => b && ({ ...b, [f]: v }))}
               onSetKind={k => setBrouillonAcc(b => b && ({ ...b, kind: kindToWrite(k) ?? null }))}
               onRemove={() => setBrouillonAcc(null)} />
@@ -1307,43 +1296,33 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
         {accessories.length === 0 ? (
           brouillonAcc ? null : <p className="text-[11px] italic text-muted-foreground">{t("base.aucunRenforcement")}</p>
         ) : (
-          <div className="flex flex-col gap-2">
-            {sortedAccessoryRows.map(({ a, i }, pos) => {
-              const prevDay = pos > 0 ? sortedAccessoryRows[pos - 1].a.day : null;
-              const showDayHeader = a.day !== prevDay;
-              // Voisins du MÊME jour dans l'affichage trié → cible des flèches ▲▼.
-              const upIdx = pos > 0 && sortedAccessoryRows[pos - 1].a.day === a.day ? sortedAccessoryRows[pos - 1].i : null;
-              const downIdx = pos < sortedAccessoryRows.length - 1 && sortedAccessoryRows[pos + 1].a.day === a.day ? sortedAccessoryRows[pos + 1].i : null;
-              // Bi-set : séries et repos décrivent le TOUR, donc une seule saisie
-              // pour le groupe, portée par sa première ligne (FRE-31).
-              const gid = (a.groupId || '').trim();
-              const membres = gid ? accessories.filter(x => (x.groupId || '').trim() === gid).length : 0;
-              const enGroupe = membres > 1;
-              const precedent = pos > 0 ? sortedAccessoryRows[pos - 1].a : undefined;
-              const estSuiteDeGroupe = enGroupe && (precedent?.groupId || '').trim() === gid;
-              const estOuvertureDeGroupe = enGroupe && !estSuiteDeGroupe;
-              const suivant = sortedAccessoryRows[pos + 1]?.a;
-              const peutLierAuSuivant = !gid && !!suivant && suivant.day === a.day && !(suivant.groupId || '').trim();
-              // Sous la dernière ligne d'un groupe : rattacher la suivante (FRE-116).
-              const peutEtendre = estSuiteDeGroupe && !!suivant && suivant.day === a.day && !(suivant.groupId || '').trim();
-              // Entre deux lignes du même groupe : « sans lâcher » (FRE-116).
-              const lienInterne = enGroupe && !!suivant && (suivant.groupId || '').trim() === gid && natureDe(a) !== 'dropset';
-              return (
-                <div key={i}>
-                  {showDayHeader && (
-                    <div className="mb-1 mt-2 px-1 text-[11px] font-semibold uppercase tracking-wider first:mt-0"
-                         style={{ color: couleurDuJour(a.day) }}>
-                      {a.day ? libelleDuJour(a.day) : t("misc.noDay")}
-                    </div>
-                  )}
-                  <div
+          <div className="flex flex-col gap-2.5">
+            {(() => {
+              // Les lignes en BLOCS : une ligne seule, ou les membres consécutifs
+              // d'un même groupe, qu'un cadre réunit.
+              const gidDe = (x: BaseAccessory) => (x.groupId || '').trim();
+              const tailleDe = (gid: string) => (gid ? accessories.filter(x => gidDe(x) === gid).length : 0);
+              const blocs: { a: BaseAccessory; i: number; pos: number }[][] = [];
+              sortedAccessoryRows.forEach(({ a, i }, pos) => {
+                const prec = pos > 0 ? sortedAccessoryRows[pos - 1].a : undefined;
+                const gid = gidDe(a);
+                if (prec && gid && tailleDe(gid) > 1 && gidDe(prec) === gid) blocs[blocs.length - 1].push({ a, i, pos });
+                else blocs.push([{ a, i, pos }]);
+              });
+
+              const ligne = ({ a, i, pos }: { a: BaseAccessory; i: number; pos: number }, k: number, enGroupe: boolean) => {
+                // Voisins du MÊME jour dans l'affichage trié → cible des flèches ▲▼.
+                const upIdx = pos > 0 && sortedAccessoryRows[pos - 1].a.day === a.day ? sortedAccessoryRows[pos - 1].i : null;
+                const downIdx = pos < sortedAccessoryRows.length - 1 && sortedAccessoryRows[pos + 1].a.day === a.day ? sortedAccessoryRows[pos + 1].i : null;
+                return (
+                  <div key={i}
                     draggable
                     onDragStart={() => setDragAcc(i)}
                     onDragOver={e => { if (dragAcc !== null) e.preventDefault(); }}
                     onDrop={() => { if (dragAcc !== null && dragAcc !== i) reorderAccessory(dragAcc, i); setDragAcc(null); }}
                     className={cn('flex items-start gap-1', dragAcc === i && 'opacity-40')}
                   >
-                    <div className="mt-0.5 flex shrink-0 flex-col">
+                    <div className="mt-3 flex shrink-0 flex-col">
                       <button type="button" title={t("base.monterDansLeJour")} disabled={upIdx === null}
                         onClick={() => upIdx !== null && reorderAccessory(i, upIdx)}
                         className="flex h-4 w-5 items-center justify-center rounded text-muted-foreground hover:text-gold disabled:opacity-20 disabled:hover:text-muted-foreground">
@@ -1354,61 +1333,112 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
                         className="flex h-4 w-5 items-center justify-center rounded text-muted-foreground hover:text-gold disabled:opacity-20 disabled:hover:text-muted-foreground">
                         <ChevronDown className="h-3.5 w-3.5" />
                       </button>
-
                     </div>
                     <div className="min-w-0 flex-1">
                       <AccessoryRow a={a} lib={lib} disques={disques} jours={joursDuCycle(cycle)} libelleDuJour={libelleDuJour} sortedRenforcement={sortedRenforcement}
-                        ouvreLeGroupe={estOuvertureDeGroupe}
-                        suiteDuGroupe={estSuiteDeGroupe}
-                        tailleDuGroupe={membres}
-                        onSetGroupKind={(nature) => choisirNatureDuGroupe(i, nature)}
+                        dansUnGroupe={enGroupe} suiteDuGroupe={enGroupe && k > 0}
+                        lettre={enGroupe ? String.fromCharCode(65 + k) : undefined}
                         onUpdate={(f, v) => updateAccessory(i, f, v)} onSetKind={k => setAccessoryKind(i, k)}
                         onRemove={() => void removeAccessory(i)}
                         onDuplicate={() => commit({ ...draft, daySplit, principles, accessories: dupliquerAccessoire(accessories, i) })}
                         onObjectif={onAjouterObjectif ? () => setObjectifDepuis(objectifDepuisLaLigne(a, 'renfo', semaines), a) : undefined} />
-
-                      {/* Le geste de liaison se lit ENTRE les deux lignes qu'il
-                          relie. Première version : une icône de 12 px à 40 %
-                          d'opacité, coincée sous les chevrons — introuvable.
-                          Un bouton n'existe que si on le voit. */}
-                      {(peutLierAuSuivant || peutEtendre || estOuvertureDeGroupe || lienInterne) && (
-                        <div className="flex justify-center gap-2 py-0.5">
-                          {lienInterne && (
-                            <button type="button" aria-pressed={a.unbroken}
-                              onClick={() => updateAccessory(i, 'unbroken', !a.unbroken)}
-                              title={a.unbroken ? t("session.lacherAvantLaSuivante") : t("session.sansLacherAvecLaSuivante")}
-                              className={cn(
-                                'rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider transition-colors',
-                                a.unbroken
-                                  ? 'border-gold/40 bg-gold/10 text-gold hover:bg-gold/20'
-                                  : 'border-dashed border-border text-muted-foreground hover:border-gold/40 hover:text-gold',
-                              )}>
-                              {t("session.unbroken")}
-                            </button>
-                          )}
-                          {(peutLierAuSuivant || peutEtendre || estOuvertureDeGroupe) && (
-                          <button type="button"
-                            aria-label={peutEtendre ? t("session.ajouterAuGroupe") : !estOuvertureDeGroupe ? t("base.lierAuSuivant")
-                              : a.groupKind === 'dropset' ? t("session.delierLeGroupe") : t("base.defaireLeBiSet")}
-                            onClick={() => toggleAccessoryGroup(i)}
-                            className={cn(
-                              'flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider transition-colors',
-                              estOuvertureDeGroupe
-                                ? 'border-gold/40 bg-gold/10 text-gold hover:bg-gold/20'
-                                : 'border-dashed border-border text-muted-foreground hover:border-gold/40 hover:text-gold',
-                            )}>
-                            {estOuvertureDeGroupe
-                              ? <><Link2Off className="h-3 w-3" /> {a.groupKind === 'dropset' ? t("session.delierLeGroupe") : t("base.defaireLeBiSet")}</>
-                              : <><Link2 className="h-3 w-3" /> {peutEtendre ? t("session.ajouterAuGroupe") : t("base.lierEnBiSet")}</>}
-                          </button>
-                          )}
-                        </div>
-                      )}
                     </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              };
+
+              const geste = 'flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider transition-colors';
+              return blocs.map((bloc, b) => {
+                const premier = bloc[0];
+                const dernier = bloc[bloc.length - 1];
+                const jour = premier.a.day;
+                const nouveauJour = b === 0 || blocs[b - 1][0].a.day !== jour;
+                const gid = gidDe(premier.a);
+                const membres = tailleDe(gid);
+                const enGroupe = membres > 1;
+                const nature = natureDe(premier.a);
+                const suivant = sortedAccessoryRows[dernier.pos + 1]?.a;
+                const suivantLibre = !!suivant && suivant.day === jour && !gidDe(suivant);
+                // Sous une ligne seule : la lier à la suivante. Sous un groupe : y
+                // rattacher la suivante (FRE-116).
+                const peutLier = !gid && suivantLibre;
+                const peutEtendre = enGroupe && suivantLibre;
+                return (
+                  <div key={premier.i} className="flex flex-col gap-2">
+                    {nouveauJour && (
+                      <div className={cn('flex items-center gap-2.5', b > 0 && 'mt-3')}>
+                        <span className="rounded-full px-2.5 py-0.5 font-display text-sm font-semibold tracking-wider"
+                              style={{ color: couleurDuJour(jour),
+                                       backgroundColor: `color-mix(in oklab, ${couleurDuJour(jour)} 12%, transparent)`,
+                                       boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${couleurDuJour(jour)} 40%, transparent)` }}>
+                          {jour ? libelleDuJour(jour) : t("misc.noDay")}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {t('base.accessoiresCount', { count: sortedAccessoryRows.filter(r => r.a.day === jour).length })}
+                        </span>
+                        <span aria-hidden className="h-px flex-1 bg-border/70" />
+                      </div>
+                    )}
+
+                    {enGroupe ? (
+                      <div className="flex flex-col gap-2 rounded-2xl bg-gradient-to-b from-gold/[0.06] to-gold/[0.02] p-2.5 ring-1 ring-inset ring-gold/30 shadow-[0_0_24px_color-mix(in_oklab,var(--gold)_5%,transparent)] sm:p-3">
+                        {/* L'EN-TÊTE DU GROUPE : sa nature, et ce qui décrit le TOUR —
+                            séries et repos, une seule saisie pour tous (FRE-31). */}
+                        <div className="flex flex-wrap items-end gap-x-4 gap-y-2 px-1 pb-1">
+                          <div className="flex h-10 items-center">
+                            <ChoixDeNature nature={nature} taille={membres} onChange={n => choisirNatureDuGroupe(premier.i, n)} className="text-xs" />
+                          </div>
+                          <Grand label={t("base.series")} className="ring-gold/40">
+                            <Saisie value={premier.a.sets} onChange={v => updateAccessory(premier.i, 'sets', v)} w={44} grand />
+                          </Grand>
+                          {leReposSeSaisit(nature) && (
+                            <RestField value={premier.a.rest} onChange={v => updateAccessory(premier.i, 'rest', v.trim())} />
+                          )}
+                          <span className="flex h-10 items-center text-[11px] text-muted-foreground">
+                            {t('base.communsAuGroupe', { n: membres })}
+                          </span>
+                          <button type="button" onClick={() => toggleAccessoryGroup(premier.i)}
+                            aria-label={nature === 'dropset' ? t("session.delierLeGroupe") : t("base.defaireLeBiSet")}
+                            className="ml-auto flex h-10 items-center gap-1.5 px-1 text-xs text-muted-foreground hover:text-foreground">
+                            <Link2Off className="h-3.5 w-3.5" />
+                            {nature === 'dropset' ? t("session.delierLeGroupe") : t("base.defaireLeBiSet")}
+                          </button>
+                        </div>
+                        {bloc.map((r, k) => (
+                          <div key={r.i} className="flex flex-col gap-2">
+                            {ligne(r, k, true)}
+                            {/* Entre deux lignes du même groupe : « sans lâcher » (FRE-116). */}
+                            {k < bloc.length - 1 && natureDe(r.a) !== 'dropset' && (
+                              <div className="flex justify-center">
+                                <button type="button" aria-pressed={r.a.unbroken}
+                                  onClick={() => updateAccessory(r.i, 'unbroken', !r.a.unbroken)}
+                                  title={r.a.unbroken ? t("session.lacherAvantLaSuivante") : t("session.sansLacherAvecLaSuivante")}
+                                  className={cn(geste, r.a.unbroken
+                                    ? 'border-gold/40 bg-gold/10 text-gold hover:bg-gold/20'
+                                    : 'border-dashed border-border text-muted-foreground hover:border-gold/40 hover:text-gold')}>
+                                  {t("session.unbroken")}
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    ) : ligne(premier, 0, false)}
+
+                    {/* Le geste de liaison se lit ENTRE les deux lignes qu'il relie. */}
+                    {(peutLier || peutEtendre) && (
+                      <div className="flex justify-center">
+                        <button type="button" onClick={() => toggleAccessoryGroup(dernier.i)}
+                          aria-label={peutEtendre ? t("session.ajouterAuGroupe") : t("base.lierAuSuivant")}
+                          className={cn(geste, 'border-transparent text-muted-foreground hover:border-gold/40 hover:text-gold')}>
+                          <Link2 className="h-3 w-3" /> {peutEtendre ? t("session.ajouterAuGroupe") : t("base.lierEnBiSet")}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              });
+            })()}
           </div>
         )}
       </SectionShell>
@@ -1552,20 +1582,22 @@ function SectionShell({
 }) {
   const sectionTone = COLOR_TONES[tone];
   return (
-    <section className="overflow-hidden rounded-xl border border-border/80 bg-card shadow-[0_14px_36px_rgba(0,0,0,0.14)]">
-      <header className={cn('flex flex-wrap items-center justify-between gap-3 border-b border-border/60 px-4 py-3', sectionTone.bgSoft)}>
-        <div className="flex min-w-0 items-center gap-2">
-          <span className={cn('flex h-7 w-7 shrink-0 items-center justify-center rounded-md border', sectionTone.border, sectionTone.bg, sectionTone.text)}>
+    <section className="overflow-hidden rounded-2xl bg-card ring-1 ring-inset ring-border/80 shadow-[0_14px_36px_rgba(0,0,0,0.14)]">
+      <header className="flex flex-wrap items-center justify-between gap-3 px-4 pb-3 pt-4 sm:px-5">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border', sectionTone.border, sectionTone.bg, sectionTone.text)}>
             {icon}
           </span>
           <div className="min-w-0">
-            <h3 className={cn('truncate text-xs font-semibold uppercase tracking-wider', sectionTone.text)}>{title}</h3>
-            {meta && <p className="text-[11px] text-muted-foreground">{meta}</p>}
+            <h3 className="truncate font-display text-xl font-semibold uppercase leading-tight tracking-wide text-foreground">{title}</h3>
+            {meta && <p className="text-xs text-muted-foreground">{meta}</p>}
           </div>
         </div>
         {action}
       </header>
-      <div className="flex flex-col gap-3 p-4">{children}</div>
+      <div aria-hidden className={cn('mx-4 h-px sm:mx-5', sectionTone.text)}
+           style={{ background: 'linear-gradient(90deg, color-mix(in oklab, currentColor 55%, transparent), color-mix(in oklab, currentColor 12%, transparent) 45%, transparent)' }} />
+      <div className="flex flex-col gap-3 p-4 sm:p-5">{children}</div>
     </section>
   );
 }
@@ -1593,7 +1625,6 @@ export function PrincipleRow({ p, lib, usedTiers, disques = [], semaines = SEMAI
   const tierOpts = ([1, 2, 3] as const).filter(t => usedTiers.has(t) || t === p.tier);
   // Un tier que la répartition ne pose nulle part n'engendre aucune ligne.
   const orphelin = usedTiers.size > 0 && !usedTiers.has(p.tier as 1 | 2 | 3);
-  const tier = tierTone(p.tier);
   const locked = p.weightLocked;
 
   /* DÉPART, INCRÉMENT, OBJECTIF (FRE-267) — en kilos seulement : le coach en
@@ -1628,123 +1659,112 @@ export function PrincipleRow({ p, lib, usedTiers, disques = [], semaines = SEMAI
   const saisirLIncrement = (v: string) => saisir('increment', v);
   const saisirLaCharge = (v: string) => saisir('weight', v);
 
+  const nom = p.name || t("base.sansNom");
+  const tierCle = p.tier === 1 || p.tier === 2 || p.tier === 3 ? p.tier : null;
+
   return (
-    <div className={cn('flex flex-wrap items-center gap-1.5 rounded-md border bg-background/40 p-2', tier ? [tier.border, tier.bgSoft, tier.shadow] : 'border-border')}>
-      <Field label={t("base.tier")}>
-        <select value={String(p.tier)} onChange={e => onUpdate('tier', e.target.value)} className={cn(selCls, 'font-semibold', tier && [tier.border, tier.bg, tier.text])}>
+    <div data-ligne-de-trame
+         className={cn('grid grid-cols-1 gap-x-4 gap-y-3 rounded-[14px] bg-card/60 p-3 ring-1 ring-inset sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:p-3.5',
+           tierCle ? TIER_CARTE[tierCle] : 'ring-border')}>
+      {/* Le tier, en médaille : le chiffre reste écrit, la couleur ne dit jamais seule. */}
+      <label className="flex items-center gap-2 pt-0.5 sm:flex-col sm:gap-1">
+        <select value={String(p.tier)} onChange={e => onUpdate('tier', e.target.value)}
+                className={cn('h-9 w-9 cursor-pointer appearance-none rounded-full text-center font-display text-lg font-semibold outline-none [text-align-last:center]',
+                  tierCle ? TIER_MEDAILLE[tierCle] : 'bg-muted text-muted-foreground')}>
           {(tierOpts.length ? tierOpts : [1, 2, 3]).map(t => <option key={t} value={t}>{t}</option>)}
         </select>
-      </Field>
-      {orphelin && (
-        <p role="note" className="w-full text-[11px] text-destructive">
-          {t("base.tierHorsRepartition", { tier: p.tier })}
-        </p>
-      )}
-      <KindField kind={p.kind} label={p.name || t("base.cePrincipe")} onChange={onSetKind} />
-      <Field label={t("session.variantes")}>
-        <ComboboxMultiple values={p.variant} options={lib.variantes} max={MAX_VARIANTES}
-          label={t("session.variantes")} placeholder="—" className="w-[110px]"
-          onCommit={v => onUpdate('variant', v)} />
-      </Field>
-      <FormatField format={p.format} clusterMode={p.clusterMode} clusterRest={p.clusterRest} formats={lib.formats} onUpdate={onUpdate} />
-      <Field label={t("session.tempo")}><ListInput value={p.tempo} options={lib.tempos} onChange={v => onUpdate('tempo', v)} w={64} /></Field>
-      <Field label={t("base.series")}><Txt value={p.sets} onChange={v => onUpdate('sets', v)} w={44} /></Field>
-      <Field label={t("base.reps")}><Txt value={p.reps} onChange={v => onUpdate('reps', v)} w={44} /></Field>
-      <Field label={t("base.unite")}>
-        <select value={p.repsUnit === 'sec' ? 'sec' : 'count'} onChange={e => onUpdate('repsUnit', e.target.value)} className={selCls}>
-          <option value="count">rep</option>
-          <option value="sec">sec</option>
-        </select>
-      </Field>
-      <Field label={t("session.charge")}>
-        <div className="flex items-center gap-1">
-          <Txt value={p.weight} onChange={saisirLaCharge} w={56} />
-          <button
-            type="button"
-            onClick={() => onUpdate('weightLocked', !locked)}
-            className={cn(
-              'flex h-7 w-7 items-center justify-center rounded-md border text-muted-foreground hover:bg-accent hover:text-foreground',
-              locked ? 'border-gold/35 bg-gold/10 text-gold' : 'border-border bg-background/40',
+        <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/70">{t("base.tier")}</span>
+      </label>
+
+      <div className="flex min-w-0 flex-col gap-3">
+        {orphelin && (
+          <p role="note" className="text-[11px] text-destructive">
+            {t("base.tierHorsRepartition", { tier: p.tier })}
+          </p>
+        )}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <KindField kind={p.kind} label={p.name || t("base.cePrincipe")} onChange={onSetKind} />
+          <VariantesField values={p.variant} options={lib.variantes} onCommit={v => onUpdate('variant', v)} />
+          <FormatField format={p.format} clusterMode={p.clusterMode} clusterRest={p.clusterRest} formats={lib.formats} onUpdate={onUpdate} />
+          <TempoField value={p.tempo} options={lib.tempos} onChange={v => onUpdate('tempo', v)} />
+        </div>
+
+        <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+          <div className="flex flex-wrap items-end gap-2">
+            <Grand label={t("base.series")}><Saisie value={p.sets} onChange={v => onUpdate('sets', v)} w={48} grand /></Grand>
+            <Signe>×</Signe>
+            <Grand label={t("base.reps")}>
+              <Saisie value={p.reps} onChange={v => onUpdate('reps', v)} w={56} grand />
+              <select value={p.repsUnit === 'sec' ? 'sec' : 'count'} onChange={e => onUpdate('repsUnit', e.target.value)}
+                      aria-label={t("base.unite")}
+                      className="h-full cursor-pointer appearance-none bg-transparent pr-2.5 text-[11px] text-muted-foreground outline-none">
+                <option value="count">rep</option>
+                <option value="sec">sec</option>
+              </select>
+            </Grand>
+            <Signe>@</Signe>
+            <Grand label={t("session.charge")}>
+              <Saisie value={p.weight} onChange={saisirLaCharge} w={58} grand align="right" placeholder="—" />
+              <span className="px-1 text-[11px] text-muted-foreground">kg</span>
+              <Cadenas locked={locked} onToggle={() => onUpdate('weightLocked', !locked)} />
+            </Grand>
+          </div>
+          <span aria-hidden className="hidden h-10 w-px bg-border sm:block" />
+          <div className="flex flex-wrap items-end gap-2.5">
+            <RpeField value={p.aimedRPE} onChange={v => onUpdate('aimedRPE', v)} />
+            <RestField value={p.rest} onChange={v => onUpdate('rest', v)} />
+            <div className="flex items-end gap-1">
+              <Grand label={t("base.assistAbrege")}>
+                <ListInput value={p.assistance} options={lib.assistances} onChange={v => onUpdate('assistance', v)}
+                  className="h-full border-0 bg-transparent text-center font-mono text-[13px]" style={{ width: 76 }} />
+              </Grand>
+              {(p.assistance ?? '').trim() && (
+                <div className="pb-1.5">
+                  <SensElastique resiste={!!p.assistanceResiste} onChange={v => onUpdate('assistanceResiste', v)} />
+                </div>
+              )}
+            </div>
+            <IncrementField value={p.increment} unite={p.incrementUnit} mouvement={p.name} disques={disques}
+              onValue={saisirLIncrement} onUnite={v => onUpdate('incrementUnit', v)} />
+            {objectifSaisi && enKilos && (
+              <Grand label={t("base.objectifAbrege")} className="ring-gold/50">
+                <input value={objectif} onChange={e => saisirLObjectif(e.target.value)} style={{ width: 60 }}
+                       aria-label={t("base.objectifDeLaLigne", { nom })}
+                       className="h-full bg-transparent text-center font-mono text-[13px] text-gold outline-none" />
+              </Grand>
             )}
-            title={locked ? t('misc.unlockLoad') : t('misc.lockLoad')}
-            aria-pressed={locked}
-          >
-            {locked ? <Lock className="h-3.5 w-3.5" /> : <LockOpen className="h-3.5 w-3.5" />}
-          </button>
+          </div>
         </div>
-      </Field>
-      <Field label={t("base.rpe")}>
-        <select value={p.aimedRPE ?? ''} onChange={e => onUpdate('aimedRPE', e.target.value)} className={selCls}>
-          {AIMED_RPE_OPTIONS.map(o => <option key={o} value={o}>{o || '—'}</option>)}
-        </select>
-      </Field>
-      <RestField value={p.rest} onChange={v => onUpdate('rest', v)} />
-      <Field label={t("base.assistAbrege")}>
-        <div className="flex items-center gap-1">
-          <ListInput value={p.assistance} options={lib.assistances} onChange={v => onUpdate('assistance', v)} w={80} />
-          {(p.assistance ?? '').trim() && (
-            <SensElastique resiste={!!p.assistanceResiste} onChange={v => onUpdate('assistanceResiste', v)} />
-          )}
-        </div>
-      </Field>
-      <Field label={t("base.incrAbrege")}>
-        <div className="flex items-center gap-0.5">
-          <Txt value={p.increment} onChange={saisirLIncrement} w={40} />
-          <select value={p.incrementUnit ?? ''} onChange={e => onUpdate('incrementUnit', e.target.value)} className={selCls}>
-            {INCREMENT_UNITS.map(u => <option key={u} value={u ?? ''}>{u}</option>)}
-          </select>
-          <AvertissementDisques increment={p.increment} unite={p.incrementUnit} mouvement={p.name} disques={disques} />
-        </div>
-      </Field>
-      {objectifSaisi && enKilos && (
-        <Field label={t("base.objectifAbrege")}>
-          <input value={objectif} onChange={e => saisirLObjectif(e.target.value)} style={{ width: 56 }}
-                 aria-label={t("base.objectifDeLaLigne", { nom: p.name || t("base.sansNom") })}
-                 className="h-7 rounded-md border border-gold/40 bg-background px-1.5 text-center font-mono text-xs text-gold outline-none focus:border-gold" />
-        </Field>
-      )}
-      <Field label={t("base.note")}><Txt value={p.coachNote ?? ''} onChange={v => onUpdate('coachNote', v)} w={160} /></Field>
-      {/* Les semaines du bloc telles que la génération les produirait, et les
-          exceptions qu'on y pose (FRE-272), dans une fenêtre. */}
-      {onPatch && (p.name ?? '').trim() && (
-        <ProgressionDuPrincipe p={p} semaines={semaines} disques={disques} onRegles={weekRules => onPatch({ weekRules })} />
-      )}
-      {onObjectif && (
-        <button type="button" onClick={onObjectif} aria-label={t("base.objectifDepuisLaLigne", { nom: p.name || t("base.sansNom") })}
-                title={t("base.objectifDepuis")}
-                className="ml-auto flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-gold/15 hover:text-gold">
-          <Target className="h-3.5 w-3.5" />
-        </button>
-      )}
-      {onDuplicate && (
-        <button type="button" onClick={onDuplicate} aria-label={t("session.dupliquerLaLigne", { nom: p.name || t("base.sansNom") })}
-                title={t("session.dupliquer")}
-                className={cn("flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground", !onObjectif && "ml-auto")}>
-          <Copy className="h-3.5 w-3.5" />
-        </button>
-      )}
-      <button type="button" onClick={onRemove} className={cn('flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/15 hover:text-destructive', !onDuplicate && !onObjectif && 'ml-auto')}>
-        <Trash2 className="h-3.5 w-3.5" />
-      </button>
+
+        <NoteDeLigne value={p.coachNote} onChange={v => onUpdate('coachNote', v)} />
+      </div>
+
+      <div className="flex items-end justify-between gap-3 sm:flex-col">
+        {/* Les semaines du bloc telles que la génération les produirait, et les
+            exceptions qu'on y pose (FRE-272), dans une fenêtre. */}
+        {onPatch && (p.name ?? '').trim()
+          ? <ProgressionDuPrincipe p={p} semaines={semaines} disques={disques} onRegles={weekRules => onPatch({ weekRules })} />
+          : <span />}
+        <GestesDeLigne nom={nom} onObjectif={onObjectif} onDuplicate={onDuplicate} onRemove={onRemove} />
+      </div>
     </div>
   );
 }
 
 /* ---- Ligne d'accessoire ---- */
-function AccessoryRow({ a, lib, disques = [], jours, libelleDuJour, sortedRenforcement, ouvreLeGroupe, suiteDuGroupe, tailleDuGroupe, onSetGroupKind, onUpdate, onSetKind, onRemove, onDuplicate, onObjectif }: {
+function AccessoryRow({ a, lib, disques = [], jours, libelleDuJour, sortedRenforcement, dansUnGroupe = false, suiteDuGroupe, lettre, onUpdate, onSetKind, onRemove, onDuplicate, onObjectif }: {
   a: BaseAccessory; lib: CoachLib; disques?: readonly number[];
   /** Les jours du cycle — c'est la grille qui en décide, pas cette ligne. */
   jours: string[];
   /** Le jour tel qu'il s'affiche (« J2 · Mardi ») ; la valeur reste `J2`. */
   libelleDuJour: (day: string) => string;
   sortedRenforcement: string[];
-  /** Première ligne d'un groupe : c'est elle qui porte séries et repos. */
-  ouvreLeGroupe: boolean;
-  /** Ligne suivante d'un groupe : ses cases séries/repos sont muettes. */
+  /** Membre d'un groupe : séries et repos se règlent dans le cadre du groupe, pas ici. */
+  dansUnGroupe?: boolean;
+  /** Ligne suivante d'un groupe : une descente de dropset reprend le nom de la première. */
   suiteDuGroupe: boolean;
-  tailleDuGroupe: number;
-  /** Bi-set ↔ dropset (FRE-149). */
-  onSetGroupKind: (nature: NatureDeGroupe) => void;
+  /** Sa place dans le groupe : A, B… */
+  lettre?: string;
   /** `string[]` pour le seul champ qui en porte : les variantes (FRE-33).
    *  Un champ de groupe (séries, repos, et le nom d'un dropset) va à tous les
    *  membres : c'est `updateAccessory` qui en décide, selon la nature. */
@@ -1760,110 +1780,86 @@ function AccessoryRow({ a, lib, disques = [], jours, libelleDuJour, sortedRenfor
   // Une descente de dropset porte le MÊME exercice : son nom se lit « ↑ ».
   const suiteDeDescentes = nature === 'dropset' && suiteDuGroupe;
   const locked = a.weightLocked;
-  // ⚠️ LE LISERÉ DIT LE JOUR (20/09) — « avant il y avait des couleurs et plus
-  // maintenant ». Dans une liste de treize accessoires, c'est ce qui donne d'un
-  // coup d'œil les paquets d'un même jour. Sur le BORD, pas sur le fond : la
-  // ligne reste lisible, et rien n'entre en concurrence avec les tiers.
+  const nom = a.name || t("base.sansNom");
   return (
-    <div className="relative flex flex-wrap items-center gap-1.5 rounded-md border border-border/70 bg-background/40 p-2"
-         style={{ boxShadow: `inset 3px 0 0 ${couleurDuJour(a.day)}` }}>
-      {(ouvreLeGroupe || suiteDuGroupe) && (
-        <span className="absolute -left-px top-0 h-full w-[3px] rounded-l bg-gold/70" aria-hidden />
-      )}
-      {/* ⚠️ LA NATURE SE CHOISIT ICI, PAS À LA CRÉATION — le geste de la semaine
-          (FRE-36), repris à l'identique (FRE-149). */}
-      {ouvreLeGroupe && (
-        <ChoixDeNature nature={nature} taille={tailleDuGroupe} onChange={onSetGroupKind} className="text-[11px]" />
-      )}
-      <Field label={t("base.jour")}>
-        <select value={a.day} onChange={e => onUpdate('day', e.target.value)}
-                className={cn(selCls, 'font-semibold')} style={{ color: couleurDuJour(a.day) }}>
-          {jours.map(d => <option key={d} value={d}>{libelleDuJour(d)}</option>)}
-        </select>
-      </Field>
-      <Field label={t("session.mouvement")}>
-        {suiteDeDescentes
-          ? <span className="flex h-7 w-28 items-center justify-center text-xs text-muted-foreground" title={t("session.definiSurLaPremiereLigneDuGroupe")}>↑</span>
-          : <select value={a.name ?? ''} onChange={e => onUpdate('name', e.target.value)} className={cn(selCls, 'w-28 font-medium')}>
-              <option value="">{t('base.choisirTiret')}</option>{sortedRenforcement.map(m => <option key={m} value={m}>{m}</option>)}
-            </select>}
-      </Field>
-      <KindField kind={a.kind} label={a.name || t('base.cetAccessoire')} onChange={onSetKind} />
-      <Field label={t("session.variantes")}>
-        <ComboboxMultiple values={a.variant} options={lib.variantes} max={MAX_VARIANTES}
-          label={t("session.variantes")} placeholder="—" className="w-[110px]"
-          onCommit={v => onUpdate('variant', v)} />
-      </Field>
-      <FormatField format={a.format} clusterMode={a.clusterMode} clusterRest={a.clusterRest} formats={lib.formats} onUpdate={onUpdate} />
-      <Field label={t("session.tempo")}><ListInput value={a.tempo} options={lib.tempos} onChange={v => onUpdate('tempo', v)} w={64} /></Field>
-      <Field label={t("base.series")}>
-        {suiteDuGroupe
-          ? <span className="flex h-7 w-11 items-center justify-center text-xs text-muted-foreground/40" title={t("session.definiSurLaPremiereLigneDuBiSet")}>↑</span>
-          : <Txt value={a.sets} onChange={v => onUpdate('sets', v)} w={44} />}
-      </Field>
-      <Field label={t("base.reps")}><Txt value={a.reps} onChange={v => onUpdate('reps', v)} w={44} /></Field>
-      <Field label={t("base.unite")}>
-        <select value={a.repsUnit === 'sec' ? 'sec' : 'count'} onChange={e => onUpdate('repsUnit', e.target.value)} className={selCls}>
-          <option value="count">rep</option>
-          <option value="sec">sec</option>
-        </select>
-      </Field>
-      <Field label={t("session.charge")}>
-        <div className="flex items-center gap-1">
-          <Txt value={a.weight} onChange={v => onUpdate('weight', v)} w={56} />
-          <button
-            type="button"
-            onClick={() => onUpdate('weightLocked', !locked)}
-            className={cn(
-              'flex h-7 w-7 items-center justify-center rounded-md border text-muted-foreground hover:bg-accent hover:text-foreground',
-              locked ? 'border-gold/35 bg-gold/10 text-gold' : 'border-border bg-background/40',
+    <div data-ligne-de-trame
+         className={cn('grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-3 rounded-[14px] p-3.5 ring-1 ring-inset',
+           dansUnGroupe ? 'bg-card ring-border' : 'bg-card/60 bg-gradient-to-r from-success/[0.06] via-transparent to-transparent ring-success/20')}>
+      <div className="flex min-w-0 flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+          {lettre && (
+            <span aria-hidden className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-gold/15 font-display text-xs font-semibold text-gold ring-1 ring-inset ring-gold/45">
+              {lettre}
+            </span>
+          )}
+          <label className="flex items-center gap-1">
+            <span className="sr-only">{t("session.mouvement")}</span>
+            {suiteDeDescentes
+              ? <span className="font-display text-xl font-semibold text-muted-foreground" title={t("session.definiSurLaPremiereLigneDuGroupe")}>↑</span>
+              : <>
+                  {/* La largeur suit le nom choisi, pas la plus longue des options. */}
+                  <select value={a.name ?? ''} onChange={e => onUpdate('name', e.target.value)}
+                          style={{ width: `${Math.max(7, (a.name || t('base.choisirTiret')).length + 1)}ch` }}
+                          className={cn('max-w-[18rem] cursor-pointer appearance-none truncate bg-transparent font-display text-xl font-semibold tracking-wide outline-none',
+                            !a.name && 'text-muted-foreground')}>
+                    <option value="">{t('base.choisirTiret')}</option>{sortedRenforcement.map(m => <option key={m} value={m}>{m}</option>)}
+                  </select>
+                  <ChevronDown aria-hidden className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                </>}
+          </label>
+          <Pastille label={t("base.jour")}>
+            <select value={a.day} onChange={e => onUpdate('day', e.target.value)}
+                    className={cn(selPastille, 'font-semibold')} style={{ color: couleurDuJour(a.day) }}>
+              {jours.map(d => <option key={d} value={d}>{libelleDuJour(d)}</option>)}
+            </select>
+          </Pastille>
+          <KindField kind={a.kind} label={a.name || t('base.cetAccessoire')} onChange={onSetKind} />
+          <VariantesField values={a.variant} options={lib.variantes} onCommit={v => onUpdate('variant', v)} />
+          <FormatField format={a.format} clusterMode={a.clusterMode} clusterRest={a.clusterRest} formats={lib.formats} onUpdate={onUpdate} />
+          <TempoField value={a.tempo} options={lib.tempos} onChange={v => onUpdate('tempo', v)} />
+        </div>
+
+        <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+          <div className="flex flex-wrap items-end gap-2">
+            {!dansUnGroupe && <>
+              <Grand label={t("base.series")}><Saisie value={a.sets} onChange={v => onUpdate('sets', v)} w={48} grand /></Grand>
+              <Signe>×</Signe>
+            </>}
+            <Grand label={t("base.reps")}>
+              <Saisie value={a.reps} onChange={v => onUpdate('reps', v)} w={64} grand />
+              <select value={a.repsUnit === 'sec' ? 'sec' : 'count'} onChange={e => onUpdate('repsUnit', e.target.value)}
+                      aria-label={t("base.unite")}
+                      className="h-full cursor-pointer appearance-none bg-transparent pr-2.5 text-[11px] text-muted-foreground outline-none">
+                <option value="count">rep</option>
+                <option value="sec">sec</option>
+              </select>
+            </Grand>
+            <Signe>@</Signe>
+            <Grand label={t("session.charge")}>
+              <Saisie value={a.weight} onChange={v => onUpdate('weight', v)} w={58} grand align="right" placeholder="—" />
+              <span className="px-1 text-[11px] text-muted-foreground">kg</span>
+              <Cadenas locked={locked} onToggle={() => onUpdate('weightLocked', !locked)} />
+            </Grand>
+          </div>
+          <span aria-hidden className="hidden h-10 w-px bg-border sm:block" />
+          <div className="flex flex-wrap items-end gap-2.5">
+            <RpeField value={a.aimedRPE} onChange={v => onUpdate('aimedRPE', v)} />
+            {/* Un dropset n'a PAS de repos entre ses descentes : c'est sa définition,
+                pas un réglage à zéro (FRE-36). Dans un groupe, le repos est celui du tour. */}
+            {!dansUnGroupe && leReposSeSaisit(nature) && (
+              <RestField value={a.rest} onChange={v => onUpdate('rest', v.trim())} />
             )}
-            title={locked ? t('misc.unlockLoad') : t('misc.lockLoad')}
-            aria-pressed={locked}
-          >
-            {locked ? <Lock className="h-3.5 w-3.5" /> : <LockOpen className="h-3.5 w-3.5" />}
-          </button>
+            <IncrementField value={a.increment} unite={a.incrementUnit} mouvement={a.name} disques={disques}
+              onValue={v => onUpdate('increment', v)} onUnite={v => onUpdate('incrementUnit', v)} />
+          </div>
         </div>
-      </Field>
-      <Field label={t("base.rpe")}>
-        <select value={a.aimedRPE ?? ''} onChange={e => onUpdate('aimedRPE', e.target.value)} className={selCls}>
-          {AIMED_RPE_OPTIONS.map(o => <option key={o} value={o}>{o || '—'}</option>)}
-        </select>
-      </Field>
-      {/* Un dropset n'a PAS de repos entre ses descentes : c'est sa définition,
-          pas un réglage à zéro (FRE-36). La case n'existe donc pas. */}
-      {!leReposSeSaisit(nature)
-        ? <Field label={t("session.repos")}><span className="flex h-7 w-14 items-center justify-center text-xs text-muted-foreground" title={t("session.dropsetSansRepos")}>—</span></Field>
-        : suiteDuGroupe
-        ? <Field label={t("session.repos")}><span className="flex h-7 w-14 items-center justify-center text-xs text-muted-foreground/40" title={t("session.definiSurLaPremiereLigneDuBiSet")}>↑</span></Field>
-        : <RestField value={a.rest} onChange={v => onUpdate('rest', v.trim())} />}
-      <Field label={t("base.incrAbrege")}>
-        <div className="flex items-center gap-0.5">
-          <Txt value={a.increment} onChange={v => onUpdate('increment', v)} w={40} />
-          <select value={a.incrementUnit ?? ''} onChange={e => onUpdate('incrementUnit', e.target.value)} className={selCls}>
-            {INCREMENT_UNITS.map(u => <option key={u} value={u ?? ''}>{u}</option>)}
-          </select>
-          <AvertissementDisques increment={a.increment} unite={a.incrementUnit} mouvement={a.name} disques={disques} />
-        </div>
-      </Field>
-      <Field label={t("base.note")}><Txt value={a.coachNote ?? ''} onChange={v => onUpdate('coachNote', v)} w={160} /></Field>
-      {onObjectif && (
-        <button type="button" onClick={onObjectif} aria-label={t("base.objectifDepuisLaLigne", { nom: a.name || t("base.sansNom") })}
-                title={t("base.objectifDepuis")}
-                className="ml-auto flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-gold/15 hover:text-gold">
-          <Target className="h-3.5 w-3.5" />
-        </button>
-      )}
-      {onDuplicate && (
-        <button type="button" onClick={onDuplicate} aria-label={t("session.dupliquerLaLigne", { nom: a.name || t("base.sansNom") })}
-                title={t("session.dupliquer")}
-                className={cn("flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground", !onObjectif && "ml-auto")}>
-          <Copy className="h-3.5 w-3.5" />
-        </button>
-      )}
-      <button type="button" onClick={onRemove} className={cn('flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/15 hover:text-destructive', !onDuplicate && !onObjectif && 'ml-auto')}>
-        <Trash2 className="h-3.5 w-3.5" />
-      </button>
+
+        <NoteDeLigne value={a.coachNote} onChange={v => onUpdate('coachNote', v)} />
+      </div>
+
+      <div className="flex flex-col items-end">
+        <GestesDeLigne nom={nom} onObjectif={onObjectif} onDuplicate={onDuplicate} onRemove={onRemove} />
+      </div>
     </div>
   );
 }
@@ -1876,21 +1872,23 @@ function FormatField({ format, clusterMode, clusterRest, formats, onUpdate }: {
   onUpdate: (field: 'format' | 'clusterMode' | 'clusterRest', value: string | null) => void;
 }) {
   const { t } = useTranslation();
+  const petit = 'h-6 rounded-md bg-background/80 px-1.5 text-center font-mono text-[11px] outline-none ring-1 ring-inset ring-border focus:ring-gold/70';
   return (
-    <Field label={t("base.format")}>
-      <div className="flex flex-col gap-1">
-        <select value={format ?? ''} onChange={e => onUpdate('format', e.target.value)} className={selCls}>
-          <option value="">—</option>{formats.map(f => <option key={f} value={f}>{f}</option>)}
-        </select>
-        {format && (
-          <Txt value={clusterMode ?? ''} onChange={v => onUpdate('clusterMode', v)} w={90}
-            placeholder={format === 'CLUSTER' ? '1/1/1' : '120'} />
-        )}
-        {format === 'CLUSTER' && (
-          <Txt value={clusterRest ?? ''} onChange={v => onUpdate('clusterRest', v)} w={90} placeholder="15s" />
-        )}
-      </div>
-    </Field>
+    <Pastille label={t("base.format")}>
+      <select value={format ?? ''} onChange={e => onUpdate('format', e.target.value)}
+              className={cn(selPastille, !format && 'text-muted-foreground')}>
+        <option value="">—</option>{formats.map(f => <option key={f} value={f}>{f}</option>)}
+      </select>
+      {format && (
+        <input value={clusterMode ?? ''} onChange={e => onUpdate('clusterMode', e.target.value)}
+               placeholder={format === 'CLUSTER' ? '1/1/1' : '120'} aria-label={t("base.format")}
+               className={cn(petit, 'w-16')} />
+      )}
+      {format === 'CLUSTER' && (
+        <input value={clusterRest ?? ''} onChange={e => onUpdate('clusterRest', e.target.value)}
+               placeholder="15s" aria-label={t("session.repos")} className={cn(petit, 'w-12')} />
+      )}
+    </Pastille>
   );
 }
 
@@ -1904,20 +1902,44 @@ function KindField({ kind, label, onChange }: {
   const { t } = useTranslation();
   const isTraining = !kind || kind === 'training';
   return (
-    <Field label={t("base.nature")}>
+    <Pastille label={t("base.nature")} className={isTraining ? undefined : 'bg-gold/10 ring-gold/40'}>
       <select
         value={kind ?? 'training'}
         aria-label={t("base.natureDe", { libelle: label })}
         title={t("base.natureDeLaLigne")}
         onChange={e => onChange(e.target.value as ExerciseKind)}
-        className={cn(selCls, 'font-semibold uppercase tracking-wide',
-          isTraining ? 'text-muted-foreground' : 'border-gold/35 bg-gold/10 text-gold')}
+        className={cn(selPastille, 'uppercase tracking-wide', isTraining ? 'text-foreground' : 'text-gold')}
       >
         <option value="training">{t("base.entrainementCourt")}</option>
         <option value="warmup">{t("base.echauffementCourt")}</option>
         <option value="rehab">{t("base.kine")}</option>
       </select>
-    </Field>
+    </Pastille>
+  );
+}
+
+/** Le tempo, en pastille : la case s'élargit avec ce qu'elle porte, rien ne se coupe. */
+function TempoField({ value, options, onChange }: { value: string | null; options: string[]; onChange: (v: string) => void }) {
+  const { t } = useTranslation();
+  return (
+    <Pastille label={t("session.tempo")}>
+      <ListInput value={value} options={options} onChange={onChange}
+        className="h-6 border-0 bg-transparent px-0.5 font-mono text-[11px]"
+        style={{ width: `${Math.max(4, (value ?? '').length + 1)}ch` }} />
+    </Pastille>
+  );
+}
+
+/** Les variantes, en pastille : chacune la sienne, toutes visibles. */
+function VariantesField({ values, options, onCommit }: { values: string[]; options: string[]; onCommit: (v: string[]) => void }) {
+  const { t } = useTranslation();
+  return (
+    <Pastille label={t("session.variantes")}>
+      <ComboboxMultiple values={values} options={options} max={MAX_VARIANTES} pastilles
+        label={t("session.variantes")} placeholder="—"
+        className="h-auto min-h-6 w-auto border-0 bg-transparent px-0 py-0.5 hover:border-0"
+        onCommit={onCommit} />
+    </Pastille>
   );
 }
 
@@ -1927,38 +1949,176 @@ function KindField({ kind, label, onChange }: {
 function RestField({ value, onChange }: { value: string | null; onChange: (v: string) => void }) {
   const { t } = useTranslation();
   return (
-    <Field label={t("session.repos")}>
-      <Txt value={value ?? ''} onChange={v => onChange(v.trim())} w={56}
-           placeholder={t('session.reposLibre')} />
-    </Field>
+    <Grand label={t("session.repos")}>
+      <Saisie value={value ?? ''} onChange={v => onChange(v.trim())} w={64} placeholder={t('session.reposLibre')} />
+    </Grand>
   );
 }
 
-const selCls = 'h-7 rounded-md border border-border bg-background px-1 text-xs outline-none focus:border-gold';
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+/** Le RPE visé : la liste fermée de la séance. */
+function RpeField({ value, onChange }: { value: string | null | undefined; onChange: (v: string) => void }) {
+  const { t } = useTranslation();
   return (
-    <label className="flex flex-col gap-0.5">
-      <span className="text-[11px] uppercase tracking-wider text-muted-foreground">{label}</span>
+    <Grand label={t("base.rpe")}>
+      <select value={value ?? ''} onChange={e => onChange(e.target.value)}
+              className={cn('h-full cursor-pointer appearance-none bg-transparent px-3 text-center font-mono text-[13px] outline-none', !value && 'text-muted-foreground/60')}>
+        {AIMED_RPE_OPTIONS.map(o => <option key={o} value={o}>{o || '—'}</option>)}
+      </select>
+    </Grand>
+  );
+}
+
+/** L'incrément et son unité, avec le rappel des disques de la salle. */
+function IncrementField({ value, unite, mouvement, disques, onValue, onUnite }: {
+  value: string | null | undefined; unite: string | null | undefined; mouvement: string | null | undefined;
+  disques: readonly number[]; onValue: (v: string) => void; onUnite: (v: string) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className="flex items-end gap-0.5">
+      <Grand label={t("base.incrAbrege")}>
+        <Saisie value={value ?? ''} onChange={onValue} w={48} placeholder="—" />
+        <select value={unite ?? ''} onChange={e => onUnite(e.target.value)} aria-label={t("base.unite")}
+                className="h-full cursor-pointer appearance-none bg-transparent pr-2.5 text-[11px] text-muted-foreground outline-none">
+          {INCREMENT_UNITS.map(u => <option key={u} value={u ?? ''}>{u}</option>)}
+        </select>
+      </Grand>
+      <AvertissementDisques increment={value} unite={unite} mouvement={mouvement} disques={disques} />
+    </div>
+  );
+}
+
+/* ---- La carte d'une ligne de trame : réglages secondaires en pastilles,
+   prescription en grand, réglages de séance à côté. ---- */
+
+/** Le select d'une pastille : sans cadre ni flèche native, la pastille en tient lieu. */
+const selPastille = 'h-6 max-w-[12rem] cursor-pointer appearance-none bg-transparent pr-0.5 text-xs font-medium text-foreground outline-none';
+
+const TIER_CARTE = {
+  1: 'ring-gold/25 bg-gradient-to-r from-gold/[0.07] via-transparent to-transparent',
+  2: 'ring-block-accumulation/25 bg-gradient-to-r from-block-accumulation/[0.07] via-transparent to-transparent',
+  3: 'ring-block-deload/25 bg-gradient-to-r from-block-deload/[0.07] via-transparent to-transparent',
+} as const;
+
+/** La médaille du tier : le chiffre y reste écrit, la couleur n'est jamais la seule information. */
+const TIER_MEDAILLE = {
+  1: 'bg-gold/15 text-gold ring-1 ring-inset ring-gold/60 shadow-[0_0_14px_color-mix(in_oklab,var(--gold)_22%,transparent)]',
+  2: 'bg-block-accumulation/15 text-block-accumulation ring-1 ring-inset ring-block-accumulation/60 shadow-[0_0_14px_color-mix(in_oklab,var(--block-accumulation)_20%,transparent)]',
+  3: 'border border-dashed border-muted-foreground/60 bg-foreground/5 text-muted-foreground',
+} as const;
+
+/** Un réglage secondaire en pastille : son nom en petites capitales, puis sa valeur. */
+function Pastille({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
+  return (
+    <label className={cn('flex min-h-7 items-center gap-1.5 rounded-full bg-muted/50 py-0.5 pl-2.5 pr-2 ring-1 ring-inset ring-border/80 focus-within:ring-gold/60', className)}>
+      <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground/80">{label}</span>
       {children}
     </label>
   );
 }
 
-function Txt({ value, onChange, w, placeholder }: { value: string | null; onChange: (v: string) => void; w: number; placeholder?: string }) {
+/** Un champ de la prescription ou des réglages de séance : le libellé au-dessus,
+ *  la saisie dans une boîte en creux. */
+function Grand({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
+  return (
+    <label className="flex flex-col gap-1">
+      <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">{label}</span>
+      <span className={cn('flex h-10 items-center rounded-[9px] bg-background/80 ring-1 ring-inset ring-border focus-within:ring-gold/70', className)}>
+        {children}
+      </span>
+    </label>
+  );
+}
+
+function Saisie({ value, onChange, w, placeholder, grand = false, align = 'center', ariaLabel }: {
+  value: string | null; onChange: (v: string) => void; w: number; placeholder?: string;
+  grand?: boolean; align?: 'center' | 'right'; ariaLabel?: string;
+}) {
   return (
     <input value={value ?? ''} onChange={e => onChange(e.target.value)} style={{ width: w }} placeholder={placeholder}
-      className="h-7 rounded-md border border-border bg-background px-1.5 text-center font-mono text-xs outline-none focus:border-gold" />
+      aria-label={ariaLabel}
+      className={cn('h-full bg-transparent px-1 font-mono outline-none placeholder:text-muted-foreground/50',
+        grand ? 'text-[15px] font-medium' : 'text-[13px]', align === 'right' ? 'text-right' : 'text-center')} />
+  );
+}
+
+/** Le séparateur de la prescription : `×` entre séries et reps, `@` avant la charge. */
+const Signe = ({ children }: { children: React.ReactNode }) => (
+  <span aria-hidden className="flex h-10 items-end pb-2.5 text-base text-muted-foreground/50">{children}</span>
+);
+
+/** Le cadenas de la charge : verrouillée, elle ne progresse pas. */
+function Cadenas({ locked, onToggle }: { locked: boolean; onToggle: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <button type="button" onClick={onToggle} aria-pressed={locked}
+      title={locked ? t('misc.unlockLoad') : t('misc.lockLoad')}
+      className={cn('mr-1 flex h-7 w-7 items-center justify-center rounded-md transition-colors',
+        locked ? 'bg-gold/15 text-gold' : 'text-muted-foreground hover:bg-accent hover:text-foreground')}>
+      {locked ? <Lock className="h-3.5 w-3.5" /> : <LockOpen className="h-3.5 w-3.5" />}
+    </button>
+  );
+}
+
+/** La note pour l'athlète : un lien tant qu'elle est vide, un champ dès qu'on l'ouvre. */
+function NoteDeLigne({ value, onChange }: { value: string | null | undefined; onChange: (v: string) => void }) {
+  const { t } = useTranslation();
+  const [ouverte, setOuverte] = useState(false);
+  if (!(value ?? '').trim() && !ouverte) {
+    return (
+      <button type="button" onClick={() => setOuverte(true)}
+        className="flex h-6 items-center gap-1.5 self-start text-xs text-muted-foreground/80 hover:text-foreground">
+        <Plus className="h-3 w-3" /> {t('base.notePourLAthlete')}
+      </button>
+    );
+  }
+  return (
+    <label className="flex max-w-xl items-center gap-2">
+      <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">{t('base.note')}</span>
+      <input value={value ?? ''} onChange={e => onChange(e.target.value)} autoFocus={ouverte}
+        onBlur={() => setOuverte(false)}
+        className="h-8 min-w-0 flex-1 rounded-lg bg-background/80 px-2.5 text-xs outline-none ring-1 ring-inset ring-border focus:ring-gold/70" />
+    </label>
+  );
+}
+
+/** Les gestes d'une ligne : objectif, dupliquer, supprimer. */
+function GestesDeLigne({ nom, onObjectif, onDuplicate, onRemove }: {
+  nom: string; onObjectif?: () => void; onDuplicate?: () => void; onRemove: () => void;
+}) {
+  const { t } = useTranslation();
+  const cls = 'flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors';
+  return (
+    <div className="flex items-center gap-0.5">
+      {onObjectif && (
+        <button type="button" onClick={onObjectif} aria-label={t("base.objectifDepuisLaLigne", { nom })}
+                title={t("base.objectifDepuis")} className={cn(cls, 'hover:bg-gold/15 hover:text-gold')}>
+          <Target className="h-4 w-4" />
+        </button>
+      )}
+      {onDuplicate && (
+        <button type="button" onClick={onDuplicate} aria-label={t("session.dupliquerLaLigne", { nom })}
+                title={t("session.dupliquer")} className={cn(cls, 'hover:bg-accent hover:text-foreground')}>
+          <Copy className="h-4 w-4" />
+        </button>
+      )}
+      <button type="button" onClick={onRemove} className={cn(cls, 'hover:bg-destructive/15 hover:text-destructive')}>
+        <Trash2 className="h-4 w-4" />
+      </button>
+    </div>
   );
 }
 
 /** Input + datalist (suggestions de la lib, valeur libre autorisée). */
-function ListInput({ value, options, onChange, w }: { value: string | null; options: string[]; onChange: (v: string) => void; w: number }) {
-  const id = useMemo(() => `dl-${Math.round(0)}-${options.length}-${w}`, [options.length, w]);
+function ListInput({ value, options, onChange, w, className, style }: {
+  value: string | null; options: string[]; onChange: (v: string) => void; w?: number;
+  className?: string; style?: React.CSSProperties;
+}) {
+  const id = useId();
   return (
     <>
-      <input list={id} value={value ?? ''} onChange={e => onChange(e.target.value)} style={{ width: w }}
-        className="h-7 rounded-md border border-border bg-background px-1.5 text-xs outline-none focus:border-gold" />
+      <input list={id} value={value ?? ''} onChange={e => onChange(e.target.value)} style={style ?? { width: w }}
+        className={cn("h-7 rounded-md border border-border bg-background px-1.5 text-xs outline-none focus:border-gold", className)} />
       <datalist id={id}>{options.map(o => <option key={o} value={o} />)}</datalist>
     </>
   );

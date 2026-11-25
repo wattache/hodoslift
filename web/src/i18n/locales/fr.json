@@ -357,7 +357,9 @@
     "caseVide": "Une case vide suit la semaine d’avant.",
     "pourcentDuFaitCourt": "Un % part de ce que l’athlète aura fait.",
     "termine": "Terminé",
-    "fermer": "Fermer"
+    "fermer": "Fermer",
+    "notePourLAthlete": "Note pour l’athlète",
+    "communsAuGroupe": "communs aux {{n}} exercices"
   },
   "bilan": {
     "ajouterUneRubrique": "Ajouter une rubrique",
