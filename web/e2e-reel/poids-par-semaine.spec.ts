@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { ATHLETE, BROKKR, colonne, jeton, seConnecter } from './aides';
+import { ATHLETE, BROKKR, colonne, jeton, seConnecter, jourLocal } from './aides';
 
 /** LE POIDS PAR SEMAINE, CONTRE LA VRAIE PILE (29/09).
  *
@@ -16,7 +16,7 @@ const nettoyer = () => {
   colonne(`UPDATE athletes SET poids_depart_kg = NULL, poids_depart_le = NULL WHERE legacy_id = '${ATHLETE_ID}'`);
 };
 
-const jourIl_y_a = (n: number) => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
+const jourIl_y_a = (n: number) => { const d = new Date(); d.setDate(d.getDate() - n); return jourLocal(d); };
 
 async function peser(date: string, weight: number) {
   const r = await fetch(`${BROKKR}/athletes/${ATHLETE_ID}/daily-logs/${date}`, {

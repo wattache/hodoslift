@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { arbre, COACH, nettoyer, patchBrut, poserUnMacro, seConnecter } from './aides';
+import { arbre, COACH, nettoyer, patchBrut, poserUnMacro, seConnecter, jourLocal } from './aides';
 
 /** UN AMRAP S'AFFICHE EN MINUTES, À L'ÉCRAN (FRE-91).
  *
@@ -34,8 +34,8 @@ test('un AMRAP de 300 secondes se lit « 5\' », pas « 300" »', async ({ page 
   // sur « element(s) not found », ce qui ressemble à un badge manquant alors que
   // c'est la semaine entière qui n'était pas là.
   const semaine = (await arbre()).macros[0].blocks[0].weeks[0];
-  const aujourdhui = new Date().toISOString().slice(0, 10);
-  const dans7 = new Date(Date.now() + 6 * 864e5).toISOString().slice(0, 10);
+  const aujourdhui = jourLocal();
+  const dans7 = jourLocal(new Date(Date.now() + 6 * 864e5));
   expect(await patchBrut(COACH, `/weeks/${semaine.id}`, { startDate: aujourdhui, endDate: dans7 })).toBe(200);
   // La séance porte SA date : c'est elle que l'écran de l'athlète déroule.
   expect(await patchBrut(COACH, `/sessions/${semaine.sessions![0].id}`, { sessionDate: aujourdhui })).toBe(200);

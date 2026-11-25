@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { BROKKR, COACH, KINE, colonne, jeton, seConnecter } from './aides';
+import { BROKKR, COACH, KINE, colonne, jeton, seConnecter, jourLocal } from './aides';
 
 /** LE MOTEUR DE BILANS, CONTRE LA VRAIE PILE.
  *
@@ -19,7 +19,7 @@ import { BROKKR, COACH, KINE, colonne, jeton, seConnecter } from './aides';
  *  spec qui l'essaie pour de bon.
  */
 
-const AUJOURD_HUI = new Date().toISOString().slice(0, 10);
+const AUJOURD_HUI = jourLocal();
 
 interface TestLu { id: string; libelle: string; chargeKg: number | null; retire: boolean }
 interface ModeleLu {
