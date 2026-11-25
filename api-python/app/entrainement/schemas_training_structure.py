@@ -237,13 +237,19 @@ class BaseCompare(BaseModel):
     reference: BaseContent | None = None
 
 
+#: La longueur d'un message de l'échange, du coach comme du rédacteur.
+#: ⚠️ `redacteur.proposer` coupe ses réponses à cette borne : le front les lui
+#: renvoie au tour suivant, et une réponse plus longue y serait refusée.
+MESSAGE_MAX = 2000
+
+
 class TourPrecedent(BaseModel):
     """Un tour déjà joué de l'échange : ce que le coach a écrit, ce qui lui a été répondu."""
 
     model_config = ConfigDict(extra="forbid")
 
-    text: str = Field(min_length=1, max_length=2000)
-    remarks: list[Annotated[str, Field(max_length=2000)]] = Field(default_factory=list, max_length=4)
+    text: str = Field(min_length=1, max_length=MESSAGE_MAX)
+    remarks: list[Annotated[str, Field(max_length=MESSAGE_MAX)]] = Field(default_factory=list, max_length=4)
 
 
 class BaseProposal(BaseModel):

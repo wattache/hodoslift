@@ -27,6 +27,7 @@ from fastapi import status
 from app.entrainement.operations_de_trame import Brouillon, OperationRefusee
 from app.entrainement.prescription import BOOLEENS
 from app.entrainement.schemas_training_lecture import AccessoireDeBase, PrincipeDeBase
+from app.entrainement.schemas_training_structure import MESSAGE_MAX
 from app.socle.config import settings
 from app.socle.erreurs import ErreurMetier
 
@@ -371,6 +372,8 @@ def proposer(base: dict[str, Any], texte: str, vocabulaire: dict[str, list[str]]
                                "le service de rédaction ne répond pas") from None
         if reponse.stop_reason == "end_turn":
             remarque = " ".join(b.text.strip() for b in reponse.content if b.type == "text").strip()
+            if len(remarque) > MESSAGE_MAX:
+                remarque = remarque[:MESSAGE_MAX - 1].rstrip() + "…"
             return {
                 "base": brouillon.base,
                 "remarks": [] if remarque in ("", "Rien à signaler.") else [remarque],

@@ -343,3 +343,19 @@ def test_la_route_transmet_l_echange_et_en_borne_la_taille(monde, modele):
     assert appel({"text": "x", "base": _trame(), "previous": [{"text": "y" * 2001}]}).status_code == 422
     assert appel({"text": "x", "base": _trame(), "previous": [{"text": "y", "auteur": "z"}]}).status_code == 422
     assert len(recu) == 1
+
+
+def test_une_reponse_longue_se_renvoie_au_tour_suivant(monde, modele):
+    """Le front renvoie chaque réponse avec le message suivant. MUTATION QUI
+    ROUGIT : la réponse rendue entière — le second tour part en 422 et l'échange
+    est bloqué."""
+    modele(_fin("Fait. " + "détail " * 400), _fin())
+    appel = lambda corps: _client().post(  # noqa: E731
+        f"/programs/{_P}/blocks/{monde['bloc']}/base/proposal", headers=_AUTH, json=corps)
+    premier = appel({"text": "ajoute du pullover", "base": _trame()})
+    assert premier.status_code == 200, premier.text[:400]
+    reponse = premier.json()["remarks"]
+    assert len(reponse[0]) <= 2000 and reponse[0].endswith("…")
+    suite = appel({"text": "plutôt 4 séries", "base": premier.json()["base"],
+                   "previous": [{"text": "ajoute du pullover", "remarks": reponse}]})
+    assert suite.status_code == 200, suite.text[:400]
