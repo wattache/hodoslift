@@ -77,6 +77,16 @@ describe('décrire ses retouches', () => {
     expect(appliquer().disabled).toBe(true);
   });
 
+  it('ne laisse ni créer ni remplacer un inconnu pendant qu’un tour se rédige', () => {
+    const avecVoisin = { ...proposition(), unknownMovements: [{ name: 'SCAPULAR FLY', suggestions: ['REAR DELT FLY'] }] };
+    const { gestes } = monter({ proposition: avecVoisin, change: true, redaction: true,
+                                echange: [{ text: 'ajoute du scapular fly', remarks: [] }] });
+    fireEvent.click(screen.getByRole('button', { name: /Créer/ }));
+    fireEvent.click(screen.getByRole('button', { name: /REAR DELT FLY/ }));
+    expect(gestes.onCreer).not.toHaveBeenCalled();
+    expect(gestes.onRemplacer).not.toHaveBeenCalled();
+  });
+
   it('un exercice inconnu bloque « Appliquer », pas la suite de l’échange', () => {
     monter({ proposition: proposition(['SCAPULAR FLY']), change: true, echange: [] });
     expect((screen.getByRole('button', { name: 'Appliquer à la trame' }) as HTMLButtonElement).disabled).toBe(true);

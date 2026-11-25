@@ -159,13 +159,16 @@ export function DescriptionDeTrame({
       {inconnus.map(inconnu => (
         <div key={inconnu.name} className="mb-2 flex flex-wrap items-center gap-2 rounded-md border border-destructive/40 px-2 py-1.5">
           <span className="font-medium text-destructive">{t('base.decrire.inconnu', { nom: inconnu.name })}</span>
-          <button type="button" onClick={() => onCreer(inconnu.name)}
-                  className="rounded border border-border px-2 py-0.5 hover:bg-muted">
+          {/* Inactifs pendant qu'un tour se rédige : la proposition qui revient
+              part de celle d'avant, et effacerait le choix fait entre-temps. */}
+          <button type="button" onClick={() => onCreer(inconnu.name)} disabled={redaction || application}
+                  className="rounded border border-border px-2 py-0.5 hover:bg-muted disabled:opacity-50">
             {t('base.decrire.creer')}
           </button>
           {inconnu.suggestions.map(voisin => (
             <button key={voisin} type="button" onClick={() => onRemplacer(inconnu.name, voisin)}
-                    className="rounded border border-border px-2 py-0.5 hover:bg-muted">
+                    disabled={redaction || application}
+                    className="rounded border border-border px-2 py-0.5 hover:bg-muted disabled:opacity-50">
               {t('base.decrire.remplacerPar', { nom: voisin })}
             </button>
           ))}

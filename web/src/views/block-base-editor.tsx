@@ -299,7 +299,11 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
    *  Il se ferme avec elle — appliquée, abandonnée, ou périmée par une retouche
    *  à la main. */
   const [echange, setEchange] = useState<ProposalTurn[]>([]);
-  const fermerLaProposition = () => { setProposition(null); setEchange([]); };
+  // ⚠️ UN TOUR EN VOL NE ROUVRE PAS UNE PROPOSITION FERMÉE. Une retouche à la
+  // main pendant la rédaction ferme l'échange ; la réponse qui arrive ensuite
+  // porte sur la trame d'avant, et l'appliquer écraserait la retouche.
+  const echangeOuvert = useRef(0);
+  const fermerLaProposition = () => { echangeOuvert.current += 1; setProposition(null); setEchange([]); };
   // Compte les reports : l'écart se recalcule quand la SEMAINE a changé, alors
   // que la trame envoyée à l'aperçu est restée la même.
   const [reports, setReports] = useState(0);
@@ -382,15 +386,19 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
   const creerEntree = useCreateLibraryEntry();
   /** Le premier message porte sur le brouillon ; les suivants sur la PROPOSITION,
    *  que la grille continue de comparer au brouillon. */
-  const decrire = (text: string) => redaction.mutate(
-    { text, base: proposition?.base ?? draft, previous: toursAEnvoyer(echange) },
-    {
-      onSuccess: suite => {
-        setProposition(propositionSuivante(proposition, suite));
-        setEchange(tours => [...tours, { text, remarks: suite.remarks }]);
-      },
-      onError: toastSaveError,
-    });
+  const decrire = (text: string) => {
+    const echangeDuTour = echangeOuvert.current;
+    redaction.mutate(
+      { text, base: proposition?.base ?? draft, previous: toursAEnvoyer(echange) },
+      {
+        onSuccess: suite => {
+          if (echangeDuTour !== echangeOuvert.current) return;
+          setProposition(avant => propositionSuivante(avant, suite));
+          setEchange(tours => [...tours, { text, remarks: suite.remarks }]);
+        },
+        onError: toastSaveError,
+      });
+  };
   /** Un exercice inconnu de la bibliothèque : le coach le remplace par un voisin… */
   const remplacerLInconnu = (inconnu: string, par: string) => setProposition(p => p && ({
     ...p,

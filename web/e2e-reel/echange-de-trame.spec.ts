@@ -98,3 +98,53 @@ test('le deuxième message retouche la proposition, et « Abandonner » referme 
   // Rien n'a été écrit : la trame en base porte toujours son seul accessoire.
   expect(colonne(`SELECT count(*) FROM training_base_accessories WHERE block_id = '${bloc.id}'`)).toBe('1');
 });
+
+/** UNE RETOUCHE À LA MAIN PENDANT LA RÉDACTION FERME L'ÉCHANGE, POUR DE BON.
+ *
+ *  La réponse qui arrive ensuite porte sur la trame d'AVANT la retouche :
+ *  rouverte, « Appliquer » écraserait ce que le coach vient d'écrire.
+ *  MUTATION QUI ROUGIT : l'éditeur qui accepte une réponse arrivée après la
+ *  fermeture de l'échange — la proposition revient à l'écran. */
+test('une réponse arrivée après une retouche à la main ne rouvre pas la proposition', async ({ page }) => {
+  await poserUnMacro([], { sansSemaine: true, datesDeS1: S1_DATEE });
+  const bloc = (await arbre()).macros[0].blocks[0];
+  await poserUneBase(bloc.id, TRAME);
+
+  await seConnecter(page);
+  await page.route('**/base/week-diff', async route => {
+    const reponse = await route.fetch();
+    await route.fulfill({ response: reponse, json: { ...(await reponse.json()), canPropose: true } });
+  });
+  // Le faux rédacteur ne répond qu'une fois relâché.
+  let relacher = () => {};
+  const relache = new Promise<void>(r => { relacher = r; });
+  await page.route('**/base/proposal', async route => {
+    const corps = route.request().postDataJSON() as Corps;
+    await relache;
+    await route.fulfill({ json: {
+      base: { ...corps.base, accessories: [...corps.base.accessories, { ...corps.base.accessories[0], id: '', name: 'LEG CURL' }] },
+      remarks: [QUESTION], unknownMovements: [],
+    } });
+  });
+
+  await page.goto('/training');
+  await modeCoach(page);
+  await page.getByRole('button', { name: /Éditer la BASE|Edit the block template/ }).click();
+  await page.getByLabel(/Décrire les changements|Describe the changes/).fill('ajoute du leg curl le premier jour');
+  await page.getByRole('button', { name: /^(Proposer|Propose)$/ }).click();
+
+  // Pendant la rédaction, le coach ajoute un accessoire à la main — écrit en base.
+  await page.getByRole('button', { name: 'Accessoire' }).click();
+  const brouillon = page.locator('[data-accessoire-brouillon]');
+  await brouillon.getByLabel('Mouvement').selectOption({ index: 1 });
+  await brouillon.getByRole('button', { name: /^Ajouter à/ }).click();
+  await expect.poll(async () => (await arbre()).macros[0].blocks[0].base.accessories.length,
+                    { timeout: 10_000 }).toBe(2);
+
+  const reponse = page.waitForResponse('**/base/proposal');
+  relacher();
+  await reponse;
+  await page.waitForTimeout(500);
+  await expect(page.getByRole('log')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^(Appliquer|Apply)/ })).toHaveCount(0);
+});
