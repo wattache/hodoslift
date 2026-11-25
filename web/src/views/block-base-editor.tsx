@@ -42,7 +42,7 @@ import { ComboboxMultiple } from '@/components/ui/combobox';
 import { MAX_VARIANTES } from '@/lib/variantes';
 import { incrementChargeable } from '@/lib/disques';
 import { semaineDuPic } from '@/lib/regles-par-semaine';
-import { SemainesDuPrincipe } from '@/components/training/semaines-du-principe';
+import { ProgressionDuPrincipe } from '@/components/training/progression-du-principe';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { SensElastique } from "@/components/training/sens-elastique";
 
@@ -1704,6 +1704,11 @@ export function PrincipleRow({ p, lib, usedTiers, disques = [], semaines = SEMAI
         </Field>
       )}
       <Field label={t("base.note")}><Txt value={p.coachNote ?? ''} onChange={v => onUpdate('coachNote', v)} w={160} /></Field>
+      {/* Les semaines du bloc telles que la génération les produirait, et les
+          exceptions qu'on y pose (FRE-272), dans une fenêtre. */}
+      {onPatch && (p.name ?? '').trim() && (
+        <ProgressionDuPrincipe p={p} semaines={semaines} disques={disques} onRegles={weekRules => onPatch({ weekRules })} />
+      )}
       {onObjectif && (
         <button type="button" onClick={onObjectif} aria-label={t("base.objectifDepuisLaLigne", { nom: p.name || t("base.sansNom") })}
                 title={t("base.objectifDepuis")}
@@ -1721,12 +1726,6 @@ export function PrincipleRow({ p, lib, usedTiers, disques = [], semaines = SEMAI
       <button type="button" onClick={onRemove} className={cn('flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/15 hover:text-destructive', !onDuplicate && !onObjectif && 'ml-auto')}>
         <Trash2 className="h-3.5 w-3.5" />
       </button>
-      {/* Les semaines du bloc telles que la génération les produirait, et les
-          exceptions qu'on y pose (FRE-272). Un départ négatif se montre, il ne
-          se corrige pas. */}
-      {onPatch && (p.name ?? '').trim() && (
-        <SemainesDuPrincipe p={p} semaines={semaines} disques={disques} onRegles={weekRules => onPatch({ weekRules })} />
-      )}
     </div>
   );
 }

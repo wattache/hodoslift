@@ -28,7 +28,9 @@ test('objectif puis charge, charge puis objectif : l’incrément se déduit', a
   await charge.fill('20');
   await expect(objectif).toHaveValue('35');
   await expect(increment).toHaveValue('5');
-  await expect(ligne.locator('[data-charge]')).toHaveText(['20 kg', '25 kg', '30 kg', '35 kg']);
+  await ligne.locator('[data-progression]').click();
+  await expect(page.getByRole('dialog').locator('[data-charge]')).toHaveText(['20 kg', '25 kg', '30 kg', '35 kg']);
+  await page.keyboard.press('Escape');
 
   // Charge PUIS objectif : même déduction.
   await increment.fill('');

@@ -434,3 +434,21 @@ summary {
     scale: 1;
   }
 }
+
+/* LE LISERÉ OR — un dégradé clair, sombre, clair sur un bord d'un pixel, et un
+   halo. Le fond passe en `padding-box` : sans lui, le dégradé du bord
+   déborderait sous le contenu. */
+.lisere-or {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(180deg, var(--card), var(--background)) padding-box,
+    linear-gradient(140deg,
+      color-mix(in oklab, var(--gold) 70%, white) 0%,
+      var(--gold) 22%,
+      color-mix(in oklab, var(--gold) 22%, var(--card)) 50%,
+      color-mix(in oklab, var(--gold) 50%, var(--card)) 75%,
+      color-mix(in oklab, var(--gold) 80%, white) 100%) border-box;
+  box-shadow:
+    0 0 48px color-mix(in oklab, var(--gold) 12%, transparent),
+    0 34px 90px rgba(0, 0, 0, 0.55);
+}

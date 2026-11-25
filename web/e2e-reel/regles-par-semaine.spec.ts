@@ -63,20 +63,18 @@ test('le coach pose ses exceptions dans la trame, et S2 à S4 les suivent jusqu�
   await page.getByRole('button', { name: /Éditer la BASE|Edit the block template/ }).click();
 
   // ── 1. le geste : 3 séries en S2, S4 à 70 % de S3 ─────────────────────────
-  const rangee = page.locator('[data-semaines]');
-  await rangee.locator('[data-semaine="2"]').click();
-  const s2 = page.locator('[data-exception="2"]');
-  await s2.getByRole('textbox').first().fill('3');
-  await s2.getByRole('button', { name: /^Fermer$|^Close$/ }).click();
+  await page.locator('[data-progression]').first().click();
+  const fenetre = page.getByRole('dialog');
+  await fenetre.getByRole('textbox', { name: /Séries de S2|Sets for W2/ }).fill('3');
 
-  await rangee.locator('[data-semaine="4"]').click();
-  const s4 = page.locator('[data-exception="4"]');
+  const s4 = fenetre.locator('[data-exception="4"]');
   await s4.getByRole('radio', { name: /% de S3|% of W3/ }).click();
   await s4.getByRole('textbox', { name: /% de S3|% of W3/ }).fill('70');
 
   // L'éditeur projette sur le PRESCRIT : il annonce 77,5 en S4.
-  await expect(rangee.locator('[data-charge]')).toHaveText(['100 kg', '105 kg', '110 kg', '77,5 kg']);
-  await rangee.screenshot({ path: 'test-results/regles-par-semaine.png' });
+  await expect(fenetre.locator('[data-charge]')).toHaveText(['100 kg', '105 kg', '110 kg', '77,5 kg']);
+  await fenetre.screenshot({ path: 'test-results/regles-par-semaine.png' });
+  await fenetre.getByRole('button', { name: /^Terminé$|^Done$/ }).click();
 
   await expect.poll(async () => (await arbre()).macros[0].blocks[0].base.principles[0].weekRules,
                     { timeout: 10_000, message: 'les exceptions ne sont pas arrivées en base' })
