@@ -13,7 +13,7 @@ import { naviguerAuClavier } from "@/lib/navigation-clavier";
 import { seriesDeLaLigne } from "@/lib/par-serie";
 import { ciblesDeRecopie, type ChampRecopiable } from "@/lib/recopie";
 import { useEnLigne } from '@/lib/reseau';
-import { rpeDotColor, RPE_OPTIONS } from "@/lib/rpe";
+import { couleurDeLEcart, ecartDeLaSeance, rpeDotColor, RPE_OPTIONS } from "@/lib/rpe";
 import { ecrituresDePrescription } from "@/lib/saisie-coach";
 import { exerciseTonnage, formatKg } from "@/lib/tonnage";
 import { cn } from "@/lib/utils";
@@ -56,6 +56,9 @@ const FORMATS = ["", "EMOM", "AMRAP", "CLUSTER"];
  *  écran étroit, comme avant la refonte. */
 const COLONNES = "grid-cols-[24px_minmax(224px,1fr)_minmax(108px,0.5fr)_78px_76px_52px_84px_116px_60px_minmax(80px,0.35fr)_104px_34px]";
 const LARGEUR_MIN = "min-w-[1124px]";
+
+/** La case d'une saisie : en creux, comme dans la trame. */
+const CASE = "h-8 rounded-lg border-transparent bg-background/70 ring-1 ring-inset ring-border/80 hover:border-transparent focus:border-transparent focus:ring-gold/70";
 
 const LIBELLE = "mb-1 block font-display text-[11px] uppercase tracking-[0.14em] text-muted-foreground";
 
@@ -192,7 +195,7 @@ export function TableauCoach({
     // Les flèches du clavier passent de case en case, comme dans la BASE (FRE-180).
     <div onKeyDown={naviguerAuClavier} className="overflow-x-auto [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin]">
       <div className={LARGEUR_MIN}>
-      <div className={cn("grid items-center gap-1.5 border-y border-border/70 px-3 py-1.5 font-display text-[11px] uppercase tracking-[0.14em] text-muted-foreground/70", COLONNES)}>
+      <div className={cn("grid items-center gap-1.5 border-y border-border/50 px-3 py-1.5 text-[9.5px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70", COLONNES)}>
         <span />
         <span>{t("session.exercice")}</span>
         <span>{t("session.variantes")}</span>
@@ -213,7 +216,7 @@ export function TableauCoach({
           {toutOuvert ? <ChevronsDownUp className="h-3.5 w-3.5" /> : <ChevronsUpDown className="h-3.5 w-3.5" />}
         </button>
       </div>
-      <div ref={grilleRef} className="divide-y divide-border">
+      <div ref={grilleRef} className="flex flex-col gap-0.5 py-1">
         {session.exercises.map((ex, i) => {
           const isOpen = ouvertes.has(i);
           const linked = !!ex.groupId;
@@ -231,6 +234,7 @@ export function TableauCoach({
           const natureDuGroupe = natureDe(ex);
           const suiteDeDescentes = natureDuGroupe === 'dropset' && suiteDuGroupe;
           const chaine = enGroupe ? chaineSansLacher(session.exercises, i) : null;
+          const finDuGroupe = enGroupe && suivante?.groupId !== ex.groupId;
           const canToggleGroupWithNext = !linked && !suivante?.groupId;
           const peutEtendreLeGroupe = linked && !isGroupStart && !!suivante && !suivante.groupId;
           const lienInterne = linked && !!suivante && suivante.groupId === ex.groupId && natureDuGroupe !== 'dropset';
@@ -278,12 +282,17 @@ export function TableauCoach({
                 }
               }}
               className={cn(
-                "relative overflow-visible",
+                "relative overflow-visible rounded-lg",
+                // Le groupe se lit comme un CADRE : bordé sur ses côtés, ouvert entre ses lignes.
+                enGroupe && !isOpen && cn("rounded-none border-x",
+                  estChronometre(natureDuGroupe) ? "border-metric/30 bg-metric/[0.04]" : "border-gold/30 bg-gold/[0.04]",
+                  !suiteDuGroupe && "mt-1.5 rounded-t-xl border-t pt-1",
+                  finDuGroupe && "mb-1.5 rounded-b-xl border-b pb-1"),
                 dragIdx === i && "opacity-40",
                 isOpen && "mb-2 rounded-lg border border-gold/35 bg-gold/5 shadow-[0_10px_24px_rgba(0,0,0,0.12)]",
               )}
             >
-              <div data-rangee className={cn("group relative grid items-center gap-1.5 px-3 py-2 transition-colors hover:bg-accent/30", COLONNES, isOpen && "border-b border-gold/15 bg-gold/5")}>
+              <div data-rangee className={cn("group relative grid items-center gap-1.5 rounded-lg px-3 py-1.5 transition-colors hover:bg-accent/25", COLONNES, isOpen && "border-b border-gold/15 bg-gold/5")}>
                 {/* Le filet or à gauche reste le marqueur de groupe. */}
                 {enGroupe && (
                   <span data-group-marker aria-hidden className={cn("absolute left-0 top-0 h-full",
@@ -324,7 +333,8 @@ export function TableauCoach({
                         {/* Le nom d'un dropset décrit le groupe entier : il se saisit une fois. */}
                         {suiteDeDescentes
                           ? <span className="block text-xs text-muted-foreground/50" title={t("session.memeExerciceQueLaDescente")}>↑</span>
-                          : <Combobox value={ex.name} options={nameOptions ?? []} label={t("session.exercice")} placeholder={t("session.exercice")} onCommit={(v) => onUpdateField(i, "name", v)} />}
+                          : <Combobox value={ex.name} options={nameOptions ?? []} label={t("session.exercice")} placeholder={t("session.exercice")} onCommit={(v) => onUpdateField(i, "name", v)}
+                                      className="h-8 border-transparent bg-transparent px-1 font-display text-base font-semibold uppercase tracking-wide hover:border-border" />}
                       </div>
                       {!isTraining(ex) && ex.kind && ex.kind !== "training" && (
                         <span className="shrink-0 font-display text-[11px] font-bold uppercase tracking-[0.12em] text-gold">{badgeKind(ex.kind, t)}</span>
@@ -373,13 +383,13 @@ export function TableauCoach({
                 <div className="min-w-0">
                   {suiteDeDescentes ? <span className="text-xs text-muted-foreground/40">↑</span>
                     : <ComboboxMultiple values={ex.variant} options={variantOptions ?? []} max={MAX_VARIANTES} label={t("session.variantes")}
-                                        placeholder="—" onCommit={(v) => onUpdateField(i, "variant", v)} />}
+                                        placeholder="—" pastilles className={CASE} onCommit={(v) => onUpdateField(i, "variant", v)} />}
                 </div>
                 <div className="min-w-0">
                   <ChampFormat ex={ex} i={i} chrono={chrono} suiteDuGroupe={suiteDuGroupe} natureDuGroupe={natureDuGroupe} onUpdateField={onUpdateField} />
                 </div>
                 <div className="min-w-0">
-                  <Combobox value={ex.tempo} options={tempoOptions ?? []} label={t("session.tempo")} placeholder="—" onCommit={(v) => onUpdateField(i, "tempo", v)} />
+                  <Combobox value={ex.tempo} options={tempoOptions ?? []} label={t("session.tempo")} placeholder="—" className={cn(CASE, "font-mono text-xs")} onCommit={(v) => onUpdateField(i, "tempo", v)} />
                 </div>
 
                 {/* ---- Séries ---- */}
@@ -388,18 +398,18 @@ export function TableauCoach({
                 ) : suiteDuGroupe ? (
                   <span className="text-center text-xs text-muted-foreground/40" title={t("session.definiSurLaPremiereLigneDuBiSet")}>↑</span>
                 ) : (
-                  recopiable("sets", i, <EditCell value={ex.sets} label={t("session.series")} onCommit={(v) => ecrire(i, "sets", v)} />)
+                  recopiable("sets", i, <EditCell value={ex.sets} label={t("session.series")} className={CASE} onCommit={(v) => ecrire(i, "sets", v)} />)
                 )}
 
                 {/* ---- Reps, et l'unité à côté ---- */}
                 <div className="flex items-center gap-1">
                   <div className="min-w-0 flex-1">
-                    {recopiable("reps", i, <EditCell value={ex.reps} label={t("session.reps")} onCommit={(v) => ecrire(i, "reps", v)} />)}
+                    {recopiable("reps", i, <EditCell value={ex.reps} label={t("session.reps")} className={CASE} onCommit={(v) => ecrire(i, "reps", v)} />)}
                   </div>
                   <button
                     type="button"
                     onClick={() => onUpdateField(i, "repsUnit", ex.repsUnit === "sec" ? "count" : "sec")}
-                    className={cn("h-7 w-8 shrink-0 rounded-md border text-[11px] font-semibold uppercase tracking-wide",
+                    className={cn("h-8 w-8 shrink-0 rounded-lg border text-[10px] font-semibold uppercase tracking-wide",
                       ex.repsUnit === "sec" ? "border-gold/35 bg-gold/10 text-gold" : "border-border bg-background text-muted-foreground hover:text-foreground")}
                     title={t("session.basculerEntreRepetitionsRep")}
                   >
@@ -415,7 +425,7 @@ export function TableauCoach({
                       label={t("session.charge")}
                       inputMode="decimal"
                       onCommit={(v) => ecrire(i, "weight", v)}
-                      className={cn("font-semibold text-gold", verrouille && "border-[var(--warning)]/60")}
+                      className={cn(CASE, "font-semibold text-gold", verrouille && "ring-[var(--warning)]/60")}
                     />)}
                   </div>
                   <span className="shrink-0 text-[11px] text-muted-foreground">kg</span>
@@ -425,7 +435,7 @@ export function TableauCoach({
                     aria-pressed={verrouille}
                     aria-label={verrouille ? t("session.chargeVerrouilleeAria") : t("session.chargeLibreAria")}
                     title={verrouille ? t("misc.unlockLoad") : t("session.verrouillerLaCharge")}
-                    className={cn("flex h-7 w-[30px] shrink-0 items-center justify-center rounded-md border transition-colors",
+                    className={cn("flex h-8 w-[30px] shrink-0 items-center justify-center rounded-lg border transition-colors",
                       verrouille ? "border-[var(--warning)]/60 bg-[var(--warning)]/10 text-[var(--warning)]" : "border-border bg-background text-muted-foreground hover:text-foreground")}
                   >
                     {verrouille ? <Lock className="h-3.5 w-3.5" /> : <LockOpen className="h-3.5 w-3.5" />}
@@ -439,7 +449,7 @@ export function TableauCoach({
                 {/* La colonne est étroite : le sens se range SOUS la case, sinon il
                     écrase le nom de l'élastique. */}
                 <div className="flex min-w-0 flex-col gap-0.5">
-                  <Combobox value={ex.assistance} options={assistanceOptions ?? []} label={t("session.assistance")} placeholder="—" onCommit={(v) => onUpdateField(i, "assistance", v)} />
+                  <Combobox value={ex.assistance} options={assistanceOptions ?? []} label={t("session.assistance")} placeholder="—" className={cn(CASE, "text-xs")} onCommit={(v) => onUpdateField(i, "assistance", v)} />
                   {(ex.assistance ?? "").trim() && (
                     <SensElastique resiste={!!ex.assistanceResiste} onChange={v => onUpdateField(i, "assistanceResiste", v)} />
                   )}
@@ -456,16 +466,16 @@ export function TableauCoach({
                     value={ex.aimedRPE ?? ''}
                     aria-label={t("session.rpeCible")}
                     onChange={(e) => ecrire(i, "aimedRPE", e.target.value)}
-                    className="h-7 w-16 rounded-md border border-border bg-background pl-1.5 pr-0.5 text-[11px] font-mono outline-none focus:border-gold"
-                    style={{ boxShadow: aimedRPEColor ? `inset 3px 0 0 0 ${aimedRPEColor}` : undefined, color: aimedRPEColor }}
+                    className={cn(CASE, "w-14 pl-1.5 pr-0.5 text-xs font-mono outline-none")}
+                    style={aimedRPEColor ? { boxShadow: `inset 3px 0 0 0 ${aimedRPEColor}, inset 0 0 0 1px var(--border)`, color: aimedRPEColor } : undefined}
                   >
                     {RPE_OPTIONS.map((o) => <option key={o} value={o}>{o || "—"}</option>)}
                   </select>)}
                   {ex.feltRPE?.trim() ? (
                     <span data-rpe-reel title={t("session.rpeReelDeLAthlete")}
-                          className="w-8 shrink-0 whitespace-nowrap font-mono text-[11px] font-semibold tabular-nums"
-                          style={{ color: rpeDotColor(ex.feltRPE.trim()) }}>
-                      <span className="text-muted-foreground/60">→</span>{ex.feltRPE.trim()}
+                          className="flex shrink-0 items-center gap-1 whitespace-nowrap font-mono text-[11px] font-semibold tabular-nums">
+                      <span className="text-muted-foreground/60">→</span>
+                      <PastilleDuReel ex={ex} />
                     </span>
                   ) : (
                     // ⚠️ LA FLÈCHE RESTE quand rien n'est noté : sans elle, la liste
@@ -602,21 +612,21 @@ function ChampFormat({ ex, i, chrono, suiteDuGroupe, natureDuGroupe, onUpdateFie
       ? <span className="text-xs text-muted-foreground/40" title={t("session.definiSurLaPremiereLigneDuGroupe")}>↑</span>
       : <EditCell value={ex.clusterMode} align="left" inputMode="numeric" placeholder={natureDuGroupe === "emom" ? "60" : "300"}
                   label={t(natureDuGroupe === "emom" ? "session.intervalleEnSecondes" : "session.dureeEnSecondes")}
-                  onCommit={(v) => onUpdateField(i, "clusterMode", v)} />;
+                  className={CASE} onCommit={(v) => onUpdateField(i, "clusterMode", v)} />;
   }
   return (
     <div className="flex flex-col gap-1">
       <select value={ex.format ?? ''} aria-label={t("session.format")} onChange={(e) => onUpdateField(i, "format", e.target.value)}
-              className="h-7 w-full rounded-md border border-border bg-background px-1 text-xs outline-none focus:border-gold">
+              className={cn(CASE, "w-full px-1 text-xs outline-none")}>
         {FORMATS.map((o) => <option key={o || "empty"} value={o}>{o || t("session.formatLibre")}</option>)}
       </select>
       {ex.format && (
         <EditCell value={ex.clusterMode} label={t("session.motifDuFormat")} align="left"
-                  placeholder={ex.format === "CLUSTER" ? "1/1/1" : "120"} onCommit={(v) => onUpdateField(i, "clusterMode", v)} />
+                  placeholder={ex.format === "CLUSTER" ? "1/1/1" : "120"} className={CASE} onCommit={(v) => onUpdateField(i, "clusterMode", v)} />
       )}
       {ex.format === "CLUSTER" && (
         <EditCell value={ex.clusterRest} label={t("session.reposDuCluster")} align="left" placeholder="15s"
-                  onCommit={(v) => onUpdateField(i, "clusterRest", v)} />
+                  className={CASE} onCommit={(v) => onUpdateField(i, "clusterRest", v)} />
       )}
     </div>
   );
@@ -641,7 +651,21 @@ function ChampRepos({ ex, i, suiteDuGroupe, natureDuGroupe, recopiable, ecrire }
     return <span className="text-xs text-muted-foreground/40" title={t("session.definiSurLaPremiereLigneDuGroupe")}>↑</span>;
   }
   return <>{recopiable("rest", i, <EditCell value={isFreeRest(ex.rest) ? "" : ex.rest} align="left" inputMode="numeric"
-                                           placeholder={t("session.reposLibre")} label={t("session.repos")} onCommit={(v) => ecrire(i, "rest", v)} />)}</>;
+                                           placeholder={t("session.reposLibre")} label={t("session.repos")} className={CASE} onCommit={(v) => ecrire(i, "rest", v)} />)}</>;
+}
+
+/** Le RPE noté par l'athlète, sur la couleur de son ÉCART à la cible — la règle
+ *  de la séance (`ecartDeLaSeance`), appliquée à la seule ligne. */
+function PastilleDuReel({ ex }: { ex: SessionEditing['exercises'][number] }) {
+  const couleur = couleurDeLEcart(ecartDeLaSeance({ exercises: [ex] } as SessionEditing));
+  return (
+    <span className="flex h-6 min-w-[30px] items-center justify-center rounded-full px-1.5"
+          style={couleur
+            ? { color: couleur, background: `color-mix(in oklab, ${couleur} 14%, transparent)`, boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${couleur} 50%, transparent)` }
+            : { boxShadow: 'inset 0 0 0 1px var(--border)' }}>
+      {ex.feltRPE?.trim()}
+    </span>
+  );
 }
 
 function BoutonDAction({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
@@ -718,7 +742,7 @@ export function DepliDeLaLigne({
           {onSetExerciseKind ? (
             <select value={ex.kind && !isTraining(ex) ? ex.kind : "training"} aria-label={t("session.nature")}
                     onChange={(e) => onSetExerciseKind(i, e.target.value as ExerciseKind)}
-                    className="h-7 w-full rounded-md border border-border bg-background px-1 text-xs outline-none focus:border-gold">
+                    className={cn(CASE, "w-full px-1 text-xs outline-none")}>
               {(["training", "warmup", "rehab"] as const).map((k) => <option key={k} value={k}>{libelleKind(k, t)}</option>)}
             </select>
           ) : <span className="text-muted-foreground">{libelleKind(ex.kind && !isTraining(ex) ? ex.kind : "training", t)}</span>}

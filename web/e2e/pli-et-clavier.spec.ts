@@ -48,11 +48,12 @@ test('dans la BASE, les flèches marchent toujours après l’extraction', async
   await page.getByRole('button', { name: 'Coach', exact: true }).click();
   await page.getByRole('button', { name: /Éditer la BASE|Edit the block template/ }).click();
 
-  // Une case de séries d'un principe, puis la case d'en dessous.
-  const cases = page.locator('input:not([type=date]):visible');
-  await cases.first().focus();
+  // Une case de séries d'un principe, puis la case d'en dessous. Visée par son
+  // nom : « la première case visible » était l'interrupteur des objectifs, au-dessus.
+  const series = page.getByLabel(/^(Séries|Sets)/).first();
+  await series.focus();
   await page.keyboard.press('ArrowDown');
-  await expect(cases.first()).not.toBeFocused();
+  await expect(series).not.toBeFocused();
   await expect(page.locator('input:focus, select:focus, button[aria-haspopup]:focus')).toHaveCount(1);
 });
 

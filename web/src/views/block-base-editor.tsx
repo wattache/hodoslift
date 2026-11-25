@@ -1385,7 +1385,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
                         {/* L'EN-TÊTE DU GROUPE : sa nature, et ce qui décrit le TOUR —
                             séries et repos, une seule saisie pour tous (FRE-31). */}
                         <div className="flex flex-wrap items-end gap-x-4 gap-y-2 px-1 pb-1">
-                          <div className="flex h-10 items-center">
+                          <div className="flex h-8 items-center">
                             <ChoixDeNature nature={nature} taille={membres} onChange={n => choisirNatureDuGroupe(premier.i, n)} className="text-xs" />
                           </div>
                           <Grand label={t("base.series")} className="ring-gold/40">
@@ -1394,12 +1394,12 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
                           {leReposSeSaisit(nature) && (
                             <RestField value={premier.a.rest} onChange={v => updateAccessory(premier.i, 'rest', v.trim())} />
                           )}
-                          <span className="flex h-10 items-center text-[11px] text-muted-foreground">
+                          <span className="flex h-8 items-center text-[11px] text-muted-foreground">
                             {t('base.communsAuGroupe', { n: membres })}
                           </span>
                           <button type="button" onClick={() => toggleAccessoryGroup(premier.i)}
                             aria-label={nature === 'dropset' ? t("session.delierLeGroupe") : t("base.defaireLeBiSet")}
-                            className="ml-auto flex h-10 items-center gap-1.5 px-1 text-xs text-muted-foreground hover:text-foreground">
+                            className="ml-auto flex h-8 items-center gap-1.5 px-1 text-xs text-muted-foreground hover:text-foreground">
                             <Link2Off className="h-3.5 w-3.5" />
                             {nature === 'dropset' ? t("session.delierLeGroupe") : t("base.defaireLeBiSet")}
                           </button>
@@ -1664,19 +1664,19 @@ export function PrincipleRow({ p, lib, usedTiers, disques = [], semaines = SEMAI
 
   return (
     <div data-ligne-de-trame
-         className={cn('grid grid-cols-1 gap-x-4 gap-y-3 rounded-[14px] bg-card/60 p-3 ring-1 ring-inset sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:p-3.5',
+         className={cn('grid grid-cols-1 gap-x-4 gap-y-2 rounded-[14px] bg-card/60 px-3 py-2.5 ring-1 ring-inset sm:grid-cols-[auto_minmax(0,1fr)_auto]',
            tierCle ? TIER_CARTE[tierCle] : 'ring-border')}>
       {/* Le tier, en médaille : le chiffre reste écrit, la couleur ne dit jamais seule. */}
       <label className="flex items-center gap-2 pt-0.5 sm:flex-col sm:gap-1">
         <select value={String(p.tier)} onChange={e => onUpdate('tier', e.target.value)}
-                className={cn('h-9 w-9 cursor-pointer appearance-none rounded-full text-center font-display text-lg font-semibold outline-none [text-align-last:center]',
+                className={cn('h-8 w-8 cursor-pointer appearance-none rounded-full text-center font-display text-base font-semibold outline-none [text-align-last:center]',
                   tierCle ? TIER_MEDAILLE[tierCle] : 'bg-muted text-muted-foreground')}>
           {(tierOpts.length ? tierOpts : [1, 2, 3]).map(t => <option key={t} value={t}>{t}</option>)}
         </select>
         <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/70">{t("base.tier")}</span>
       </label>
 
-      <div className="flex min-w-0 flex-col gap-3">
+      <div className="flex min-w-0 flex-col gap-2">
         {orphelin && (
           <p role="note" className="text-[11px] text-destructive">
             {t("base.tierHorsRepartition", { tier: p.tier })}
@@ -1689,7 +1689,7 @@ export function PrincipleRow({ p, lib, usedTiers, disques = [], semaines = SEMAI
           <TempoField value={p.tempo} options={lib.tempos} onChange={v => onUpdate('tempo', v)} />
         </div>
 
-        <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+        <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
           <div className="flex flex-wrap items-end gap-2">
             <Grand label={t("base.series")}><Saisie value={p.sets} onChange={v => onUpdate('sets', v)} w={48} grand /></Grand>
             <Signe>×</Signe>
@@ -1709,7 +1709,7 @@ export function PrincipleRow({ p, lib, usedTiers, disques = [], semaines = SEMAI
               <Cadenas locked={locked} onToggle={() => onUpdate('weightLocked', !locked)} />
             </Grand>
           </div>
-          <span aria-hidden className="hidden h-10 w-px bg-border sm:block" />
+          <span aria-hidden className="hidden h-8 w-px bg-border sm:block" />
           <div className="flex flex-wrap items-end gap-2.5">
             <RpeField value={p.aimedRPE} onChange={v => onUpdate('aimedRPE', v)} />
             <RestField value={p.rest} onChange={v => onUpdate('rest', v)} />
@@ -1719,7 +1719,7 @@ export function PrincipleRow({ p, lib, usedTiers, disques = [], semaines = SEMAI
                   className="h-full border-0 bg-transparent text-center font-mono text-[13px]" style={{ width: 76 }} />
               </Grand>
               {(p.assistance ?? '').trim() && (
-                <div className="pb-1.5">
+                <div className="pb-0.5">
                   <SensElastique resiste={!!p.assistanceResiste} onChange={v => onUpdate('assistanceResiste', v)} />
                 </div>
               )}
@@ -1734,9 +1734,8 @@ export function PrincipleRow({ p, lib, usedTiers, disques = [], semaines = SEMAI
               </Grand>
             )}
           </div>
+          <NoteDeLigne value={p.coachNote} onChange={v => onUpdate('coachNote', v)} />
         </div>
-
-        <NoteDeLigne value={p.coachNote} onChange={v => onUpdate('coachNote', v)} />
       </div>
 
       <div className="flex items-end justify-between gap-3 sm:flex-col">
@@ -1783,9 +1782,10 @@ function AccessoryRow({ a, lib, disques = [], jours, libelleDuJour, sortedRenfor
   const nom = a.name || t("base.sansNom");
   return (
     <div data-ligne-de-trame
-         className={cn('grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-3 rounded-[14px] p-3.5 ring-1 ring-inset',
-           dansUnGroupe ? 'bg-card ring-border' : 'bg-card/60 bg-gradient-to-r from-success/[0.06] via-transparent to-transparent ring-success/20')}>
-      <div className="flex min-w-0 flex-col gap-3">
+         className={cn('grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 rounded-[14px] px-3 py-2.5',
+           dansUnGroupe ? 'bg-card ring-1 ring-inset ring-border' : 'bg-card/60')}
+         style={dansUnGroupe ? undefined : teinteDuJour(a.day)}>
+      <div className="flex min-w-0 flex-col gap-2">
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
           {lettre && (
             <span aria-hidden className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-gold/15 font-display text-xs font-semibold text-gold ring-1 ring-inset ring-gold/45">
@@ -1819,7 +1819,7 @@ function AccessoryRow({ a, lib, disques = [], jours, libelleDuJour, sortedRenfor
           <TempoField value={a.tempo} options={lib.tempos} onChange={v => onUpdate('tempo', v)} />
         </div>
 
-        <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+        <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
           <div className="flex flex-wrap items-end gap-2">
             {!dansUnGroupe && <>
               <Grand label={t("base.series")}><Saisie value={a.sets} onChange={v => onUpdate('sets', v)} w={48} grand /></Grand>
@@ -1841,7 +1841,7 @@ function AccessoryRow({ a, lib, disques = [], jours, libelleDuJour, sortedRenfor
               <Cadenas locked={locked} onToggle={() => onUpdate('weightLocked', !locked)} />
             </Grand>
           </div>
-          <span aria-hidden className="hidden h-10 w-px bg-border sm:block" />
+          <span aria-hidden className="hidden h-8 w-px bg-border sm:block" />
           <div className="flex flex-wrap items-end gap-2.5">
             <RpeField value={a.aimedRPE} onChange={v => onUpdate('aimedRPE', v)} />
             {/* Un dropset n'a PAS de repos entre ses descentes : c'est sa définition,
@@ -1852,9 +1852,8 @@ function AccessoryRow({ a, lib, disques = [], jours, libelleDuJour, sortedRenfor
             <IncrementField value={a.increment} unite={a.incrementUnit} mouvement={a.name} disques={disques}
               onValue={v => onUpdate('increment', v)} onUnite={v => onUpdate('incrementUnit', v)} />
           </div>
+          <NoteDeLigne value={a.coachNote} onChange={v => onUpdate('coachNote', v)} />
         </div>
-
-        <NoteDeLigne value={a.coachNote} onChange={v => onUpdate('coachNote', v)} />
       </div>
 
       <div className="flex flex-col items-end">
@@ -2007,6 +2006,16 @@ const TIER_MEDAILLE = {
   3: 'border border-dashed border-muted-foreground/60 bg-foreground/5 text-muted-foreground',
 } as const;
 
+/** Le fond d'une carte à la couleur de son jour : un dégradé et un liseré, jamais
+ *  une case — la case reste au tier (`couleurDuJour`). */
+function teinteDuJour(jour: string | null | undefined): React.CSSProperties {
+  const c = couleurDuJour(jour);
+  return {
+    backgroundImage: `linear-gradient(90deg, color-mix(in oklab, ${c} 9%, transparent), transparent 65%)`,
+    boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${c} 28%, transparent)`,
+  };
+}
+
 /** Un réglage secondaire en pastille : son nom en petites capitales, puis sa valeur. */
 function Pastille({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
   return (
@@ -2021,9 +2030,9 @@ function Pastille({ label, children, className }: { label: string; children: Rea
  *  la saisie dans une boîte en creux. */
 function Grand({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
   return (
-    <label className="flex flex-col gap-1">
-      <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">{label}</span>
-      <span className={cn('flex h-10 items-center rounded-[9px] bg-background/80 ring-1 ring-inset ring-border focus-within:ring-gold/70', className)}>
+    <label className="flex flex-col gap-0.5">
+      <span className="text-[9.5px] font-semibold uppercase tracking-[0.1em] text-muted-foreground/80">{label}</span>
+      <span className={cn('flex h-8 items-center rounded-lg bg-background/70 ring-1 ring-inset ring-border focus-within:ring-gold/70', className)}>
         {children}
       </span>
     </label>
@@ -2038,13 +2047,13 @@ function Saisie({ value, onChange, w, placeholder, grand = false, align = 'cente
     <input value={value ?? ''} onChange={e => onChange(e.target.value)} style={{ width: w }} placeholder={placeholder}
       aria-label={ariaLabel}
       className={cn('h-full bg-transparent px-1 font-mono outline-none placeholder:text-muted-foreground/50',
-        grand ? 'text-[15px] font-medium' : 'text-[13px]', align === 'right' ? 'text-right' : 'text-center')} />
+        grand ? 'text-sm font-medium' : 'text-[13px]', align === 'right' ? 'text-right' : 'text-center')} />
   );
 }
 
 /** Le séparateur de la prescription : `×` entre séries et reps, `@` avant la charge. */
 const Signe = ({ children }: { children: React.ReactNode }) => (
-  <span aria-hidden className="flex h-10 items-end pb-2.5 text-base text-muted-foreground/50">{children}</span>
+  <span aria-hidden className="flex h-8 items-center text-sm text-muted-foreground/50">{children}</span>
 );
 
 /** Le cadenas de la charge : verrouillée, elle ne progresse pas. */
@@ -2053,7 +2062,7 @@ function Cadenas({ locked, onToggle }: { locked: boolean; onToggle: () => void }
   return (
     <button type="button" onClick={onToggle} aria-pressed={locked}
       title={locked ? t('misc.unlockLoad') : t('misc.lockLoad')}
-      className={cn('mr-1 flex h-7 w-7 items-center justify-center rounded-md transition-colors',
+      className={cn('mr-0.5 flex h-6 w-6 items-center justify-center rounded-md transition-colors',
         locked ? 'bg-gold/15 text-gold' : 'text-muted-foreground hover:bg-accent hover:text-foreground')}>
       {locked ? <Lock className="h-3.5 w-3.5" /> : <LockOpen className="h-3.5 w-3.5" />}
     </button>
@@ -2067,14 +2076,14 @@ function NoteDeLigne({ value, onChange }: { value: string | null | undefined; on
   if (!(value ?? '').trim() && !ouverte) {
     return (
       <button type="button" onClick={() => setOuverte(true)}
-        className="flex h-6 items-center gap-1.5 self-start text-xs text-muted-foreground/80 hover:text-foreground">
+        className="ml-auto flex h-8 items-center gap-1.5 text-xs text-muted-foreground/70 hover:text-foreground">
         <Plus className="h-3 w-3" /> {t('base.notePourLAthlete')}
       </button>
     );
   }
   return (
-    <label className="flex max-w-xl items-center gap-2">
-      <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">{t('base.note')}</span>
+    <label className="flex max-w-xl basis-full items-center gap-2">
+      <span className="text-[9.5px] font-semibold uppercase tracking-[0.1em] text-muted-foreground/80">{t('base.note')}</span>
       <input value={value ?? ''} onChange={e => onChange(e.target.value)} autoFocus={ouverte}
         onBlur={() => setOuverte(false)}
         className="h-8 min-w-0 flex-1 rounded-lg bg-background/80 px-2.5 text-xs outline-none ring-1 ring-inset ring-border focus:ring-gold/70" />

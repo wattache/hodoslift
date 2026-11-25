@@ -155,7 +155,7 @@ describe('la navigation EST l’en-tête de la semaine (1b, 13/09)', () => {
     const { container } = barre({ week: m[0].blocks[0].weeks[0] });
     expect(screen.getByRole('heading', { level: 2, name: 'Semaine 1' })).toBeTruthy();
     const carte = container.querySelector('section')!;
-    expect(carte.lastElementChild!.className).toContain('bg-gold');
+    expect(carte.lastElementChild!.className).toMatch(/from-gold|bg-gold/);
   });
 
   it('sans semaine affichée — éditeur de base, hors ligne —, la carte n’est que navigation', () => {

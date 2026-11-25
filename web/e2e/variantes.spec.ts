@@ -62,9 +62,11 @@ test('le coach cumule et retire une variante sans refermer la liste', async ({ p
   // ailleurs ne signale plus rien : il crie.
   // Les variantes se saisissent dans le dépli de la ligne (brief coach, 27/09) ;
   // la ligne, elle, les affiche en badge — c'est par lui qu'on la trouve.
-  const rangee = page.locator('[data-ligne]').filter({ hasText: 'HIGH BAR + PAUSE' }).first();
+  // Une pastille par variante dans la rangée : la ligne se trouve par les deux.
+  const rangee = page.locator('[data-ligne]').filter({ hasText: 'HIGH BAR' }).filter({ hasText: 'PAUSE' }).first();
   const cellule = rangee.getByRole('button', { name: 'Variantes' });
-  await expect(cellule).toContainText('HIGH BAR + PAUSE');
+  const pastilles = cellule.locator('span.rounded-full');
+  await expect(pastilles).toHaveText(['HIGH BAR', 'PAUSE']);
 
   await cellule.click();
   // Cumuler est le geste : le panneau reste ouvert entre deux choix, sinon il
@@ -72,7 +74,7 @@ test('le coach cumule et retire une variante sans refermer la liste', async ({ p
   await page.getByRole('button', { name: 'Strict', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Lesté', exact: true })).toBeVisible();
 
-  await expect(cellule).toContainText('HIGH BAR + PAUSE + Strict');
+  await expect(pastilles).toHaveText(['HIGH BAR', 'PAUSE', 'Strict']);
 
   // Le maximum est atteint (3) : les autres options ne sont plus cliquables,
   // mais restent listées — la liste ne change pas sous les yeux du coach.
@@ -80,7 +82,7 @@ test('le coach cumule et retire une variante sans refermer la liste', async ({ p
 
   // Retirer reste possible à la limite, sinon on serait coincé.
   await page.getByRole('button', { name: 'Strict', exact: true }).click();
-  await expect(cellule).toContainText('HIGH BAR + PAUSE');
+  await expect(pastilles).toHaveText(['HIGH BAR', 'PAUSE']);
   await expect(page.getByRole('button', { name: 'Lesté', exact: true })).toBeEnabled();
 });
 

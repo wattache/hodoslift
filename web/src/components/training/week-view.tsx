@@ -10,6 +10,7 @@ import { couleurDeLEcart, ecartDeLaSeance, formatAverageRPE, rpeDotColor, sessio
 import { SessionTable } from "./session-table";
 import { WeekOverview } from "./week-overview";
 import { cn } from "@/lib/utils";
+import { couleurDuJour, versJourDeCycle } from "@/lib/constants";
 import { Input } from "@/components/ui/input";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { ShareSessionDialog } from "@/components/training/share-session-dialog";
@@ -370,9 +371,11 @@ function BandeauDesSeances({ seances, ouverte, onChoisir }: {
                 une seule question, et elles pouvaient se contredire — une séance
                 tenue à 9 sur une cible de 9 donnait un point vert sous un badge
                 rouge. La pastille reste, elle porte le chiffre. */}
-            <span className={cn('w-full truncate text-[11px] font-semibold',
+            <span className={cn('flex w-full items-center gap-1.5 text-[11px] font-semibold',
                                 active ? 'text-foreground' : 'text-muted-foreground')}>
-              {s.name}
+              <span aria-hidden className="h-2 w-2 shrink-0 rounded-full"
+                    style={{ background: couleurDuJour(versJourDeCycle(s.name)) }} />
+              <span className="truncate">{s.name}</span>
             </span>
             {/* ⚠️ LE RPE, PLUS LE TONNAGE (William, 12/09). Un badge de 28 px de
                 haut ne porte qu'un chiffre, et entre les deux c'est le ressenti
@@ -526,6 +529,10 @@ function SessionCard({
   const couleurEcart = couleurDeLEcart(ecart);
   const accentColor = couleurEcart ?? (complete ? "var(--success)" : "var(--border)");
   const movable = coachEdit && !!onMove;
+  /* Le repère du jour, tiré du NOM : la séance ne porte pas de jour, et ses
+     noms générés sont « Lundi » ou « J2 ». Un autre nom reste gris. */
+  const teinte = couleurDuJour(versJourDeCycle(session.name));
+  const coach = mode === "coach";
   return (
     <div
       draggable={movable}
@@ -558,10 +565,14 @@ function SessionCard({
         }
       }}
       className={cn(
-        "overflow-hidden rounded-lg border border-gold/35 bg-card transition-colors",
+        "overflow-hidden bg-card transition-colors",
+        coach ? "rounded-2xl" : "rounded-lg border border-gold/35",
         dragIdx === index && "opacity-40",
       )}
-      style={{ boxShadow: `inset 4px 0 0 ${accentColor}` }}
+      // Côté coach, le liseré est celui du JOUR ; l'écart reste lisible sur le RPE moyen.
+      style={{ boxShadow: coach
+        ? `inset 3px 0 0 ${teinte}, inset 0 0 0 1px var(--border)`
+        : `inset 4px 0 0 ${accentColor}` }}
     >
       <div className="flex items-center gap-1 pr-3">
         {renaming !== null ? (
@@ -607,7 +618,8 @@ function SessionCard({
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-baseline gap-x-2">
-              <span className="min-w-0 max-w-full truncate text-sm font-semibold">{session.name}</span>
+              <span className={cn("min-w-0 max-w-full truncate font-semibold",
+                coach ? "font-display text-xl uppercase tracking-wide" : "text-sm")}>{session.name}</span>
               <span className="shrink-0 whitespace-nowrap text-[11px] uppercase tracking-wider text-muted-foreground">
                 {done}/{total} {t("session.exos")}
               </span>
@@ -717,7 +729,7 @@ function SessionCard({
           </>
         )}
       </div>
-      <div className="border-t border-border/80 bg-background/35 p-2.5 sm:p-3">
+      <div className={cn("border-t p-2.5 sm:p-3", coach ? "border-border/50" : "border-border/80 bg-background/35")}>
           {onUpdateForm && canEditSelectedAthlete && (
             <FormRating value={session.formOfTheDay} onChange={onUpdateForm} />
           )}
