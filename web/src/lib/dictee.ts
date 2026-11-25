@@ -2,110 +2,102 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 /** LA DICTÉE — le coach parle, le texte s'écrit dans la zone où il tape.
  *
- *  C'est la reconnaissance vocale DU NAVIGATEUR (`SpeechRecognition`) : rien à
- *  installer, pas de fournisseur de plus. Chrome et Safari la fournissent,
- *  Firefox non — `disponible` le dit, et le bouton n'existe que là où elle est.
+ *  Le navigateur ENREGISTRE (`MediaRecorder`) ; c'est brokkr qui transcrit, par
+ *  Speech-to-Text de Google, avec les noms de la bibliothèque comme vocabulaire.
+ *  La reconnaissance propre aux navigateurs n'en accepte aucun : Safari lisait
+ *  « deep » pour « dips ».
  *
- *  ⚠️ LA CLASSE NE PROUVE PAS LE SERVICE. Les navigateurs bâtis sur Chromium
- *  l'exposent tous, mais seul Chrome a le service de Google derrière : ailleurs
- *  l'écoute s'arrête aussitôt sur `network`. Brave se reconnaît (`navigator.brave`)
- *  et n'a donc pas de bouton ; les autres le découvrent à l'essai (`sansService`).
+ *  ⚠️ LA VOIX PASSE PAR HODOS, puis chez Google (région `eu`). Rien n'est gardé.
  *
- *  ⚠️ LA VOIX NE PASSE PAS PAR HODOS. Le navigateur l'envoie à son propre
- *  service (Google pour Chrome, Apple pour Safari) et ne rend que du texte. */
-
-/** Ce que le navigateur rend : une suite de morceaux, chacun avec sa meilleure lecture. */
-interface Resultats { readonly length: number; [rang: number]: { [rang: number]: { transcript: string } } }
-interface Reconnaissance {
-  lang: string;
-  continuous: boolean;
-  interimResults: boolean;
-  onresult: ((evenement: { results: Resultats }) => void) | null;
-  onerror: ((evenement: { error: string }) => void) | null;
-  onend: (() => void) | null;
-  start(): void;
-  stop(): void;
-  abort(): void;
-}
-type Fabrique = new () => Reconnaissance;
-
-const fabrique = (): Fabrique | null => {
-  if (typeof window === 'undefined' || 'brave' in navigator) return null;
-  const fenetre = window as unknown as { SpeechRecognition?: Fabrique; webkitSpeechRecognition?: Fabrique };
-  return fenetre.SpeechRecognition ?? fenetre.webkitSpeechRecognition ?? null;
-};
+ *  ⚠️ UNE MINUTE AU PLUS : au-delà, Google refuse l'envoi. L'écoute se coupe
+ *  seule avant, et ce qui a été dit part. */
 
 /** La langue de reconnaissance pour une langue de l'interface. */
 const LANGUES: Record<string, string> = { fr: 'fr-FR', en: 'en-US', pl: 'pl-PL' };
 export const langueDeDictee = (langueDeLInterface: string | undefined): string =>
   LANGUES[(langueDeLInterface ?? '').slice(0, 2)] ?? 'fr-FR';
 
-/** Le texte de la zone pendant la dictée : ce qu'elle portait AVANT, puis ce qui
- *  vient d'être dit. Les morceaux se relisent tous à chaque fois — le navigateur
- *  corrige les derniers au fil de l'écoute. */
-export function texteDicte(avant: string, resultats: Resultats): string {
-  let dit = '';
-  for (let i = 0; i < resultats.length; i += 1) dit += resultats[i][0].transcript;
-  dit = dit.replace(/\s+/g, ' ').trim();
+/** L'écoute s'arrête d'elle-même ici, sous la minute que Google accepte. */
+export const DUREE_MAX_MS = 55_000;
+
+/** Le texte de la zone après la dictée : ce qu'elle portait AVANT, puis ce qui a été dit. */
+export function texteDicte(avant: string, dit: string): string {
+  const propre = dit.replace(/\s+/g, ' ').trim();
   const debut = avant.trimEnd();
-  return debut && dit ? `${debut} ${dit}` : debut || dit;
+  return debut && propre ? `${debut} ${propre}` : debut || propre;
 }
 
-/** Pourquoi la dictée s'est arrêtée sans rien rendre. `refus` : le micro est
- *  interdit à la page ; `sansService` : le navigateur n'a personne pour
- *  transcrire ; `panne` : tout le reste. Un silence n'est pas une erreur. */
-export type ErreurDeDictee = 'refus' | 'sansService' | 'panne';
-const SILENCES = new Set(['no-speech', 'aborted']);
-const REFUS = new Set(['not-allowed', 'service-not-allowed']);
-const erreurDe = (code: string): ErreurDeDictee =>
-  REFUS.has(code) ? 'refus' : code === 'network' ? 'sansService' : 'panne';
+/** Ce qui transcrit un enregistrement : brokkr, en pratique. */
+export type Transcrire = (audio: Blob, langue: string) => Promise<string>;
 
-export function useDictee(langue: string, surTexte: (texte: string) => void) {
+/** Pourquoi la dictée n'a rien rendu. `refus` : le micro est interdit à la page ;
+ *  `panne` : l'enregistrement ou la transcription a échoué. Un silence n'est pas
+ *  une erreur : il rend un texte vide. */
+export type ErreurDeDictee = 'refus' | 'panne';
+
+const sait = (): boolean =>
+  typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
+  && typeof MediaRecorder !== 'undefined';
+
+export function useDictee(langue: string, transcrire: Transcrire | undefined, surTexte: (texte: string) => void) {
   const [ecoute, setEcoute] = useState(false);
+  const [transcription, setTranscription] = useState(false);
   const [erreur, setErreur] = useState<ErreurDeDictee | null>(null);
-  const reconnaissance = useRef<Reconnaissance | null>(null);
+  const enregistreur = useRef<MediaRecorder | null>(null);
+  // Chaque dictée a son numéro : un résultat qui arrive pour une dictée coupée
+  // entre-temps n'écrit plus rien.
+  const dictee = useRef(0);
   const rendre = useRef(surTexte);
   rendre.current = surTexte;
 
-  /** Coupe l'écoute SANS rendre ce qui restait à dire : le coach a repris la
-   *  main (une frappe, un envoi), et un dernier morceau réécrirait par-dessus. */
+  /** Coupe la dictée SANS rendre ce qui a été dit : le coach a repris la main
+   *  (une frappe, un envoi), et le texte transcrit réécrirait par-dessus. */
   const couper = useCallback(() => {
-    const r = reconnaissance.current;
-    if (!r) return;
-    r.onresult = null;
-    r.abort();
+    dictee.current += 1;
+    setTranscription(false);
+    const r = enregistreur.current;
+    if (r && r.state !== 'inactive') r.stop();
   }, []);
 
-  /** Démarre l'écoute à la suite de `avant` — ou l'arrête si elle tourne, en
-   *  gardant les derniers mots. */
-  const basculer = useCallback((avant: string) => {
-    if (reconnaissance.current) { reconnaissance.current.stop(); return; }
-    const Classe = fabrique();
-    if (!Classe) return;
-    const r = new Classe();
-    r.lang = langue;
-    r.interimResults = true;
-    // ⚠️ Sur Android, l'écoute continue de Chrome rend chaque morceau en répétant
-    // les précédents : une phrase par appui, et le texte s'ajoute au précédent.
-    r.continuous = !/Android/i.test(navigator.userAgent);
-    r.onresult = evenement => rendre.current(texteDicte(avant, evenement.results));
-    r.onerror = evenement => {
-      if (!SILENCES.has(evenement.error)) setErreur(erreurDe(evenement.error));
-    };
-    r.onend = () => { reconnaissance.current = null; setEcoute(false); };
-    reconnaissance.current = r;
+  /** Démarre l'enregistrement à la suite de `avant` — ou l'arrête s'il tourne, et
+   *  la transcription part. */
+  const basculer = useCallback(async (avant: string) => {
+    if (enregistreur.current) { enregistreur.current.stop(); return; }
+    if (!transcrire) return;
+    const numero = ++dictee.current;
     setErreur(null);
+    let flux: MediaStream;
     try {
-      r.start();
-      setEcoute(true);
-    } catch {
-      reconnaissance.current = null;
-      setErreur('panne');
+      flux = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (e) {
+      setErreur(e instanceof DOMException && e.name === 'NotAllowedError' ? 'refus' : 'panne');
+      return;
     }
-  }, [langue]);
+    // Coupée pendant que le navigateur demandait le micro : on le rend aussitôt.
+    if (numero !== dictee.current) { flux.getTracks().forEach(piste => piste.stop()); return; }
+    const r = new MediaRecorder(flux);
+    const morceaux: Blob[] = [];
+    const delai = setTimeout(() => { if (r.state !== 'inactive') r.stop(); }, DUREE_MAX_MS);
+    r.ondataavailable = e => { if (e.data.size > 0) morceaux.push(e.data); };
+    r.onstop = () => {
+      clearTimeout(delai);
+      flux.getTracks().forEach(piste => piste.stop());
+      enregistreur.current = null;
+      setEcoute(false);
+      if (numero !== dictee.current || morceaux.length === 0) return;
+      setTranscription(true);
+      transcrire(new Blob(morceaux, { type: r.mimeType }), langue)
+        .then(dit => { if (numero === dictee.current) rendre.current(texteDicte(avant, dit)); })
+        .catch(() => { if (numero === dictee.current) setErreur('panne'); })
+        .finally(() => { if (numero === dictee.current) setTranscription(false); });
+    };
+    enregistreur.current = r;
+    r.start();
+    setEcoute(true);
+  }, [langue, transcrire]);
 
   // La zone disparaît : le micro ne reste pas ouvert derrière elle.
-  useEffect(() => () => { reconnaissance.current?.abort(); }, []);
+  useEffect(() => () => { couper(); }, [couper]);
 
-  return { disponible: fabrique() !== null, ecoute, erreur, basculer, couper };
+  return { disponible: !!transcrire && sait(), ecoute, transcription, erreur, basculer, couper };
 }

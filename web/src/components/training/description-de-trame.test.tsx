@@ -9,8 +9,7 @@ import { DescriptionDeTrame } from './description-de-trame';
 beforeAll(async () => { await i18n.changeLanguage('fr'); });
 afterEach(() => {
   cleanup();
-  delete (window as unknown as Record<string, unknown>).webkitSpeechRecognition;
-  delete (navigator as unknown as Record<string, unknown>).brave;
+  vi.unstubAllGlobals();
 });
 
 const proposition = (inconnus: string[] = []): TrameProposal => ({
@@ -95,96 +94,96 @@ describe('décrire ses retouches', () => {
   });
 });
 
-/** Le navigateur qui sait écouter, réduit à ce que la dictée lui demande. */
-class FausseEcoute {
-  static derniere: FausseEcoute | null = null;
-  lang = ''; continuous = false; interimResults = false;
-  onresult: ((e: { results: unknown }) => void) | null = null;
-  onerror: ((e: { error: string }) => void) | null = null;
-  onend: (() => void) | null = null;
-  demarree = false; coupee = false;
-  constructor() { FausseEcoute.derniere = this; }
-  start() { this.demarree = true; }
-  stop() { this.onend?.(); }
-  abort() { this.coupee = true; this.onend?.(); }
-  dire(...dits: string[]) {
-    this.onresult?.({ results: Object.assign(dits.map(transcript => [{ transcript }]), { length: dits.length }) });
+/** Le navigateur qui enregistre, réduit à ce que la dictée lui demande. */
+class FauxEnregistreur {
+  static dernier: FauxEnregistreur | null = null;
+  state: 'inactive' | 'recording' = 'inactive';
+  mimeType = 'audio/mp4';
+  ondataavailable: ((e: { data: Blob }) => void) | null = null;
+  onstop: (() => void) | null = null;
+  constructor() { FauxEnregistreur.dernier = this; }
+  start() { this.state = 'recording'; }
+  stop() {
+    this.state = 'inactive';
+    this.ondataavailable?.({ data: new Blob(['son'], { type: this.mimeType }) });
+    this.onstop?.();
   }
 }
-const avecLEcoute = () => {
-  (window as unknown as Record<string, unknown>).webkitSpeechRecognition = FausseEcoute;
-  FausseEcoute.derniere = null;
+const piste = { stop: vi.fn() };
+const avecLeMicro = (refus = false) => {
+  vi.stubGlobal('MediaRecorder', FauxEnregistreur);
+  Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: {
+    getUserMedia: refus ? () => Promise.reject(new DOMException('non', 'NotAllowedError'))
+                        : () => Promise.resolve({ getTracks: () => [piste] }),
+  } });
+  FauxEnregistreur.dernier = null;
 };
-const ecoute = () => FausseEcoute.derniere!;
+const enregistreur = () => FauxEnregistreur.dernier!;
+/** Une transcription qu'on rend quand on veut. */
+const transcription = () => {
+  let rendre: (texte: string) => void = () => {};
+  let echouer: (e: Error) => void = () => {};
+  const fn = vi.fn((_audio: Blob, _langue: string) => new Promise<string>((ok, ko) => { rendre = ok; echouer = ko; }));
+  return { fn, rendre: (t: string) => act(async () => { rendre(t); }), echouer: () => act(async () => { echouer(new Error('503')); }) };
+};
+const dicter = () => act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Dicter' })); });
+const arreter = () => act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Arrêter la dictée' })); });
 
-/** William, 24/11 : « on peut intégrer les vocaux ? » — le micro du navigateur,
- *  là où il existe.
- *  MUTATIONS QUI ROUGISSENT : le bouton montré sans reconnaissance ; ce qui est
- *  dit écrit ailleurs que dans la zone, ou à la place de ce qu'elle portait ; une
- *  frappe qui laisse la dictée réécrire par-dessus ; un refus du micro muet ;
- *  le bouton montré à Brave ; `network` rendu comme une panne quelconque. */
+/** William, 25/11 : Safari lisait « deep » pour « dips » — la voix part chez
+ *  brokkr, qui transcrit avec la bibliothèque.
+ *  MUTATIONS QUI ROUGISSENT : le micro montré sans transcription ; ce qui est dit
+ *  écrit à la place de ce que la zone portait ; une frappe qui laisse la
+ *  transcription réécrire par-dessus ; un refus du micro muet ; un échec muet. */
 describe('dicter ses retouches', () => {
-  it('ne montre pas de micro à un navigateur qui ne sait pas écouter', () => {
+  it('ne montre pas de micro sans transcription ni enregistreur', () => {
+    avecLeMicro();
     monter();
+    expect(screen.queryByRole('button', { name: 'Dicter' })).toBeNull();
+    cleanup();
+    vi.stubGlobal('MediaRecorder', undefined);
+    monter({ onTranscrire: transcription().fn });
     expect(screen.queryByRole('button', { name: 'Dicter' })).toBeNull();
   });
 
-  // Brave expose la classe sans service derrière : l'écoute n'y démarre jamais.
-  it('ne montre pas de micro à Brave, qui expose l’écoute sans pouvoir transcrire', () => {
-    avecLEcoute();
-    (navigator as unknown as Record<string, unknown>).brave = {};
-    monter();
-    expect(screen.queryByRole('button', { name: 'Dicter' })).toBeNull();
-  });
-
-  it('dit qu’un navigateur sans service de transcription ne sait pas dicter', () => {
-    avecLEcoute();
-    monter();
-    fireEvent.click(screen.getByRole('button', { name: 'Dicter' }));
-    act(() => { ecoute().onerror?.({ error: 'network' }); ecoute().onend?.(); });
-    expect(screen.getByRole('alert').textContent).toBe('Ce navigateur ne sait pas dicter. Essaie Chrome ou Safari.');
-    fireEvent.click(screen.getByRole('button', { name: 'Dicter' }));
-    act(() => { ecoute().onerror?.({ error: 'audio-capture' }); ecoute().onend?.(); });
-    expect(screen.getByRole('alert').textContent).toBe('La dictée n’a pas démarré.');
-  });
-
-  it('écrit ce qui est dit à la suite de la zone, dans la langue de l’interface', () => {
-    avecLEcoute();
-    const { gestes } = monter();
+  it('écrit ce qui est dit à la suite de la zone, dans la langue de l’interface', async () => {
+    avecLeMicro();
+    const t = transcription();
+    const { gestes } = monter({ onTranscrire: t.fn });
     fireEvent.change(zone(), { target: { value: 'dips au lundi' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Dicter' }));
-    expect(ecoute().demarree).toBe(true);
-    expect(ecoute().lang).toBe('fr-FR');
-    act(() => ecoute().dire('et trois séries ', 'de shrug'));
+    await dicter();
+    expect(enregistreur().state).toBe('recording');
+    await arreter();
+    expect(t.fn).toHaveBeenCalledWith(expect.any(Blob), 'fr-FR');
+    expect(piste.stop).toHaveBeenCalled();
+    // Pendant la transcription, rien ne part.
+    expect((screen.getByRole('button', { name: 'Proposer' }) as HTMLButtonElement).disabled).toBe(true);
+    await t.rendre('et trois séries de shrug');
     expect(zone().value).toBe('dips au lundi et trois séries de shrug');
-    // Un second appui arrête l'écoute ; le texte reste, et part comme s'il était tapé.
-    fireEvent.click(screen.getByRole('button', { name: 'Arrêter la dictée' }));
-    expect(screen.getByRole('button', { name: 'Dicter' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Proposer' }));
     expect(gestes.onDecrire).toHaveBeenCalledWith('dips au lundi et trois séries de shrug');
   });
 
-  it('rend la main à la première frappe', () => {
-    avecLEcoute();
-    monter();
-    fireEvent.click(screen.getByRole('button', { name: 'Dicter' }));
-    const premiere = ecoute();
-    act(() => premiere.dire('dips au lundi'));
+  it('rend la main à la première frappe', async () => {
+    avecLeMicro();
+    const t = transcription();
+    monter({ onTranscrire: t.fn });
+    await dicter();
+    await arreter();
     fireEvent.change(zone(), { target: { value: 'dips au mardi' } });
-    expect(premiere.coupee).toBe(true);
-    act(() => premiere.dire('dips au lundi et puis'));
+    await t.rendre('dips au lundi');
     expect(zone().value).toBe('dips au mardi');
   });
 
-  it('dit que le micro est refusé', () => {
-    avecLEcoute();
-    monter();
-    fireEvent.click(screen.getByRole('button', { name: 'Dicter' }));
-    act(() => { ecoute().onerror?.({ error: 'not-allowed' }); ecoute().onend?.(); });
+  it('dit que le micro est refusé, et qu’une transcription a échoué', async () => {
+    avecLeMicro(true);
+    const t = transcription();
+    monter({ onTranscrire: t.fn });
+    await dicter();
     expect(screen.getByRole('alert').textContent).toBe('Le navigateur refuse le micro à cette page.');
-    // Un silence n'est pas une erreur.
-    fireEvent.click(screen.getByRole('button', { name: 'Dicter' }));
-    act(() => { ecoute().onerror?.({ error: 'no-speech' }); ecoute().onend?.(); });
-    expect(screen.queryByRole('alert')).toBeNull();
+    avecLeMicro();
+    await dicter();
+    await arreter();
+    await t.echouer();
+    expect(screen.getByRole('alert').textContent).toBe('La dictée n’a pas abouti. Tape ta demande, ou réessaie.');
   });
 });

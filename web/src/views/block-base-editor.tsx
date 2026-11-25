@@ -11,6 +11,7 @@ import { createEmptyBlockBase } from '@/lib/exercise';
 import { kindToWrite, parseTier } from '@/lib/exercise-kind';
 import { useApercuSemaine } from '@/api/hooks/use-apercu-semaine';
 import { useProposition } from '@/api/hooks/use-proposition';
+import { useTranscription } from '@/api/hooks/use-transcription';
 import { propositionSuivante, toursAEnvoyer } from '@/lib/echange-de-trame';
 import { useCreateLibraryEntry } from '@/api/hooks/use-library';
 import { DescriptionDeTrame } from '@/components/training/description-de-trame';
@@ -383,6 +384,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
   const apercuAJour = !!apercu && apercu.pour === (proposition?.base ?? draft);
 
   const redaction = useProposition(programId, blockId);
+  const transcrire = useTranscription(programId, blockId);
   const creerEntree = useCreateLibraryEntry();
   /** Le premier message porte sur le brouillon ; les suivants sur la PROPOSITION,
    *  que la grille continue de comparer au brouillon. */
@@ -1451,6 +1453,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
             onRemplacer={remplacerLInconnu}
             onAppliquer={() => void appliquerLaProposition()}
             onAbandonner={fermerLaProposition}
+            onTranscrire={transcrire}
           />
         )}
         {/* LA SEMAINE 1 NE SUIT PLUS LA TRAME : une retouche faite après la

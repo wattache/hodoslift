@@ -3,12 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { Loader2, Mic, PenLine } from 'lucide-react';
 
 import type { ProposalTurn, TrameProposal } from '@/api/types';
-import { langueDeDictee, useDictee } from '@/lib/dictee';
+import { langueDeDictee, useDictee, type Transcrire } from '@/lib/dictee';
 import { cn } from '@/lib/utils';
 
 const MESSAGES_DE_DICTEE = {
   refus: 'base.decrire.microRefuse',
-  sansService: 'base.decrire.dicteeSansService',
   panne: 'base.decrire.dicteeEnPanne',
 } as const;
 
@@ -25,8 +24,8 @@ const MESSAGES_DE_DICTEE = {
  *  exercices inconnus) et remonte les gestes. L'état vit dans l'éditeur, parce
  *  que c'est lui qui tient l'aperçu.
  *
- *  Le coach peut DICTER au lieu de taper, là où le navigateur sait écouter : le
- *  texte s'écrit dans la zone, il le relit, puis l'envoie comme s'il l'avait tapé.
+ *  Le coach peut DICTER au lieu de taper : brokkr transcrit, le texte s'écrit
+ *  dans la zone, il le relit, puis l'envoie comme s'il l'avait tapé.
  *
  *  ⚠️ UN EXERCICE INCONNU BLOQUE « APPLIQUER ». brokkr refuserait la ligne à
  *  l'enregistrement (`mouvement_inconnu`), et la trame entière avec elle : le
@@ -48,21 +47,24 @@ interface Props {
   onRemplacer: (inconnu: string, par: string) => void;
   onAppliquer: () => void;
   onAbandonner: () => void;
+  /** Absent : pas de micro. */
+  onTranscrire?: Transcrire;
 }
 
 export function DescriptionDeTrame({
   proposition, echange, change, reporte, enLigne, redaction, application,
-  onDecrire, onCreer, onRemplacer, onAppliquer, onAbandonner,
+  onDecrire, onCreer, onRemplacer, onAppliquer, onAbandonner, onTranscrire,
 }: Props) {
   const { t, i18n } = useTranslation();
   const [texte, setTexte] = useState('');
-  const dictee = useDictee(langueDeDictee(i18n.language), setTexte);
+  const dictee = useDictee(langueDeDictee(i18n.language), onTranscrire, setTexte);
   // Un tour de plus est arrivé (ou l'échange est clos) : la zone se vide. Une
   // demande restée sans réponse garde son texte, le coach n'a pas à le retaper.
   useEffect(() => { setTexte(''); }, [echange.length]);
 
   const vide = texte.trim() === '';
-  const envoiBloque = vide || redaction || application || !enLigne;
+  const envoiBloque = vide || redaction || application || !enLigne || dictee.transcription;
+  const micBloque = redaction || application || !enLigne || dictee.transcription;
   const envoyer = () => {
     if (envoiBloque) return;
     dictee.couper();
@@ -95,14 +97,14 @@ export function DescriptionDeTrame({
             aria-pressed={dictee.ecoute}
             aria-label={t(dictee.ecoute ? 'base.decrire.arreterLaDictee' : 'base.decrire.dicter')}
             title={t(dictee.ecoute ? 'base.decrire.arreterLaDictee' : 'base.decrire.dicter')}
-            disabled={redaction || application || !enLigne}
-            onClick={() => dictee.basculer(texte)}
+            disabled={micBloque}
+            onClick={() => void dictee.basculer(texte)}
             className={cn('flex h-7 w-7 items-center justify-center rounded-md border',
               dictee.ecoute ? 'animate-pulse border-destructive/60 bg-destructive/10 text-destructive'
                             : 'border-border text-muted-foreground hover:bg-muted hover:text-foreground',
-              (redaction || application || !enLigne) && 'cursor-not-allowed opacity-50')}
+              micBloque && 'cursor-not-allowed opacity-50')}
           >
-            <Mic className="h-3.5 w-3.5" />
+            {dictee.transcription ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Mic className="h-3.5 w-3.5" />}
           </button>
         )}
         <button

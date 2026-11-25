@@ -7832,6 +7832,138 @@
         }
       }
     },
+    "/programs/{program_id}/blocks/{block_id}/base/dictation": {
+      "post": {
+        "tags": [
+          "training"
+        ],
+        "summary": "Dictate",
+        "description": "Transcrit ce que le coach DIT de ses retouches — sans rien écrire.\n\nLe texte revient dans la zone de description, que le coach relit avant de\nl'envoyer à `base/proposal`.\n\nRaises:\n    ErreurMetier: `dictee_trop_longue` (413), `dictee_indisponible` (503) — par\n        `dictee.transcrire`.",
+        "operationId": "dictate_programs__program_id__blocks__block_id__base_dictation_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "program_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Program Id"
+            }
+          },
+          {
+            "name": "block_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Block Id"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "fr-FR",
+                "en-US",
+                "pl-PL"
+              ],
+              "type": "string",
+              "default": "fr-FR",
+              "title": "Lang"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_dictate_programs__program_id__blocks__block_id__base_dictation_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TexteDicte"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authentifié, mais hors de son périmètre.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Fichier trop volumineux.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dépendance indisponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/programs/{program_id}/blocks/{block_id}/generate-week": {
       "post": {
         "tags": [
@@ -13497,6 +13629,20 @@
         "title": "BlockPatch",
         "description": "⚠️ PAS de dates, comme le macro : la période d'un bloc se DÉDUIT de ses\nsemaines (`blocs_lus`). `training_blocks` n'a plus de colonnes de dates."
       },
+      "Body_dictate_programs__program_id__blocks__block_id__base_dictation_post": {
+        "properties": {
+          "audio": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "Audio"
+          }
+        },
+        "type": "object",
+        "required": [
+          "audio"
+        ],
+        "title": "Body_dictate_programs__program_id__blocks__block_id__base_dictation_post"
+      },
       "Body_televerser_media_bilan_medias_demo_post": {
         "properties": {
           "file": {
@@ -15299,8 +15445,10 @@
               "media_trop_lourd",
               "media_format_refuse",
               "photo_pas_png",
+              "dictee_trop_longue",
               "base_injoignable",
               "redacteur_indisponible",
+              "dictee_indisponible",
               "corps_invalide"
             ],
             "title": "Code"
@@ -22809,6 +22957,21 @@
         "additionalProperties": false,
         "type": "object",
         "title": "TestPatch"
+      },
+      "TexteDicte": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "TexteDicte",
+        "description": "Ce que le coach a dit — vide s'il n'y a eu que du silence."
       },
       "TourPrecedent": {
         "properties": {
