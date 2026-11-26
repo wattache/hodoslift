@@ -240,6 +240,7 @@ export function WeekView({ week, sessionInitiale, mode = "athlete", allowCoachMo
           seances={seancesDeLaSemaine}
           ouverte={seanceAffichee}
           onChoisir={ouvrirLaSeance}
+          coach={effectiveMode === "coach"}
         />
       )}
       </div>
@@ -325,10 +326,12 @@ export function WeekView({ week, sessionInitiale, mode = "athlete", allowCoachMo
  *  un point d'ÉCART (cible↔ressenti) et une pastille de RPE ABSOLU — au même
  *  barème de couleurs, pour une seule question ; elles pouvaient se contredire.
  *  C'est la pastille qui reste, parce qu'elle porte aussi le chiffre. */
-function BandeauDesSeances({ seances, ouverte, onChoisir }: {
+function BandeauDesSeances({ seances, ouverte, onChoisir, coach }: {
   seances: SessionEditing[];
   ouverte: string | null;
   onChoisir: (id: string) => void;
+  /** Le point de couleur du jour ne vaut que pour le coach. */
+  coach: boolean;
 }) {
   // Une seule séance : le bandeau ne choisirait rien, il ferait un doublon du
   // titre juste en dessous.
@@ -373,8 +376,8 @@ function BandeauDesSeances({ seances, ouverte, onChoisir }: {
                 rouge. La pastille reste, elle porte le chiffre. */}
             <span className={cn('flex w-full items-center gap-1.5 text-[11px] font-semibold',
                                 active ? 'text-foreground' : 'text-muted-foreground')}>
-              <span aria-hidden className="h-2 w-2 shrink-0 rounded-full"
-                    style={{ background: couleurDuJour(versJourDeCycle(s.name)) }} />
+              {coach && <span aria-hidden className="h-2 w-2 shrink-0 rounded-full"
+                    style={{ background: couleurDuJour(versJourDeCycle(s.name)) }} />}
               <span className="truncate">{s.name}</span>
             </span>
             {/* ⚠️ LE RPE, PLUS LE TONNAGE (William, 12/09). Un badge de 28 px de

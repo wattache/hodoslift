@@ -347,7 +347,7 @@ export function EnteteDuProgramme({ macros, week, selectedMacroId, selectedBlock
       {/* LE FILET DORÉ FERME LA CARTE. Il était le `border-b-2 border-gold` de
           l'en-tête de `WeekView` ; il vaut maintenant pour toute la carte — ici
           s'arrête le chrome, en dessous commence la séance. */}
-      <div className="h-px bg-gradient-to-r from-gold/80 via-gold/25 to-transparent" aria-hidden />
+      <div className={coachMode ? "h-px bg-gradient-to-r from-gold/80 via-gold/25 to-transparent" : "h-0.5 bg-gold"} aria-hidden />
     </section>
   );
 }
@@ -364,6 +364,9 @@ export function EnteteDuProgramme({ macros, week, selectedMacroId, selectedBlock
 function EnteteDeSemaine({ week, coachMode, onChangerLaFin }: {
   week: WeekEditing; coachMode: boolean; onChangerLaFin?: (fin: string) => void;
 }) {
+  const libelle = coachMode
+    ? "text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/80"
+    : "font-display text-[11px] uppercase tracking-[0.16em] text-muted-foreground";
   const { t } = useTranslation();
   const totalTon = (week.sessions ?? []).reduce((total, s) => total + sessionTonnage(s), 0);
   const averageRPE = weekAverageRPE(week);
@@ -392,21 +395,23 @@ function EnteteDeSemaine({ week, coachMode, onChangerLaFin }: {
           </div>
         )}
       </div>
-      <div className="flex items-end divide-x divide-border/70 pb-[3px] [&>div]:px-5 [&>div:first-child]:pl-0 [&>div:last-child]:pr-0 [&>div]:text-right">
+      <div className={coachMode
+        ? "flex items-end divide-x divide-border/70 pb-[3px] [&>div]:px-5 [&>div:first-child]:pl-0 [&>div:last-child]:pr-0 [&>div]:text-right"
+        : "flex items-end gap-6 pb-[3px]"}>
         <div>
-          <div className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/80">
+          <div className={libelle}>
             {t("week.sessionsUnit")}
           </div>
           <div className="mt-1 font-mono text-[22px] leading-none">{(week.sessions ?? []).length}</div>
         </div>
         <div>
-          <div className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/80">
+          <div className={libelle}>
             {t("week.tonnageUnit")}
           </div>
           <div className="mt-1 font-mono text-[22px] font-medium leading-none text-gold">{formatKg(totalTon)}</div>
         </div>
         <div>
-          <div className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/80">{t('base.rpe')}</div>
+          <div className={libelle}>{t('base.rpe')}</div>
           <div className="mt-1 font-mono text-[22px] leading-none"
                style={weekRPEColor ? { color: weekRPEColor } : undefined}>
             {formatAverageRPE(averageRPE)}
