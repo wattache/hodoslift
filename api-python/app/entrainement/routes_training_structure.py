@@ -13,7 +13,7 @@ trois niveaux : avec `max + 1`, un trou finit en doublon, que le Tracking FUSION
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends, File, UploadFile, status
+from fastapi import APIRouter, Depends, status
 
 from app.socle.erreurs import erreurs
 from app.socle.audit import log_write
@@ -38,8 +38,8 @@ from app.entrainement.generation_semaine import generer_semaine
 from app.entrainement.semaine_suivante import semaine_suivante
 from app.entrainement.avancement_objectifs import cle_du_lien
 from app.entrainement.training_tree import objectifs_du_bloc, read_block_weeks, version_des_objectifs
-from app.entrainement.schemas_training_lecture import PropositionDeTrame, SemaineComparee, SemaineLue, TexteDicte
-from app.entrainement import dictee, redacteur
+from app.entrainement.schemas_training_lecture import PropositionDeTrame, SemaineComparee, SemaineLue
+from app.entrainement import redacteur
 from app.bibliotheque.vocabulaire import vocabulaire_du_programme
 from app.entrainement.alignement_semaine import (
     aligner_la_semaine_1, raison_de_ne_pas_aligner, seances_voulues,
@@ -459,38 +459,6 @@ def propose_base(program_id: str, block_id: str, payload: BaseProposal,
     return {"base": redacteur.base_au_contrat(proposition["base"]),
             "remarks": proposition["remarks"],
             "unknownMovements": proposition["unknownMovements"]}
-
-
-@router.post("/blocks/{block_id}/base/dictation", response_model=TexteDicte,
-             responses=erreurs(401, 403, 404, 413, 503))
-def dictate(program_id: str, block_id: str, lang: Literal["fr-FR", "en-US", "pl-PL"] = "fr-FR",
-            audio: UploadFile = File(...), access: ProgramAccess = Depends(_coach)) -> dict:
-    """Transcrit ce que le coach DIT de ses retouches — sans rien écrire.
-
-    Le texte revient dans la zone de description, que le coach relit avant de
-    l'envoyer à `base/proposal`.
-
-    Raises:
-        ErreurMetier: `dictee_trop_longue` (413), `dictee_indisponible` (503) — par
-            `dictee.transcrire`."""
-    # La TAILLE avant le contenu, puis le contenu : `size` est optionnelle.
-    if audio.size is not None and audio.size > dictee.AUDIO_MAX:
-        raise ErreurMetier("dictee_trop_longue", status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-                           "La dictée dépasse une minute.")
-    son = audio.file.read(dictee.AUDIO_MAX + 1)
-    if len(son) > dictee.AUDIO_MAX:
-        raise ErreurMetier("dictee_trop_longue", status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-                           "La dictée dépasse une minute.")
-    with get_session() as conn:
-        metier.verifier(conn, "bloc", program_id, block_id)
-        vocabulaire = vocabulaire_du_programme(conn, program_id)
-    # Connexion rendue avant l'appel à Google, comme pour le rédacteur.
-    texte = dictee.transcrire(son, lang, vocabulaire)
-    # Ni l'audio ni le texte dans le journal : la longueur seulement.
-    log_write(uid=access.claims["uid"], resource="training_base_dictation",
-              doc_path=f"programs/{program_id}/blocks/{block_id}/base/dictation",
-              fields=["dictation"], count=len(texte))
-    return {"text": texte}
 
 
 @router.post("/blocks/{block_id}/generate-week", status_code=status.HTTP_201_CREATED,

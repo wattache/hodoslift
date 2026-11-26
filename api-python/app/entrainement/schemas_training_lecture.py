@@ -535,14 +535,6 @@ class MouvementInconnu(BaseModel):
     suggestions: list[str]
 
 
-class TexteDicte(BaseModel):
-    """Ce que le coach a dit — vide s'il n'y a eu que du silence."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    text: str
-
-
 class PropositionDeTrame(BaseModel):
     """La trame retouchée selon la description — RIEN n'est écrit.
 

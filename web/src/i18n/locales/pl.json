@@ -236,7 +236,8 @@
       "dicter": "Dyktuj",
       "arreterLaDictee": "Zatrzymaj dyktowanie",
       "microRefuse": "Przeglądarka odmawia tej stronie dostępu do mikrofonu.",
-      "dicteeEnPanne": "Dyktowanie się nie powiodło. Wpisz prośbę albo spróbuj ponownie.",
+      "dicteeEnPanne": "Dyktowanie nie ruszyło.",
+      "dicteeSansService": "Ta przeglądarka nie obsługuje dyktowania. Spróbuj w Chrome lub Safari.",
       "inconnu": "„{{nom}}” nie ma w bibliotece.",
       "creer": "Utwórz ćwiczenie",
       "remplacerPar": "Zastąp przez {{nom}}"

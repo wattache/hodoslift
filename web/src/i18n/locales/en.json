@@ -219,7 +219,8 @@
       "dicter": "Dictate",
       "arreterLaDictee": "Stop dictating",
       "microRefuse": "The browser denies this page the microphone.",
-      "dicteeEnPanne": "Dictation did not go through. Type your request, or try again.",
+      "dicteeEnPanne": "Dictation did not start.",
+      "dicteeSansService": "This browser cannot dictate. Try Chrome or Safari.",
       "inconnu": "“{{nom}}” is not in the library.",
       "creer": "Create the exercise",
       "remplacerPar": "Replace with {{nom}}"

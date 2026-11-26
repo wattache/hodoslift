@@ -404,14 +404,11 @@ CODES: dict[str, str] = {
     "media_trop_lourd": "Image trop lourde pour la médiathèque du bilan.",
     "media_format_refuse": "Format d'image refusé : PNG ou JPEG attendus.",
     "photo_pas_png": "Un fichier PNG est attendu.",
-    "dictee_trop_longue": "La dictée dépasse une minute.",
     # — Infrastructure ——————————————————————————————————————
     "base_injoignable": "La base de données ne répond pas.",
     # Clé absente, service en panne ou délai dépassé : la trame se retouche
     # toujours à la main.
     "redacteur_indisponible": "La rédaction assistée ne répond pas pour le moment.",
-    # Google ne répond pas ou refuse : le coach tape au lieu de dicter.
-    "dictee_indisponible": "La dictée ne répond pas pour le moment.",
     # — Le filet ————————————————————————————————————————————
     # ⚠️ La validation de Pydantic a son code à elle, distinct des 422 MÉTIER :
     # c'est la FORME du corps qui ne colle pas, pas une règle du domaine. Les

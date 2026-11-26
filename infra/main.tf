@@ -67,7 +67,6 @@ resource "google_project_service" "apis" {
     "monitoring.googleapis.com",
     "secretmanager.googleapis.com",
     "cloudscheduler.googleapis.com",
-    "speech.googleapis.com",
   ])
 
   service            = each.value
