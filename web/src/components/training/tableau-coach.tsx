@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { ChevronsDownUp, ChevronsUpDown, ChevronDown, ChevronUp, Clock3, CopyPlus, Dumbbell, Flame, HeartPulse, Link2, Link2Off, Lock, LockOpen, Trash2, Video } from "lucide-react";
+import { ChevronsDownUp, ChevronsUpDown, ChevronDown, ChevronUp, Clock3, CopyPlus, Link2, Lock, LockOpen, Trash2, Video } from "lucide-react";
 import { useTranslation } from 'react-i18next';
 
 import type { ExerciseKind, SessionEditing } from '@/api/types';
@@ -42,8 +42,6 @@ import { SensElastique } from "@/components/training/sens-elastique";
  *  ⚠️ LE RÉEL RESTE EN LECTURE : il vient de l'athlète, le coach le lit, il ne
  *  l'écrit pas. Le pied du tableau le dit. */
 
-/** Une icône par nature : lisible d'un coup d'œil, et tient dans 28 px. */
-const KIND_ICONE = { training: Dumbbell, warmup: Flame, rehab: HeartPulse } as const;
 const FORMATS = ["", "EMOM", "AMRAP", "CLUSTER"];
 
 /** Huit colonnes, largeurs fixes sauf le nom (brief §2). */
@@ -69,12 +67,15 @@ const DANS_LA_BOITE = "h-8 border-transparent bg-transparent px-1.5 text-[13px] 
  *  assistance) : aucune case tant qu'on ne survole pas. */
 const TEXTE = "h-8 border-transparent bg-transparent px-1 hover:border-border [&>svg:last-child]:opacity-0 hover:[&>svg:last-child]:opacity-100 focus:[&>svg:last-child]:opacity-100";
 
-/** La tuile de nature, devant le nom : or pour l'entraînement, orange pour
- *  l'échauffement, vert pour le kiné. */
-const TUILE_DE_NATURE = {
-  training: "bg-gold/12 text-gold hover:bg-gold/20",
-  warmup: "bg-[var(--warning)]/15 text-[var(--warning)] hover:bg-[var(--warning)]/25",
-  rehab: "bg-success/15 text-success hover:bg-success/25",
+/** Les variantes se lisent comme une légende, pas comme des étiquettes. */
+const VARIANTES_EN_TEXTE = "[&_span.rounded-full]:bg-transparent [&_span.rounded-full]:px-0 [&_span.rounded-full]:pr-1.5 [&_span.rounded-full]:font-mono [&_span.rounded-full]:text-[10.5px] [&_span.rounded-full]:font-normal [&_span.rounded-full]:lowercase [&_span.rounded-full]:text-muted-foreground";
+
+/** Le point de nature, devant le nom : creux pour l'entraînement (presque
+ *  toutes les lignes), orange pour l'échauffement, vert pour le kiné. */
+const POINT_DE_NATURE = {
+  training: "ring-1 ring-inset ring-muted-foreground/35",
+  warmup: "bg-[var(--warning)]",
+  rehab: "bg-success",
 } as const;
 
 const LIBELLE = "mb-1 block font-display text-[11px] uppercase tracking-[0.14em] text-muted-foreground";
@@ -264,7 +265,6 @@ export function TableauCoach({
             <ObjectifsPastille mouvement={ex.name} objectifs={objectifsDeLaLigne} />
           );
           const natureDeLaLigne = ex.kind && !isTraining(ex) ? ex.kind : "training";
-          const Icone = KIND_ICONE[natureDeLaLigne];
           const suivantKind = kindSuivant(ex.kind);
           const verrouille = !!ex.weightLocked;
           const resumeDuTour = enGroupe && isGroupStart ? [
@@ -302,9 +302,12 @@ export function TableauCoach({
                 "group/ligne relative overflow-visible rounded-[10px]",
                 // Le groupe se lit comme un CADRE : bordé sur ses côtés, ouvert entre ses lignes.
                 enGroupe && cn("rounded-none border-x",
-                  chrono ? "border-metric/30 bg-metric/[0.05]" : "border-gold/30 bg-gold/[0.05]",
-                  !suiteDuGroupe && "mt-1.5 rounded-t-[14px] border-t pt-1.5",
-                  finDuGroupe && "mb-1.5 rounded-b-[14px] border-b pb-1"),
+                  chrono ? "border-metric/25 bg-metric/[0.035]" : "border-gold/25 bg-gold/[0.035]",
+                  !suiteDuGroupe && "mt-1.5 rounded-t-xl border-t pt-1.5",
+                  finDuGroupe && "mb-1.5 rounded-b-xl border-b pb-1"),
+                // Entre deux lignes libres, un filet doré qui s'efface vers les bords.
+                !enGroupe && !isOpen && !!suivante && !suivante.groupId &&
+                  "after:pointer-events-none after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-gradient-to-r after:from-transparent after:via-gold/20 after:to-transparent",
                 dragIdx === i && "opacity-40",
                 isOpen && !enGroupe && "my-1 border border-gold/35 bg-gold/5 shadow-[0_10px_24px_rgba(0,0,0,0.12)]",
               )}
@@ -314,17 +317,17 @@ export function TableauCoach({
                 <div data-entete-du-groupe className="flex items-center gap-2.5 px-3 pb-1">
                   {onSetGroupKind
                     ? <ChoixDeNature nature={natureDuGroupe} taille={membres} onChange={(n) => onSetGroupKind(i, n)}
-                                     className={cn("h-5 rounded-full border-0 bg-gold/15 px-2 text-[10px] tracking-[0.12em] shadow-none field-sizing-content",
-                                       chrono && "bg-metric/15 text-metric hover:bg-metric/25")} />
-                    : <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em]", chrono ? "bg-metric/15 text-metric" : "bg-gold/15 text-gold")}>
+                                     className={cn("h-5 rounded-md border-0 bg-transparent px-1 text-[10px] font-semibold tracking-[0.16em] shadow-none field-sizing-content hover:bg-gold/10",
+                                       chrono && "text-metric hover:bg-metric/10")} />
+                    : <span className={cn("px-1 text-[10px] font-semibold uppercase tracking-[0.16em]", chrono ? "text-metric" : "text-gold")}>
                         {libelleGroupe(membres, natureDuGroupe)}
                       </span>}
-                  {resumeDuTour && <span className="text-[11px] text-muted-foreground">{resumeDuTour}</span>}
+                  {resumeDuTour && <span className="text-xs italic text-muted-foreground">{resumeDuTour}</span>}
                   {chaine?.debut && <span className="text-[11px] text-gold">{t("session.sansLacherMouvements", { n: chaine.mouvements })}</span>}
                   {onToggleGroup && (
                     <button type="button" onClick={() => onToggleGroup(i)} title={t("session.delierLeGroupe")}
-                            className="ml-auto flex h-6 items-center gap-1 rounded-md px-1.5 text-[11px] text-muted-foreground hover:bg-accent hover:text-foreground">
-                      <Link2Off className="h-3 w-3" /> {t("session.delierLeGroupe")}
+                            className="ml-auto h-6 px-1.5 text-xs text-muted-foreground underline decoration-border underline-offset-[3px] hover:text-foreground">
+                      {t("session.delierLeGroupe")}
                     </button>
                   )}
                 </div>
@@ -341,9 +344,7 @@ export function TableauCoach({
                         {debutDansLEmom(rangDansLeGroupe, tempsDuGroupe("emom", membres, ex.sets, ex.clusterMode))}
                       </span>
                     ) : enGroupe ? (
-                      <span data-group-marker
-                            className={cn("flex h-5 w-5 items-center justify-center rounded-full font-display text-xs font-semibold ring-1 ring-inset",
-                              chrono ? "bg-metric/15 text-metric ring-metric/45" : "bg-gold/15 text-gold ring-gold/45")}>
+                      <span data-group-marker className={cn("font-mono text-[11px]", chrono ? "text-metric" : "text-gold/80")}>
                         {String.fromCharCode(65 + rangDansLeGroupe)}
                       </span>
                     ) : (
@@ -384,13 +385,13 @@ export function TableauCoach({
                         suivante: libelleKind(suivantKind, t).toLocaleLowerCase(),
                       })}
                       onClick={() => onSetExerciseKind(i, suivantKind)}
-                      className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-md outline-none transition-colors", TUILE_DE_NATURE[natureDeLaLigne])}
+                      className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md outline-none hover:bg-accent"
                     >
-                      <Icone className="h-3 w-3" />
+                      <span className={cn("h-1.5 w-1.5 rounded-full", POINT_DE_NATURE[natureDeLaLigne])} />
                     </button>
                   ) : (
-                    <span aria-hidden className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-md", TUILE_DE_NATURE[natureDeLaLigne])}>
-                      <Icone className="h-3 w-3" />
+                    <span aria-hidden className="flex h-5 w-5 shrink-0 items-center justify-center">
+                      <span className={cn("h-1.5 w-1.5 rounded-full", POINT_DE_NATURE[natureDeLaLigne])} />
                     </span>
                   )}
                   <div data-nom-exercice className="min-w-0 flex-1">
@@ -398,7 +399,7 @@ export function TableauCoach({
                     {suiteDeDescentes
                       ? <span className="block text-xs text-muted-foreground/50" title={t("session.memeExerciceQueLaDescente")}>↑</span>
                       : <Combobox value={ex.name} options={nameOptions ?? []} label={t("session.exercice")} placeholder={t("session.exercice")} onCommit={(v) => onUpdateField(i, "name", v)}
-                                  className={cn(TEXTE, "font-display text-[17px] font-semibold uppercase tracking-[0.03em]")} />}
+                                  className={cn(TEXTE, "text-[14.5px] font-medium lowercase tracking-[0.01em] [&>span:first-child]:first-letter:uppercase")} />}
                   </div>
                   {pastilleObjectifs && <span className="shrink-0">{pastilleObjectifs}</span>}
                   {ex.link && (
@@ -413,7 +414,7 @@ export function TableauCoach({
                 <div className="min-w-0">
                   {suiteDeDescentes ? <span className="text-xs text-muted-foreground/40">↑</span>
                     : <ComboboxMultiple values={ex.variant} options={variantOptions ?? []} max={MAX_VARIANTES} label={t("session.variantes")}
-                                        placeholder="—" pastilles className={TEXTE} onCommit={(v) => onUpdateField(i, "variant", v)} />}
+                                        placeholder="—" pastilles className={cn(TEXTE, VARIANTES_EN_TEXTE)} onCommit={(v) => onUpdateField(i, "variant", v)} />}
                 </div>
                 <div className="min-w-0">
                   <ChampFormat ex={ex} i={i} chrono={chrono} suiteDuGroupe={suiteDuGroupe} natureDuGroupe={natureDuGroupe} onUpdateField={onUpdateField} />
@@ -514,7 +515,7 @@ export function TableauCoach({
                     <span data-rpe-reel-vide title={t("session.rpeReelDeLAthlete")}
                           className="flex shrink-0 items-center gap-1 whitespace-nowrap font-mono text-xs tabular-nums text-muted-foreground/60">
                       <span className="text-[11px] text-muted-foreground/50">→</span>{" "}
-                      <span className="flex h-6 min-w-[30px] items-center justify-center rounded-full border border-dashed border-muted-foreground/35">—</span>
+                      <span className="flex h-6 min-w-[34px] items-center justify-center rounded-md text-muted-foreground/40 ring-1 ring-inset ring-border/70">—</span>
                     </span>
                   )}
                 </div>
@@ -681,9 +682,9 @@ function ChampRepos({ ex, i, suiteDuGroupe, natureDuGroupe, recopiable, ecrire }
 function PastilleDuReel({ ex }: { ex: SessionEditing['exercises'][number] }) {
   const couleur = couleurDeLEcart(ecartDeLaSeance({ exercises: [ex] } as SessionEditing));
   return (
-    <span className="flex h-6 min-w-[30px] items-center justify-center rounded-full px-1.5"
+    <span className="flex h-6 min-w-[34px] items-center justify-center rounded-md px-1.5"
           style={couleur
-            ? { color: couleur, background: `color-mix(in oklab, ${couleur} 14%, transparent)`, boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${couleur} 50%, transparent)` }
+            ? { color: couleur, boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${couleur} 42%, transparent)` }
             : { boxShadow: 'inset 0 0 0 1px var(--border)' }}>
       {ex.feltRPE?.trim()}
     </span>

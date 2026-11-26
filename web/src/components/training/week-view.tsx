@@ -623,12 +623,12 @@ function SessionCard({
             <div className="flex flex-wrap items-baseline gap-x-2">
               {/* Le rang du jour devant son nom (« J1 » devant « Lundi »), dans sa couleur. */}
               {coach && versJourDeCycle(session.name) !== session.name.trim() && (
-                <span className="shrink-0 font-display text-[13px] font-semibold uppercase tracking-[0.06em]" style={{ color: teinte }}>
+                <span className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.18em]" style={{ color: teinte }}>
                   {versJourDeCycle(session.name)}
                 </span>
               )}
               <span className={cn("min-w-0 max-w-full truncate font-semibold",
-                coach ? "font-display text-xl uppercase tracking-wide" : "text-sm")}>{session.name}</span>
+                coach ? "font-display text-[22px] font-medium uppercase tracking-[0.04em]" : "text-sm")}>{session.name}</span>
               <span className="shrink-0 whitespace-nowrap text-[11px] uppercase tracking-wider text-muted-foreground">
                 {done}/{total} {t("session.exos")}
               </span>
