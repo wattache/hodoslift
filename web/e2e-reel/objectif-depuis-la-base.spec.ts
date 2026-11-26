@@ -27,6 +27,7 @@ test('l’objectif tiré d’une ligne en cluster garde son schéma, son repos e
   await page.goto('/training');
   await modeCoach(page);
   await page.getByRole('button', { name: /Éditer la BASE|Edit the block template/ }).click();
+  await page.getByRole('button', { name: 'Options de MUSCLE UP' }).click();
   await page.getByRole('button', { name: 'Poser un objectif depuis la ligne MUSCLE UP' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Ajouter', exact: true }).click();
 

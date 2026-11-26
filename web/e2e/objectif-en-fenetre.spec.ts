@@ -17,6 +17,7 @@ test('une ligne qui a déjà son objectif le ROUVRE, au lieu d’en poser un dou
   /** Le muscle-up d'« Accumulation » porte déjà un objectif lié (5–8 kg).
    *  MUTATION QUI ROUGIT : ouvrir une fenêtre neuve sans chercher l'existant. */
   await ouvrirLaBaseDu(page, 'Accumulation');
+  await page.getByRole('button', { name: /^Options de / }).first().click();
   await page.getByRole('button', { name: /^Poser un objectif depuis la ligne / }).first().click();
   const fenetre = page.getByRole('dialog');
   await expect(fenetre).toContainText("Modifier l'objectif");

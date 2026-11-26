@@ -26,7 +26,8 @@ const ouvrirLaBase = async (page: Page) => {
   await page.getByRole('button', { name: /Éditer la BASE|Edit the block template/ }).click();
 };
 
-/** Les corbeilles de la section « Principes », et elles seules.
+/** Les menus de ligne (⋮) de la section « Principes », et eux seuls : la
+ *  corbeille d'une ligne y vit.
  *
  *  ⚠️ UN SÉLECTEUR SUR TOUTE LA PAGE ATTRAPE LE PANNEAU « GÉRER », qui porte les
  *  mêmes corbeilles pour le macro, le bloc et la semaine. Écrite large, cette
@@ -35,7 +36,12 @@ const ouvrirLaBase = async (page: Page) => {
 const corbeilles = (page: Page) =>
   page.locator('section', { has: page.getByText('Principes', { exact: true }) })
       .last()
-      .locator('button:has(svg.lucide-trash2)');
+      .getByRole('button', { name: /^Options de / });
+/** Ouvre le menu de la première ligne et y choisit « Supprimer ». */
+const supprimerLaPremiere = async (page: Page) => {
+  await corbeilles(page).first().click();
+  await page.getByRole('button', { name: 'Supprimer', exact: true }).click();
+};
 
 test('annuler ne supprime pas une ligne de l’éditeur de BASE', async ({ page }) => {
   await ouvrirLaBase(page);
@@ -43,7 +49,7 @@ test('annuler ne supprime pas une ligne de l’éditeur de BASE', async ({ page 
   const avant = await corbeilles(page).count();
   expect(avant).toBeGreaterThan(0);
 
-  await corbeilles(page).first().click();
+  await supprimerLaPremiere(page);
   await expect(page.getByRole('button', { name: 'Supprimer', exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Annuler', exact: true }).click();
@@ -54,7 +60,7 @@ test('confirmer supprime bien la ligne', async ({ page }) => {
   await ouvrirLaBase(page);
 
   const avant = await corbeilles(page).count();
-  await corbeilles(page).first().click();
+  await supprimerLaPremiere(page);
   await page.getByRole('button', { name: 'Supprimer', exact: true }).click();
 
   await expect(corbeilles(page)).toHaveCount(avant - 1);

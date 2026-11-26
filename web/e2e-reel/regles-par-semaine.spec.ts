@@ -63,6 +63,7 @@ test('le coach pose ses exceptions dans la trame, et S2 à S4 les suivent jusqu�
   await page.getByRole('button', { name: /Éditer la BASE|Edit the block template/ }).click();
 
   // ── 1. le geste : 3 séries en S2, S4 à 70 % de S3 ─────────────────────────
+  await page.getByRole('button', { name: /^Options de / }).first().click();
   await page.locator('[data-progression]').first().click();
   const fenetre = page.getByRole('dialog');
   await fenetre.getByRole('textbox', { name: /Séries de S2|Sets for W2/ }).fill('3');

@@ -29,6 +29,7 @@ test('dupliquer un accessoire en bi-set : la copie arrive en base, hors du group
   await page.goto('/training');
   await modeCoach(page);
   await page.getByRole('button', { name: /Éditer la BASE|Edit the block template/ }).click();
+  await page.getByRole('button', { name: 'Options de LEG RAISE' }).click();
   await page.getByRole('button', { name: 'Dupliquer la ligne LEG RAISE' }).click();
 
   // MUTATION QUI ROUGIT : garder le `groupId` de l'original — trois lignes dans g1.

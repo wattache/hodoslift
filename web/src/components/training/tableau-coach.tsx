@@ -56,16 +56,16 @@ const COLONNES = "grid-cols-[24px_minmax(200px,1fr)_124px_76px_60px_248px_56px_7
 const LARGEUR_MIN = "min-w-[1092px]";
 
 /** La case d'une saisie : en creux, comme dans la trame. */
-const CASE = "h-8 rounded-lg border-transparent bg-background/70 ring-1 ring-inset ring-border/80 hover:border-transparent focus:border-transparent focus:ring-gold/70";
+const CASE = "h-8 rounded-lg border-transparent bg-foreground/[0.07] hover:bg-foreground/[0.1] ring-1 ring-inset ring-border/60 hover:border-transparent focus:border-transparent focus:ring-gold/70";
 
 /** Une boîte qui porte un champ ET ses compagnons (l'unité, le verrou) : le
  *  champ y entre sans bordure, la boîte s'allume quand il a le focus. */
-const BOITE = "flex h-8 items-center rounded-lg bg-background/70 ring-1 ring-inset ring-border/80 focus-within:ring-gold/70";
+const BOITE = "flex h-8 items-center rounded-lg bg-foreground/[0.07] hover:bg-foreground/[0.1] ring-1 ring-inset ring-border/60 focus-within:ring-gold/70";
 const DANS_LA_BOITE = "h-8 border-transparent bg-transparent px-1.5 text-[13px] focus:border-transparent";
 
 /** Ce qui se lit comme du texte et s'écrit au clic (nom, variantes, tempo,
  *  assistance) : aucune case tant qu'on ne survole pas. */
-const TEXTE = "h-8 border-transparent bg-transparent px-1 hover:border-border [&>svg:last-child]:opacity-0 hover:[&>svg:last-child]:opacity-100 focus:[&>svg:last-child]:opacity-100";
+const TEXTE = "h-8 border-transparent bg-foreground/[0.035] hover:bg-foreground/[0.07] px-1.5 hover:border-border [&>svg:last-child]:opacity-0 hover:[&>svg:last-child]:opacity-100 focus:[&>svg:last-child]:opacity-100";
 
 /** Les variantes se lisent comme une légende, pas comme des étiquettes. */
 const VARIANTES_EN_TEXTE = "[&_span.rounded-full]:bg-transparent [&_span.rounded-full]:px-0 [&_span.rounded-full]:pr-1.5 [&_span.rounded-full]:font-mono [&_span.rounded-full]:text-[10.5px] [&_span.rounded-full]:font-normal [&_span.rounded-full]:lowercase [&_span.rounded-full]:text-muted-foreground";

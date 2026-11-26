@@ -346,6 +346,7 @@
     "progression": "Progression",
     "progressionSurSemaines": "Progression · {{n}} weeks",
     "ouvrirProgression": "Progression of {{nom}}",
+    "optionsDeLaLigne": "Options for {{nom}}",
     "nExceptions_one": "{{count}} exception",
     "nExceptions_other": "{{count}} exceptions",
     "semaineN": "W{{n}}",

@@ -12,51 +12,51 @@ import { cn } from '@/lib/utils';
 
 const virgule = (v: string | number) => String(v).replace('.', ',');
 
-/** LA PROGRESSION D'UN PRINCIPE (FRE-272) — un bouton sur la ligne, qui résume les
- *  semaines du bloc ; une fenêtre où se posent les exceptions : les séries d'une
- *  semaine, ou sa charge en pourcentage de la semaine d'avant. Chaque saisie
- *  valide s'écrit aussitôt dans la trame ; rien d'autre n'est écrit. */
-export function ProgressionDuPrincipe({ p, semaines, disques, onRegles }: {
-  p: Principle; semaines: number; disques: readonly number[];
-  onRegles: (regles: RegleDeSemaine[]) => void;
-}) {
-  const { t } = useTranslation();
-  const [ouverte, setOuverte] = useState(false);
-  // Les lignes gardent leur saisie en cours ; « retirer les exceptions » les
-  // remonte, sans quoi elles réafficheraient ce qui vient d'être retiré.
-  const [generation, setGeneration] = useState(0);
+/** Le résumé d'une progression (« 5 → 12,5 ») et son nombre d'exceptions ;
+ *  `null` quand il n'y a rien à projeter. */
+export function resumeDeProgression(p: Principle, semaines: number, disques: readonly number[],
+                                    t: (k: string, o?: Record<string, unknown>) => string): { resume: string; exceptions: number } | null {
   const projetees = semainesProjetees(p, semaines, disques);
   if (!projetees || semaines < 2) return null;
-
-  const regles = (p.weekRules ?? []).filter(r => r.week <= semaines);
   const charges = projetees.map(s => nombre(s.weight));
   const premiere = charges[0];
   const derniere = charges[charges.length - 1];
   const resume = premiere !== null && derniere !== null
     ? `${virgule(premiere)} → ${virgule(derniere)}`
     : `${t('base.semaineN', { n: 1 })} → ${t('base.semaineN', { n: semaines })}`;
+  return { resume, exceptions: (p.weekRules ?? []).filter(r => r.week <= semaines).length };
+}
+
+/** LA PROGRESSION D'UN PRINCIPE (FRE-272) — la fenêtre qu'ouvre le menu de la
+ *  ligne : les semaines du bloc, et les exceptions qu'on y pose (les séries
+ *  d'une semaine, ou sa charge en pourcentage de la semaine d'avant). Chaque
+ *  saisie valide s'écrit aussitôt dans la trame ; rien d'autre n'est écrit. */
+export function ProgressionDuPrincipe({ p, semaines, disques, onRegles, ouverte, onOuverte }: {
+  p: Principle; semaines: number; disques: readonly number[];
+  onRegles: (regles: RegleDeSemaine[]) => void;
+  ouverte: boolean; onOuverte: (ouverte: boolean) => void;
+}) {
+  const { t } = useTranslation();
+  // Les lignes gardent leur saisie en cours ; « retirer les exceptions » les
+  // remonte, sans quoi elles réafficheraient ce qui vient d'être retiré.
+  const [generation, setGeneration] = useState(0);
+  const projetees = semainesProjetees(p, semaines, disques);
+  const synthese = resumeDeProgression(p, semaines, disques, t);
+  if (!projetees || !synthese) return null;
+
+  const regles = (p.weekRules ?? []).filter(r => r.week <= semaines);
+  const premiere = nombre(projetees[0].weight);
+  const derniere = nombre(projetees[projetees.length - 1].weight);
+  const resume = synthese.resume;
   const pic = semaineDuPic(p, semaines);
   const nom = p.name || t('base.sansNom');
   const increment = (p.increment ?? '').trim();
   const departNegatif = (premiere ?? 0) < 0;
   const enPourcent = regles.some(r => r.loadPercent != null);
+  const setOuverte = onOuverte;
 
   return (
-    <div className="flex flex-col gap-0.5">
-      <span className="text-[11px] uppercase tracking-wider text-gold">{t('base.progression')}</span>
-      <button type="button" onClick={() => setOuverte(true)} data-progression
-              aria-label={t('base.ouvrirProgression', { nom })}
-              className={cn('flex h-7 items-center gap-2 rounded-md border px-2 transition-colors',
-                regles.length ? 'border-gold/60 bg-gold/10' : 'border-border bg-background hover:border-gold/50')}>
-        <Barres charges={charges} exceptions={projetees.map(s => !!s.regle)} />
-        <span className="whitespace-nowrap font-mono text-xs">{resume}</span>
-        {regles.length > 0 && (
-          <span className="rounded-full bg-gold px-1.5 text-[10px] font-semibold leading-4 text-gold-foreground">
-            {t('base.nExceptions', { count: regles.length })}
-          </span>
-        )}
-      </button>
-
+    <>
       <DialogPrimitive.Root open={ouverte} onOpenChange={setOuverte}>
         <DialogPrimitive.Portal>
           <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/70 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 ease-ui duration-150" />
@@ -115,24 +115,10 @@ export function ProgressionDuPrincipe({ p, semaines, disques, onRegles }: {
           </DialogPrimitive.Content>
         </DialogPrimitive.Portal>
       </DialogPrimitive.Root>
-    </div>
+    </>
   );
 }
 
-/** La courbe en petites barres : une par semaine, l'or plus vif sur une exception. */
-function Barres({ charges, exceptions }: { charges: (number | null)[]; exceptions: boolean[] }) {
-  const chiffres = charges.filter((c): c is number => c !== null);
-  const min = chiffres.length ? Math.min(...chiffres) : 0;
-  const max = chiffres.length ? Math.max(...chiffres) : 0;
-  return (
-    <span className="flex h-4 items-end gap-[2px]" aria-hidden>
-      {charges.map((c, i) => (
-        <span key={i} className={cn('w-1 rounded-[1px]', exceptions[i] ? 'bg-gold' : i === 0 ? 'bg-muted-foreground/50' : 'bg-gold/55')}
-              style={{ height: c === null || max === min ? 8 : 5 + Math.round(((c - min) / (max - min)) * 11) }} />
-      ))}
-    </span>
-  );
-}
 
 function Pastille({ or = false, children }: { or?: boolean; children: React.ReactNode }) {
   return (

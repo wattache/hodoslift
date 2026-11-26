@@ -379,6 +379,7 @@
     "progression": "Progresja",
     "progressionSurSemaines": "Progresja · {{n}} tyg.",
     "ouvrirProgression": "Progresja: {{nom}}",
+    "optionsDeLaLigne": "Opcje: {{nom}}",
     "nExceptions_one": "{{count}} wyjątek",
     "nExceptions_few": "{{count}} wyjątki",
     "nExceptions_many": "{{count}} wyjątków",

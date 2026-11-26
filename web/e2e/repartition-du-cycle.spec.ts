@@ -115,10 +115,10 @@ test('un accessoire se compose dans un brouillon en tête, et rejoint la FIN de 
    *  elle se range à la fin de SON jour. MUTATION QUI ROUGIT : écrire la ligne
    *  dès le clic sur « Accessoire » — le compte monte avant la validation. */
   await ouvrirLaBase(page);
-  // ⚠️ PAR LE RÔLE, PAS PAR `getByLabel` : le `<label>` enveloppe le `<select>`,
-  // et son texte inclut alors les options — « JourJ1J2… » ne vaut jamais « Jour ».
+  // Une rangée d'accessoire porte son jour en attribut : la section du jour le
+  // dit déjà à l'écran, et seul le brouillon garde une liste « Jour ».
   const brouillon = page.locator('[data-accessoire-brouillon]');
-  const jours = page.getByRole('combobox', { name: 'Jour', exact: true });
+  const jours = page.locator('[data-ligne-de-trame][data-jour]');
   const avant = await jours.count();
 
   await page.getByRole('button', { name: 'Accessoire', exact: true }).click();
@@ -137,7 +137,7 @@ test('un accessoire se compose dans un brouillon en tête, et rejoint la FIN de 
   // Validé : le brouillon se ferme, la ligne est la DERNIÈRE de son jour.
   await expect(brouillon).toHaveCount(0);
   await expect(jours).toHaveCount(avant + 1);
-  const valeurs = await jours.evaluateAll((els) => els.map((e) => (e as HTMLSelectElement).value));
+  const valeurs = await jours.evaluateAll((els) => els.map((e) => e.getAttribute('data-jour')));
   const mouvements = await page.getByRole('combobox', { name: 'Mouvement', exact: true })
     .evaluateAll((els) => els.map((e) => (e as HTMLSelectElement).value));
   expect(valeurs.lastIndexOf('J5')).toBe(mouvements.lastIndexOf(choisi!));
@@ -145,7 +145,7 @@ test('un accessoire se compose dans un brouillon en tête, et rejoint la FIN de 
 
 test('« Annuler » jette le brouillon : rien n’est ajouté', async ({ page }) => {
   await ouvrirLaBase(page);
-  const jours = page.getByRole('combobox', { name: 'Jour', exact: true });
+  const jours = page.locator('[data-ligne-de-trame][data-jour]');
   const avant = await jours.count();
   await page.getByRole('button', { name: 'Accessoire', exact: true }).click();
   await page.locator('[data-accessoire-brouillon]').getByRole('button', { name: 'Annuler' }).click();
