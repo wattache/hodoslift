@@ -7,7 +7,7 @@ import { cleMouvement } from "@/api/hooks/use-objectifs-techniques";
 import { Combobox, ComboboxMultiple } from "@/components/ui/combobox";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { ObjectifsPastille } from "@/components/training/objectifs-pastille";
-import { badgeKind, isTraining, kindSuivant, libelleKind } from "@/lib/exercise-kind";
+import { isTraining, kindSuivant, libelleKind } from "@/lib/exercise-kind";
 import { chaineSansLacher, debutDansLEmom, estChronometre, leReposSeSaisit, lesSeriesSeSaisissent, libelleGroupe, natureDe, tempsDuGroupe } from "@/lib/groupe";
 import { naviguerAuClavier } from "@/lib/navigation-clavier";
 import { seriesDeLaLigne } from "@/lib/par-serie";
@@ -54,11 +54,28 @@ const FORMATS = ["", "EMOM", "AMRAP", "CLUSTER"];
  *  ne touche pas à chaque ligne — nature, lien, notes, détail du réel,
  *  progression, actions. La grille a une largeur minimale et défile sur un
  *  écran étroit, comme avant la refonte. */
-const COLONNES = "grid-cols-[24px_minmax(224px,1fr)_minmax(108px,0.5fr)_78px_76px_52px_84px_116px_60px_minmax(80px,0.35fr)_104px_34px]";
-const LARGEUR_MIN = "min-w-[1124px]";
+const COLONNES = "grid-cols-[24px_minmax(200px,1fr)_124px_76px_60px_248px_56px_76px_104px_28px]";
+const LARGEUR_MIN = "min-w-[1092px]";
 
 /** La case d'une saisie : en creux, comme dans la trame. */
 const CASE = "h-8 rounded-lg border-transparent bg-background/70 ring-1 ring-inset ring-border/80 hover:border-transparent focus:border-transparent focus:ring-gold/70";
+
+/** Une boîte qui porte un champ ET ses compagnons (l'unité, le verrou) : le
+ *  champ y entre sans bordure, la boîte s'allume quand il a le focus. */
+const BOITE = "flex h-8 items-center rounded-lg bg-background/70 ring-1 ring-inset ring-border/80 focus-within:ring-gold/70";
+const DANS_LA_BOITE = "h-8 border-transparent bg-transparent px-1.5 text-[13px] focus:border-transparent";
+
+/** Ce qui se lit comme du texte et s'écrit au clic (nom, variantes, tempo,
+ *  assistance) : aucune case tant qu'on ne survole pas. */
+const TEXTE = "h-8 border-transparent bg-transparent px-1 hover:border-border [&>svg:last-child]:opacity-0 hover:[&>svg:last-child]:opacity-100 focus:[&>svg:last-child]:opacity-100";
+
+/** La tuile de nature, devant le nom : or pour l'entraînement, orange pour
+ *  l'échauffement, vert pour le kiné. */
+const TUILE_DE_NATURE = {
+  training: "bg-gold/12 text-gold hover:bg-gold/20",
+  warmup: "bg-[var(--warning)]/15 text-[var(--warning)] hover:bg-[var(--warning)]/25",
+  rehab: "bg-success/15 text-success hover:bg-success/25",
+} as const;
 
 const LIBELLE = "mb-1 block font-display text-[11px] uppercase tracking-[0.14em] text-muted-foreground";
 
@@ -195,17 +212,15 @@ export function TableauCoach({
     // Les flèches du clavier passent de case en case, comme dans la BASE (FRE-180).
     <div onKeyDown={naviguerAuClavier} className="overflow-x-auto [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin]">
       <div className={LARGEUR_MIN}>
-      <div className={cn("grid items-center gap-1.5 border-y border-border/50 px-3 py-1.5 text-[9.5px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70", COLONNES)}>
+      <div className={cn("grid items-center gap-2 border-y border-border/50 px-3 py-1.5 text-[9.5px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70", COLONNES)}>
         <span />
         <span>{t("session.exercice")}</span>
         <span>{t("session.variantes")}</span>
         <span>{t("session.format")}</span>
         <span>{t("session.tempo")}</span>
-        <span className="text-right">{t("session.series")}</span>
-        <span className="text-right">{t("session.reps")}</span>
-        <span className="text-right">{t("session.charge")}</span>
+        <span>{t("session.series")} × {t("session.reps")} @ {t("session.charge")}</span>
         <span>{t("session.repos")}</span>
-        <span>{t("session.assistance")}</span>
+        <span className="truncate">{t("session.assistance")}</span>
         <span className="text-center">{t("session.rpeCibleEtReel")}</span>
         {/* D'un geste : ouvrir le reste de toutes les lignes (notes, progression), ou le refermer. */}
         <button type="button" data-tout-plier
@@ -216,7 +231,7 @@ export function TableauCoach({
           {toutOuvert ? <ChevronsDownUp className="h-3.5 w-3.5" /> : <ChevronsUpDown className="h-3.5 w-3.5" />}
         </button>
       </div>
-      <div ref={grilleRef} className="flex flex-col gap-0.5 py-1">
+      <div ref={grilleRef} className="flex flex-col py-1">
         {session.exercises.map((ex, i) => {
           const isOpen = ouvertes.has(i);
           const linked = !!ex.groupId;
@@ -229,6 +244,7 @@ export function TableauCoach({
           // suivantes montrent que la valeur vient d'au-dessus. L'écriture, elle,
           // se propage à tous les membres — voir `updateExercise`.
           const membres = ex.groupId ? session.exercises.filter(o => o.groupId === ex.groupId).length : 0;
+          const rangDansLeGroupe = ex.groupId ? session.exercises.slice(0, i).filter(o => o.groupId === ex.groupId).length : 0;
           const enGroupe = membres > 1;
           const suiteDuGroupe = enGroupe && precedente?.groupId === ex.groupId;
           const natureDuGroupe = natureDe(ex);
@@ -238,22 +254,23 @@ export function TableauCoach({
           const canToggleGroupWithNext = !linked && !suivante?.groupId;
           const peutEtendreLeGroupe = linked && !isGroupStart && !!suivante && !suivante.groupId;
           const lienInterne = linked && !!suivante && suivante.groupId === ex.groupId && natureDuGroupe !== 'dropset';
-          const lienDeLiage = isGroupStart || canToggleGroupWithNext || peutEtendreLeGroupe;
+          // Délier vit dans l'en-tête du groupe : entre deux lignes, il ne reste
+          // que LIER (au survol) et le « sans lâcher » d'un groupe.
+          const lienDeLiage = canToggleGroupWithNext || peutEtendreLeGroupe;
           const showGroupConnector = !!onToggleGroup && i < session.exercises.length - 1 && (lienDeLiage || lienInterne);
-          // Ce qui se lit sans déplier : les annexes en gris (brief §2).
-          // Tempo, repos, assistance ont leur colonne : sous le nom, il ne reste
-          // que ce qu'aucune colonne ne dit.
-          const annexes = [
-            enGroupe && suiteDuGroupe ? t("session.suiteDuTour") : null,
-          ].filter(Boolean);
           const chrono = linked && estChronometre(natureDuGroupe);
           const objectifsDeLaLigne = objectifsParMouvement?.get(cleMouvement(ex.name)) ?? [];
           const pastilleObjectifs = suiteDeDescentes || objectifsDeLaLigne.length === 0 ? null : (
             <ObjectifsPastille mouvement={ex.name} objectifs={objectifsDeLaLigne} />
           );
-          const Icone = KIND_ICONE[ex.kind && !isTraining(ex) ? ex.kind : "training"];
+          const natureDeLaLigne = ex.kind && !isTraining(ex) ? ex.kind : "training";
+          const Icone = KIND_ICONE[natureDeLaLigne];
           const suivantKind = kindSuivant(ex.kind);
           const verrouille = !!ex.weightLocked;
+          const resumeDuTour = enGroupe && isGroupStart ? [
+            lesSeriesSeSaisissent(natureDuGroupe) && ex.sets?.trim() ? t("session.toursDuGroupe", { n: ex.sets.trim() }) : null,
+            leReposSeSaisit(natureDuGroupe) && !isFreeRest(ex.rest) && ex.rest?.trim() ? t("session.reposEntreDeuxTours", { repos: ex.rest.trim() }) : null,
+          ].filter(Boolean).join(" · ") : "";
 
           return (
             <div
@@ -282,164 +299,180 @@ export function TableauCoach({
                 }
               }}
               className={cn(
-                "relative overflow-visible rounded-lg",
+                "group/ligne relative overflow-visible rounded-[10px]",
                 // Le groupe se lit comme un CADRE : bordé sur ses côtés, ouvert entre ses lignes.
-                enGroupe && !isOpen && cn("rounded-none border-x",
-                  estChronometre(natureDuGroupe) ? "border-metric/30 bg-metric/[0.04]" : "border-gold/30 bg-gold/[0.04]",
-                  !suiteDuGroupe && "mt-1.5 rounded-t-xl border-t pt-1",
-                  finDuGroupe && "mb-1.5 rounded-b-xl border-b pb-1"),
+                enGroupe && cn("rounded-none border-x",
+                  chrono ? "border-metric/30 bg-metric/[0.05]" : "border-gold/30 bg-gold/[0.05]",
+                  !suiteDuGroupe && "mt-1.5 rounded-t-[14px] border-t pt-1.5",
+                  finDuGroupe && "mb-1.5 rounded-b-[14px] border-b pb-1"),
                 dragIdx === i && "opacity-40",
-                isOpen && "mb-2 rounded-lg border border-gold/35 bg-gold/5 shadow-[0_10px_24px_rgba(0,0,0,0.12)]",
+                isOpen && !enGroupe && "my-1 border border-gold/35 bg-gold/5 shadow-[0_10px_24px_rgba(0,0,0,0.12)]",
               )}
             >
-              <div data-rangee className={cn("group relative grid items-center gap-1.5 rounded-lg px-3 py-1.5 transition-colors hover:bg-accent/25", COLONNES, isOpen && "border-b border-gold/15 bg-gold/5")}>
-                {/* Le filet or à gauche reste le marqueur de groupe. */}
-                {enGroupe && (
-                  <span data-group-marker aria-hidden className={cn("absolute left-0 top-0 h-full",
-                    chaine ? "w-[5px]" : "w-[3px]",
-                    natureDuGroupe === "amrap" ? "border-l-[3px] border-dotted border-metric" : natureDuGroupe === "emom" ? "bg-metric" : "bg-gold/70")} />
-                )}
+              {/* L'EN-TÊTE DU GROUPE : sa nature, son tour, et le geste qui le défait. */}
+              {enGroupe && isGroupStart && (
+                <div data-entete-du-groupe className="flex items-center gap-2.5 px-3 pb-1">
+                  {onSetGroupKind
+                    ? <ChoixDeNature nature={natureDuGroupe} taille={membres} onChange={(n) => onSetGroupKind(i, n)}
+                                     className={cn("h-5 rounded-full border-0 bg-gold/15 px-2 text-[10px] tracking-[0.12em] shadow-none field-sizing-content",
+                                       chrono && "bg-metric/15 text-metric hover:bg-metric/25")} />
+                    : <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em]", chrono ? "bg-metric/15 text-metric" : "bg-gold/15 text-gold")}>
+                        {libelleGroupe(membres, natureDuGroupe)}
+                      </span>}
+                  {resumeDuTour && <span className="text-[11px] text-muted-foreground">{resumeDuTour}</span>}
+                  {chaine?.debut && <span className="text-[11px] text-gold">{t("session.sansLacherMouvements", { n: chaine.mouvements })}</span>}
+                  {onToggleGroup && (
+                    <button type="button" onClick={() => onToggleGroup(i)} title={t("session.delierLeGroupe")}
+                            className="ml-auto flex h-6 items-center gap-1 rounded-md px-1.5 text-[11px] text-muted-foreground hover:bg-accent hover:text-foreground">
+                      <Link2Off className="h-3 w-3" /> {t("session.delierLeGroupe")}
+                    </button>
+                  )}
+                </div>
+              )}
 
-                {/* ⚠️ DANS UN EMOM EN ROTATION, LA MINUTE REMPLACE LE NUMÉRO (FRE-116). */}
-                {enGroupe && natureDuGroupe === "emom" ? (
-                  <span className="font-display text-[11px] font-bold uppercase tracking-[0.1em] text-metric">
-                    {debutDansLEmom(session.exercises.slice(0, i).filter(o => o.groupId === ex.groupId).length,
-                      tempsDuGroupe("emom", membres, ex.sets, ex.clusterMode))}
+              <div data-rangee className={cn("group relative grid min-h-[42px] items-center gap-2 rounded-[10px] px-3 py-1 transition-colors hover:bg-accent/25", COLONNES, isOpen && "bg-gold/5")}>
+                {/* ---- Le repère : numéro, lettre dans un groupe, minute d'un EMOM ;
+                    les flèches de déplacement prennent sa place au survol. ---- */}
+                <div className="group/num relative flex h-full min-h-8 items-center justify-center">
+                  <span className={cn("flex items-center justify-center", onMoveExercise && "group-hover/num:opacity-0 group-focus-within/num:opacity-0 [@media(hover:none)]:opacity-0")}>
+                    {/* ⚠️ DANS UN EMOM EN ROTATION, LA MINUTE REMPLACE LE NUMÉRO (FRE-116). */}
+                    {enGroupe && natureDuGroupe === "emom" ? (
+                      <span data-group-marker className="font-display text-[11px] font-bold uppercase tracking-[0.1em] text-metric">
+                        {debutDansLEmom(rangDansLeGroupe, tempsDuGroupe("emom", membres, ex.sets, ex.clusterMode))}
+                      </span>
+                    ) : enGroupe ? (
+                      <span data-group-marker
+                            className={cn("flex h-5 w-5 items-center justify-center rounded-full font-display text-xs font-semibold ring-1 ring-inset",
+                              chrono ? "bg-metric/15 text-metric ring-metric/45" : "bg-gold/15 text-gold ring-gold/45")}>
+                        {String.fromCharCode(65 + rangDansLeGroupe)}
+                      </span>
+                    ) : (
+                      <span className="font-mono text-[11px] text-muted-foreground/70 tabular-nums">{i + 1}</span>
+                    )}
                   </span>
-                ) : (
-                  <span className="text-center font-mono text-[11px] text-muted-foreground tabular-nums">{i + 1}</span>
-                )}
-
-                {/* ---- Exercice : nom, badges, annexes ---- */}
-                <div className="flex min-w-0 items-start gap-1.5">
                   {onMoveExercise && (
-                    // Sans survol (tactile), les flèches restent pleinement visibles.
-                    <div className="flex shrink-0 flex-col opacity-40 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100">
+                    // Sans survol (tactile), les flèches restent visibles.
+                    <div className="absolute inset-0 flex flex-col items-center justify-center opacity-0 group-hover/num:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100">
                       <button type="button" title={t('session.monterLExercice')} aria-label={t('session.monterLExercice')}
                         disabled={i === 0} onClick={() => onMoveExercise(i, i - 1)}
-                        className="flex h-5 w-6 items-center justify-center rounded text-muted-foreground hover:bg-gold/10 hover:text-gold disabled:opacity-20">
+                        className="flex h-5 w-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-gold/10 hover:text-gold disabled:opacity-20">
                         <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
                       <button type="button" title={t('session.descendreLExercice')} aria-label={t('session.descendreLExercice')}
                         disabled={i === session.exercises.length - 1} onClick={() => onMoveExercise(i, i + 1)}
-                        className="flex h-5 w-6 items-center justify-center rounded text-muted-foreground hover:bg-gold/10 hover:text-gold disabled:opacity-20">
+                        className="flex h-5 w-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-gold/10 hover:text-gold disabled:opacity-20">
                         <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
                     </div>
                   )}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex min-w-0 items-center gap-1.5">
-                      <div data-nom-exercice className="min-w-0 flex-1">
-                        {/* Le nom d'un dropset décrit le groupe entier : il se saisit une fois. */}
-                        {suiteDeDescentes
-                          ? <span className="block text-xs text-muted-foreground/50" title={t("session.memeExerciceQueLaDescente")}>↑</span>
-                          : <Combobox value={ex.name} options={nameOptions ?? []} label={t("session.exercice")} placeholder={t("session.exercice")} onCommit={(v) => onUpdateField(i, "name", v)}
-                                      className="h-8 border-transparent bg-transparent px-1 font-display text-base font-semibold uppercase tracking-wide hover:border-border" />}
-                      </div>
-                      {!isTraining(ex) && ex.kind && ex.kind !== "training" && (
-                        <span className="shrink-0 font-display text-[11px] font-bold uppercase tracking-[0.12em] text-gold">{badgeKind(ex.kind, t)}</span>
-                      )}
-                      {/* NATURE de la ligne (FRE-10) — un bouton qui CYCLE : l'absence
-                          vaut entraînement, et 96 % des lignes n'ont rien d'autre. */}
-                      {onSetExerciseKind && (
-                        <button
-                          type="button"
-                          aria-label={t("session.natureDeLExercice", {
-                            nom: ex.name || t("session.lExercice"),
-                            actuelle: libelleKind(ex.kind && !isTraining(ex) ? ex.kind : "training", t),
-                            suivante: libelleKind(suivantKind, t),
-                          })}
-                          title={t("session.natureCliquerPour", {
-                            actuelle: libelleKind(ex.kind && !isTraining(ex) ? ex.kind : "training", t),
-                            suivante: libelleKind(suivantKind, t).toLocaleLowerCase(),
-                          })}
-                          onClick={() => onSetExerciseKind(i, suivantKind)}
-                          className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-md border outline-none transition-colors focus:border-gold",
-                            isTraining(ex) ? "border-border text-muted-foreground/70 hover:text-foreground" : "border-gold/35 bg-gold/10 text-gold")}
-                        >
-                          <Icone className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                    </div>
-                    {/* Le groupe et la pastille d'objectifs vivent SOUS le nom : sur la
-                        ligne du nom, ils le coupaient à trois lettres dans une colonne
-                        de 200 px (« BA… »). La ligne du nom ne porte que le nom et sa nature. */}
-                    {(annexes.length > 0 || chaine?.debut || (enGroupe && isGroupStart) || pastilleObjectifs) && (
-                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] text-muted-foreground">
-                        {enGroupe && isGroupStart && (
-                          <span className={cn("shrink-0 font-display text-[11px] font-bold uppercase tracking-[0.12em]", estChronometre(natureDuGroupe) ? "text-metric" : "text-gold")}>
-                            {libelleGroupe(membres, natureDuGroupe)}
-                          </span>
-                        )}
-                        {pastilleObjectifs}
-                        {chaine?.debut && <span className="text-gold">{t("session.sansLacherMouvements", { n: chaine.mouvements })}</span>}
-                        {annexes.map((a, k) => <span key={k}>{k > 0 || chaine?.debut ? "· " : ""}{a}</span>)}
-                      </div>
-                    )}
-                  </div>
                 </div>
 
-                {/* ---- Variantes, format, tempo : dans la rangée ---- */}
+                {/* ---- Exercice : nature, nom, objectifs, vidéo ---- */}
+                <div className="flex min-w-0 items-center gap-2">
+                  {/* NATURE de la ligne (FRE-10) — une tuile qui CYCLE : l'absence
+                      vaut entraînement, et 96 % des lignes n'ont rien d'autre. */}
+                  {onSetExerciseKind ? (
+                    <button
+                      type="button"
+                      aria-label={t("session.natureDeLExercice", {
+                        nom: ex.name || t("session.lExercice"),
+                        actuelle: libelleKind(natureDeLaLigne, t),
+                        suivante: libelleKind(suivantKind, t),
+                      })}
+                      title={t("session.natureCliquerPour", {
+                        actuelle: libelleKind(natureDeLaLigne, t),
+                        suivante: libelleKind(suivantKind, t).toLocaleLowerCase(),
+                      })}
+                      onClick={() => onSetExerciseKind(i, suivantKind)}
+                      className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-md outline-none transition-colors", TUILE_DE_NATURE[natureDeLaLigne])}
+                    >
+                      <Icone className="h-3 w-3" />
+                    </button>
+                  ) : (
+                    <span aria-hidden className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-md", TUILE_DE_NATURE[natureDeLaLigne])}>
+                      <Icone className="h-3 w-3" />
+                    </span>
+                  )}
+                  <div data-nom-exercice className="min-w-0 flex-1">
+                    {/* Le nom d'un dropset décrit le groupe entier : il se saisit une fois. */}
+                    {suiteDeDescentes
+                      ? <span className="block text-xs text-muted-foreground/50" title={t("session.memeExerciceQueLaDescente")}>↑</span>
+                      : <Combobox value={ex.name} options={nameOptions ?? []} label={t("session.exercice")} placeholder={t("session.exercice")} onCommit={(v) => onUpdateField(i, "name", v)}
+                                  className={cn(TEXTE, "font-display text-[17px] font-semibold uppercase tracking-[0.03em]")} />}
+                  </div>
+                  {pastilleObjectifs && <span className="shrink-0">{pastilleObjectifs}</span>}
+                  {ex.link && (
+                    <a href={ex.link} target="_blank" rel="noopener noreferrer" title={t("session.voirLaVideo")}
+                       className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-gold hover:bg-gold/15">
+                      <Video className="h-3.5 w-3.5" />
+                    </a>
+                  )}
+                </div>
+
+                {/* ---- Variantes, format, tempo : se lisent comme du texte, s'écrivent au clic ---- */}
                 <div className="min-w-0">
                   {suiteDeDescentes ? <span className="text-xs text-muted-foreground/40">↑</span>
                     : <ComboboxMultiple values={ex.variant} options={variantOptions ?? []} max={MAX_VARIANTES} label={t("session.variantes")}
-                                        placeholder="—" pastilles className={CASE} onCommit={(v) => onUpdateField(i, "variant", v)} />}
+                                        placeholder="—" pastilles className={TEXTE} onCommit={(v) => onUpdateField(i, "variant", v)} />}
                 </div>
                 <div className="min-w-0">
                   <ChampFormat ex={ex} i={i} chrono={chrono} suiteDuGroupe={suiteDuGroupe} natureDuGroupe={natureDuGroupe} onUpdateField={onUpdateField} />
                 </div>
                 <div className="min-w-0">
-                  <Combobox value={ex.tempo} options={tempoOptions ?? []} label={t("session.tempo")} placeholder="—" className={cn(CASE, "font-mono text-xs")} onCommit={(v) => onUpdateField(i, "tempo", v)} />
+                  <Combobox value={ex.tempo} options={tempoOptions ?? []} label={t("session.tempo")} placeholder="—" className={cn(TEXTE, "font-mono text-xs")} onCommit={(v) => onUpdateField(i, "tempo", v)} />
                 </div>
 
-                {/* ---- Séries ---- */}
-                {linked && !lesSeriesSeSaisissent(natureDuGroupe) ? (
-                  <span className="text-center text-xs text-muted-foreground/40" title={t("session.amrapSansSeries")}>—</span>
-                ) : suiteDuGroupe ? (
-                  <span className="text-center text-xs text-muted-foreground/40" title={t("session.definiSurLaPremiereLigneDuBiSet")}>↑</span>
-                ) : (
-                  recopiable("sets", i, <EditCell value={ex.sets} label={t("session.series")} className={CASE} onCommit={(v) => ecrire(i, "sets", v)} />)
-                )}
-
-                {/* ---- Reps, et l'unité à côté ---- */}
-                <div className="flex items-center gap-1">
-                  <div className="min-w-0 flex-1">
-                    {recopiable("reps", i, <EditCell value={ex.reps} label={t("session.reps")} className={CASE} onCommit={(v) => ecrire(i, "reps", v)} />)}
+                {/* ---- Séries × reps @ charge : la prescription d'un seul tenant ---- */}
+                <div className="flex min-w-0 items-center gap-1">
+                  <div className="w-[38px] shrink-0">
+                    {linked && !lesSeriesSeSaisissent(natureDuGroupe) ? (
+                      <span className="block text-center text-xs text-muted-foreground/40" title={t("session.amrapSansSeries")}>—</span>
+                    ) : suiteDuGroupe ? (
+                      <span className="block text-center text-xs text-muted-foreground/40" title={t("session.definiSurLaPremiereLigneDuBiSet")}>↑</span>
+                    ) : (
+                      recopiable("sets", i, <EditCell value={ex.sets} label={t("session.series")} align="center" className={cn(CASE, "px-0 text-[13px]")} onCommit={(v) => ecrire(i, "sets", v)} />)
+                    )}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => onUpdateField(i, "repsUnit", ex.repsUnit === "sec" ? "count" : "sec")}
-                    className={cn("h-8 w-8 shrink-0 rounded-lg border text-[10px] font-semibold uppercase tracking-wide",
-                      ex.repsUnit === "sec" ? "border-gold/35 bg-gold/10 text-gold" : "border-border bg-background text-muted-foreground hover:text-foreground")}
-                    title={t("session.basculerEntreRepetitionsRep")}
-                  >
-                    {ex.repsUnit === "sec" ? "sec" : "rep"}
-                  </button>
-                </div>
-
-                {/* ---- Charge : le champ entier, l'unité, le verrou À CÔTÉ ---- */}
-                <div className="flex items-center gap-1">
-                  <div className="min-w-0 flex-1">
-                    {recopiable("weight", i, <EditCell
-                      value={ex.weight}
-                      label={t("session.charge")}
-                      inputMode="decimal"
-                      onCommit={(v) => ecrire(i, "weight", v)}
-                      className={cn(CASE, "font-semibold text-gold", verrouille && "ring-[var(--warning)]/60")}
-                    />)}
+                  <span aria-hidden className="text-[13px] text-muted-foreground/40">×</span>
+                  <div className={cn(BOITE, "w-[70px] shrink-0")}>
+                    <div className="min-w-0 flex-1">
+                      {recopiable("reps", i, <EditCell value={ex.reps} label={t("session.reps")} className={DANS_LA_BOITE} onCommit={(v) => ecrire(i, "reps", v)} />)}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onUpdateField(i, "repsUnit", ex.repsUnit === "sec" ? "count" : "sec")}
+                      className={cn("mr-1 h-6 shrink-0 rounded px-0.5 text-[10px] font-semibold lowercase",
+                        ex.repsUnit === "sec" ? "bg-gold/15 text-gold" : "text-muted-foreground hover:text-foreground")}
+                      title={t("session.basculerEntreRepetitionsRep")}
+                    >
+                      {ex.repsUnit === "sec" ? "sec" : "rep"}
+                    </button>
                   </div>
-                  <span className="shrink-0 text-[11px] text-muted-foreground">kg</span>
-                  <button
-                    type="button"
-                    onClick={() => onUpdateField(i, "weightLocked", !verrouille)}
-                    aria-pressed={verrouille}
-                    aria-label={verrouille ? t("session.chargeVerrouilleeAria") : t("session.chargeLibreAria")}
-                    title={verrouille ? t("misc.unlockLoad") : t("session.verrouillerLaCharge")}
-                    className={cn("flex h-8 w-[30px] shrink-0 items-center justify-center rounded-lg border transition-colors",
-                      verrouille ? "border-[var(--warning)]/60 bg-[var(--warning)]/10 text-[var(--warning)]" : "border-border bg-background text-muted-foreground hover:text-foreground")}
-                  >
-                    {verrouille ? <Lock className="h-3.5 w-3.5" /> : <LockOpen className="h-3.5 w-3.5" />}
-                  </button>
+                  <span aria-hidden className="text-[13px] text-muted-foreground/40">@</span>
+                  {/* ⚠️ LE VERROU EST À CÔTÉ DU CHAMP, dans la même boîte mais jamais dessus. */}
+                  <div className={cn(BOITE, "min-w-0 flex-1", verrouille && "ring-[var(--warning)]/60")}>
+                    <div className="min-w-0 flex-1">
+                      {recopiable("weight", i, <EditCell
+                        value={ex.weight}
+                        label={t("session.charge")}
+                        inputMode="decimal"
+                        onCommit={(v) => ecrire(i, "weight", v)}
+                        className={cn(DANS_LA_BOITE, "font-semibold text-gold")}
+                      />)}
+                    </div>
+                    <span className="shrink-0 px-1 text-[10px] text-muted-foreground">kg</span>
+                    <button
+                      type="button"
+                      onClick={() => onUpdateField(i, "weightLocked", !verrouille)}
+                      aria-pressed={verrouille}
+                      aria-label={verrouille ? t("session.chargeVerrouilleeAria") : t("session.chargeLibreAria")}
+                      title={verrouille ? t("misc.unlockLoad") : t("session.verrouillerLaCharge")}
+                      className={cn("mr-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-md transition-colors",
+                        verrouille ? "bg-[var(--warning)]/15 text-[var(--warning)]" : "text-muted-foreground/70 hover:text-foreground")}
+                    >
+                      {verrouille ? <Lock className="h-3 w-3" /> : <LockOpen className="h-3 w-3" />}
+                    </button>
+                  </div>
                 </div>
 
                 {/* ---- Repos, assistance ---- */}
@@ -449,52 +482,45 @@ export function TableauCoach({
                 {/* La colonne est étroite : le sens se range SOUS la case, sinon il
                     écrase le nom de l'élastique. */}
                 <div className="flex min-w-0 flex-col gap-0.5">
-                  <Combobox value={ex.assistance} options={assistanceOptions ?? []} label={t("session.assistance")} placeholder="—" className={cn(CASE, "text-xs")} onCommit={(v) => onUpdateField(i, "assistance", v)} />
+                  <Combobox value={ex.assistance} options={assistanceOptions ?? []} label={t("session.assistance")} placeholder="—" className={cn(TEXTE, "text-xs")} onCommit={(v) => onUpdateField(i, "assistance", v)} />
                   {(ex.assistance ?? "").trim() && (
                     <SensElastique resiste={!!ex.assistanceResiste} onChange={v => onUpdateField(i, "assistanceResiste", v)} />
                   )}
                 </div>
 
                 {/* ---- RPE cible, et le RÉEL noté par l'athlète ----
-                    ⚠️ LE RÉEL SE LIT SANS DÉPLIER (William, 05/10) : la colonne Réel
-                    est sortie en 1.0.6, et avec elle le seul endroit où le coach
-                    voyait le RPE ressenti — quatre lignes sur cinq n'ont pas de
-                    détail par série. Rien tant que l'athlète n'a rien noté : une
-                    semaine à venir ne montre que la cible. */}
+                    ⚠️ LE RÉEL SE LIT SANS DÉPLIER : c'est le seul endroit où le
+                    coach voit le RPE ressenti, et la plupart des lignes n'ont pas
+                    de détail par série. Une semaine à venir ne montre que la cible. */}
                 <div className="flex items-center justify-center gap-1.5">
                   {recopiable("aimedRPE", i, <select
                     value={ex.aimedRPE ?? ''}
                     aria-label={t("session.rpeCible")}
                     onChange={(e) => ecrire(i, "aimedRPE", e.target.value)}
-                    className={cn(CASE, "w-14 pl-1.5 pr-0.5 text-xs font-mono outline-none")}
-                    style={aimedRPEColor ? { boxShadow: `inset 3px 0 0 0 ${aimedRPEColor}, inset 0 0 0 1px var(--border)`, color: aimedRPEColor } : undefined}
+                    className={cn(CASE, "w-10 appearance-none px-0 text-center font-mono text-[13px] outline-none [text-align-last:center]")}
+                    style={aimedRPEColor ? { boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${aimedRPEColor} 55%, transparent)`, color: aimedRPEColor } : undefined}
                   >
                     {RPE_OPTIONS.map((o) => <option key={o} value={o}>{o || "—"}</option>)}
                   </select>)}
                   {ex.feltRPE?.trim() ? (
                     <span data-rpe-reel title={t("session.rpeReelDeLAthlete")}
-                          className="flex shrink-0 items-center gap-1 whitespace-nowrap font-mono text-[11px] font-semibold tabular-nums">
-                      <span className="text-muted-foreground/60">→</span>
+                          className="flex shrink-0 items-center gap-1 whitespace-nowrap font-mono text-xs tabular-nums">
+                      <span className="text-[11px] text-muted-foreground/50">→</span>
                       <PastilleDuReel ex={ex} />
                     </span>
                   ) : (
                     // ⚠️ LA FLÈCHE RESTE quand rien n'est noté : sans elle, la liste
                     // seule ne se lit pas comme la CIBLE de « cible → réel ».
                     <span data-rpe-reel-vide title={t("session.rpeReelDeLAthlete")}
-                          className="w-8 shrink-0 whitespace-nowrap font-mono text-[11px] tabular-nums text-muted-foreground">
-                      → —
+                          className="flex shrink-0 items-center gap-1 whitespace-nowrap font-mono text-xs tabular-nums text-muted-foreground/60">
+                      <span className="text-[11px] text-muted-foreground/50">→</span>{" "}
+                      <span className="flex h-6 min-w-[30px] items-center justify-center rounded-full border border-dashed border-muted-foreground/35">—</span>
                     </span>
                   )}
                 </div>
 
                 {/* ---- Le dépli ---- */}
-                <div className="flex items-center justify-end gap-0.5">
-                  {ex.link && (
-                    <a href={ex.link} target="_blank" rel="noopener noreferrer" title={t("session.voirLaVideo")}
-                       className="flex h-7 w-7 items-center justify-center rounded-md text-gold hover:bg-gold/15">
-                      <Video className="h-3.5 w-3.5" />
-                    </a>
-                  )}
+                <div className="flex items-center justify-end">
                   <button
                     type="button"
                     onClick={() => basculer(i)}
@@ -509,19 +535,20 @@ export function TableauCoach({
                 </div>
               </div>
 
-              {/* ⚠️ UN LIEN, PAS UNE NATURE (FRE-116) : entre deux lignes, la bascule
-                  de liaison, le « sans lâcher », et la nature du groupe. */}
+              {/* ⚠️ UN LIEN, PAS UNE NATURE (FRE-116) : entre deux lignes, le « sans
+                  lâcher » d'un groupe, et LIER, qui n'apparaît qu'au survol. */}
               {showGroupConnector && (
                 <div className="pointer-events-none absolute inset-x-4 top-full z-10 -translate-y-1/2">
-                  <div className={cn("absolute inset-x-0 top-1/2 border-t", isGroupStart || lienInterne ? "border-gold/35" : "border-dashed border-border/60")} />
                   {lienInterne && (
                     <button
                       type="button"
                       aria-pressed={!!ex.unbroken}
                       onClick={() => onUpdateField(i, "unbroken", !ex.unbroken)}
                       title={ex.unbroken ? t("session.lacherAvantLaSuivante") : t("session.sansLacherAvecLaSuivante")}
-                      className={cn("pointer-events-auto absolute right-1/2 top-1/2 mr-5 -translate-y-1/2 rounded-sm border px-1.5 py-0.5 font-display text-[11px] font-bold uppercase tracking-[0.08em] shadow-sm transition-colors",
-                        ex.unbroken ? "border-gold/35 bg-gold/15 text-gold hover:bg-gold/25" : "border-dashed border-border bg-card text-muted-foreground hover:border-gold/35 hover:text-foreground")}
+                      className={cn("pointer-events-auto absolute left-1/2 top-1/2 flex h-[18px] -translate-x-1/2 -translate-y-1/2 items-center rounded-full px-2 text-[9.5px] font-bold uppercase tracking-[0.12em] transition",
+                        ex.unbroken
+                          ? "bg-card text-gold ring-1 ring-inset ring-gold/40 hover:bg-gold/15"
+                          : "bg-card text-muted-foreground opacity-0 border border-dashed border-border hover:text-foreground focus-visible:opacity-100 group-hover/ligne:opacity-100 [@media(hover:none)]:opacity-100")}
                     >
                       {t("session.unbroken")}
                     </button>
@@ -530,17 +557,12 @@ export function TableauCoach({
                     <button
                       type="button"
                       onClick={() => onToggleGroup?.(i)}
-                      className={cn("pointer-events-auto absolute left-1/2 top-1/2 flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border shadow-sm transition-colors",
-                        isGroupStart ? "border-gold/35 bg-gold/10 text-gold hover:bg-gold/15" : "border-border bg-card text-muted-foreground hover:border-gold/35 hover:text-foreground")}
-                      title={isGroupStart ? t("session.delierLeGroupe") : peutEtendreLeGroupe ? t("session.ajouterAuGroupe") : t("misc.makeBiset")}
-                      aria-pressed={isGroupStart}
+                      className="pointer-events-auto absolute left-1/2 top-1/2 flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card text-muted-foreground opacity-0 shadow-sm transition hover:border-gold/35 hover:text-foreground focus-visible:opacity-100 group-hover/ligne:opacity-100 [@media(hover:none)]:opacity-100"
+                      title={peutEtendreLeGroupe ? t("session.ajouterAuGroupe") : t("misc.makeBiset")}
+                      aria-pressed={false}
                     >
-                      {isGroupStart ? <Link2Off className="h-3.5 w-3.5" /> : <Link2 className="h-3.5 w-3.5" />}
+                      <Link2 className="h-3.5 w-3.5" />
                     </button>
-                  )}
-                  {isGroupStart && onSetGroupKind && (
-                    <ChoixDeNature nature={natureDuGroupe} taille={membres} onChange={(n) => onSetGroupKind(i, n)}
-                                   className="pointer-events-auto absolute left-1/2 top-1/2 ml-5 -translate-y-1/2" />
                   )}
                 </div>
               )}
@@ -617,7 +639,7 @@ function ChampFormat({ ex, i, chrono, suiteDuGroupe, natureDuGroupe, onUpdateFie
   return (
     <div className="flex flex-col gap-1">
       <select value={ex.format ?? ''} aria-label={t("session.format")} onChange={(e) => onUpdateField(i, "format", e.target.value)}
-              className={cn(CASE, "w-full px-1 text-xs outline-none")}>
+              className={cn("h-8 w-full cursor-pointer appearance-none rounded-lg bg-transparent px-1 text-xs outline-none ring-inset hover:ring-1 hover:ring-border/80 focus:ring-1 focus:ring-gold/70", ex.format ? "font-semibold text-foreground" : "text-muted-foreground")}>
         {FORMATS.map((o) => <option key={o || "empty"} value={o}>{o || t("session.formatLibre")}</option>)}
       </select>
       {ex.format && (
@@ -742,7 +764,7 @@ export function DepliDeLaLigne({
           {onSetExerciseKind ? (
             <select value={ex.kind && !isTraining(ex) ? ex.kind : "training"} aria-label={t("session.nature")}
                     onChange={(e) => onSetExerciseKind(i, e.target.value as ExerciseKind)}
-                    className={cn(CASE, "w-full px-1 text-xs outline-none")}>
+                    className={cn("h-8 w-full cursor-pointer appearance-none rounded-lg bg-transparent px-1 text-xs outline-none ring-inset hover:ring-1 hover:ring-border/80 focus:ring-1 focus:ring-gold/70", ex.format ? "font-semibold text-foreground" : "text-muted-foreground")}>
               {(["training", "warmup", "rehab"] as const).map((k) => <option key={k} value={k}>{libelleKind(k, t)}</option>)}
             </select>
           ) : <span className="text-muted-foreground">{libelleKind(ex.kind && !isTraining(ex) ? ex.kind : "training", t)}</span>}
