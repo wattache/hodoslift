@@ -111,7 +111,7 @@ function Ligne({ note, athleteId }: { note: NoteKine; athleteId: string }) {
             rows={3}
             aria-label={t('suiviKine.corrigerLaNote')}
             onChange={e => setEdition(e.target.value)}
-            className="w-full resize-y rounded-md border border-border bg-background px-2.5 py-2 text-sm text-foreground outline-none focus:border-gold"
+            className="max-h-[70vh] min-h-24 w-full resize-y rounded-md field-sizing-content border border-border bg-background px-2.5 py-2 text-sm text-foreground outline-none focus:border-gold"
           />
           <div className="flex justify-end gap-2">
             <Button size="sm" variant="outline" onClick={() => setEdition(null)}>{t('suiviKine.annuler')}</Button>
@@ -146,6 +146,10 @@ export function NotesSuivi({ athleteId }: { athleteId: string }) {
         {t('suiviKine.notes')}
       </h2>
 
+      {/* ⚠️ LES ZONES DE SAISIE GRANDISSENT AVEC LE TEXTE (`field-sizing-content`) :
+          une note de kiné fait parfois une page, et une boîte de deux lignes la
+          cache au moment même où il la relit. Sans support du navigateur, elle
+          reste redimensionnable à la main. */}
       {/* ⚠️ LA SAISIE EST EN HAUT, avec le journal antichronologique dessous.
           Écrire est le geste fréquent — « au fil de l'eau » — et le reléguer
           sous douze notes obligerait à faire défiler pour noter deux lignes. */}
@@ -156,7 +160,7 @@ export function NotesSuivi({ athleteId }: { athleteId: string }) {
           aria-label={t('suiviKine.nouvelleNote')}
           placeholder={t('suiviKine.quObservesTu')}
           onChange={e => setBrouillon(e.target.value)}
-          className="w-full resize-y rounded-md border border-border bg-background px-2.5 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-gold"
+          className="max-h-[70vh] min-h-16 w-full resize-y rounded-md field-sizing-content border border-border bg-background px-2.5 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-gold"
         />
         <div className="flex justify-end">
           <Button
