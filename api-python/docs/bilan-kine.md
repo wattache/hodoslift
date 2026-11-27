@@ -136,6 +136,28 @@ dans **un seul champ texte** — disparaît : l'application a déjà tout, à un
 exception près. **La date de naissance manque côté `athletes`** et doit être
 ajoutée : prérequis de ce chantier, indépendant de lui.
 
+### 3.9 La part du kiné ne sort que pour lui (FRE-97)
+
+Trois champs appartiennent au praticien : son **commentaire** sur un test
+(`commentaire_kine`), et sur le bilan son **objectif** et l'**échéance**
+(`objectif_kine`, `objectif_echeance`) — un objectif KINÉ, ce qu'il vise, pas
+celui du patient, qui vient presque toujours pour ne plus avoir mal.
+
+⚠️ **L'athlète lit son bilan (`owner_or_kine`), pas ces trois champs.** Les
+routes les OMETTENT de la réponse — absents, pas `null` — pour qui ne porte pas
+le lien `kine` sur l'athlète, et refusent qu'il les écrive
+(403 `champs_reserves_au_kine`). C'est le LIEN qui décide : un kiné qui est son
+propre patient garde sa part, un athlète qui est coach ne l'a pas. L'écran ouvre
+la zone sur la présence de la clé ; il ne recalcule aucun droit.
+
+Le ressenti et le commentaire de l'athlète (`ressenti`, `detail`) ne sont PAS
+séparés par côté : il écrit lui-même « à gauche j'ai mal là ». Le commentaire du
+kiné non plus. Seule la mesure a deux côtés.
+
+Ces champs décrivent ce qui a été CONSTATÉ : ils sont du côté modifiable, comme
+`charge_kg`, et se figent avec le bilan. Le commentaire du kiné ne compte pas
+comme « renseigné » — le compteur est lu par l'athlète.
+
 ---
 
 ## 4. Le schéma
@@ -210,7 +232,10 @@ CREATE TABLE bilans (
     antecedents text,                       -- §3.7
     notes       text,
     cree_le     timestamptz NOT NULL DEFAULT now(),
-    modifie_le  timestamptz NOT NULL DEFAULT now()
+    modifie_le  timestamptz NOT NULL DEFAULT now(),
+    -- La part du kiné (§3.9) : ne sort que pour lui.
+    objectif_kine     text CHECK (btrim(objectif_kine) <> ''),
+    objectif_echeance date
 );
 
 CREATE INDEX bilans_athlete_date ON bilans (athlete_id, bilan_date DESC);
@@ -243,7 +268,9 @@ CREATE TABLE bilan_resultats (
     mesure_gauche numeric,
     mesure_droite numeric,
 
-    modifie_le    timestamptz NOT NULL DEFAULT now()
+    modifie_le    timestamptz NOT NULL DEFAULT now(),
+    -- La part du kiné (§3.9) : ne sort que pour lui.
+    commentaire_kine text CHECK (btrim(commentaire_kine) <> '')
 );
 
 -- Un test ne peut pas avoir deux résultats dans le même bilan.
@@ -383,13 +410,14 @@ d'entraînement. D'où une découpe explicite plutôt qu'un accès global.
 **signal dérivé** : le **mouvement** et le **niveau de ressenti**, daté —
 « gêne signalée sur le squat overhead, bilan du 12/09 ».
 
-| | coach | kiné, athlète |
-|---|---|---|
-| Mouvement + ressenti (`ras`/`douleur`/`gene`), daté | ✅ | ✅ |
-| Texte libre « si douleur ou gêne, détaillez » | ❌ | ✅ |
-| Mesures chiffrées | ❌ | ✅ |
-| Antécédents, pathologies, opérations | ❌ | ✅ |
-| Médias d'athlète (lot C) | ❌ | ✅ |
+| | coach | athlète | kiné |
+|---|---|---|---|
+| Mouvement + ressenti (`ras`/`douleur`/`gene`), daté | ✅ | ✅ | ✅ |
+| Texte libre « si douleur ou gêne, détaillez » | ❌ | ✅ | ✅ |
+| Mesures chiffrées | ❌ | ✅ | ✅ |
+| Antécédents, pathologies, opérations | ❌ | ✅ | ✅ |
+| Médias d'athlète (lot C) | ❌ | ✅ | ✅ |
+| Commentaire du kiné par test, objectif et échéance (§3.9) | ❌ | ❌ | ✅ |
 
 **Pourquoi cette ligne-là** : le signal dérivé est *exactement* ce que le coach
 voit déjà dans le tableau des signalements quotidiens — même vocabulaire, même

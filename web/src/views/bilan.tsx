@@ -277,6 +277,64 @@ export function BilanView() {
         />
       </section>
 
+      {/* ⚠️ L'OBJECTIF DU KINÉ, AU-DESSUS DES TESTS — ce que le praticien vise,
+          et pour quand. La section s'ouvre sur la PRÉSENCE de la clé : brokkr
+          l'omet pour l'athlète et refuse qu'il l'écrive. */}
+      {bilan.objectifKine !== undefined && (
+        <section className="rounded-xl border border-border bg-card p-4">
+          <h2 className="mb-2 flex items-baseline gap-2 text-xs font-semibold uppercase tracking-wide text-primary">
+            {t('bilan.objectifKine')}
+            <span className="font-normal normal-case tracking-normal text-muted-foreground">
+              {t('bilan.partDuKine')}
+            </span>
+          </h2>
+          {fige ? (
+            <p className="whitespace-pre-wrap text-sm text-foreground">
+              {bilan.objectifKine || <span className="text-muted-foreground">{t('bilan.aucunObjectif')}</span>}
+              {bilan.objectifEcheance && (
+                <span className="ml-2 font-mono text-xs tabular-nums text-muted-foreground">
+                  {t('bilan.objectifEcheance')} {bilan.objectifEcheance}
+                </span>
+              )}
+            </p>
+          ) : (
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+              <textarea
+                defaultValue={bilan.objectifKine ?? ''}
+                key={`objectif-${bilan.id}`}
+                rows={1}
+                aria-label={t('bilan.objectifKine')}
+                placeholder={t('bilan.objectifKinePlaceholder')}
+                onBlur={e => {
+                  const v = e.target.value.trim();
+                  if (v !== (bilan.objectifKine ?? '')) {
+                    patch.mutate({ objectifKine: v || null }, { onError: toastSaveError });
+                  }
+                }}
+                className="max-h-[50vh] min-h-10 w-full resize-y rounded-md field-sizing-content border border-border bg-background px-2 py-2 text-sm text-foreground placeholder:text-muted-foreground/60"
+              />
+              <label className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
+                {t('bilan.objectifEcheance')}
+                <input
+                  type="date"
+                  defaultValue={bilan.objectifEcheance ?? ''}
+                  key={`echeance-${bilan.id}`}
+                  // ⚠️ `''` → `null` : un champ date vidé veut dire « pas
+                  // d'échéance », et brokkr refuse la chaîne vide pour une date.
+                  onBlur={e => {
+                    const v = e.target.value || null;
+                    if (v !== (bilan.objectifEcheance ?? null)) {
+                      patch.mutate({ objectifEcheance: v }, { onError: toastSaveError });
+                    }
+                  }}
+                  className="h-10 rounded-md border border-border bg-background px-2 font-mono text-sm tabular-nums text-foreground"
+                />
+              </label>
+            </div>
+          )}
+        </section>
+      )}
+
       {/* ⚠️ REPLIABLES, ET C'EST UNE QUESTION DE PRATICABILITÉ. 32 tests déroulés
           font un mur — la mobilité en compte 15 à elle seule — et un bilan se
           remplit rubrique par rubrique, sur plusieurs séances. Refermer ce qui est

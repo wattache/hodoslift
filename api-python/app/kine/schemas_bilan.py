@@ -15,11 +15,12 @@ déclare que le champ peut manquer, et `openapi-typescript` rend la clé optionn
 # importé. `date: date | None = None` assigne `date = None` PUIS évalue
 # l'annotation, qui devient `None | None` et lève au chargement du module.
 from datetime import date as Date, datetime as DateTime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 
 from app.kine.schemas_bilan_media import MediaDuTest
+from app.socle.schemas_common import vide_en_none
 
 Statut = Literal["en_cours", "finalise"]
 Ressenti = Literal["ras", "douleur", "gene"]
@@ -27,6 +28,18 @@ Ressenti = Literal["ras", "douleur", "gene"]
 # `None` : chaque lecteur interpréterait le vide à sa façon.
 Mesure = Literal["aucune", "reps", "secondes"]
 Vue = Literal["face", "profil", "dos"]
+
+# LA PART DU KINÉ (FRE-97) : son commentaire sur un test, son objectif et
+# l'échéance sur le bilan.
+#
+# ⚠️ À la LECTURE, ces clés sont OMISES — pas nulles — pour qui ne porte pas le
+# lien `kine` sur l'athlète (`response_model_exclude_unset` sur les routes). Une
+# clé absente dit « pas pour toi » ; `null` dit « le kiné n'a rien écrit ».
+# L'écran ouvre la zone sur la PRÉSENCE de la clé, il ne recalcule aucun droit.
+#
+# ⚠️ À l'ÉCRITURE, le vide est replié sur `None` : la colonne refuse `''`.
+TexteDuKine = Annotated[Annotated[str, Field(max_length=4000)] | None,
+                        BeforeValidator(vide_en_none)]
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -198,6 +211,8 @@ class ResultatLu(BaseModel):
     mesureDroite: float | None
     chargeKg: float | None
     materiel: str | None
+    # La part du kiné : clé OMISE pour l'athlète (cf. `TexteDuKine`).
+    commentaireKine: str | None = None
 
     # --- Les images de démonstration, figées elles aussi (FRE-99) -----------
     # ⚠️ Elles appartiennent à l'INSTANTANÉ, pas au modèle courant. Une image est
@@ -224,6 +239,9 @@ class ResultatEcrit(BaseModel):
     mesureGauche: float | None = None
     mesureDroite: float | None = None
     chargeKg: float | None = None
+    # ⚠️ Refusé (403 `champs_reserves_au_kine`) à qui n'est pas le kiné de
+    # l'athlète, l'athlète compris.
+    commentaireKine: TexteDuKine = None
 
 
 class BilanResume(BaseModel):
@@ -256,6 +274,10 @@ class BilanLu(BilanResume):
     resultats: list[ResultatLu]
     creeLe: DateTime
     modifieLe: DateTime
+    # La part du kiné : clés OMISES pour l'athlète (cf. `TexteDuKine`). Un
+    # objectif KINÉ — ce que le praticien vise —, pas celui du patient.
+    objectifKine: str | None = None
+    objectifEcheance: Date | None = None
 
 
 class BilanCree(BaseModel):
@@ -283,6 +305,10 @@ class BilanPatch(BaseModel):
     antecedents: str | None = None
     notes: str | None = None
     statut: Statut | None = None
+    # ⚠️ Refusés (403 `champs_reserves_au_kine`) à qui n'est pas le kiné de
+    # l'athlète, l'athlète compris.
+    objectifKine: TexteDuKine = None
+    objectifEcheance: Date | None = None
 
 
 class ModelesDisponibles(BaseModel):

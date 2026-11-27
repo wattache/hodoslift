@@ -89,6 +89,10 @@ class AthleteAccess:
 
     athlete_id: str
     claims: dict    # claims du token Firebase
+    # Ce que l'appelant EST pour cet athlète — le pendant de `ProgramAccess.roles`,
+    # et le seul canal par lequel un lien sort d'ici. Un ENSEMBLE : on peut être
+    # l'athlète ET son kiné, et une règle par champ se lit alors sur leur UNION.
+    liens: frozenset[str] = frozenset()
 
 
 class _AthleteAccessDep:
@@ -119,7 +123,8 @@ class _AthleteAccessDep:
 
         # Les liens viennent de la vue, le mode dit lesquels ouvrent : rien
         # d'autre à décider ici.
-        if not (frozenset(row["liens"]) & _MODES_ATHLETE[self.mode]):
+        liens = frozenset(row["liens"])
+        if not (liens & _MODES_ATHLETE[self.mode]):
             raise ErreurMetier("athlete_hors_perimetre", 
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Accès non autorisé à cet athlète",
@@ -127,7 +132,8 @@ class _AthleteAccessDep:
 
         # ⚠️ Pas de `.athlete` dans le résultat, comme pas de `.program` plus bas
         # (FRE-143) : rendre les uids, c'est offrir de quoi les recomparer hors d'ici.
-        return AthleteAccess(athlete_id=athlete_id, claims=claims)
+        # Ce qui concerne les liens passe par `liens`.
+        return AthleteAccess(athlete_id=athlete_id, claims=claims, liens=liens)
 
 
 def require_athlete_access(

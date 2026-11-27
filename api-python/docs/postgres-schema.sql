@@ -834,7 +834,15 @@ CREATE TABLE bilans (
     notes       text,
 
     cree_le     timestamptz NOT NULL DEFAULT now(),
-    modifie_le  timestamptz NOT NULL DEFAULT now()
+    modifie_le  timestamptz NOT NULL DEFAULT now(),
+
+    -- ⚠️ LA PART DU KINÉ (FRE-97) : ce que le praticien vise, et pour quand. Un
+    -- objectif KINÉ, pas celui du patient. Ne sort que pour qui porte le lien
+    -- `kine` sur l'athlète : l'athlète lit son bilan, pas ces deux colonnes
+    -- (`routes_bilans.py`).
+    objectif_kine     text
+        CONSTRAINT bilans_objectif_kine_non_vide CHECK (btrim(objectif_kine) <> ''),
+    objectif_echeance date
 );
 
 CREATE INDEX bilans_athlete_date ON bilans (athlete_id, bilan_date DESC);
@@ -899,6 +907,14 @@ CREATE TABLE bilan_resultats (
     materiel      text,
 
     modifie_le    timestamptz NOT NULL DEFAULT now(),
+
+    -- ⚠️ L'OBSERVATION DU PRATICIEN SUR CE TEST (FRE-97), distincte de `detail`,
+    -- qui est la parole de l'athlète. Elle ne sort que pour qui porte le lien
+    -- `kine` sur l'athlète (`routes_bilans.py`), et ne compte PAS comme
+    -- « renseigné » : le compteur est lu par l'athlète, il trahirait sa présence.
+    commentaire_kine text
+        CONSTRAINT bilan_resultats_commentaire_kine_non_vide
+        CHECK (btrim(commentaire_kine) <> ''),
 
     -- ⚠️ LA FORME EST TENUE PAR LA BASE, PAS SEULEMENT PAR LE ROUTEUR. Les gardes
     -- HTTP refusent déjà ces deux cas, mais une garde de routeur ne protège que

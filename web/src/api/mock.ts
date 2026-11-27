@@ -1124,6 +1124,10 @@ export const mockBilanResultats: BilanResultat[] = [
     protocole: '3 rotations droites, 3 gauches', vues: ['face'], cible: null,
     mesure: 'aucune', bilateral: false, ordre: 2, ressenti: 'gene', detail: 'tire à droite',
     mesureGauche: null, mesureDroite: null, chargeKg: null, materiel: null,
+    // ⚠️ UN SEUL RÉSULTAT PORTE LA CLÉ DU KINÉ, les autres non : brokkr l'omet
+    // pour l'athlète, et c'est sa PRÉSENCE qui ouvre la zone. Les deux états se
+    // voient ainsi côte à côte sur la maquette.
+    commentaireKine: 'compense côté droit, à revoir au prochain bilan',
     medias: [] },
   { id: 'res-3', testId: 't3', testLibelle: 'Grip', rubriqueLibelle: "Tests d'activation musculaire",
     protocole: 'Tenir un disque du bout des doigts, isométrie jusqu’à l’échec',
@@ -1138,6 +1142,13 @@ export const mockBilanResultats: BilanResultat[] = [
     mesureGauche: null, mesureDroite: null, chargeKg: 40, materiel: 'GHD',
     medias: [] },
 ];
+
+/** L'objectif du kiné sur le bilan (FRE-97) — la maquette joue le kiné : brokkr
+ *  omet ces deux clés pour l'athlète. */
+export const mockBilanPartKine = {
+  objectifKine: "amélioration de l'amplitude articulaire",
+  objectifEcheance: '2027-01-15',
+};
 
 /** LE JOURNAL DE SUIVI DU KINÉ (FRE-102).
  *

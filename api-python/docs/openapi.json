@@ -10064,7 +10064,7 @@
           "bilans"
         ],
         "summary": "Patch Bilan",
-        "description": "Modifie la méta du bilan : date, antécédents, notes, statut.\n\n⚠️ Un bilan FINALISÉ ne se modifie plus, EN RIEN (FRE-132) — ni réouverture,\nni date, ni antécédents, ni notes. C'est la référence comparable : sa date le\nsitue sur la courbe, ses antécédents sont la donnée la plus sensible du\nproduit. Une correction se fait par un nouveau bilan. Le corps vide reste\naccepté : il n'écrit rien.\n\n⚠️ Il ne se finalise que COMPLET : un test manquant se confondrait avec un\ntest qui n'existait pas encore. « Renseigné » n'est pas « mesuré » — un test\nimpossible (matériel absent, douleur) se marque d'un ressenti ou d'un\ncommentaire, mesures à NULL : la base distingue « non réalisé » de « échec ».\n\nRaises:\n    ErreurMetier: `bilan_deja_finalise` (409), `bilan_incomplet` (409).",
+        "description": "Modifie la méta du bilan : date, antécédents, notes, statut — et, pour le\nkiné de l'athlète seulement, son objectif et l'échéance.\n\n⚠️ Un bilan FINALISÉ ne se modifie plus, EN RIEN (FRE-132) — ni réouverture,\nni date, ni antécédents, ni notes. C'est la référence comparable : sa date le\nsitue sur la courbe, ses antécédents sont la donnée la plus sensible du\nproduit. Une correction se fait par un nouveau bilan. Le corps vide reste\naccepté : il n'écrit rien.\n\n⚠️ Il ne se finalise que COMPLET : un test manquant se confondrait avec un\ntest qui n'existait pas encore. « Renseigné » n'est pas « mesuré » — un test\nimpossible (matériel absent, douleur) se marque d'un ressenti ou d'un\ncommentaire, mesures à NULL : la base distingue « non réalisé » de « échec ».\n\nRaises:\n    ErreurMetier: `champs_reserves_au_kine` (403), `bilan_deja_finalise` (409),\n        `bilan_incomplet` (409).",
         "operationId": "patch_bilan_athletes__athlete_id__bilans__bilan_id__patch",
         "security": [
           {
@@ -10268,7 +10268,7 @@
           "bilans"
         ],
         "summary": "Patch Resultat",
-        "description": "Renseigne UN résultat.\n\nAppelé à chaque frappe, et idempotent : la ligne existe déjà (créée avec le\nbilan), on la met à jour.\n\n⚠️ Un test non bilatéral n'a pas de côté DROIT (§3.5), et c'est l'INSTANTANÉ\nqui en décide, pas le modèle courant : un bilan ouvert garde ce qui a été\ndemandé à l'athlète.\n\n⚠️ Un test SANS MESURE n'en reçoit pas : la valeur ne serait affichée ni\ncomparée nulle part — invisible, donc jamais corrigée.\n\nRaises:\n    ErreurMetier: `bilan_deja_finalise` (409), `resultat_introuvable` (404),\n        `test_non_bilateral` (422), `test_sans_mesure` (422).",
+        "description": "Renseigne UN résultat.\n\nAppelé à chaque frappe, et idempotent : la ligne existe déjà (créée avec le\nbilan), on la met à jour.\n\n⚠️ Un test non bilatéral n'a pas de côté DROIT (§3.5), et c'est l'INSTANTANÉ\nqui en décide, pas le modèle courant : un bilan ouvert garde ce qui a été\ndemandé à l'athlète.\n\n⚠️ Un test SANS MESURE n'en reçoit pas : la valeur ne serait affichée ni\ncomparée nulle part — invisible, donc jamais corrigée.\n\n⚠️ Le commentaire du kiné passe par cette route, mais ne s'écrit que par le\nkiné de l'athlète.\n\nRaises:\n    ErreurMetier: `champs_reserves_au_kine` (403), `bilan_deja_finalise` (409),\n        `resultat_introuvable` (404), `test_non_bilateral` (422),\n        `test_sans_mesure` (422).",
         "operationId": "patch_resultat_athletes__athlete_id__bilans__bilan_id__resultats__resultat_id__patch",
         "security": [
           {
@@ -13038,6 +13038,29 @@
             "type": "string",
             "format": "date-time",
             "title": "Modifiele"
+          },
+          "objectifKine": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objectifkine"
+          },
+          "objectifEcheance": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objectifecheance"
           }
         },
         "additionalProperties": false,
@@ -13108,6 +13131,30 @@
               }
             ],
             "title": "Statut"
+          },
+          "objectifKine": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objectifkine"
+          },
+          "objectifEcheance": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objectifecheance"
           }
         },
         "additionalProperties": false,
@@ -15226,6 +15273,7 @@
               "programme_hors_perimetre",
               "champs_reserves_au_staff",
               "prescription_reservee_au_staff",
+              "champs_reserves_au_kine",
               "athlete_introuvable",
               "programme_introuvable",
               "utilisateur_introuvable",
@@ -20860,6 +20908,18 @@
               }
             ],
             "title": "Chargekg"
+          },
+          "commentaireKine": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commentairekine"
           }
         },
         "additionalProperties": false,
@@ -21027,6 +21087,17 @@
               }
             ],
             "title": "Materiel"
+          },
+          "commentaireKine": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commentairekine"
           },
           "medias": {
             "items": {

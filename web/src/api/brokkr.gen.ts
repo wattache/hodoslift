@@ -2526,7 +2526,8 @@ export interface paths {
         head?: never;
         /**
          * Patch Bilan
-         * @description Modifie la méta du bilan : date, antécédents, notes, statut.
+         * @description Modifie la méta du bilan : date, antécédents, notes, statut — et, pour le
+         *     kiné de l'athlète seulement, son objectif et l'échéance.
          *
          *     ⚠️ Un bilan FINALISÉ ne se modifie plus, EN RIEN (FRE-132) — ni réouverture,
          *     ni date, ni antécédents, ni notes. C'est la référence comparable : sa date le
@@ -2540,7 +2541,8 @@ export interface paths {
          *     commentaire, mesures à NULL : la base distingue « non réalisé » de « échec ».
          *
          *     Raises:
-         *         ErreurMetier: `bilan_deja_finalise` (409), `bilan_incomplet` (409).
+         *         ErreurMetier: `champs_reserves_au_kine` (403), `bilan_deja_finalise` (409),
+         *             `bilan_incomplet` (409).
          */
         patch: operations["patch_bilan_athletes__athlete_id__bilans__bilan_id__patch"];
         trace?: never;
@@ -2572,9 +2574,13 @@ export interface paths {
          *     ⚠️ Un test SANS MESURE n'en reçoit pas : la valeur ne serait affichée ni
          *     comparée nulle part — invisible, donc jamais corrigée.
          *
+         *     ⚠️ Le commentaire du kiné passe par cette route, mais ne s'écrit que par le
+         *     kiné de l'athlète.
+         *
          *     Raises:
-         *         ErreurMetier: `bilan_deja_finalise` (409), `resultat_introuvable` (404),
-         *             `test_non_bilateral` (422), `test_sans_mesure` (422).
+         *         ErreurMetier: `champs_reserves_au_kine` (403), `bilan_deja_finalise` (409),
+         *             `resultat_introuvable` (404), `test_non_bilateral` (422),
+         *             `test_sans_mesure` (422).
          */
         patch: operations["patch_resultat_athletes__athlete_id__bilans__bilan_id__resultats__resultat_id__patch"];
         trace?: never;
@@ -3372,6 +3378,10 @@ export interface components {
              * Format: date-time
              */
             modifieLe: string;
+            /** Objectifkine */
+            objectifKine?: string | null;
+            /** Objectifecheance */
+            objectifEcheance?: string | null;
         };
         /**
          * BilanPatch
@@ -3389,6 +3399,10 @@ export interface components {
             notes?: string | null;
             /** Statut */
             statut?: ("en_cours" | "finalise") | null;
+            /** Objectifkine */
+            objectifKine?: string | null;
+            /** Objectifecheance */
+            objectifEcheance?: string | null;
         };
         /**
          * BilanResume
@@ -4244,7 +4258,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "erreur_interne" | "route_introuvable" | "methode_non_autorisee" | "token_invalide" | "email_non_verifie" | "reserve_aux_coachs" | "reserve_aux_admins" | "reserve_au_staff" | "reserve_aux_kines" | "reserve_aux_membres" | "athlete_hors_perimetre" | "programme_hors_perimetre" | "champs_reserves_au_staff" | "prescription_reservee_au_staff" | "athlete_introuvable" | "programme_introuvable" | "utilisateur_introuvable" | "structure_inconnue" | "profil_introuvable" | "profil_requis_avant_photo" | "competition_introuvable" | "evenement_introuvable" | "bilan_introuvable" | "douleur_introuvable" | "modele_introuvable" | "note_introuvable" | "rubrique_introuvable" | "test_introuvable" | "resultat_introuvable" | "entree_introuvable" | "record_introuvable" | "seance_introuvable" | "signalement_introuvable" | "exercice_introuvable" | "objet_arbre_introuvable" | "identifiant_pris" | "objectif_introuvable" | "coach_encore_reference" | "kine_a_des_athletes" | "bilan_deja_finalise" | "bilan_incomplet" | "mouvement_inconnu" | "proposition_inapplicable" | "test_non_bilateral" | "test_sans_mesure" | "modele_vide" | "modele_utilise" | "rubrique_non_vide" | "test_utilise" | "email_fige_par_le_compte" | "email_fige_par_le_dossier_kine" | "slug_deja_pris" | "slug_immuable" | "entree_deja_existante" | "dernier_bloc" | "semaine_deja_remplie" | "semaine_non_alignable" | "base_sans_dates" | "essais_perdus" | "slug_requis" | "pas_un_kine" | "identifiant_invalide" | "pas_un_lift_de_competition" | "jour_hors_competition" | "categorie_exige_le_genre" | "categorie_invalide" | "motif_exige_un_echec" | "verdict_sans_charge" | "annonce_en_baisse" | "categorie_dans_deux_flights" | "flight_en_double" | "fin_avant_debut" | "date_invalide" | "date_future" | "intervalle_inverse" | "competition_hors_exercices" | "reordonnancement_incoherent" | "seance_d_une_autre_semaine" | "objectifs_perimes" | "objectif_en_double" | "competition_perimee" | "coach_inconnu" | "coach_d_une_autre_structure" | "photo_trop_lourde" | "media_trop_lourd" | "media_format_refuse" | "photo_pas_png" | "base_injoignable" | "redacteur_indisponible" | "corps_invalide";
+            code: "erreur_interne" | "route_introuvable" | "methode_non_autorisee" | "token_invalide" | "email_non_verifie" | "reserve_aux_coachs" | "reserve_aux_admins" | "reserve_au_staff" | "reserve_aux_kines" | "reserve_aux_membres" | "athlete_hors_perimetre" | "programme_hors_perimetre" | "champs_reserves_au_staff" | "prescription_reservee_au_staff" | "champs_reserves_au_kine" | "athlete_introuvable" | "programme_introuvable" | "utilisateur_introuvable" | "structure_inconnue" | "profil_introuvable" | "profil_requis_avant_photo" | "competition_introuvable" | "evenement_introuvable" | "bilan_introuvable" | "douleur_introuvable" | "modele_introuvable" | "note_introuvable" | "rubrique_introuvable" | "test_introuvable" | "resultat_introuvable" | "entree_introuvable" | "record_introuvable" | "seance_introuvable" | "signalement_introuvable" | "exercice_introuvable" | "objet_arbre_introuvable" | "identifiant_pris" | "objectif_introuvable" | "coach_encore_reference" | "kine_a_des_athletes" | "bilan_deja_finalise" | "bilan_incomplet" | "mouvement_inconnu" | "proposition_inapplicable" | "test_non_bilateral" | "test_sans_mesure" | "modele_vide" | "modele_utilise" | "rubrique_non_vide" | "test_utilise" | "email_fige_par_le_compte" | "email_fige_par_le_dossier_kine" | "slug_deja_pris" | "slug_immuable" | "entree_deja_existante" | "dernier_bloc" | "semaine_deja_remplie" | "semaine_non_alignable" | "base_sans_dates" | "essais_perdus" | "slug_requis" | "pas_un_kine" | "identifiant_invalide" | "pas_un_lift_de_competition" | "jour_hors_competition" | "categorie_exige_le_genre" | "categorie_invalide" | "motif_exige_un_echec" | "verdict_sans_charge" | "annonce_en_baisse" | "categorie_dans_deux_flights" | "flight_en_double" | "fin_avant_debut" | "date_invalide" | "date_future" | "intervalle_inverse" | "competition_hors_exercices" | "reordonnancement_incoherent" | "seance_d_une_autre_semaine" | "objectifs_perimes" | "objectif_en_double" | "competition_perimee" | "coach_inconnu" | "coach_d_une_autre_structure" | "photo_trop_lourde" | "media_trop_lourd" | "media_format_refuse" | "photo_pas_png" | "base_injoignable" | "redacteur_indisponible" | "corps_invalide";
             /** Detail */
             detail: string;
             /** Status */
@@ -5995,6 +6009,8 @@ export interface components {
             mesureDroite?: number | null;
             /** Chargekg */
             chargeKg?: number | null;
+            /** Commentairekine */
+            commentaireKine?: string | null;
         };
         /**
          * ResultatLu
@@ -6042,6 +6058,8 @@ export interface components {
             chargeKg: number | null;
             /** Materiel */
             materiel: string | null;
+            /** Commentairekine */
+            commentaireKine?: string | null;
             /** Medias */
             medias: components["schemas"]["MediaDuTest"][];
         };

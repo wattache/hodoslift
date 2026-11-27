@@ -22,7 +22,7 @@ RESULTATS_SQL = text(
     SELECT r.id, r.test_id, r.test_libelle, r.rubrique_libelle, r.protocole,
            r.vues, r.cible, r.mesure, r.bilateral, r.ordre,
            r.ressenti, r.detail, r.mesure_gauche, r.mesure_droite,
-           r.charge_kg, r.materiel,
+           r.charge_kg, r.materiel, r.commentaire_kine,
            -- ⚠️ LES IMAGES DU RÉSULTAT, PAS CELLES DU TEST. C'est toute la
            -- différence entre montrer la consigne d'alors et celle
            -- d'aujourd'hui : `bilan_resultat_medias` est un instantané.
@@ -89,6 +89,10 @@ _ATHLETE_SQL = text("SELECT id FROM athletes WHERE legacy_id = :legacy")
 # création (la copie du modèle) : compter les lignes donnerait un bilan vierge
 # complet. Ce qui compte, c'est qu'un champ PORTE quelque chose — c'est sur ce
 # compte qu'on décide de reprendre ou de finaliser.
+#
+# ⚠️ `commentaire_kine` N'Y EST PAS : le compteur est lu par l'athlète, qui ne
+# reçoit pas ce commentaire. « 1 sur 32 » sans rien de visible trahirait sa
+# présence — et l'écran, qui compte par test sur ce qu'il reçoit, divergerait.
 _PORTE_QUELQUE_CHOSE = """
     (r.ressenti IS NOT NULL OR r.detail IS NOT NULL
      OR r.mesure_gauche IS NOT NULL OR r.mesure_droite IS NOT NULL)
@@ -113,7 +117,8 @@ LISTE_SQL = text(
 _UN_SQL = text(
     f"""
     SELECT b.id, b.bilan_date, b.statut, b.kine_uid, b.modele_nom,
-           b.antecedents, b.notes, b.cree_le, b.modifie_le, {COMPTES}
+           b.antecedents, b.notes, b.cree_le, b.modifie_le,
+           b.objectif_kine, b.objectif_echeance, {COMPTES}
     FROM bilans b
     WHERE b.id = CAST(:bid AS uuid) AND b.athlete_id = :aid
     """
@@ -157,8 +162,9 @@ def resume(ligne) -> dict:
     }
 
 
-def resultat_lu(r) -> dict:
-    return {
+def resultat_lu(r, *, part_du_kine: bool) -> dict:
+    """Un résultat tel qu'il sort — avec le commentaire du kiné seulement pour lui."""
+    lu = {
         "id": str(r["id"]),
         "testId": str(r["test_id"]) if r["test_id"] else None,
         "testLibelle": r["test_libelle"],
@@ -179,6 +185,30 @@ def resultat_lu(r) -> dict:
         # faire par image ne coûte ni appel réseau ni quota.
         "medias": mediatheque.liste_lue(r["medias"]),
     }
+    if part_du_kine:
+        lu["commentaireKine"] = r["commentaire_kine"]
+    return lu
+
+
+def bilan_lu(ligne, resultats, *, part_du_kine: bool) -> dict:
+    """Le bilan entier tel qu'il sort.
+
+    ⚠️ `part_du_kine` décide de la PRÉSENCE des clés du praticien (objectif,
+    échéance, commentaire par test), pas de leur valeur : absentes pour
+    l'athlète, présentes — fût-ce à `None` — pour son kiné.
+    """
+    lu = {
+        **resume(ligne),
+        "antecedents": ligne["antecedents"],
+        "notes": ligne["notes"],
+        "creeLe": ligne["cree_le"],
+        "modifieLe": ligne["modifie_le"],
+        "resultats": [resultat_lu(r, part_du_kine=part_du_kine) for r in resultats],
+    }
+    if part_du_kine:
+        lu["objectifKine"] = ligne["objectif_kine"]
+        lu["objectifEcheance"] = ligne["objectif_echeance"]
+    return lu
 
 
 # --------------------------------------------------------------------------- #
@@ -187,10 +217,11 @@ def resultat_lu(r) -> dict:
 
 #: camelCase du contrat → colonne, pour la méta d'un bilan et pour un résultat.
 _COLONNES_META = {"date": "bilan_date", "antecedents": "antecedents",
-                  "notes": "notes", "statut": "statut"}
+                  "notes": "notes", "statut": "statut",
+                  "objectifKine": "objectif_kine", "objectifEcheance": "objectif_echeance"}
 _COLONNES_RESULTAT = {"ressenti": "ressenti", "detail": "detail",
                       "mesureGauche": "mesure_gauche", "mesureDroite": "mesure_droite",
-                      "chargeKg": "charge_kg"}
+                      "chargeKg": "charge_kg", "commentaireKine": "commentaire_kine"}
 
 
 def modeles_disponibles(session) -> list:

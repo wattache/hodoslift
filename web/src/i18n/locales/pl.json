@@ -457,7 +457,14 @@
     "retire": "(wycofany)",
     "archive": "(zarchiwizowany)",
     "nouveauTest": "Nowy test",
-    "nouvelleRubrique": "Nowa sekcja"
+    "nouvelleRubrique": "Nowa sekcja",
+    "objectifKine": "Cel fizjoterapeuty",
+    "objectifKinePlaceholder": "Poprawa zakresu ruchu w stawie…",
+    "objectifEcheance": "Termin",
+    "aucunObjectif": "Brak celu.",
+    "partDuKine": "widoczne tylko dla fizjoterapeuty",
+    "commentaireKine": "Komentarz fizjoterapeuty",
+    "commentaireKinePlaceholder": "Zawodnik tego nie widzi"
   },
   "blocTableau": {
     "absent": "nie zaplanowano w tym tygodniu",

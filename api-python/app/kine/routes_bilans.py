@@ -11,6 +11,10 @@ vides, avec l'instantané de ce qui est demandé. Modifier le modèle ne touche
 aucun bilan ouvert — sinon chaque retouche fausserait les courbes en silence.
 ⚠️ Un bilan se remplit sur plusieurs séances : chaque résultat s'enregistre seul.
 Seul un bilan `finalise` entre dans une comparaison, et il ne se modifie plus.
+⚠️ LA PART DU KINÉ (FRE-97) — son commentaire par test, son objectif et
+l'échéance — ne sort et ne s'écrit que pour qui porte le LIEN `kine` sur
+l'athlète. L'athlète entre par les mêmes routes : c'est ici qu'elle lui est
+retirée, pas à l'écran.
 """
 
 from fastapi import APIRouter, Depends, status
@@ -28,6 +32,33 @@ router = APIRouter(prefix="/athletes/{athlete_id}/bilans", tags=["bilans"])
 
 # Le kiné ou l'athlète lui-même — jamais le coach.
 _ACCES = require_athlete_access("owner_or_kine")
+
+# Les champs de la part du kiné, méta du bilan et résultat confondus : les deux
+# PATCH passent par la même garde.
+_PART_DU_KINE = frozenset({"objectifKine", "objectifEcheance", "commentaireKine"})
+
+
+def _est_le_kine(access: AthleteAccess) -> bool:
+    """L'appelant porte-t-il le lien `kine` sur cet athlète ?
+
+    ⚠️ Le LIEN, pas « n'est pas l'athlète » : un kiné peut être son propre
+    patient, et un athlète peut être coach. L'accès support y vaut kiné (FRE-202).
+    """
+    return "kine" in access.liens
+
+
+def _refuser_la_part_du_kine(access: AthleteAccess, champs: dict) -> None:
+    """403 si l'appelant écrit la part du kiné sans être le kiné de l'athlète.
+
+    Raises:
+        ErreurMetier: `champs_reserves_au_kine` (403).
+    """
+    if _est_le_kine(access):
+        return
+    interdits = sorted(set(champs) & _PART_DU_KINE)
+    if interdits:
+        raise ErreurMetier("champs_reserves_au_kine", status.HTTP_403_FORBIDDEN,
+                           f"champs réservés au kiné : {', '.join(interdits)}")
 
 
 @router.get("/modeles", response_model=ModelesDisponibles,
@@ -58,25 +89,22 @@ def list_bilans(athlete_id: str, access: AthleteAccess = Depends(_ACCES)) -> lis
     return [metier.resume(l) for l in lignes]
 
 
-@router.get("/{bilan_id}", response_model=BilanLu, responses=erreurs(401, 403, 404))
+# ⚠️ `response_model_exclude_unset` sur les DEUX routes qui rendent un `BilanLu` :
+# c'est lui qui laisse la part du kiné ABSENTE pour l'athlète. Sans lui, les clés
+# sortiraient à `null` et l'écran ouvrirait une zone que le serveur refuse.
+@router.get("/{bilan_id}", response_model=BilanLu, response_model_exclude_unset=True,
+            responses=erreurs(401, 403, 404))
 def get_bilan(athlete_id: str, bilan_id: UuidDeChemin,
               access: AthleteAccess = Depends(_ACCES)) -> dict:
     with get_session() as session:
         aid = metier.uuid_athlete(session, athlete_id)
         ligne = metier.bilan_ou_404(session, bilan_id, aid)
         resultats = metier.resultats_de(session, bilan_id)
-    return {
-        **metier.resume(ligne),
-        "antecedents": ligne["antecedents"],
-        "notes": ligne["notes"],
-        "creeLe": ligne["cree_le"],
-        "modifieLe": ligne["modifie_le"],
-        "resultats": [metier.resultat_lu(r) for r in resultats],
-    }
+    return metier.bilan_lu(ligne, resultats, part_du_kine=_est_le_kine(access))
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, response_model=BilanLu,
-             responses=erreurs(401, 403, 404, 409))
+             response_model_exclude_unset=True, responses=erreurs(401, 403, 404, 409))
 def create_bilan(athlete_id: str, payload: BilanCree,
                  access: AthleteAccess = Depends(_ACCES)) -> dict:
     """Ouvre un bilan `en_cours` en COPIANT le modèle choisi.
@@ -122,18 +150,14 @@ def create_bilan(athlete_id: str, payload: BilanCree,
 
     log_write(uid=uid, resource="bilan", doc_path=f"athletes/{athlete_id}/bilans/{bilan_id}",
               fields=["create"])
-    return {
-        **metier.resume(ligne),
-        "antecedents": ligne["antecedents"], "notes": ligne["notes"],
-        "creeLe": ligne["cree_le"], "modifieLe": ligne["modifie_le"],
-        "resultats": [metier.resultat_lu(r) for r in resultats],
-    }
+    return metier.bilan_lu(ligne, resultats, part_du_kine=_est_le_kine(access))
 
 
 @router.patch("/{bilan_id}", response_model=BilanResume, responses=erreurs(401, 403, 404, 409))
 def patch_bilan(athlete_id: str, bilan_id: UuidDeChemin, payload: BilanPatch,
                 access: AthleteAccess = Depends(_ACCES)) -> dict:
-    """Modifie la méta du bilan : date, antécédents, notes, statut.
+    """Modifie la méta du bilan : date, antécédents, notes, statut — et, pour le
+    kiné de l'athlète seulement, son objectif et l'échéance.
 
     ⚠️ Un bilan FINALISÉ ne se modifie plus, EN RIEN (FRE-132) — ni réouverture,
     ni date, ni antécédents, ni notes. C'est la référence comparable : sa date le
@@ -147,9 +171,11 @@ def patch_bilan(athlete_id: str, bilan_id: UuidDeChemin, payload: BilanPatch,
     commentaire, mesures à NULL : la base distingue « non réalisé » de « échec ».
 
     Raises:
-        ErreurMetier: `bilan_deja_finalise` (409), `bilan_incomplet` (409).
+        ErreurMetier: `champs_reserves_au_kine` (403), `bilan_deja_finalise` (409),
+            `bilan_incomplet` (409).
     """
     champs = payload.model_dump(exclude_unset=True)
+    _refuser_la_part_du_kine(access, champs)
     with get_session() as session:
         aid = metier.uuid_athlete(session, athlete_id)
         actuel = metier.bilan_ou_404(session, bilan_id, aid)
@@ -188,11 +214,16 @@ def patch_resultat(athlete_id: str, bilan_id: UuidDeChemin,
     ⚠️ Un test SANS MESURE n'en reçoit pas : la valeur ne serait affichée ni
     comparée nulle part — invisible, donc jamais corrigée.
 
+    ⚠️ Le commentaire du kiné passe par cette route, mais ne s'écrit que par le
+    kiné de l'athlète.
+
     Raises:
-        ErreurMetier: `bilan_deja_finalise` (409), `resultat_introuvable` (404),
-            `test_non_bilateral` (422), `test_sans_mesure` (422).
+        ErreurMetier: `champs_reserves_au_kine` (403), `bilan_deja_finalise` (409),
+            `resultat_introuvable` (404), `test_non_bilateral` (422),
+            `test_sans_mesure` (422).
     """
     champs = payload.model_dump(exclude_unset=True)
+    _refuser_la_part_du_kine(access, champs)
     with get_session() as session:
         aid = metier.uuid_athlete(session, athlete_id)
         ligne = metier.bilan_ou_404(session, bilan_id, aid)

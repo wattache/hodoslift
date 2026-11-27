@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api/client';
-import { mockBilanModeles, mockBilanResultats, mockBilans, mockResolve } from '@/api/mock';
+import {
+  mockBilanModeles, mockBilanPartKine, mockBilanResultats, mockBilans, mockResolve,
+} from '@/api/mock';
 import type {
   Bilan, BilanCree, BilanModelesDisponibles, BilanPatch, BilanResultatEcrit, BilanResume,
 } from '@/api/types';
@@ -46,6 +48,7 @@ export function useBilan(athleteId: string | null | undefined, bilanId: string |
       ? mockResolve({
           ...(mockBilans.find(b => b.id === bilanId) ?? mockBilans[0]),
           antecedents: null, notes: null, resultats: mockBilanResultats,
+          ...mockBilanPartKine,
           creeLe: '2026-08-21T09:00:00Z', modifieLe: '2026-08-21T09:00:00Z',
         } as Bilan)
       : api.get<Bilan>(`/athletes/${athleteId}/bilans/${bilanId}`)),

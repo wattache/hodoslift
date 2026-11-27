@@ -316,7 +316,9 @@ def test_UNE_RÉPONSE_PEUPLÉE_porte_TOUS_ses_champs(auth_as, monde):
     cree = _creer(client, monde)
     assert set(cree) == {"id", "date", "statut", "kineUid", "modeleNom",
                          "testsRenseignes", "testsTotal", "antecedents", "notes",
-                         "resultats", "creeLe", "modifieLe"}
+                         "resultats", "creeLe", "modifieLe",
+                         # La part du kiné (FRE-97) : l'appelant est kine-1.
+                         "objectifKine", "objectifEcheance"}
     assert cree["statut"] == "en_cours"
     assert cree["testsTotal"] == 3 and cree["testsRenseignes"] == 0
     assert cree["kineUid"] == "kine-1", "le kiné qui l'a conduit est enregistré"
@@ -327,7 +329,8 @@ def test_UNE_RÉPONSE_PEUPLÉE_porte_TOUS_ses_champs(auth_as, monde):
         "mesureGauche", "mesureDroite", "chargeKg", "materiel",
         # Les images de démonstration (FRE-99) — figées avec le reste de
         # l'instantané, et en LISTE : un mouvement se montre en plusieurs photos.
-        "medias"}
+        "medias",
+        "commentaireKine"}
 
 
 def test_la_LISTE_ne_porte_PAS_les_antécédents(auth_as, monde):
@@ -541,6 +544,197 @@ def test_n_IMPORTE_QUEL_champ_de_saisie_suffit_à_compter(auth_as, monde):
 
 
 # --------------------------------------------------------------------------- #
+# LA PART DU KINÉ (FRE-97) — son commentaire par test, son objectif daté
+# --------------------------------------------------------------------------- #
+
+_PART_BILAN = {"objectifKine", "objectifEcheance"}
+
+
+def _bilan_annote_par_le_kine(auth_as, monde) -> tuple[dict, str]:
+    """Un bilan où le kiné a écrit TOUTE sa part. Rend (le bilan relu par lui,
+    l'identifiant du résultat commenté).
+
+    Les specs de fuite partent d'ici : une part restée vide ne prouverait rien,
+    la clé absente et la clé nulle se ressemblant trop."""
+    kine = auth_as(uid="kine-1")
+    bilan = _creer(kine, monde)
+    rid = _resultat(bilan, "Grip")["id"]
+    r = kine.patch(f"/athletes/a1/bilans/{bilan['id']}/resultats/{rid}", headers=_AUTH,
+                   json={"commentaireKine": "compense à droite, à revoir"})
+    assert r.status_code == 200, r.text[:200]
+    r = kine.patch(f"/athletes/a1/bilans/{bilan['id']}", headers=_AUTH,
+                   json={"objectifKine": "amélioration de l'amplitude articulaire",
+                         "objectifEcheance": "2027-01-15"})
+    assert r.status_code == 200, r.text[:200]
+    return kine.get(f"/athletes/a1/bilans/{bilan['id']}", headers=_AUTH).json(), rid
+
+
+def test_le_KINÉ_écrit_et_relit_sa_part(auth_as, monde):
+    relu, _ = _bilan_annote_par_le_kine(auth_as, monde)
+    assert relu["objectifKine"] == "amélioration de l'amplitude articulaire"
+    assert relu["objectifEcheance"] == "2027-01-15"
+    assert _resultat(relu, "Grip")["commentaireKine"] == "compense à droite, à revoir"
+    # Un test qu'il n'a pas commenté porte la clé quand même, à `null` : c'est sa
+    # PRÉSENCE qui ouvre la zone à l'écran.
+    assert _resultat(relu, "Érecteur du rachis")["commentaireKine"] is None
+
+
+def test_l_ATHLÈTE_ne_reçoit_PAS_la_part_du_kiné(auth_as, monde):
+    """⚠️ LA SPEC QUE LE TICKET PROMET. L'athlète lit son bilan en entier
+    (`owner_or_kine`) ; l'observation du praticien n'en fait pas partie. Les clés
+    sont ABSENTES, pas nulles : `null` voudrait dire « le kiné n'a rien écrit »,
+    et l'écran ouvrirait une zone que le serveur refuse."""
+    relu_par_le_kine, _ = _bilan_annote_par_le_kine(auth_as, monde)
+
+    lu = auth_as(uid="uid-1").get(
+        f"/athletes/a1/bilans/{relu_par_le_kine['id']}", headers=_AUTH).json()
+    assert not (_PART_BILAN & set(lu)), "l'objectif du kiné sort pour l'athlète"
+    for res in lu["resultats"]:
+        assert "commentaireKine" not in res, "le commentaire du kiné sort pour l'athlète"
+    # Et rien d'autre n'a disparu avec : c'est UNE part qu'on retire, pas le bilan.
+    assert set(relu_par_le_kine) - set(lu) == _PART_BILAN
+    assert _resultat(lu, "Grip")["testLibelle"] == "Grip"
+    # Le texte lui-même ne voyage sous aucune autre clé.
+    assert "compense à droite" not in str(lu) and "amplitude articulaire" not in str(lu)
+
+
+def test_le_bilan_que_l_ATHLÈTE_ouvre_ne_porte_pas_la_part_du_kiné(auth_as, monde):
+    """La SECONDE route qui rend un bilan entier : la création. Elle sort par le
+    même filtre — sinon l'écran, qui s'ouvre sur cette réponse, montrerait la
+    zone du kiné jusqu'au premier rechargement."""
+    cree = _creer(auth_as(uid="uid-1"), monde)
+    assert not (_PART_BILAN & set(cree))
+    assert all("commentaireKine" not in res for res in cree["resultats"])
+
+
+@pytest.mark.parametrize("corps", [
+    {"commentaireKine": "écrit par l'athlète"},
+    # Mêlé à un champ qui lui appartient : le refus porte sur le corps entier.
+    {"ressenti": "ras", "commentaireKine": "écrit par l'athlète"},
+    # Effacer est écrire.
+    {"commentaireKine": None},
+])
+def test_l_ATHLÈTE_n_écrit_PAS_le_commentaire_du_kiné(auth_as, monde, corps):
+    """⚠️ L'AUTRE MOITIÉ DE LA RÈGLE. Retirer le champ de la lecture sans fermer
+    l'écriture laisserait l'athlète écraser, à l'aveugle, ce que le kiné a noté."""
+    relu, rid = _bilan_annote_par_le_kine(auth_as, monde)
+
+    r = auth_as(uid="uid-1").patch(
+        f"/athletes/a1/bilans/{relu['id']}/resultats/{rid}", headers=_AUTH, json=corps)
+    assert r.status_code == 403 and r.json()["code"] == "champs_reserves_au_kine", r.text[:200]
+    assert "commentaireKine" in r.json()["detail"]
+
+    # ⚠️ ET RIEN N'A BOUGÉ, ni le commentaire ni le champ qui l'accompagnait.
+    apres = auth_as(uid="kine-1").get(
+        f"/athletes/a1/bilans/{relu['id']}", headers=_AUTH).json()
+    assert apres == relu
+
+
+@pytest.mark.parametrize("corps", [
+    {"objectifKine": "écrit par l'athlète"},
+    {"objectifEcheance": "2030-01-01"},
+    {"notes": "une note à moi", "objectifKine": None},
+])
+def test_l_ATHLÈTE_n_écrit_PAS_l_objectif_du_kiné(auth_as, monde, corps):
+    relu, _ = _bilan_annote_par_le_kine(auth_as, monde)
+
+    r = auth_as(uid="uid-1").patch(
+        f"/athletes/a1/bilans/{relu['id']}", headers=_AUTH, json=corps)
+    assert r.status_code == 403 and r.json()["code"] == "champs_reserves_au_kine", r.text[:200]
+
+    apres = auth_as(uid="kine-1").get(
+        f"/athletes/a1/bilans/{relu['id']}", headers=_AUTH).json()
+    assert apres == relu
+
+
+def test_l_ATHLÈTE_écrit_toujours_ce_qui_est_à_lui(auth_as, monde):
+    """Le pendant : la garde refuse la part du kiné, pas l'athlète."""
+    relu, rid = _bilan_annote_par_le_kine(auth_as, monde)
+    athlete = auth_as(uid="uid-1")
+    r = athlete.patch(f"/athletes/a1/bilans/{relu['id']}/resultats/{rid}", headers=_AUTH,
+                      json={"ressenti": "gene", "detail": "à gauche j'ai mal là"})
+    assert r.status_code == 200, r.text[:200]
+    r = athlete.patch(f"/athletes/a1/bilans/{relu['id']}", headers=_AUTH,
+                      json={"antecedents": "entorse 2024"})
+    assert r.status_code == 200, r.text[:200]
+    # Et son écriture n'a pas emporté le commentaire du kiné.
+    apres = auth_as(uid="kine-1").get(
+        f"/athletes/a1/bilans/{relu['id']}", headers=_AUTH).json()
+    assert _resultat(apres, "Grip")["commentaireKine"] == "compense à droite, à revoir"
+    assert _resultat(apres, "Grip")["detail"] == "à gauche j'ai mal là"
+
+
+def test_le_COACH_qui_est_aussi_l_athlète_n_a_pas_la_part_du_kiné(auth_as, monde):
+    """⚠️ LE RÔLE COMBINÉ, PREMIER SENS. `uid-1` devient le coach de sa propre
+    fiche : il porte `{athlete, coach}`. Une règle écrite « a un lien de staff »
+    — ou « n'est pas QUE l'athlète » — lui ouvrirait l'observation du kiné. C'est
+    le lien `kine` qui ouvre, et lui seul."""
+    relu, rid = _bilan_annote_par_le_kine(auth_as, monde)
+    monde["pg"].execute(text("INSERT INTO coaches (uid) VALUES ('uid-1')"))
+    monde["pg"].execute(text("UPDATE athletes SET coach_uid = 'uid-1' WHERE legacy_id = 'a1'"))
+
+    client = auth_as(uid="uid-1")
+    lu = client.get(f"/athletes/a1/bilans/{relu['id']}", headers=_AUTH).json()
+    assert not (_PART_BILAN & set(lu))
+    assert all("commentaireKine" not in res for res in lu["resultats"])
+    r = client.patch(f"/athletes/a1/bilans/{relu['id']}/resultats/{rid}", headers=_AUTH,
+                     json={"commentaireKine": "x"})
+    assert r.status_code == 403 and r.json()["code"] == "champs_reserves_au_kine"
+
+
+def test_le_KINÉ_qui_est_aussi_l_athlète_garde_sa_part(auth_as, monde):
+    """⚠️ LE RÔLE COMBINÉ, SECOND SENS. `kine-1` devient l'athlète de la fiche
+    qu'il suit : il porte `{athlete, kine}`. Une règle écrite « est-il
+    l'athlète ? » lui retirerait ses propres commentaires."""
+    relu, rid = _bilan_annote_par_le_kine(auth_as, monde)
+    monde["pg"].execute(text("UPDATE athletes SET user_uid = 'kine-1' WHERE legacy_id = 'a1'"))
+
+    client = auth_as(uid="kine-1")
+    lu = client.get(f"/athletes/a1/bilans/{relu['id']}", headers=_AUTH).json()
+    assert lu["objectifKine"] == "amélioration de l'amplitude articulaire"
+    assert _resultat(lu, "Grip")["commentaireKine"] == "compense à droite, à revoir"
+    r = client.patch(f"/athletes/a1/bilans/{relu['id']}/resultats/{rid}", headers=_AUTH,
+                     json={"commentaireKine": "revu"})
+    assert r.status_code == 200, r.text[:200]
+
+
+def test_le_commentaire_du_kiné_SEUL_ne_compte_PAS_comme_renseigné(auth_as, monde):
+    """⚠️ LE COMPTEUR EST LU PAR L'ATHLÈTE. « 1 sur 3 » sans rien de visible lui
+    dirait que le kiné a écrit quelque chose sur un test — et l'écran, qui marque
+    chaque test d'après ce qu'il reçoit, ne s'accorderait plus avec le total."""
+    relu, _ = _bilan_annote_par_le_kine(auth_as, monde)
+    assert relu["testsRenseignes"] == 0
+    ligne = auth_as(uid="uid-1").get("/athletes/a1/bilans", headers=_AUTH).json()[0]
+    assert ligne["testsRenseignes"] == 0
+
+
+@pytest.mark.parametrize("vide", ["", "   ", None])
+def test_une_part_VIDÉE_est_NULL_jamais_une_chaîne_vide(auth_as, monde, vide):
+    """⚠️ `''` CONTRE NULL, à la frontière d'écriture. Un champ vidé à l'écran
+    arrive `''`, ou des espaces : il se lit ensuite `None`, comme s'il n'avait
+    jamais été écrit — et la colonne refuse le vide, elle ne le range pas."""
+    relu, rid = _bilan_annote_par_le_kine(auth_as, monde)
+    kine = auth_as(uid="kine-1")
+    r = kine.patch(f"/athletes/a1/bilans/{relu['id']}/resultats/{rid}", headers=_AUTH,
+                   json={"commentaireKine": vide})
+    assert r.status_code == 200, r.text[:200]
+    r = kine.patch(f"/athletes/a1/bilans/{relu['id']}", headers=_AUTH,
+                   json={"objectifKine": vide})
+    assert r.status_code == 200, r.text[:200]
+
+    apres = kine.get(f"/athletes/a1/bilans/{relu['id']}", headers=_AUTH).json()
+    assert apres["objectifKine"] is None
+    assert _resultat(apres, "Grip")["commentaireKine"] is None
+    en_base = monde["pg"].execute(text(
+        "SELECT b.objectif_kine, r.commentaire_kine FROM bilans b "
+        "JOIN bilan_resultats r ON r.bilan_id = b.id WHERE r.id = CAST(:r AS uuid)"),
+        {"r": rid}).one()
+    assert tuple(en_base) == (None, None)
+    # L'échéance, elle, n'a pas été touchée : vider l'objectif n'est pas la vider.
+    assert apres["objectifEcheance"] == "2027-01-15"
+
+
+# --------------------------------------------------------------------------- #
 # La finalisation — ce qui fige
 # --------------------------------------------------------------------------- #
 
@@ -647,7 +841,10 @@ def test_un_bilan_FINALISÉ_ne_se_MODIFIE_plus(auth_as, monde, uid, corps):
     r = auth_as(uid=uid).patch(f"/athletes/a1/bilans/{bilan['id']}", headers=_AUTH, json=corps)
     assert r.status_code == 409 and r.json()["code"] == "bilan_deja_finalise", r.text[:200]
     # ⚠️ ET RIEN N'A BOUGÉ — un refus qui aurait écrit avant de refuser serait pire.
-    apres = client.get(f"/athletes/a1/bilans/{bilan['id']}", headers=_AUTH).json()
+    # Relu PAR LE KINÉ, comme `avant` : `auth_as` remplace le jeton de tous les
+    # clients, et l'athlète ne reçoit pas le même bilan (la part du kiné).
+    apres = auth_as(uid="kine-1").get(
+        f"/athletes/a1/bilans/{bilan['id']}", headers=_AUTH).json()
     assert apres == avant
 
 

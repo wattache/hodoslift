@@ -420,7 +420,14 @@
     "retire": "(retiré)",
     "archive": "(archivé)",
     "nouveauTest": "Nouveau test",
-    "nouvelleRubrique": "Nouvelle rubrique"
+    "nouvelleRubrique": "Nouvelle rubrique",
+    "objectifKine": "Objectif kiné",
+    "objectifKinePlaceholder": "Amélioration de l'amplitude articulaire…",
+    "objectifEcheance": "Échéance",
+    "aucunObjectif": "Aucun objectif.",
+    "partDuKine": "visible du kiné seulement",
+    "commentaireKine": "Commentaire kiné",
+    "commentaireKinePlaceholder": "L'athlète ne le voit pas"
   },
   "blocTableau": {
     "absent": "non prescrit cette semaine",

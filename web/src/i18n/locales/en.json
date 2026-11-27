@@ -420,7 +420,14 @@
     "retire": "(retired)",
     "archive": "(archived)",
     "nouveauTest": "New test",
-    "nouvelleRubrique": "New section"
+    "nouvelleRubrique": "New section",
+    "objectifKine": "Physio goal",
+    "objectifKinePlaceholder": "Improve joint range of motion…",
+    "objectifEcheance": "Target date",
+    "aucunObjectif": "No goal.",
+    "partDuKine": "visible to the physio only",
+    "commentaireKine": "Physio comment",
+    "commentaireKinePlaceholder": "The athlete does not see it"
   },
   "blocTableau": {
     "absent": "not prescribed this week",

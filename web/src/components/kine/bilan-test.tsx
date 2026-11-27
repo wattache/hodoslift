@@ -269,6 +269,40 @@ export function LigneTest({ resultat, precedent, lecture, vise = false, onEcrire
         </div>
       )}
 
+      {/* ⚠️ LA ZONE DU KINÉ S'OUVRE SUR LA PRÉSENCE DE LA CLÉ, pas sur un rôle
+          calculé ici. brokkr OMET `commentaireKine` pour qui n'est pas le kiné de
+          l'athlète, et refuse qu'il l'écrive : `null` veut dire « rien d'écrit »,
+          `undefined` « pas pour toi ». Sous le commentaire de l'athlète, pour
+          que les deux paroles se lisent dans l'ordre où elles sont dites. */}
+      {resultat.commentaireKine !== undefined && (!lecture || resultat.commentaireKine) && (
+        <div className="mt-2">
+          {lecture ? (
+            <p className="whitespace-pre-wrap text-xs text-foreground">
+              <span className="text-muted-foreground">{traduire('bilan.commentaireKine')} · </span>
+              {resultat.commentaireKine}
+            </p>
+          ) : (
+            // ⚠️ UN LIBELLÉ ÉCRIT, pas seulement un placeholder : une fois les
+            // deux zones remplies, rien d'autre ne dit laquelle est celle du
+            // praticien — elles se suivent et ont la même forme.
+            <label className="flex flex-col gap-1 text-[11px] text-primary/80">
+              {traduire('bilan.commentaireKine')}
+              <textarea
+                defaultValue={resultat.commentaireKine ?? ''}
+                key={`kine-${resultat.id}`}
+                rows={1}
+                placeholder={traduire('bilan.commentaireKinePlaceholder')}
+                onBlur={e => {
+                  const v = e.target.value.trim();
+                  if (v !== (resultat.commentaireKine ?? '')) onEcrire({ commentaireKine: v || null });
+                }}
+                className="max-h-[50vh] min-h-10 w-full resize-y rounded-md field-sizing-content border border-primary/40 bg-background px-2 py-2 text-xs text-foreground placeholder:text-muted-foreground/60"
+              />
+            </label>
+          )}
+        </div>
+      )}
+
       {precedent && (
         <p className="mt-2 text-xs text-muted-foreground">
           {traduire('bilan.precedent')}{' '}
