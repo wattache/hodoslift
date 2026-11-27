@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import * as PopoverPrimitive from '@radix-ui/react-popover';
-import { CalendarDays, ChevronUp, ChevronDown, Dumbbell, EllipsisVertical, Flame, HeartPulse, TrendingUp, Eye, EyeOff, Link2, Lock, LockOpen, ListChecks, MessageSquare, Minus, Plus, RotateCw, Settings2, Sparkles, Target, TriangleAlert, Trash2, Wand2, Copy } from 'lucide-react';
+import { CalendarDays, ChevronUp, ChevronDown, Dumbbell, EllipsisVertical, Flame, HeartPulse, TrendingUp, Link2, Lock, LockOpen, ListChecks, MessageSquare, Minus, Plus, RotateCw, Settings2, Sparkles, Target, TriangleAlert, Trash2, Wand2, Copy } from 'lucide-react';
 import type {
   IncrementUnit, BlockBase, BlockObjective, DayTiers, ExerciseKind, Principle, BaseAccessory, OneRepMax,
   ProposalTurn, TrameProposal } from '@/api/types';
@@ -42,7 +42,7 @@ import { ComboboxMultiple } from '@/components/ui/combobox';
 import { MAX_VARIANTES } from '@/lib/variantes';
 import { incrementChargeable } from '@/lib/disques';
 import { semaineDuPic } from '@/lib/regles-par-semaine';
-import { ProgressionDuPrincipe, resumeDeProgression } from '@/components/training/progression-du-principe';
+import { ApercuDeProgression, ProgressionDuPrincipe, resumeDeProgression } from '@/components/training/progression-du-principe';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { SensElastique } from "@/components/training/sens-elastique";
 
@@ -173,11 +173,6 @@ const COLOR_TONES = {
   },
 } as const;
 
-const TIER_TONES = {
-  1: { border: 'border-gold/45', bg: 'bg-gold/15', bgSoft: 'bg-gold/5', text: 'text-gold', dot: 'bg-gold', shadow: 'shadow-[inset_3px_0_0_var(--gold)]' },
-  2: { border: 'border-block-accumulation/45', bg: 'bg-block-accumulation/15', bgSoft: 'bg-block-accumulation/5', text: 'text-block-accumulation', dot: 'bg-block-accumulation', shadow: 'shadow-[inset_3px_0_0_var(--block-accumulation)]' },
-  3: { border: 'border-block-deload/45', bg: 'bg-block-deload/15', bgSoft: 'bg-block-deload/5', text: 'text-muted-foreground', dot: 'bg-block-deload', shadow: 'shadow-[inset_3px_0_0_var(--block-deload)]' },
-} as const;
 
 type ToneKey = keyof typeof COLOR_TONES;
 
@@ -832,6 +827,9 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
   // DnD réordonnancement des chips principaux + des accessoires (au sein d'un même jour).
   // Afficher/masquer l'historique des mouvements dans la BASE (persisté).
   const [showHistory, setShowHistory] = useLocalStorageState('ff-base-show-history', true);
+  // La progression sur chaque rangée : éteinte d'office, elle prend la place
+  // des variantes et du tempo.
+  const [voirProgression, setVoirProgression] = useLocalStorageState('ff-base-voir-progression', false);
   const [dragChip, setDragChip] = useState<number | null>(null);
   const reorderPrincipaux = (from: number, to: number) => {
     if (from === to || from < 0 || to < 0 || from >= movements.length || to >= movements.length) return;
@@ -909,63 +907,80 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
   return (
     <div className="flex flex-col gap-4" onKeyDown={naviguerAuClavier}>
       <div className="overflow-hidden rounded-xl border border-border/80 bg-card shadow-[0_18px_46px_rgba(0,0,0,0.18)]">
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border/60 px-4 py-4">
-          <div className="min-w-0">
-            <div className="mb-1 flex items-center gap-2">
-              <span className="rounded-md border border-gold/35 bg-gold/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-gold">
-                BASE
+        <div className="flex flex-wrap items-end justify-between gap-4 px-5 pb-3 pt-4">
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-gold">{t("training.baseDuBloc")}</span>
+            <div className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
+              <h2 className="truncate font-display text-[28px] font-medium uppercase leading-none tracking-[0.03em]">{blockLabel}</h2>
+              <span className="font-mono text-[11.5px] text-muted-foreground">
+                {[
+                  t("base.mouvementsCount", { count: movements.length }),
+                  t("base.nJours", { count: configuredDays }),
+                  t("base.principesCount", { count: principles.length }),
+                  t("base.seancesCount", { count: previewSessionCount }),
+                ].join(' · ')}
               </span>
-              <span className="truncate text-xs text-muted-foreground">{t("base.trameDuBloc")}</span>
             </div>
-            <h2 className="truncate text-xl font-semibold tracking-tight">{blockLabel}</h2>
           </div>
-          <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-            <SummaryPill icon={<Dumbbell className="h-3.5 w-3.5" />} label={t("base.mouvements")} value={movements.length} />
-            <SummaryPill icon={<CalendarDays className="h-3.5 w-3.5" />} label={t("base.jours")} value={configuredDays} />
-            <SummaryPill icon={<ListChecks className="h-3.5 w-3.5" />} label={t("base.principes")} value={principles.length} />
-            <SummaryPill icon={<Sparkles className="h-3.5 w-3.5" />} label={t("base.seances")} value={previewSessionCount} />
-          </div>
+          {/* LE GESTE QUI CONCLUT LA TRAME, en tête de la carte. */}
+          <button
+            type="button"
+            disabled={!!raisonDeNePasGenerer}
+            onClick={onGenerate}
+            className={cn('flex h-9 items-center gap-2 rounded-[10px] px-4 text-[13px] font-semibold tracking-[0.02em]',
+              raisonDeNePasGenerer ? 'cursor-not-allowed bg-muted text-muted-foreground' : 'lisere-or text-gold hover:brightness-110')}
+            title={raisonDeNePasGenerer ?? t("misc.generateWeek1")}
+          >
+            <Wand2 className="h-3.5 w-3.5" /> {t("base.genererLaSemaine1")}
+          </button>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <p className="max-w-2xl text-xs text-muted-foreground">
-            {t("base.construisLaSemaineType")}
-          </p>
+        <div aria-hidden className="mx-5 h-px bg-gradient-to-r from-gold/50 via-gold/[0.12] to-transparent" />
+        {/* Les réglages du bloc sur une rangée : ses dates, son nombre de semaines
+            (FRE-267, il ne date rien) et les objectifs que la trame tient à jour. */}
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-5 py-3">
           <div className="flex flex-wrap items-center gap-2">
             <DateField label={t("base.debutS1")} value={draft.s1StartDate ?? ''} onChange={v => setS1Date('s1StartDate', v)} />
             <DateField label={t("common.fin")} value={draft.s1EndDate ?? ''}
                        min={draft.s1StartDate ?? undefined}
                        onChange={v => setS1Date('s1EndDate', v)} />
           </div>
-        </div>
-        {/* LES CALCULS D'INCRÉMENT (FRE-267) : le nombre de semaines du bloc — il ne
-            date rien — et les objectifs que la trame tient à jour toute seule. */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 px-4 py-3">
+          <span aria-hidden className="hidden h-5 w-px bg-border sm:block" />
           <div className="flex items-center gap-2">
-            <span className="text-xs text-muted-foreground" title={t("base.semainesDuBlocAide")}>{t("base.semainesDuBloc")}</span>
-            <div className="flex items-center gap-1">
+            <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground/80" title={t("base.semainesDuBlocAide")}>{t("base.semainesDuBloc")}</span>
+            <div className="flex h-8 items-center rounded-full bg-foreground/[0.06] ring-1 ring-inset ring-border/60">
               <button type="button" onClick={() => setSemaines(semaines - 1)} disabled={semaines <= 1}
                       aria-label={t("objectives.moinsUneSemaine")}
-                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-background text-foreground transition-colors hover:bg-accent/40 disabled:opacity-40">
+                      className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground disabled:opacity-40">
                 <Minus className="h-3.5 w-3.5" />
               </button>
-              <span className="min-w-[5.5rem] text-center text-sm font-semibold tabular-nums" aria-live="polite">
+              <span className="min-w-[5.5rem] text-center font-mono text-[12.5px] tabular-nums" aria-live="polite">
                 {t("objectives.nSemaines", { count: semaines })}
               </span>
               <button type="button" onClick={() => setSemaines(semaines + 1)} disabled={semaines >= SEMAINES_MAX}
                       aria-label={t("objectives.plusUneSemaine")}
-                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-background text-foreground transition-colors hover:bg-accent/40 disabled:opacity-40">
+                      className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground disabled:opacity-40">
                 <Plus className="h-3.5 w-3.5" />
               </button>
             </div>
           </div>
+          <span aria-hidden className="hidden h-5 w-px bg-border sm:block" />
           <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground" title={t("base.objectifsAutoAide")}>
-            <input type="checkbox" role="switch" checked={!!draft.autoObjectives}
-                   onChange={e => commit({ ...draft, daySplit, principles, autoObjectives: e.target.checked })}
-                   className="h-4 w-4 accent-[var(--gold)]" />
             <Target className="h-3.5 w-3.5 text-gold" aria-hidden />
             {t("base.objectifsAuto")}
+            <input type="checkbox" role="switch" checked={!!draft.autoObjectives}
+                   onChange={e => commit({ ...draft, daySplit, principles, autoObjectives: e.target.checked })}
+                   className={SWITCH} />
           </label>
+          <span className="ml-auto text-xs italic text-muted-foreground/70">{t("base.construisLaSemaineType")}</span>
         </div>
+        {/* ⚠️ LA RAISON S'AFFICHE, ELLE NE SE SURVOLE PAS : à côté du bouton grisé. */}
+        {raisonDeNePasGenerer && (
+          <p role="status"
+             className="mx-5 mb-3 flex items-start gap-2 rounded-lg border border-gold/25 bg-gold/5 px-3 py-2 text-xs text-muted-foreground">
+            <TriangleAlert className="mt-px h-3.5 w-3.5 shrink-0 text-gold" />
+            <span>{raisonDeNePasGenerer}</span>
+          </p>
+        )}
         {!base && previousBase && (
           <div className="border-t border-border/60 px-4 py-3">
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gold/20 bg-gold/5 px-3 py-2">
@@ -992,22 +1007,30 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
         tone="blue"
         action={
           <div className="flex items-center gap-2">
+            {/* Ajouter un principal : en tête, c'est ce qui ouvre une colonne. */}
+            {addablePrincipaux.length > 0 && (
+              <select value="" onChange={e => addSelectedPrincipal(e.target.value)}
+                className="mr-2 h-8 w-fit cursor-pointer appearance-none rounded-[9px] border border-gold/45 bg-gold/5 px-3 text-xs font-semibold text-gold outline-none hover:bg-gold/15 focus:border-gold">
+                <option value="">{t("misc.addPrincipal")}</option>
+                {addablePrincipaux.map(m => <option key={m} value={m}>{m}</option>)}
+              </select>
+            )}
             <span className="hidden font-mono text-[11px] uppercase tracking-wider text-muted-foreground sm:inline">
               {t("base.dureeDuCycle")}
             </span>
             <div className="flex items-center rounded-full bg-background/80 ring-1 ring-inset ring-border">
               <button type="button" onClick={() => void retirerUnJour()} disabled={cycle <= CYCLE_MIN}
                       aria-label={t("base.retirerUnJour")}
-                      className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground disabled:opacity-40">
-                <Minus className="h-4 w-4" />
+                      className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground disabled:opacity-40">
+                <Minus className="h-3.5 w-3.5" />
               </button>
-              <span className="min-w-[4.5rem] text-center font-mono text-sm font-medium tabular-nums">
+              <span className="min-w-[4rem] text-center font-mono text-[13px] tabular-nums">
                 {t("base.nJours", { count: cycle })}
               </span>
               <button type="button" onClick={ajouterUnJour} disabled={cycle >= CYCLE_MAX}
                       aria-label={t("base.ajouterUnJour")}
-                      className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground disabled:opacity-40">
-                <Plus className="h-4 w-4" />
+                      className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground disabled:opacity-40">
+                <Plus className="h-3.5 w-3.5" />
               </button>
             </div>
           </div>
@@ -1019,9 +1042,13 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
           <table className="w-full table-fixed text-sm">
             <thead>
               <tr>
-                <th className="w-[4.5rem] px-2 pb-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/80 sm:w-36 sm:px-3">{t("base.jour")}</th>
-                {movements.map((m, idx) => (
-                  <th key={m} className="px-0.5 pb-2.5 font-normal sm:px-2">
+                <th className="w-[4.5rem] px-2 pb-1.5 text-left text-[9.5px] font-medium uppercase tracking-[0.14em] text-muted-foreground/70 sm:w-44 sm:px-3">{t("base.jour")}</th>
+                {movements.map((m, idx) => {
+                  // ⚠️ UN PRINCIPAL PLACÉ NULLE PART a ses lignes de principe et ne
+                  // sort dans aucune séance : sa puce le dit, en pointillés.
+                  const nullePart = !daySplit.some(d => d.tiers[m]);
+                  return (
+                  <th key={m} className="px-0.5 pb-1.5 font-normal sm:px-2">
                     {/* Le mouvement EST l'en-tête : on le retire d'ici, on le range
                         en le glissant. */}
                     <span
@@ -1029,7 +1056,10 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
                       onDragStart={() => setDragChip(idx)}
                       onDragOver={e => { if (dragChip !== null) e.preventDefault(); }}
                       onDrop={() => { if (dragChip !== null && dragChip !== idx) reorderPrincipaux(dragChip, idx); setDragChip(null); }}
-                      className={cn('mx-auto flex w-fit max-w-full cursor-grab items-center gap-1 rounded-full bg-muted/60 py-1 pl-2.5 pr-1 font-display text-sm font-semibold tracking-wide text-foreground ring-1 ring-inset ring-border',
+                      data-place-nulle-part={nullePart || undefined}
+                      title={nullePart ? t("base.placeNullePart") : undefined}
+                      className={cn('mx-auto flex w-fit max-w-full cursor-grab items-center gap-0.5 rounded-full bg-muted/50 py-0.5 pl-2.5 pr-0.5 text-[12px] font-medium tracking-[0.04em] text-foreground ring-1 ring-inset ring-border/70',
+                        nullePart && 'bg-transparent text-muted-foreground ring-0 outline-1 outline-dashed outline-[var(--warning)]/60',
                         dragChip === idx && 'opacity-40')}
                     >
                       {/* Le nom entier dès qu'il y a la place ; sinon l'abrégé, qui
@@ -1040,7 +1070,8 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
                               className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs text-muted-foreground hover:bg-destructive/15 hover:text-destructive">×</button>
                     </span>
                   </th>
-                ))}
+                  );
+                })}
               </tr>
             </thead>
             <tbody>
@@ -1054,13 +1085,12 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
                       dans les cases : celles-ci portent déjà celle du TIER, et
                       deux langages de couleur dans la même grille se lisent l'un
                       pour l'autre. */}
-                  <td className="px-2 py-1.5 sm:px-3">
-                    <span className="flex items-center gap-2">
-                      <span aria-hidden className={cn('h-2 w-2 shrink-0 rounded-full', repos && 'opacity-35')}
-                            style={{ backgroundColor: couleurDuJour(d.day), boxShadow: `0 0 10px color-mix(in oklab, ${couleurDuJour(d.day)} 35%, transparent)` }} />
-                      <span className={cn('font-display text-base font-semibold leading-tight tracking-wide', repos && 'opacity-50')}
+                  <td className="px-2 py-0.5 sm:px-3">
+                    <span className="flex flex-wrap items-center gap-x-2 sm:flex-nowrap">
+                      <span aria-hidden className={cn('h-1.5 w-1.5 shrink-0 rounded-full', repos && 'opacity-35')}
+                            style={{ backgroundColor: couleurDuJour(d.day) }} />
+                      <span className={cn('w-5 shrink-0 font-mono text-[12px] font-medium', repos && 'opacity-50')}
                             style={{ color: couleurDuJour(d.day) }}>{d.day}</span>
-                    </span>
                     {/* ⚠️ LE NOM EST SOUS SON JOUR, JAMAIS À SA PLACE (FRE-187).
                         `J1` reste affiché : c'est lui qui relie la ligne aux
                         accessoires datés du même jour, juste en dessous, et le
@@ -1072,18 +1102,19 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
                       // s'affiche sans avoir été saisi, et la séance générée le portera.
                       placeholder={nomDuJour({ day: d.day }, cycle) === d.day ? t("base.nomDuJour") : nomDuJour({ day: d.day }, cycle)}
                       aria-label={t("base.nomDuJour") + ' ' + d.day}
-                      className={cn("mt-0.5 w-full rounded border border-transparent bg-transparent px-1 py-0.5 text-[11px] leading-tight text-foreground hover:border-border focus:border-border focus:outline-none",
+                      className={cn("h-6 min-w-0 basis-full rounded border border-transparent bg-transparent px-1 text-[11px] text-foreground hover:border-border focus:border-border focus:outline-none sm:basis-0 sm:flex-1",
                         nomDuJour({ day: d.day }, cycle) === d.day ? "placeholder:text-muted-foreground/50" : "placeholder:text-foreground/80")}
                     />
                     {/* ⚠️ « REPOS » SE DÉDUIT, IL NE SE SAISIT PAS : une ligne sans
                         tier EST un jour de repos, et un interrupteur de plus
                         aurait créé un second état à tenir d'accord avec celui-ci. */}
-                    {repos && <span className="block pl-1 text-[10px] font-semibold uppercase leading-tight tracking-[0.12em] text-muted-foreground/70">{t("base.repos")}</span>}
+                    {repos && <span className="hidden shrink-0 text-[9.5px] uppercase tracking-[0.12em] text-muted-foreground/60 sm:inline">{t("base.repos")}</span>}
+                    </span>
                   </td>
                   {movements.map(m => {
                     const selectedTier = d.tiers[m];
                     return (
-                      <td key={m} className="px-0.5 py-1.5 text-center sm:px-2">
+                      <td key={m} className="px-0.5 py-1 text-center sm:px-2">
                         {/* Un vrai bouton : le clavier (Entrée / Espace) le fait
                             tourner comme le doigt, sans une ligne de plus. */}
                         <button
@@ -1094,7 +1125,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
                             tier: selectedTier ? t(`base.tier${selectedTier}`) : t("base.tierAucun"),
                           })}
                           className={cn(
-                            'mx-auto flex h-11 w-11 items-center justify-center rounded-full font-display text-lg font-semibold transition-colors',
+                            'mx-auto flex h-7 w-7 items-center justify-center rounded-full font-mono text-[12px] transition-colors',
                             selectedTier === 1 || selectedTier === 2 || selectedTier === 3
                               ? TIER_MEDAILLE[selectedTier]
                               : 'text-muted-foreground/30 hover:bg-accent/40 hover:text-muted-foreground',
@@ -1109,61 +1140,19 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
               );
               })}
             </tbody>
-            {/* ⚠️ CE QUE LA GRILLE NE MONTRE PAS SANS ELLE : un principal placé
-                NULLE PART. Il a ses lignes de principe, il ne sort dans aucune
-                séance, et rien à l'écran ne le disait. */}
-            <tfoot className="border-t border-border/70">
-              <tr>
-                <td className="px-2 pt-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/80 sm:px-3">
-                  {t("base.surLeCycle")}
-                </td>
-                {movements.map(m => {
-                  const par = [1, 2, 3].map(tier => ({
-                    tier, n: daySplit.filter(d => d.tiers[m] === tier).length,
-                  })).filter(x => x.n > 0);
-                  return (
-                    <td key={m} className="px-0.5 pt-3 sm:px-2">
-                      <div className="flex flex-wrap items-center justify-center gap-1">
-                        {par.length === 0
-                          ? <span className="text-[11px] text-muted-foreground">{t("base.jamais")}</span>
-                          : par.map(({ tier, n }) => {
-                            const tone = TIER_TONES[tier as 1 | 2 | 3];
-                            return (
-                              <span key={tier}
-                                    aria-label={t("base.foisEnTier", { count: n, tier: t(`base.tier${tier}`) })}
-                                    className={cn('rounded-full border px-2 py-px font-mono text-[11px] font-medium tabular-nums', tone.border, tone.bg, tone.text, tier === 3 && 'border-dashed')}>
-                                {n}×
-                              </span>
-                            );
-                          })}
-                      </div>
-                    </td>
-                  );
-                })}
-              </tr>
-            </tfoot>
           </table>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border/50 pt-3 text-xs text-muted-foreground">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-            {([1, 2, 3] as const).map(tier => (
-              <span key={tier} className="flex items-center gap-1.5">
-                <span className={cn('flex h-[22px] w-[22px] items-center justify-center rounded-full font-display text-xs font-semibold', TIER_MEDAILLE[tier])}>
-                  {tier}
-                </span>
-                {t(`base.tier${tier}`)}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/50 pt-2 text-[11px] text-muted-foreground">
+          {([1, 2, 3] as const).map(tier => (
+            <span key={tier} className="flex items-center gap-1.5">
+              <span className={cn('flex h-[18px] w-[18px] items-center justify-center rounded-full font-mono text-[10px]', TIER_MEDAILLE[tier])}>
+                {tier}
               </span>
-            ))}
-          </div>
-          <span className="text-muted-foreground/80">{t("base.toucheUneCase")} · {t("base.leCycleRepart", { dernier: `J${cycle}` })}</span>
+              {t(`base.tier${tier}`)}
+            </span>
+          ))}
+          <span className="ml-auto italic text-muted-foreground/70">{t("base.toucheUneCase")} · {t("base.leCycleRepart", { dernier: `J${cycle}` })}</span>
         </div>
-        {addablePrincipaux.length > 0 && (
-          <select value="" onChange={e => addSelectedPrincipal(e.target.value)}
-            className="h-8 w-fit cursor-pointer rounded-full border border-dashed border-border bg-transparent px-3 text-xs text-muted-foreground outline-none hover:border-gold/50 hover:text-foreground focus:border-gold">
-            <option value="">{t("misc.addPrincipal")}</option>
-            {addablePrincipaux.map(m => <option key={m} value={m}>{m}</option>)}
-          </select>
-        )}
       </SectionShell>
 
       {/* Principes par mouvement */}
@@ -1173,12 +1162,15 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
         meta={t("base.reglesCount", { count: principles.length })}
         tone="gold"
         action={
-          <button type="button" onClick={() => setShowHistory(v => !v)}
-            title={showHistory ? t("misc.hideHistory") : t("misc.showHistory")}
-            className="flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] text-muted-foreground hover:bg-accent hover:text-foreground">
-            {showHistory ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
-            {t('base.historique')}
-          </button>
+          <div className="flex items-center gap-4">
+            <Interrupteur actif={showHistory} onBasculer={() => setShowHistory(v => !v)}
+                          title={showHistory ? t("misc.hideHistory") : t("misc.showHistory")}>
+              {t('base.historique')}
+            </Interrupteur>
+            <Interrupteur actif={voirProgression} onBasculer={() => setVoirProgression(v => !v)}>
+              {t('base.progression')}
+            </Interrupteur>
+          </div>
         }
       >
         {/* ⚠️ L'ÉTAT VIDE MANQUAIT (FRE-106). `movements.map` sur une sélection
@@ -1239,7 +1231,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
                         <div className="min-w-0 flex-1">
                           <PrincipleRow
                             p={p} lib={lib} usedTiers={usedTiers} disques={disques}
-                            semaines={semaines} objectifSaisi={!!draft.autoObjectives}
+                            semaines={semaines} objectifSaisi={!!draft.autoObjectives} voirProgression={voirProgression}
                             onPatch={patch => patchPrinciple(i, patch)}
                             onUpdate={(f, v) => updatePrinciple(i, f, v)} onSetKind={k => setPrincipleKind(i, k)}
                             onRemove={() => void removePrinciple(i)}
@@ -1459,26 +1451,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
         title={t("base.apercuDeLaSemaine")}
         meta={previewSessionCount ? t("base.seancesCount", { count: previewSessionCount }) : t("base.nonConfigure")}
         tone="orange"
-        action={
-          <button
-            type="button"
-            disabled={!!raisonDeNePasGenerer}
-            onClick={onGenerate}
-            className={cn('flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium',
-              raisonDeNePasGenerer ? 'cursor-not-allowed bg-muted text-muted-foreground' : 'bg-gold text-gold-foreground hover:bg-gold/90')}
-            title={raisonDeNePasGenerer ?? t("misc.generateWeek1")}
-          >
-            <Wand2 className="h-3.5 w-3.5" /> {t("base.genererLaSemaine1")}
-          </button>
-        }
       >
-        {raisonDeNePasGenerer && (
-          <p role="status"
-             className="mb-2 flex items-start gap-2 rounded-lg border border-gold/25 bg-gold/5 px-3 py-2 text-xs text-muted-foreground">
-            <TriangleAlert className="mt-px h-3.5 w-3.5 shrink-0 text-gold" />
-            <span>{raisonDeNePasGenerer}</span>
-          </p>
-        )}
         {(apercu?.canPropose || proposition) && (
           <DescriptionDeTrame
             proposition={proposition}
@@ -1551,17 +1524,6 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
   );
 }
 
-function SummaryPill({ icon, label, value }: { icon: React.ReactNode; label: string; value: number }) {
-  return (
-    <div className="flex items-center gap-2 rounded-lg border border-border/80 bg-background/45 px-2.5 py-1.5">
-      <span className="text-gold">{icon}</span>
-      <div className="leading-tight">
-        <div className="font-mono text-sm font-semibold tabular-nums text-foreground">{value}</div>
-        <div className="text-[11px] uppercase tracking-wider text-muted-foreground">{label}</div>
-      </div>
-    </div>
-  );
-}
 
 function DateField({ label, value, min, onChange }: {
   label: string; value: string | null; min?: string; onChange: (value: string | null) => void;
@@ -1612,12 +1574,14 @@ function SectionShell({
 }
 
 /* ---- Ligne de principe ---- */
-export function PrincipleRow({ p, lib, usedTiers, disques = [], semaines = SEMAINES_PAR_DEFAUT, objectifSaisi = false, onPatch, onUpdate, onSetKind, onRemove, onDuplicate, onObjectif }: {
+export function PrincipleRow({ p, lib, usedTiers, disques = [], semaines = SEMAINES_PAR_DEFAUT, objectifSaisi = false, voirProgression = false, onPatch, onUpdate, onSetKind, onRemove, onDuplicate, onObjectif }: {
   p: Principle; lib: CoachLib; usedTiers: Set<1 | 2 | 3>; disques?: readonly number[];
   /** Les semaines du bloc, pour le pré-affichage et la déduction du départ. */
   semaines?: number;
   /** Interrupteur de la BASE allumé : l'objectif se saisit, le départ se déduit. */
   objectifSaisi?: boolean;
+  /** La progression se lit sur la rangée (interrupteur de la section). */
+  voirProgression?: boolean;
   onPatch?: (patch: Partial<Principle>) => void;
   /** `string[]` pour le seul champ qui en porte : les variantes (FRE-33). */
   onUpdate: (field: keyof Principle, value: string | null | string[] | boolean) => void;
@@ -1764,6 +1728,7 @@ export function PrincipleRow({ p, lib, usedTiers, disques = [], semaines = SEMAI
         )}
         {/* Tout ce qui n'est pas la prescription vit dans le menu de la ligne :
             la progression (FRE-272), la note, l'objectif, dupliquer, supprimer. */}
+        {/* La progression se lit sans rien ouvrir : la forme et les charges. */}
         <div className={cn(COL.gestes, 'ml-auto flex justify-end')}>
           <MenuDeLigne nom={nom} signal={!!progression?.exceptions}>
             {fermer => <>
@@ -1797,6 +1762,13 @@ export function PrincipleRow({ p, lib, usedTiers, disques = [], semaines = SEMAI
           )}
         </div>
       </div>
+      {/* La progression, quand la section l'affiche : sous la rangée, pour ne rien
+          prendre aux variantes ni au tempo. */}
+      {voirProgression && progression && onPatch && (
+        <div className="-mt-1 flex justify-end pb-1 pr-8">
+          <ApercuDeProgression p={p} semaines={semaines} disques={disques} onOuvrir={() => setProgressionOuverte(true)} />
+        </div>
+      )}
       <ReposDuCluster format={p.format} clusterRest={p.clusterRest} onUpdate={onUpdate} />
       {(note || noteOuverte) && (
         <label className="flex max-w-2xl items-center gap-2 pb-2 pl-8">
@@ -1813,7 +1785,7 @@ export function PrincipleRow({ p, lib, usedTiers, disques = [], semaines = SEMAI
 /** Les colonnes propres aux principes ; les autres sont celles des accessoires (`COL`). */
 const COLP = {
   tier: 'w-[22px] shrink-0',
-  variantes: 'min-w-[104px] flex-[2] basis-[104px]',
+  variantes: 'min-w-[96px] flex-[2] basis-[96px]',
   assist: 'w-[88px] shrink-0',
   objectif: 'w-[56px] shrink-0',
 } as const;
@@ -2044,6 +2016,25 @@ function ReposDuCluster({ format, clusterRest, onUpdate }: {
       <span className="text-[9.5px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70">{t("session.reposDuCluster")}</span>
       <input value={clusterRest ?? ''} onChange={e => onUpdate('clusterRest', e.target.value)} placeholder="15s"
              className="h-7 w-14 rounded-md bg-background/70 px-1.5 text-center font-mono text-[11px] outline-none ring-1 ring-inset ring-border/80 focus:ring-gold/70" />
+    </label>
+  );
+}
+
+/** Un switch qui glisse, doré quand il est allumé (`<input type="checkbox" role="switch">`). */
+const SWITCH = 'h-[18px] w-8 shrink-0 cursor-pointer appearance-none rounded-full border border-border bg-muted transition-colors '
+  + 'before:block before:h-3.5 before:w-3.5 before:translate-x-px before:translate-y-px before:rounded-full before:bg-muted-foreground before:transition-transform '
+  + 'checked:border-gold checked:bg-gold checked:before:translate-x-[15px] checked:before:bg-gold-foreground focus-visible:outline-2 focus-visible:outline-gold';
+
+/** Un interrupteur d'en-tête de section : un vrai switch qui glisse, doré
+ *  quand il est allumé. */
+function Interrupteur({ actif, onBasculer, title, children }: {
+  actif: boolean; onBasculer: () => void; title?: string; children: React.ReactNode;
+}) {
+  return (
+    <label title={title} className={cn('flex cursor-pointer items-center gap-2 text-[11px] transition-colors', actif ? 'text-foreground' : 'text-muted-foreground hover:text-foreground')}>
+      {children}
+      <input type="checkbox" role="switch" checked={actif} onChange={onBasculer}
+        className={SWITCH} />
     </label>
   );
 }

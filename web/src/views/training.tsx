@@ -3,6 +3,7 @@ import { natureDe, type NatureDeGroupe } from "@/lib/groupe";
 import { Check, ChevronDown, Layers, Loader2, Pencil, Plus, TriangleAlert, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
+import * as PopoverPrimitive from '@radix-ui/react-popover';
 
 import { api } from '@/api/client';
 import type { ContenuRealise } from '@/api/types';
@@ -63,7 +64,21 @@ export function TrainingView() {
    * kiné sans condition. Deux portes vers un écran identique, dont une réservée,
    * c'est l'inégalité que William a nommée : « faudrait que ça soit accessible
    * pour tout le monde ». Il n'en reste qu'une. */
-  const [showBase, setShowBase] = useState(false);
+  /* La BASE ouverte se recopie dans l'adresse (`?base=1`) : un rechargement y
+     revient au lieu de retomber sur la semaine.
+     ⚠️ L'ÉTAT RESTE LOCAL, L'ADRESSE SUIT. Lue directement dans l'adresse, la
+     bascule passait par une navigation et la trame s'affichait un rendu plus
+     tard : le clic montrait encore la semaine. */
+  const [params, setParams] = useSearchParams();
+  const [showBase, setShowBase] = useState(() => params.get('base') === '1');
+  useEffect(() => {
+    if ((params.get('base') === '1') === showBase) return;
+    setParams(courants => {
+      const suite = new URLSearchParams(courants);
+      if (showBase) suite.set('base', '1'); else suite.delete('base');
+      return suite;
+    }, { replace: true });
+  }, [showBase, params, setParams]);
   // ⚠️ L'ARBRE ENTIER NE SE CHARGE QUE POUR L'ÉDITEUR DE BASE (FRE-119), parce
   // qu'il est le seul à lire à travers les blocs : l'historique d'un mouvement
   // sur les blocs précédents, et les trames à dupliquer. C'est un geste de
@@ -107,7 +122,6 @@ export function TrainingView() {
     }
   }, [programId]);
 
-  const [outilsOuverts, setOutilsOuverts] = useState(false);
   // Ici et non dans `EnteteDuProgramme` : changer de bloc recharge le contenu,
   // la vue rend son chargeur et l'en-tête se démonte — son état avec.
   const [enteteDepliee, setEnteteDepliee] = useState(false);
@@ -139,7 +153,6 @@ export function TrainingView() {
      programme est persistée en {macro, bloc, semaine} et le dossier ne connaît
      que la semaine : on retrouve son bloc et son macro dans la charpente, une
      fois chargée, et on sélectionne. La séance, elle, descend à la vue semaine. */
-  const [params] = useSearchParams();
   const weekParam = params.get('week');
   const sessionParam = params.get('session');
   const selectionAppliquee = useRef<string | null>(null);
@@ -366,32 +379,63 @@ export function TrainingView() {
           {mode === 'coach' && (
             <div className="flex flex-col gap-1.5">
               <div className="flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setShowBase(v => !v)}
-                  className={cn('flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium',
-                    showBase ? 'border-gold bg-gold/15 text-gold' : 'border-border text-muted-foreground hover:bg-accent hover:text-foreground')}
-                >
-                  <Layers className="h-3.5 w-3.5" /> {showBase ? t("training.voirLaSemaine") : t('misc.editBlockBase')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setOutilsOuverts(v => !v)}
-                  aria-expanded={outilsOuverts}
-                  className="flex items-center gap-2 font-display text-[11px] uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', outilsOuverts && 'rotate-180')} />
-                  {t('training.gerer')}
-                </button>
-              </div>
+                {/* Deux vues du même bloc : sa semaine, ou sa trame. */}
+                <div role="group" className="flex rounded-[10px] bg-card p-[3px] ring-1 ring-inset ring-border">
+                  <button type="button" onClick={() => setShowBase(false)} aria-pressed={!showBase}
+                          aria-label={t("training.voirLaSemaine")} className={segment(!showBase)}>
+                    {t('training.semaine')}
+                  </button>
+                  <button type="button" onClick={() => setShowBase(true)} aria-pressed={showBase}
+                          aria-label={t('misc.editBlockBase')} className={segment(showBase)}>
+                    <Layers className="h-3.5 w-3.5" /> {t('training.baseDuBloc')}
+                  </button>
+                </div>
+                {/* LE CYCLE DE VIE EN FIL D'ARIANE : chaque maillon ouvre son menu
+                    (renommer, supprimer). Il dit aussi où l'on est. */}
+                <nav aria-label={t('training.gerer')} className="flex flex-wrap items-center gap-0.5 text-xs">
+                  {macro && macroIndex >= 0 && (
+                    <Maillon nom={macro.name || t("training.macroN", { n: macro.macroNumber })} niveau={t("training.macro")}>
+                      <EditRow
+                        label={t("training.macro")} name={macro.name} fallback={t("training.macroN", { n: macro.macroNumber })}
+                        onRename={n => editor.renameMacro(macroIndex, n)}
+                        onDelete={() => void editor.removeMacro(macroIndex)}
+                        contenuRealise={() => contenuRealise('macro', macro.id)}
+                        confirmExtra={t("training.etToutSonContenu")}
+                      />
+                    </Maillon>
+                  )}
+                  {block && blockIndex >= 0 && <>
+                    <span aria-hidden className="text-muted-foreground/40">›</span>
+                    <Maillon nom={block.name || t("training.blocN", { n: block.blockNumber })} niveau={t("training.bloc")}>
+                      <EditRow
+                        label={t("training.bloc")} name={block.name} fallback={t("training.blocN", { n: block.blockNumber })}
+                        onRename={n => editor.renameBlock(blockIndex, n)}
+                        onDelete={() => void editor.removeBlock(blockIndex)}
+                        contenuRealise={() => contenuRealise('bloc', block.id)}
+                        confirmExtra={t("training.etSesSemaines")}
+                      />
+                    </Maillon>
+                  </>}
+                  {week && weekIndex >= 0 && <>
+                    <span aria-hidden className="text-muted-foreground/40">›</span>
+                    <Maillon nom={week.name || t("week.semaineN", { n: week.weekNumber })} niveau={t("training.semaine")}>
+                      <EditRow
+                        label={t("training.semaine")} name={week.name} fallback={t("week.semaineN", { n: week.weekNumber })}
+                        onRename={n => editor.renameWeek(weekIndex, n)}
+                        onDelete={() => void editor.removeWeek(weekIndex)}
+                        contenuRealise={() => contenuRealise('semaine', week.id)}
+                      />
+                    </Maillon>
+                  </>}
+                </nav>
 
               {/* ⚠️ LES AJOUTS RESTENT VISIBLES, et dix specs du harnais réel
                   l'ont établi d'un coup en ne trouvant plus « + Semaine ».
                   Ajouter une semaine est un geste HEBDOMADAIRE ; le replier
                   aurait mis un clic devant le rythme normal du coach. Seuls
                   renommer et supprimer — quelques fois par mois — passent
-                  sous « Gérer ». */}
-              <div className="flex flex-wrap items-center gap-1">
+                  dans le menu de leur maillon. */}
+              <div className="ml-auto flex flex-wrap items-center gap-1">
                 <AjouterAvecMenu
                   label={t("training.macro")}
                   sources={enLigne ? availableBases : []}
@@ -420,6 +464,7 @@ export function TrainingView() {
                 <ProgBtn label={t('training.seance')} onClick={() => editor.addSession(t('misc.newSession'))}
                          disabled={!week?.id} />
               </div>
+              </div>
               {/* ⚠️ LA RAISON S'AFFICHE, ELLE NE SE SURVOLE PAS — la leçon du 09/09 sur
                   « Générer » (« le bouton est grisé et rien ne dit pourquoi »). Et
                   le chemin est à côté : c'est dans la BASE que les dates se posent,
@@ -440,41 +485,6 @@ export function TrainingView() {
                   <span>{t('training.semaine')} · {raisonReseau}</span>
                 </p>
               )}
-              <div className={cn('flex-col gap-1.5', outilsOuverts ? 'flex' : 'hidden')}>
-              <div className="mt-1 flex flex-col gap-1">
-                {/* ⚠️ UNE FABRIQUE, TROIS NIVEAUX. La question est la même à
-                    chaque étage — « qu'est-ce qu'il y a de FAIT là-dedans » —,
-                    et le serveur répond par une seule route. L'écrire trois
-                    fois aurait fait trois endroits où corriger le jour où la
-                    définition de « réalisé » bouge (FRE-130). */}
-                {macro && macroIndex >= 0 && (
-                  <EditRow
-                    label={t("training.macro")} name={macro.name} fallback={t("training.macroN", { n: macro.macroNumber })}
-                    onRename={n => editor.renameMacro(macroIndex, n)}
-                    onDelete={() => void editor.removeMacro(macroIndex)}
-                    contenuRealise={() => contenuRealise('macro', macro.id)}
-                    confirmExtra={t("training.etToutSonContenu")}
-                  />
-                )}
-                {block && blockIndex >= 0 && (
-                  <EditRow
-                    label={t("training.bloc")} name={block.name} fallback={t("training.blocN", { n: block.blockNumber })}
-                    onRename={n => editor.renameBlock(blockIndex, n)}
-                    onDelete={() => void editor.removeBlock(blockIndex)}
-                    contenuRealise={() => contenuRealise('bloc', block.id)}
-                    confirmExtra={t("training.etSesSemaines")}
-                  />
-                )}
-                {week && weekIndex >= 0 && (
-                  <EditRow
-                    label={t("training.semaine")} name={week.name} fallback={t("week.semaineN", { n: week.weekNumber })}
-                    onRename={n => editor.renameWeek(weekIndex, n)}
-                    onDelete={() => void editor.removeWeek(weekIndex)}
-                    contenuRealise={() => contenuRealise('semaine', week.id)}
-                  />
-                )}
-              </div>
-              </div>
             </div>
           )}
 
@@ -842,5 +852,33 @@ function EditRow({ label, name, fallback, onRename, onDelete, confirmExtra, cont
         </>
       )}
     </div>
+  );
+}
+
+/** Un segment de la bascule Semaine | BASE. */
+const segment = (actif: boolean) => cn('flex h-7 items-center gap-1.5 rounded-[7px] px-3 text-xs transition-colors',
+  actif ? 'bg-gradient-to-b from-gold/20 to-gold/10 font-medium text-gold ring-1 ring-inset ring-gold/45' : 'text-muted-foreground hover:text-foreground');
+
+/** Un maillon du fil d'Ariane : son nom, et au clic le menu de son niveau. */
+function Maillon({ nom, niveau, children }: { nom: string; niveau: string; children: React.ReactNode }) {
+  const { t } = useTranslation();
+  return (
+    <PopoverPrimitive.Root>
+      <PopoverPrimitive.Trigger asChild>
+        {/* ⚠️ LE NOM ACCESSIBLE NE PORTE PAS LE NOM DE L'OBJET : « Intensification »
+            désigne déjà le bouton du bloc dans l'en-tête du programme. */}
+        <button type="button" aria-label={t('training.maillon', { niveau })}
+                className="flex h-7 max-w-[14rem] items-center gap-1 rounded-md px-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground">
+          <span className="truncate">{nom}</span>
+          <ChevronDown aria-hidden className="h-3 w-3 shrink-0 opacity-60" />
+        </button>
+      </PopoverPrimitive.Trigger>
+      <PopoverPrimitive.Portal>
+        <PopoverPrimitive.Content align="start" sideOffset={4}
+          className="z-50 w-80 rounded-lg border border-border bg-card p-1 shadow-xl data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 ease-ui duration-150">
+          {children}
+        </PopoverPrimitive.Content>
+      </PopoverPrimitive.Portal>
+    </PopoverPrimitive.Root>
   );
 }

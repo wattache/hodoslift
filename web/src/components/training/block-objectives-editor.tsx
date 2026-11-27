@@ -399,7 +399,7 @@ export function BlockObjectivesEditor({
             type="button"
             onClick={() => { setChoix(true); setFenetre({ index: null, o: createEmptyObjective() }); }}
             aria-label={t("objectives.ajouterUnObjectif")}
-            className="flex h-11 items-center gap-1 rounded-md bg-gold px-3 text-xs font-semibold text-gold-foreground transition-colors hover:bg-gold/90 sm:h-8"
+            className="flex h-11 items-center gap-1 rounded-[9px] border border-gold/45 bg-gold/5 px-3 text-xs font-semibold text-gold transition-colors hover:bg-gold/15 sm:h-8"
           >
             <Plus className="h-3.5 w-3.5" /> {t("objectives.objectif")}
           </button>

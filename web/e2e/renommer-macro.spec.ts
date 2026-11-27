@@ -18,12 +18,11 @@ import { expect, test } from '@playwright/test';
 async function ouvrirEditeur(page: import('@playwright/test').Page) {
   await page.goto('/training');
   await page.getByRole('button', { name: 'Coach', exact: true }).click();
-  // ⚠️ RENOMMER ET SUPPRIMER SONT PASSÉS SOUS UN PLI le 24/08, quand l'arbre en
-  // rail est devenu une barre d'onglets : le cycle de vie des objets s'ouvre
-  // quelques fois par mois, il n'a pas à occuper en permanence la hauteur
-  // rendue à la séance. « Éditer la BASE », lui, est resté visible — c'est une
-  // bascule de vue, pas un outil de gestion.
-  await page.getByRole('button', { name: /Gérer|Manage/ }).click();
+  // ⚠️ RENOMMER ET SUPPRIMER VIVENT DANS LE MENU DE LEUR MAILLON (fil d'Ariane
+  // macro › bloc › semaine) : le cycle de vie s'ouvre quelques fois par mois et
+  // n'occupe pas la hauteur rendue à la séance. La bascule Semaine | BASE, elle,
+  // reste visible — c'est une vue, pas un outil de gestion.
+  await page.getByRole('button', { name: /^Options ?: Macro$/ }).click();
   await page.getByTitle('Renommer le macro').first().click();
 }
 

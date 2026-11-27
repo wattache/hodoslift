@@ -87,7 +87,7 @@ test('supprimer un membre de bi-set, puis tout, jusqu’au BLOC', async ({ page 
   // par mois : ils n'occupent plus en permanence la hauteur rendue à la séance.
   // Les AJOUTS, eux, sont restés visibles — ajouter une semaine est
   // hebdomadaire, et dix specs de ce harnais l'ont rappelé d'un coup.
-  await page.getByRole('button', { name: /Gérer|Manage/ }).click();
+  await page.getByRole('button', { name: /^Options ?: Semaine$/ }).click();
   await page.getByTitle('Supprimer le semaine').click();            // sic — l'accord est au code
   await confirmer(page);
   await expect.poll(async () => (await arbre()).macros[0]?.blocks[0]?.weeks?.length ?? 0,
@@ -115,6 +115,7 @@ test('supprimer un membre de bi-set, puis tout, jusqu’au BLOC', async ({ page 
   await expect.poll(async () => (await arbre()).macros[0]?.blocks?.length ?? 0,
                     { timeout: 10_000 }).toBe(2);
 
+  await page.getByRole('button', { name: /^Options ?: Bloc$/ }).click();
   await page.getByTitle('Supprimer le bloc').click();
   await confirmer(page);
   await expect.poll(async () => (await arbre()).macros[0]?.blocks?.length ?? 0,

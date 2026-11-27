@@ -27,6 +27,47 @@ export function resumeDeProgression(p: Principle, semaines: number, disques: rea
   return { resume, exceptions: (p.weekRules ?? []).filter(r => r.week <= semaines).length };
 }
 
+/** LA PROGRESSION SUR LA RANGÉE : une barre par semaine et les charges, en
+ *  petit. Une semaine qui porte une exception est en or plein. Au-delà de cinq
+ *  semaines, les charges se résument à la première et la dernière. Un clic
+ *  ouvre la fenêtre. */
+export function ApercuDeProgression({ p, semaines, disques, onOuvrir }: {
+  p: Principle; semaines: number; disques: readonly number[]; onOuvrir: () => void;
+}) {
+  const { t } = useTranslation();
+  const projetees = semainesProjetees(p, semaines, disques);
+  const synthese = resumeDeProgression(p, semaines, disques, t);
+  if (!projetees || !synthese) return null;
+  const charges = projetees.map(s => nombre(s.weight));
+  const chiffres = charges.filter((c): c is number => c !== null);
+  const min = chiffres.length ? Math.min(...chiffres) : 0;
+  const max = chiffres.length ? Math.max(...chiffres) : 0;
+  const toutes = chiffres.length === charges.length && charges.length <= 5;
+  return (
+    <button type="button" onClick={onOuvrir} title={t('base.ouvrirProgression', { nom: p.name || t('base.sansNom') })}
+            className="flex h-6 items-center gap-1.5 rounded-md px-1 transition-colors hover:bg-accent">
+      <span aria-hidden className="flex h-4 items-end gap-[2px]">
+        {projetees.map((s, i) => {
+          const c = charges[i];
+          return (
+            <span key={s.semaine} className={cn('w-[3px] rounded-[1px]', s.regle ? 'bg-gold' : 'bg-gold/45')}
+                  style={{ height: c === null || max === min ? 7 : 4 + Math.round(((c - min) / (max - min)) * 12) }} />
+          );
+        })}
+      </span>
+      <span className="whitespace-nowrap font-mono text-[10px] text-muted-foreground">
+        {toutes
+          ? projetees.map((s, i) => (
+              <span key={s.semaine} className={cn(s.regle && 'text-gold')}>
+                {i > 0 && <span className="mx-[3px] text-muted-foreground/40">·</span>}{virgule(charges[i]!)}
+              </span>
+            ))
+          : synthese.resume}
+      </span>
+    </button>
+  );
+}
+
 /** LA PROGRESSION D'UN PRINCIPE (FRE-272) — la fenêtre qu'ouvre le menu de la
  *  ligne : les semaines du bloc, et les exceptions qu'on y pose (les séries
  *  d'une semaine, ou sa charge en pourcentage de la semaine d'avant). Chaque

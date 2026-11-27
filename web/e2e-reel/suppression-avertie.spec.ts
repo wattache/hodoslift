@@ -33,8 +33,8 @@ test('une semaine VIERGE se supprime sans phrase de plus', async ({ page }) => {
   await page.goto('/training');
   await modeCoach(page);
 
-  // Supprimer vit sous « Gérer » depuis le 24/08 — le rail est devenu une barre.
-  await page.getByRole('button', { name: /Gérer|Manage/ }).click();
+  // Supprimer vit dans le menu du maillon « Semaine » du fil d'Ariane.
+  await page.getByRole('button', { name: /^Options ?: Semaine$/ }).click();
   await page.getByTitle('Supprimer le semaine').click();   // sic — l'accord est au code
 
   await expect(dialogue(page)).toBeVisible();
@@ -51,7 +51,7 @@ test('une semaine avec du RÉALISÉ le DIT, et se supprime quand même', async (
   await page.goto('/training');
   await modeCoach(page);
 
-  await page.getByRole('button', { name: /Gérer|Manage/ }).click();
+  await page.getByRole('button', { name: /^Options ?: Semaine$/ }).click();
   await page.getByTitle('Supprimer le semaine').click();
 
   await expect(dialogue(page)).toContainText(/1 séance déjà réalisée|1 completed session/i);

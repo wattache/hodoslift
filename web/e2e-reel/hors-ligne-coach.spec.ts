@@ -134,7 +134,7 @@ test('renommer un bloc et supprimer une séance sans réseau : gardés, puis éc
 
   await page.route(`${BROKKR}/**`, route => route.abort('failed'));
 
-  await page.getByRole('button', { name: /Gérer|Manage/ }).click();
+  await page.getByRole('button', { name: /^Options ?: Bloc$/ }).click();
   await page.getByTitle('Renommer le bloc').click();
   await page.getByPlaceholder('Bloc 1').fill('Force');
   await page.keyboard.press('Enter');

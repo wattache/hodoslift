@@ -61,11 +61,15 @@ test('le clavier fait tourner la case comme le doigt', async ({ page }) => {
   await expect(cellule).toHaveText('2');
 });
 
-test('la ligne « Sur le cycle » compte les placements, et dit « jamais »', async ({ page }) => {
+test('un principal placé nulle part le dit sur sa puce', async ({ page }) => {
+  /** Il a ses lignes de principe et ne sort dans aucune séance : sans ce
+   *  signal, rien à l'écran ne le disait. SQUAT est placé (tier 1 sur J5),
+   *  CHIN UP, PULL UP et DIPS nulle part.
+   *  MUTATION QUI ROUGIT : ne plus calculer `nullePart` sur la puce. */
   await ouvrirLaBase(page);
-  // SQUAT est placé une fois (tier 1 sur J5) ; CHIN UP nulle part.
-  await expect(page.getByLabel(/1 fois en Primaire|1 time as Primary/)).toBeVisible();
-  await expect(page.getByText(/jamais|never/).first()).toBeVisible();
+  const nullePart = page.locator('[data-place-nulle-part]');
+  await expect(nullePart.filter({ hasText: 'CHIN UP' })).toHaveCount(1);
+  await expect(nullePart.filter({ hasText: 'SQUAT' })).toHaveCount(0);
 });
 
 test('le stepper ajoute un jour vide, et le retire sans rien demander', async ({ page }) => {

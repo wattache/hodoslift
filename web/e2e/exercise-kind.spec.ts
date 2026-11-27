@@ -34,13 +34,15 @@ test('une ligne est « entraînement » par défaut', async ({ page }) => {
 
 test('passer une ligne en échauffement la sort du tonnage', async ({ page }) => {
   await passerEnCoach(page);
-  await expect(page.getByText('72').first()).toBeVisible();
+  // Dans la séance seulement : le numéro de version (« 1.0.72 ») porte aussi « 72 ».
+  const seance = page.locator('[data-seance-id]').first();
+  await expect(seance.getByText('72').first()).toBeVisible();
 
   // Un clic fait passer au suivant du cycle : entraînement → échauffement.
   await boutonNature(page).click();
 
   // 72 kg de MUSCLE UP ne comptent plus : c'est de l'échauffement.
-  await expect(page.getByText('72')).toHaveCount(0);
+  await expect(seance.getByText('72')).toHaveCount(0);
   expect(await natureAffichee(page)).toBe('Échauffement');
 });
 
