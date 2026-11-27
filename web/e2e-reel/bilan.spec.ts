@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { BROKKR, COACH, KINE, colonne, jeton, seConnecter, jourLocal } from './aides';
+import { ATHLETE, BROKKR, COACH, KINE, colonne, jeton, seConnecter, jourLocal } from './aides';
 
 /** LE MOTEUR DE BILANS, CONTRE LA VRAIE PILE.
  *
@@ -30,9 +30,11 @@ interface ResultatLu {
   id: string; testId: string | null; testLibelle: string; protocole: string | null;
   mesure: string; bilateral: boolean; chargeKg: number | null;
   mesureGauche: number | null; mesureDroite: number | null;
+  ressenti?: string | null; detail?: string | null; commentaireKine?: string | null;
 }
 interface BilanLu {
   id: string; statut: string; modeleNom: string;
+  objectifKine?: string | null; objectifEcheance?: string | null;
   testsRenseignes: number; testsTotal: number; resultats: ResultatLu[];
 }
 
@@ -278,4 +280,72 @@ test('la kiné compose depuis l’écran, et son modèle existe vraiment', async
     await api(`/bilan-modeles/${cree!.id}/rubriques/${r.id}`, { methode: 'DELETE' });
   }
   await api(`/bilan-modeles/${cree!.id}`, { methode: 'DELETE' });
+});
+
+test('le parcours écran : le kiné mesure, l’athlète ressent, le kiné finalise', async ({ page, browser }) => {
+  const { modele } = await modeleAvecUnTest('E2E parcours');
+
+  // ── LE KINÉ OUVRE ET MESURE ─────────────────────────────────────────────
+  await seConnecter(page, KINE);
+  await page.goto('/kine?vue=bilans');
+  await page.getByRole('button', { name: 'Nouveau bilan' }).click();
+  // Deux modèles au moins (le semé et le jetable) : le bouton ouvre la liste.
+  await page.getByRole('button', { name: /E2E parcours/ }).click();
+  await page.waitForURL(/\/kine\/bilans\/[0-9a-f-]+$/);
+  const bilanId = page.url().split('/').pop()!;
+  const URL_BILAN = `/athletes/e2e-athlete/bilans/${bilanId}`;
+
+  await page.getByRole('textbox', { name: 'Objectif kiné' }).fill('Amplitude de pince');
+  await page.getByLabel('Échéance').fill('2027-01-15');
+  await page.getByLabel('Gauche').fill('32');
+  await page.getByLabel('Droite').fill('0');
+  await page.getByPlaceholder("L'athlète ne le voit pas").fill('Compense par le poignet');
+  await page.getByRole('heading', { name: /Bilan du/ }).click();  // le dernier blur
+
+  // ⚠️ LA BASE, PAS L'ÉCRAN : chaque champ part au blur, un par un.
+  await expect.poll(async () => {
+    const { corps } = await api<BilanLu>(URL_BILAN);
+    const r = corps.resultats[0];
+    return [corps.objectifKine, corps.objectifEcheance, r.mesureGauche, r.mesureDroite, r.commentaireKine];
+  }).toEqual(['Amplitude de pince', '2027-01-15', 32, 0, 'Compense par le poignet']);
+
+  // ── L'ATHLÈTE OUVRE SON BILAN ───────────────────────────────────────────
+  const contexte = await browser.newContext();
+  const athlete = await contexte.newPage();
+  await seConnecter(athlete, ATHLETE);
+  await athlete.goto(`/kine/bilans/${bilanId}`);
+  await expect(athlete.getByText('Grip')).toBeVisible({ timeout: 15_000 });
+
+  // ⚠️ LA PART DU KINÉ N'EXISTE PAS POUR LUI (FRE-97) : ni à l'écran…
+  await expect(athlete.getByText('Compense par le poignet')).toHaveCount(0);
+  await expect(athlete.getByText('Amplitude de pince')).toHaveCount(0);
+  await expect(athlete.getByText('Objectif kiné')).toHaveCount(0);
+  await expect(athlete.getByText('Commentaire kiné')).toHaveCount(0);
+  // …ni dans la réponse : la clé est OMISE, pas vidée.
+  const { corps: vuParLui } = await api<BilanLu>(URL_BILAN, { compte: ATHLETE });
+  expect('commentaireKine' in vuParLui.resultats[0], 'le commentaire kiné fuit vers l’athlète').toBe(false);
+  expect('objectifKine' in vuParLui, 'l’objectif kiné fuit vers l’athlète').toBe(false);
+
+  // Il pose son ressenti et écrit lui-même le côté.
+  await athlete.getByRole('button', { name: 'Gêne', exact: true }).click();
+  await athlete.getByPlaceholder('Commentaire…').fill('Gêne au pouce gauche');
+  await athlete.getByRole('heading', { name: /Bilan du/ }).click();
+  await contexte.close();
+
+  // ── LE KINÉ RETROUVE LES DEUX PAROLES, PUIS FINALISE ────────────────────
+  await expect.poll(async () => {
+    const { corps } = await api<BilanLu>(URL_BILAN);
+    const r = corps.resultats[0];
+    return [r.ressenti, r.detail, r.commentaireKine];
+  }).toEqual(['gene', 'Gêne au pouce gauche', 'Compense par le poignet']);
+
+  await page.reload();
+  await expect(page.getByPlaceholder('Commentaire…')).toHaveValue('Gêne au pouce gauche');
+  await page.getByRole('button', { name: 'Finaliser', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Finaliser' }).click();
+  await page.waitForURL(/\/kine(\?|$)/);
+
+  const { corps: fini } = await api<BilanLu>(URL_BILAN);
+  expect(fini.statut).toBe('finalise');
+  expect(fini.modeleNom).toBe(modele.nom);
 });
