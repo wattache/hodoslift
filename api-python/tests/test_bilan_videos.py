@@ -241,15 +241,17 @@ def test_seule_une_VIDÉO_s_annonce(auth_as, monde, seau, type_):
     assert seau["envois"] == [] and _lignes(monde) == []
 
 
-def test_la_session_n_est_liée_qu_à_UNE_DE_NOS_origines(auth_as, monde, seau):
-    """⚠️ L'origine lie la session d'envoi au site qui dépose. Une origine
-    inconnue ne doit pas obtenir un envoi ouvert à son nom."""
+def test_l_origine_du_navigateur_ACCOMPAGNE_l_ouverture_de_la_session(auth_as, monde, seau):
+    """GCS demande l'origine du site qui déposera, à l'ouverture de la session.
+
+    ⚠️ Ce n'est PAS une barrière : mesuré sur le vrai seau, une session répond à
+    toutes les origines. Le secret est l'adresse de session elle-même, que seule
+    la garde du bilan délivre."""
     client = auth_as(uid="uid-1")
     bilan = _bilan(client, monde)
     resultat = _resultat(bilan)
     assert _annoncer(client, bilan, resultat, vue="face", Origin=_ORIGINE).status_code == 201
-    assert _annoncer(client, bilan, resultat, vue="profil",
-                     Origin="https://ailleurs.example").status_code == 201
+    assert _annoncer(client, bilan, resultat, vue="profil").status_code == 201
     assert [e["origine"] for e in seau["envois"]] == [_ORIGINE, None]
 
 

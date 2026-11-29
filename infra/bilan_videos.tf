@@ -39,12 +39,12 @@ resource "google_storage_bucket" "bilan_videos" {
     retention_duration_seconds = 604800
   }
 
-  # Le navigateur dépose le fichier par des `PUT` sur l'adresse de session, et
-  # lit `Range` pour reprendre un envoi coupé. Rien d'autre n'a besoin de CORS :
-  # un `<video src>` est une requête simple.
-  #
-  # ⚠️ LES MÊMES ORIGINES QUE L'APPLICATION, pas plus. Une origine absente d'ici
-  # ne peut pas déposer, même munie d'une adresse de session.
+  # ⚠️ CE BLOC N'EST PAS UNE BARRIÈRE. Le navigateur dépose le fichier par des
+  # `PUT` sur une adresse de session, et une adresse de session répond à TOUTES
+  # les origines, quoi que dise ce bloc (mesuré sur ce seau). Ce qui protège
+  # l'envoi, c'est que l'adresse ne se donne qu'à qui a passé la garde du bilan.
+  # Il ne vaut que pour une requête directe au seau depuis un navigateur — que
+  # rien ne fait aujourd'hui : un `<video src>` est une requête simple.
   cors {
     origin          = var.bilan_videos_origines
     method          = ["PUT"]

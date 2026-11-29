@@ -21,7 +21,6 @@ from app.kine import videotheque
 from app.kine.schemas_bilan import EnvoiOuvert, LectureVideo, VideoCree, VideoLue
 from app.socle.audit import log_write
 from app.socle.authz import AthleteAccess, require_athlete_access
-from app.socle.config import settings
 from app.socle.db import get_session
 from app.socle.erreurs import ErreurMetier, UuidDeChemin, erreurs
 
@@ -86,13 +85,9 @@ def annoncer_une_video(athlete_id: str, bilan_id: UuidDeChemin,
     # Le chemin est FABRIQUÉ ici, jamais reçu : un nom fourni par le client
     # pourrait viser n'importe quel objet du seau.
     chemin = f"athletes/{aid}/bilans/{bilan_id}/{uuid.uuid4()}"
-    # ⚠️ L'origine ne lie la session que si c'est un de NOS sites. Une origine
-    # inconnue n'obtient pas d'envoi ouvert à son nom.
-    origine = request.headers.get("origin")
-    if origine not in settings.allowed_origins:
-        origine = None
     try:
-        url = videotheque.ouvrir_un_envoi(chemin, payload.contentType, origine)
+        url = videotheque.ouvrir_un_envoi(chemin, payload.contentType,
+                                          request.headers.get("origin"))
     except Exception as cause:  # noqa: BLE001 — tout échec du stockage est un 503
         _lever_indisponible(cause)
 
