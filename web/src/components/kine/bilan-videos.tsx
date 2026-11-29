@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Check, ChevronLeft, ChevronRight, Upload } from 'lucide-react';
+import { AlertTriangle, Check, ChevronLeft, ChevronRight, Play, Upload } from 'lucide-react';
 
 import { api } from '@/api/client';
 import type { BilanLectureVideo, BilanResultat, BilanVideo } from '@/api/types';
@@ -42,6 +42,40 @@ interface Contexte { athleteId: string; bilanId: string }
 const base = (c: Contexte, resultatId: string) =>
   `/athletes/${c.athleteId}/bilans/${c.bilanId}/resultats/${resultatId}/videos`;
 
+/** L'adresse de lecture d'une vidéo — signée, courte, demandée une fois.
+ *
+ *  ⚠️ LA MÊME CLÉ POUR LE LECTEUR ET LA VIGNETTE : une vidéo ne coûte qu'UNE
+ *  signature, qu'on la regarde en grand, en aperçu, ou les deux. */
+function useLecture(contexte: Contexte, resultatId: string, video: BilanVideo) {
+  return useQuery<BilanLectureVideo>({
+    queryKey: ['bilan-video-lecture', video.id, video.envoyeeLe],
+    queryFn: () => (isMock
+      ? Promise.resolve({ url: '' })
+      : api.get<BilanLectureVideo>(`${base(contexte, resultatId)}/${video.id}/lecture`)),
+    // L'adresse vaut deux heures : on la redemande avant, jamais après.
+    staleTime: 90 * 60_000,
+    gcTime: 90 * 60_000,
+    retry: false,
+  });
+}
+
+/** L'aperçu d'une vidéo arrivée : sa première image, sans commandes.
+ *
+ *  `#t=0.1` demande au navigateur d'afficher une image plutôt qu'un cadre noir ;
+ *  `preload="metadata"` s'en tient là — la vidéo ne se charge qu'en grand. */
+function Apercu({ contexte, resultatId, video }: {
+  contexte: Contexte; resultatId: string; video: BilanVideo;
+}) {
+  const { data } = useLecture(contexte, resultatId, video);
+  if (!data?.url) {
+    return <span className="grid h-full w-full place-items-center bg-black"><Play className="h-5 w-5 text-muted-foreground" aria-hidden /></span>;
+  }
+  return (
+    <video src={`${data.url}#t=0.1`} muted playsInline preload="metadata" tabIndex={-1}
+           className="pointer-events-none h-full w-full bg-black object-cover" />
+  );
+}
+
 /** Le lecteur : la vidéo, le ralenti, l'image par image.
  *
  *  ⚠️ LES COMMANDES NATIVES FONT LE GROS DU TRAVAIL (lecture, position, plein
@@ -55,16 +89,7 @@ function Lecteur({ contexte, resultatId, video }: {
   const ecran = useRef<HTMLVideoElement>(null);
   const [vitesse, setVitesse] = useState<number>(1);
 
-  const { data, isError } = useQuery<BilanLectureVideo>({
-    queryKey: ['bilan-video-lecture', video.id, video.envoyeeLe],
-    queryFn: () => (isMock
-      ? Promise.resolve({ url: '' })
-      : api.get<BilanLectureVideo>(`${base(contexte, resultatId)}/${video.id}/lecture`)),
-    // L'adresse vaut deux heures : on la redemande avant, jamais après.
-    staleTime: 90 * 60_000,
-    gcTime: 90 * 60_000,
-    retry: false,
-  });
+  const { data, isError } = useLecture(contexte, resultatId, video);
 
   // ⚠️ LA VITESSE SE REPOSE À CHAQUE VIDÉO : un `<video>` neuf repart à 1×, et
   // le bouton allumé mentirait.
@@ -143,7 +168,7 @@ function ChoisirUneVideo({ libelle, principal = false, onChoisir }: {
                 'inline-flex h-11 items-center gap-2 rounded-md px-3 text-sm',
                 principal
                   ? 'border border-primary font-semibold text-primary hover:bg-primary/10'
-                  : 'border border-border text-muted-foreground hover:bg-accent',
+                  : 'text-muted-foreground hover:bg-accent hover:text-foreground',
               )}>
         {principal && <Upload className="h-4 w-4" />}
         {libelle}
@@ -254,25 +279,6 @@ export function VideosDuTest({ athleteId, bilanId, resultat, lecture }: {
         </span>
       </div>
 
-      {angles.length > 1 && (
-        <div role="tablist" aria-label={t('bilan.angleDeLaVideo')}
-             className="grid auto-cols-fr grid-flow-col overflow-hidden rounded-lg border border-border">
-          {angles.map(a => (
-            <button key={a.vue} type="button" role="tab" aria-selected={a.vue === courant.vue}
-                    onClick={() => setChoisi(a.vue)}
-                    className={cn(
-                      'flex h-11 items-center justify-center gap-1.5 px-2 text-sm transition-colors',
-                      a.vue === courant.vue
-                        ? 'bg-primary/15 font-semibold text-foreground'
-                        : 'text-muted-foreground hover:bg-accent',
-                    )}>
-              {t(`bilan.vue.${a.vue}`)}
-              <Marque etat={a.etat} part={a.part} />
-            </button>
-          ))}
-        </div>
-      )}
-
       {courant.etat === 'arrivee' && courant.video && (
         <>
           <Lecteur contexte={contexte} resultatId={resultat.id} video={courant.video} />
@@ -359,6 +365,41 @@ export function VideosDuTest({ athleteId, bilanId, resultat, lecture }: {
           <p className="text-xs text-muted-foreground">{t('bilan.videosSansLimite')}</p>
         </div>
       ))}
+
+      {/* ⚠️ UN APERÇU PAR ANGLE, sous la vidéo en grand — la même forme que les
+          photos de démonstration : une grande, les autres en bande. Trois vidéos
+          envoyées se voient toutes les trois ; un angle sans vidéo dit son état
+          à la même place (à envoyer, en cours, interrompu). */}
+      {angles.length > 1 && (
+        <div role="tablist" aria-label={t('bilan.angleDeLaVideo')}
+             className="grid auto-cols-fr grid-flow-col gap-2">
+          {angles.map(a => {
+            const actif = a.vue === courant.vue;
+            return (
+              <button key={a.vue} type="button" role="tab" aria-selected={actif}
+                      onClick={() => setChoisi(a.vue)}
+                      className={cn(
+                        'relative flex aspect-[3/4] flex-col overflow-hidden rounded-lg border-2 text-muted-foreground transition-colors',
+                        actif ? 'border-primary' : 'border-border hover:border-primary/50',
+                        a.etat !== 'arrivee' && 'border-dashed',
+                      )}>
+                <span className="grid min-h-0 flex-1 place-items-center">
+                  {a.etat === 'arrivee' && a.video
+                    ? <Apercu contexte={contexte} resultatId={resultat.id} video={a.video} />
+                    : a.etat === 'vide' && <Upload className="h-5 w-5" aria-hidden />}
+                </span>
+                <span className={cn(
+                  'flex items-center justify-center gap-1.5 bg-card px-1 py-1.5 text-xs',
+                  actif ? 'font-semibold text-foreground' : 'text-muted-foreground',
+                )}>
+                  {t(`bilan.vue.${a.vue}`)}
+                  <Marque etat={a.etat} part={a.part} />
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }
