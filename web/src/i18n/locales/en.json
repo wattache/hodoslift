@@ -493,7 +493,9 @@
     "mesureEnPlus": "Extra measure",
     "angleDeLaVideo": "Video angle",
     "tuPeuxContinuer": "you can move on to the next test",
-    "choisirLaVideoDe": "Choose the {{vue}} video"
+    "choisirLaVideoDe": "Choose the {{vue}} video",
+    "masquerLaListe": "Hide the list",
+    "replierLaRubrique": "Collapse or expand {{libelle}}"
   },
   "blocTableau": {
     "absent": "not prescribed this week",

@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, ChevronLeft, ChevronRight, ImageOff, Lock, Video } from 'lucide-react';
+import {
+  Check, ChevronDown, ChevronLeft, ChevronRight, ImageOff, Lock, Video,
+} from 'lucide-react';
 
 import type { BilanResultat } from '@/api/types';
 import {
@@ -415,18 +417,45 @@ export function NavDesTests({ rubriques, courantId, onAller }: {
   onAller: (resultatId: string) => void;
 }) {
   const { t: traduire } = useTranslation();
+  // ⚠️ REPLIABLES, ET C'EST UNE QUESTION DE PRATICABILITÉ. La mobilité compte 15
+  // tests à elle seule : refermer ce qui est fait, c'est retrouver où l'on en est
+  // sans faire défiler. On retient les rubriques REPLIÉES : l'ensemble vide veut
+  // dire « tout ouvert », l'état par défaut voulu.
+  const [replies, setReplies] = useState<Set<string>>(() => new Set());
+  const basculer = (titre: string) => setReplies(s => {
+    const n = new Set(s);
+    if (n.has(titre)) n.delete(titre); else n.add(titre);
+    return n;
+  });
+  // ⚠️ LA RUBRIQUE DU TEST AFFICHÉ SE ROUVRE quand on y arrive (« Test suivant »,
+  // « Reprendre ») : sinon le test en cours n'apparaîtrait nulle part dans la liste.
+  const rubriqueCourante = rubriques.find(r => r.tests.some(x => x.id === courantId))?.titre;
+  useEffect(() => {
+    if (!rubriqueCourante) return;
+    setReplies(s => {
+      if (!s.has(rubriqueCourante)) return s;
+      const n = new Set(s);
+      n.delete(rubriqueCourante);
+      return n;
+    });
+  }, [rubriqueCourante, courantId]);
+
   return (
-    <nav aria-label={traduire('bilan.tousLesTests')} className="flex flex-col gap-4">
+    <nav aria-label={traduire('bilan.tousLesTests')} className="flex flex-col gap-3">
       {rubriques.map(({ titre, tests }) => (
         <div key={titre} className="flex flex-col gap-0.5">
-          <div className="flex items-baseline justify-between gap-2 px-2.5 pb-1">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{titre}</span>
-            {/* Le compte par rubrique : où en est-on, sans ouvrir chaque test. */}
+          <button type="button" onClick={() => basculer(titre)} aria-expanded={!replies.has(titre)}
+                  className="flex min-h-9 items-center gap-1.5 rounded-lg px-1.5 text-left hover:bg-accent">
+            <ChevronDown className={cn('h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform',
+              replies.has(titre) && '-rotate-90')} aria-hidden />
+            <span className="min-w-0 flex-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{titre}</span>
+            {/* Le compte par rubrique, visible même repliée : sans lui, refermer
+                reviendrait à cacher l'information qu'on cherchait. */}
             <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
               {tests.filter(estRenseigne).length} / {tests.length}
             </span>
-          </div>
-          {tests.map(r => {
+          </button>
+          {!replies.has(titre) && tests.map(r => {
             const courant = r.id === courantId;
             const fait = estRenseigne(r);
             const mal = r.ressenti === 'gene' || r.ressenti === 'douleur';

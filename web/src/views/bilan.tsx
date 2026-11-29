@@ -59,6 +59,10 @@ export function BilanView() {
   const [choisi, setChoisi] = useState<string | null>(null);
   // Sur téléphone la liste des tests est repliée : on la déroule pour sauter.
   const [listeOuverte, setListeOuverte] = useState(false);
+  // ⚠️ SUR ORDINATEUR ELLE SE MASQUE, pour donner toute la largeur au test — la
+  // photo et la vidéo y gagnent. Elle reste à un clic, sous le même bouton que
+  // sur téléphone.
+  const [listeMasquee, setListeMasquee] = useState(false);
   const hautDuTest = useRef<HTMLDivElement>(null);
   const envois = useEnvoisVideo();
 
@@ -367,13 +371,16 @@ export function BilanView() {
           Sur téléphone la liste passe AU-DESSUS, repliée : dépliée d'office, il
           faudrait la faire défiler en entier avant d'atteindre le test. */}
       {courant && athleteId && (
-        <div ref={hautDuTest} className="flex scroll-mt-40 flex-col gap-4 lg:flex-row lg:items-start lg:gap-8">
-          <aside className="lg:sticky lg:top-40 lg:max-h-[calc(100vh-11rem)] lg:w-72 lg:shrink-0 lg:overflow-y-auto">
+        <div ref={hautDuTest} className={cn('flex scroll-mt-40 flex-col gap-4',
+          !listeMasquee && 'lg:flex-row lg:items-start lg:gap-8')}>
+          <aside className={cn(!listeMasquee
+            && 'lg:sticky lg:top-40 lg:max-h-[calc(100vh-11rem)] lg:w-72 lg:shrink-0 lg:overflow-y-auto')}>
             <button
               type="button"
-              onClick={() => setListeOuverte(o => !o)}
+              onClick={() => { if (listeMasquee) setListeMasquee(false); else setListeOuverte(o => !o); }}
               aria-expanded={listeOuverte}
-              className="flex h-11 w-full items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm text-foreground lg:hidden"
+              className={cn('flex h-11 w-full items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm text-foreground',
+                !listeMasquee && 'lg:hidden')}
             >
               <ChevronDown className={cn('h-4 w-4 shrink-0 text-primary transition-transform',
                 !listeOuverte && '-rotate-90')} />
@@ -382,7 +389,14 @@ export function BilanView() {
                 {t('bilan.testNSurM', { n: rang + 1, m: resultats.length })}
               </span>
             </button>
-            <div className={cn('mt-3 lg:mt-0', !listeOuverte && 'hidden lg:block')}>
+            <div className={cn('mt-3 lg:mt-0', !listeOuverte && 'hidden', !listeMasquee && 'lg:block')}>
+              <button
+                type="button"
+                onClick={() => { setListeMasquee(true); setListeOuverte(false); }}
+                className="mb-2 hidden h-9 items-center gap-1.5 rounded-lg px-2 text-xs text-muted-foreground hover:bg-accent hover:text-foreground lg:inline-flex"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" /> {t('bilan.masquerLaListe')}
+              </button>
               <NavDesTests rubriques={rubriques} courantId={courant.id} onAller={aller} />
             </div>
           </aside>

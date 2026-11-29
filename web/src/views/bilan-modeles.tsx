@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
-  Archive, ArrowLeft, ClipboardList, EyeOff, Image as ImageIcone, Plus, Trash2, Undo2,
+  Archive, ArrowLeft, ChevronDown, ClipboardList, EyeOff, Image as ImageIcone, Plus, Trash2,
+  Undo2,
 } from 'lucide-react';
 
 import {
@@ -262,6 +263,13 @@ function Composeur({ modeleId, onFermer }: { modeleId: string; onFermer: () => v
   const [choisi, setChoisi] = useState<string | null>(null);
   // « Sans photo » : ce qu'il reste à illustrer, d'un coup d'œil.
   const [sansPhoto, setSansPhoto] = useState(false);
+  // Les rubriques REPLIÉES, par identité : l'ensemble vide veut dire « tout ouvert ».
+  const [replies, setReplies] = useState<Set<string>>(() => new Set());
+  const basculer = (id: string) => setReplies(s => {
+    const n = new Set(s);
+    if (n.has(id)) n.delete(id); else n.add(id);
+    return n;
+  });
 
   if (!modele) return null;
 
@@ -322,6 +330,11 @@ function Composeur({ modeleId, onFermer }: { modeleId: string; onFermer: () => v
           {modele.rubriques.map(r => (
             <div key={r.id} className="flex flex-col gap-0.5">
               <div className="flex items-center gap-1">
+                <button type="button" onClick={() => basculer(r.id)} aria-expanded={!replies.has(r.id)}
+                        aria-label={t('bilan.replierLaRubrique', { libelle: r.libelle })}
+                        className="grid h-11 w-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-accent">
+                  <ChevronDown className={cn('h-4 w-4 transition-transform', replies.has(r.id) && '-rotate-90')} />
+                </button>
                 <input
                   defaultValue={r.libelle}
                   key={r.libelle}
@@ -336,10 +349,14 @@ function Composeur({ modeleId, onFermer }: { modeleId: string; onFermer: () => v
                 />
                 <button
                   type="button"
-                  onClick={() => creerTest.mutate(
-                    { rubriqueId: r.id,
-                      corps: { libelle: t('bilan.nouveauTest'), mesure: 'aucune', bilateral: false } },
-                    { onError: toastSaveError, onSuccess: cree => setChoisi(cree.id) })}
+                  onClick={() => {
+                    // Un test ajouté à une rubrique repliée doit se voir : on la rouvre.
+                    setReplies(s => { const n = new Set(s); n.delete(r.id); return n; });
+                    creerTest.mutate(
+                      { rubriqueId: r.id,
+                        corps: { libelle: t('bilan.nouveauTest'), mesure: 'aucune', bilateral: false } },
+                      { onError: toastSaveError, onSuccess: cree => setChoisi(cree.id) });
+                  }}
                   className="inline-flex h-11 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground hover:bg-accent"
                 >
                   <Plus className="h-3.5 w-3.5" /> {t('bilan.test')}
@@ -360,10 +377,10 @@ function Composeur({ modeleId, onFermer }: { modeleId: string; onFermer: () => v
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
               </div>
-              {r.tests.length === 0 && (
+              {!replies.has(r.id) && r.tests.length === 0 && (
                 <p className="px-2 py-1 text-xs text-muted-foreground">{t("bilan.aucunTestDansCetteRubrique")}</p>
               )}
-              {r.tests.filter(montre).map(test => {
+              {!replies.has(r.id) && r.tests.filter(montre).map(test => {
                 const actif = test.id === courant?.test.id;
                 return (
                   <button key={test.id} type="button" onClick={() => setChoisi(test.id)}

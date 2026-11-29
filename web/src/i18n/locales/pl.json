@@ -530,7 +530,9 @@
     "mesureEnPlus": "Dodatkowy pomiar",
     "angleDeLaVideo": "Ujęcie wideo",
     "tuPeuxContinuer": "możesz przejść do następnego testu",
-    "choisirLaVideoDe": "Wybierz wideo: {{vue}}"
+    "choisirLaVideoDe": "Wybierz wideo: {{vue}}",
+    "masquerLaListe": "Ukryj listę",
+    "replierLaRubrique": "Zwiń lub rozwiń: {{libelle}}"
   },
   "blocTableau": {
     "absent": "nie zaplanowano w tym tygodniu",

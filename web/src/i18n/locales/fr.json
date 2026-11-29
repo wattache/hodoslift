@@ -493,7 +493,9 @@
     "mesureEnPlus": "Mesure demandée en plus",
     "angleDeLaVideo": "Angle de la vidéo",
     "tuPeuxContinuer": "tu peux passer au test suivant",
-    "choisirLaVideoDe": "Choisir la vidéo de {{vue}}"
+    "choisirLaVideoDe": "Choisir la vidéo de {{vue}}",
+    "masquerLaListe": "Masquer la liste",
+    "replierLaRubrique": "Replier ou déplier {{libelle}}"
   },
   "blocTableau": {
     "absent": "non prescrit cette semaine",
