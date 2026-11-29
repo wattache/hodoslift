@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  Archive, ArrowLeft, ClipboardList, EyeOff, Plus, Trash2, Undo2,
+  Archive, ArrowLeft, ClipboardList, EyeOff, Image as ImageIcone, Plus, Trash2, Undo2,
 } from 'lucide-react';
 
 import {
@@ -8,7 +8,7 @@ import {
   useCreerTest, usePatchModele, usePatchRubrique, usePatchTest, useSupprimerModele,
   useSupprimerRubrique, useSupprimerTest,
 } from '@/api/hooks/use-bilan-modeles';
-import type { BilanTest } from '@/api/types';
+import type { BilanModele, BilanTest } from '@/api/types';
 import { AjouterAvecMenu } from '@/components/ajouter-avec-menu';
 import { MediaDuTest } from '@/components/kine/media-du-test';
 import { useTranslation } from 'react-i18next';
@@ -62,126 +62,179 @@ function Champ({ label, valeur, onCommit, placeholder, type = 'text', large = fa
   );
 }
 
-function LigneTestEditable({ test, modeleId }: { test: BilanTest; modeleId: string }) {
+/** Une zone de texte qui s'enregistre en la quittant — la consigne, ce qu'on
+ *  recherche. ⚠️ `''` → `null` chez l'appelant : brokkr refuse la chaîne vide. */
+function Zone({ label, aide, valeur, onCommit, placeholder, grande = false }: {
+  label: string;
+  aide?: string;
+  valeur: string;
+  onCommit: (v: string) => void;
+  placeholder?: string;
+  grande?: boolean;
+}) {
+  return (
+    <label className="flex flex-col gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+      {label}
+      <textarea
+        defaultValue={valeur}
+        key={valeur}
+        rows={2}
+        placeholder={placeholder}
+        onBlur={e => { const v = e.target.value.trim(); if (v !== valeur) onCommit(v); }}
+        className={cn(
+          'max-h-[50vh] min-h-12 w-full resize-y rounded-lg field-sizing-content border border-border bg-background px-3 py-2.5 font-normal normal-case leading-relaxed tracking-normal text-foreground placeholder:text-muted-foreground/60',
+          grande ? 'text-lg' : 'text-base',
+        )}
+      />
+      {aide && <span className="text-xs font-normal normal-case tracking-normal">{aide}</span>}
+    </label>
+  );
+}
+
+/** UN TEST DU MODÈLE, EN GRAND : sa consigne, ce qu'il recherche, ses photos, ce
+ *  que l'athlète saisit et sous quels angles il se filme. */
+function EditeurDeTest({ test, modeleId, rubrique }: {
+  test: BilanTest; modeleId: string; rubrique: string;
+}) {
   const { t } = useTranslation();
   const confirm = useConfirm();
   const patch = usePatchTest(modeleId);
   const supprimer = useSupprimerTest(modeleId);
-  const [ouvert, setOuvert] = useState(false);
 
   const ecrire = (corps: Parameters<typeof patch.mutate>[0]['corps']) =>
     patch.mutate({ testId: test.id, corps }, { onError: toastSaveError });
 
   return (
-    <div className={cn(
-      'border-t border-border/60 py-2 first:border-t-0',
+    <article className={cn('flex min-w-0 flex-col gap-6',
       // ⚠️ UN TEST RETIRÉ RESTE VISIBLE, EN GRISÉ. Il ne part plus dans les
       // nouveaux bilans, mais la kiné doit pouvoir le retrouver et le réactiver —
       // le faire disparaître transformerait un retrait en suppression.
-      test.retire && 'opacity-50',
-    )}>
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setOuvert(v => !v)}
-          className="min-w-0 flex-1 text-left text-sm font-medium text-foreground hover:underline"
-        >
-          {test.libelle}
-          {test.retire && <span className="ml-2 text-xs font-normal text-muted-foreground">{t('bilan.retire')}</span>}
-        </button>
-        <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">
-          {test.mesure === 'aucune' ? t("bilan.ressenti") : test.mesure}
-          {test.bilateral && ` · ${t("bilan.gd")}`}
-          {test.chargeKg != null && ` · ${test.chargeKg} kg`}
-        </span>
-        <button
-          type="button"
-          title={test.retire ? t("bilan.remettreLeTest")
-                             : t("bilan.retirerDesProchains")}
-          onClick={() => ecrire({ retire: !test.retire })}
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-md border border-border text-muted-foreground hover:bg-accent"
-        >
-          {test.retire ? <Undo2 className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-        </button>
-        <button
-          type="button"
-          title={t("bilan.supprimerDefinitivementTest")}
-          onClick={() => void (async () => {
-            if (!await confirm({ title: t("bilan.supprimerTest", { libelle: test.libelle }) })) return;
-            supprimer.mutate(test.id, { onError: toastSaveError });
-          })()}
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-md border border-border text-muted-foreground hover:bg-accent"
-        >
-          <Trash2 className="h-3.5 w-3.5" />
-        </button>
-      </div>
+      test.retire && 'opacity-60')}>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <label className="flex min-w-0 flex-1 basis-80 flex-col gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <span>
+            {rubrique} · {t('bilan.libelle')}
+            {test.retire && <span className="ml-2 font-normal normal-case tracking-normal">{t('bilan.retire')}</span>}
+          </span>
+          <input
+            defaultValue={test.libelle}
+            key={test.libelle}
+            onBlur={e => { if (e.target.value !== test.libelle) ecrire({ libelle: e.target.value }); }}
+            className="h-14 w-full rounded-lg border border-border bg-background px-3 font-display text-3xl font-bold uppercase tracking-tight text-foreground"
+          />
+        </label>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => ecrire({ retire: !test.retire })}
+            className="inline-flex h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm text-foreground hover:bg-accent"
+          >
+            {test.retire ? <Undo2 className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+            {test.retire ? t('bilan.remettreLeTest') : t('bilan.retirerDesProchains')}
+          </button>
+          <button
+            type="button"
+            title={t('bilan.supprimerDefinitivementTest')}
+            aria-label={t('bilan.supprimerDefinitivementTest')}
+            onClick={() => void (async () => {
+              if (!await confirm({ title: t('bilan.supprimerTest', { libelle: test.libelle }) })) return;
+              supprimer.mutate(test.id, { onError: toastSaveError });
+            })()}
+            className="grid h-11 w-11 place-items-center rounded-lg border border-border text-muted-foreground hover:bg-destructive/15 hover:text-destructive"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        </div>
+      </header>
 
-      {ouvert && (
-        <div className="mt-2 flex flex-col gap-3 rounded-lg border border-border bg-background/60 p-3">
-          <Champ label={t("bilan.libelle")} valeur={test.libelle} large
-                 onCommit={v => ecrire({ libelle: v })} />
-          <Champ label={t('bilan.protocole2')} valeur={test.protocole ?? ''} large
-                 placeholder={t("bilan.protocole")}
-                 onCommit={v => ecrire({ protocole: v || null })} />
-          <div className="flex flex-wrap items-end gap-3">
-            <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-              Mesure
-              <select
-                value={test.mesure}
-                onChange={e => ecrire({ mesure: e.target.value as typeof test.mesure })}
-                className="h-10 rounded-md border border-border bg-background px-2 text-sm text-foreground"
-              >
-                {MESURES.map(m => <option key={m.valeur} value={m.valeur}>{t(m.cle)}</option>)}
-              </select>
-            </label>
+      <Zone grande label={t('bilan.consigne')} valeur={test.protocole ?? ''}
+            placeholder={t('bilan.protocole')}
+            onCommit={v => ecrire({ protocole: v || null })} />
+
+      {/* ⚠️ À PART DE LA CONSIGNE. La consigne dit quoi faire ; ceci dit ce que le
+          test cherche à voir — ce que l'athlète ne devine pas devant « une minute
+          de gainage à 40 kg ». Il le lit sous la consigne, dans son bilan. */}
+      <Zone label={t('bilan.ceQuOnRecherche')} aide={t('bilan.ceQuOnRechercheAide')}
+            valeur={test.recherche ?? ''}
+            onCommit={v => ecrire({ recherche: v || null })} />
+
+      {/* ⚠️ LES IMAGES VIVENT AVEC LA CONSIGNE, pas dans un écran à part. C'est
+          en écrivant les consignes qu'on se dit « une photo dirait ça mieux ». */}
+      <MediaDuTest test={test} onChoisir={ids => ecrire({ mediaIds: ids })} />
+
+      <div className="grid gap-4 xl:grid-cols-[2fr_1fr]">
+        <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:p-5">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            {t('bilan.ceQueLAthleteSaisit')}
+          </h3>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+            <div role="group" aria-label={t('bilan.mesure')}
+                 className="flex overflow-hidden rounded-lg border border-border">
+              {MESURES.map(m => (
+                <button key={m.valeur} type="button" aria-pressed={test.mesure === m.valeur}
+                        onClick={() => ecrire({ mesure: m.valeur })}
+                        className={cn('h-11 px-3 text-sm',
+                          test.mesure === m.valeur
+                            ? 'bg-primary font-semibold text-primary-foreground'
+                            : 'text-muted-foreground hover:bg-accent')}>
+                  {t(m.valeur === 'aucune' ? 'bilan.ressentiSeul' : m.cle)}
+                </button>
+              ))}
+            </div>
             {/* ⚠️ PAS DE LATÉRALITÉ SANS MESURE (§3.5). Deux résultats n'ont de
                 sens que s'il y a quelque chose à mettre dedans — le serveur ne
                 l'accepterait pas, l'écran ne le propose donc pas. */}
             {test.mesure !== 'aucune' && (
-              <label className="flex h-10 items-center gap-2 text-xs text-muted-foreground">
+              <label className="flex min-h-11 items-center gap-2 text-sm text-foreground">
                 <input
                   type="checkbox"
                   checked={test.bilateral}
                   onChange={e => ecrire({ bilateral: e.target.checked })}
-                  className="h-4 w-4 accent-[var(--primary)]"
+                  className="h-5 w-5 accent-[var(--primary)]"
                 />
-                {t("bilan.gaucheDroite")}
+                {t('bilan.gaucheDroite')}
               </label>
             )}
-            <Champ label={t("bilan.chargeKg")} type="number" valeur={test.chargeKg?.toString() ?? ''}
+          </div>
+          <div className="flex flex-wrap items-end gap-3">
+            <Champ label={t('bilan.chargeKg')} type="number" valeur={test.chargeKg?.toString() ?? ''}
                    onCommit={v => ecrire({ chargeKg: v === '' ? null : Number(v) })} />
-            <Champ label={t("bilan.materiel")} valeur={test.materiel ?? ''} placeholder={t("bilan.materielPlaceholder")}
+            <Champ label={t('bilan.materiel')} valeur={test.materiel ?? ''} placeholder={t('bilan.materielPlaceholder')}
                    onCommit={v => ecrire({ materiel: v || null })} />
-            <Champ label={t('bilan.cible')} valeur={test.cible ?? ''} placeholder={t("bilan.dureePlaceholder")}
+            <Champ label={t('bilan.cible')} valeur={test.cible ?? ''} placeholder={t('bilan.dureePlaceholder')}
                    onCommit={v => ecrire({ cible: v || null })} />
           </div>
-          {/* ⚠️ LES IMAGES VIVENT AVEC LE PROTOCOLE, pas dans un écran à part.
-              C'est en écrivant les consignes qu'on se dit « une photo dirait ça
-              mieux » — et sur un geste de mobilité, elle dit ce qu'aucune
-              phrase ne dit. */}
-          <MediaDuTest test={test} onChoisir={ids => ecrire({ mediaIds: ids })} />
+          <p className="text-xs text-muted-foreground">{t('bilan.ressentiToujoursDemande')}</p>
+        </section>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-xs text-muted-foreground">{t("bilan.priseDeVue")}</span>
-            {VUES.map(v => (
-              <label key={v} className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <input
-                  type="checkbox"
-                  checked={test.vues.includes(v)}
-                  onChange={e => ecrire({
-                    vues: e.target.checked
-                      ? [...test.vues, v]
-                      : test.vues.filter(x => x !== v),
-                  })}
-                  className="h-4 w-4 accent-[var(--primary)]"
-                />
-                {v}
-              </label>
-            ))}
+        {/* ⚠️ LES ANGLES SONT CE QUI OUVRE L'ENVOI D'UNE VIDÉO. Dans le bilan,
+            l'athlète a une case par angle coché ici — et brokkr refuse une vidéo
+            sous un angle que le test ne demande pas. */}
+        <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:p-5">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            {t('bilan.videoDemandee')}
+          </h3>
+          <div role="group" aria-label={t('bilan.videoDemandee')} className="flex flex-wrap gap-2">
+            {VUES.map(v => {
+              const cochee = test.vues.includes(v);
+              return (
+                <button key={v} type="button" aria-pressed={cochee}
+                        onClick={() => ecrire({
+                          vues: cochee ? test.vues.filter(x => x !== v) : [...test.vues, v],
+                        })}
+                        className={cn('h-11 rounded-full border px-4 text-sm',
+                          cochee
+                            ? 'border-primary bg-primary font-semibold text-primary-foreground'
+                            : 'border-border text-foreground hover:bg-accent')}>
+                  {t(`bilan.vue.${v}`)}
+                </button>
+              );
+            })}
           </div>
-        </div>
-      )}
-    </div>
+          <p className="text-xs text-muted-foreground">{t('bilan.unEnvoiParAngle')}</p>
+        </section>
+      </div>
+    </article>
   );
 }
 
@@ -195,22 +248,34 @@ function Composeur({ modeleId, onFermer }: { modeleId: string; onFermer: () => v
   const supprimerRubrique = useSupprimerRubrique(modeleId);
   const creerTest = useCreerTest(modeleId);
 
+  const [choisi, setChoisi] = useState<string | null>(null);
+  // « Sans photo » : ce qu'il reste à illustrer, d'un coup d'œil.
+  const [sansPhoto, setSansPhoto] = useState(false);
+
   if (!modele) return null;
 
+  const tous = modele.rubriques.flatMap(r => r.tests.map(test => ({ test, rubrique: r.libelle })));
+  const vifs = tous.filter(x => !x.test.retire);
+  const nbSansPhoto = vifs.filter(x => x.test.medias.length === 0).length;
+  const montre = (test: BilanTest) => !sansPhoto || (!test.retire && test.medias.length === 0);
+  const courant = tous.find(x => x.test.id === choisi) ?? tous.find(x => montre(x.test)) ?? tous[0];
+
   return (
-    <div className="flex flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
       <header className="flex flex-wrap items-center gap-3">
         <button
           type="button"
           onClick={onFermer}
-          className="inline-flex h-10 items-center gap-1 rounded-lg border border-primary/50 bg-background px-3 text-sm hover:bg-accent"
+          className="inline-flex h-11 items-center gap-1 rounded-lg border border-primary/50 bg-background px-3 text-sm hover:bg-accent"
         >
           <ArrowLeft className="h-4 w-4" /> {t("bilan.modeles")}
         </button>
-        <h1 className="text-sm font-semibold tracking-tight">{modele.nom}</h1>
-        <span className="font-mono text-xs tabular-nums text-muted-foreground">
-          {t("bilan.testsCount", { count: modele.nbTests })}
-        </span>
+        <div className="min-w-0">
+          <h1 className="truncate font-display text-2xl font-bold uppercase tracking-tight">{modele.nom}</h1>
+          <p className="font-mono text-xs tabular-nums text-muted-foreground">
+            {t("bilan.testsCount", { count: modele.nbTests })} · {modele.nbTestsAvecPhoto} {t('bilan.avecPhoto')}
+          </p>
+        </div>
       </header>
 
       {/* ⚠️ LA PHRASE QUI PERMET D'OSER. Sans elle, on n'édite pas un modèle de
@@ -221,74 +286,122 @@ function Composeur({ modeleId, onFermer }: { modeleId: string; onFermer: () => v
         {t("bilan.bilansDejaPassesGardent")}
       </p>
 
-      <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
+      <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row">
         <Champ label={t('bilan.nom')} valeur={modele.nom} large
                onCommit={v => patch.mutate({ nom: v }, { onError: toastSaveError })} />
         <Champ label={t('common.description')} valeur={modele.description ?? ''} large
                onCommit={v => patch.mutate({ description: v || null }, { onError: toastSaveError })} />
       </section>
 
-      {modele.rubriques.map(r => (
-        <section key={r.id} className="rounded-xl border border-border bg-card px-4 pb-3 pt-3">
-          <div className="mb-1 flex flex-wrap items-center gap-2">
-            <input
-              defaultValue={r.libelle}
-              key={r.libelle}
-              // ⚠️ SANS NOM ACCESSIBLE, ce champ s'annonçait « zone de texte » et
-              // rien d'autre : le libellé de la rubrique EST sa valeur, donc rien
-              // ne le décrit. Même raison que la prop `label` d'`EditCell` côté
-              // entraînement — un texte voisin ne relie rien à un champ.
-              aria-label={t("bilan.libelleDeLaRubrique", { libelle: r.libelle })}
-              onBlur={e => {
-                if (e.target.value !== r.libelle) {
-                  patchRubrique.mutate({ rubriqueId: r.id, corps: { libelle: e.target.value } },
-                                       { onError: toastSaveError });
-                }
-              }}
-              className="h-10 min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-1 text-xs font-semibold uppercase tracking-wide text-primary hover:border-border focus:border-border"
-            />
-            <button
-              type="button"
-              // Les défauts du contrat sont sobres — un test de mobilité, le cas
-              // le plus fréquent — mais ils doivent être ÉCRITS : le schéma les
-              // déclare requis pour que le front ne puisse pas les oublier.
-              onClick={() => creerTest.mutate(
-                { rubriqueId: r.id,
-                  corps: { libelle: t('bilan.nouveauTest'), mesure: 'aucune', bilateral: false } },
-                { onError: toastSaveError })}
-              className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border px-2 text-xs hover:bg-accent"
-            >
-              <Plus className="h-3.5 w-3.5" /> Test
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
+        <nav aria-label={t('bilan.tousLesTests')} className="flex flex-col gap-4 lg:w-80 lg:shrink-0">
+          <div role="group" aria-label={t('bilan.filtrer')} className="flex gap-2">
+            <button type="button" aria-pressed={!sansPhoto} onClick={() => setSansPhoto(false)}
+                    className={cn('h-11 rounded-full border px-4 text-sm',
+                      !sansPhoto ? 'border-primary bg-primary/15 text-primary' : 'border-border text-foreground hover:bg-accent')}>
+              {t('bilan.tous')} · <span className="font-mono tabular-nums">{vifs.length}</span>
             </button>
-            <button
-              type="button"
-              title={t("bilan.supprimerRubrique")}
-              onClick={() => void (async () => {
-                if (!await confirm({
-                  title: t("bilan.supprimerLaRubrique", { libelle: r.libelle }),
-                  description: t("bilan.refuseSiRubriquePorteDesTests"),
-                })) return;
-                supprimerRubrique.mutate(r.id, { onError: toastSaveError });
-              })()}
-              className="grid h-9 w-9 place-items-center rounded-md border border-border text-muted-foreground hover:bg-accent"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
+            <button type="button" aria-pressed={sansPhoto} onClick={() => setSansPhoto(true)}
+                    className={cn('h-11 rounded-full border px-4 text-sm',
+                      sansPhoto ? 'border-primary bg-primary/15 text-primary' : 'border-border text-foreground hover:bg-accent')}>
+              {t('bilan.sansPhoto')} · <span className="font-mono tabular-nums">{nbSansPhoto}</span>
             </button>
           </div>
-          {r.tests.length === 0
-            ? <p className="py-2 text-xs text-muted-foreground">{t("bilan.aucunTestDansCetteRubrique")}</p>
-            : r.tests.map(t => <LigneTestEditable key={t.id} test={t} modeleId={modeleId} />)}
-        </section>
-      ))}
 
-      <button
-        type="button"
-        onClick={() => creerRubrique.mutate({ libelle: t('bilan.nouvelleRubrique') },
-                                            { onError: toastSaveError })}
-        className="inline-flex h-10 items-center gap-1.5 self-start rounded-lg border border-border bg-background px-3 text-xs font-medium hover:bg-accent"
-      >
-        <Plus className="h-3.5 w-3.5" /> {t("bilan.ajouterUneRubrique")}
-      </button>
+          {modele.rubriques.map(r => (
+            <div key={r.id} className="flex flex-col gap-0.5">
+              <div className="flex items-center gap-1">
+                <input
+                  defaultValue={r.libelle}
+                  key={r.libelle}
+                  aria-label={t("bilan.libelleDeLaRubrique", { libelle: r.libelle })}
+                  onBlur={e => {
+                    if (e.target.value !== r.libelle) {
+                      patchRubrique.mutate({ rubriqueId: r.id, corps: { libelle: e.target.value } },
+                                           { onError: toastSaveError });
+                    }
+                  }}
+                  className="h-11 min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-2 text-xs font-semibold uppercase tracking-wider text-primary hover:border-border focus:border-border"
+                />
+                <button
+                  type="button"
+                  onClick={() => creerTest.mutate(
+                    { rubriqueId: r.id,
+                      corps: { libelle: t('bilan.nouveauTest'), mesure: 'aucune', bilateral: false } },
+                    { onError: toastSaveError, onSuccess: cree => setChoisi(cree.id) })}
+                  className="inline-flex h-11 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground hover:bg-accent"
+                >
+                  <Plus className="h-3.5 w-3.5" /> {t('bilan.test')}
+                </button>
+                <button
+                  type="button"
+                  title={t("bilan.supprimerRubrique")}
+                  aria-label={t("bilan.supprimerRubrique")}
+                  onClick={() => void (async () => {
+                    if (!await confirm({
+                      title: t("bilan.supprimerLaRubrique", { libelle: r.libelle }),
+                      description: t("bilan.refuseSiRubriquePorteDesTests"),
+                    })) return;
+                    supprimerRubrique.mutate(r.id, { onError: toastSaveError });
+                  })()}
+                  className="grid h-11 w-11 place-items-center rounded-md text-muted-foreground hover:bg-accent"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              {r.tests.length === 0 && (
+                <p className="px-2 py-1 text-xs text-muted-foreground">{t("bilan.aucunTestDansCetteRubrique")}</p>
+              )}
+              {r.tests.filter(montre).map(test => {
+                const actif = test.id === courant?.test.id;
+                return (
+                  <button key={test.id} type="button" onClick={() => setChoisi(test.id)}
+                          aria-current={actif ? 'true' : undefined}
+                          className={cn(
+                            'flex min-h-9 items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm',
+                            actif ? 'bg-primary/15 font-semibold text-foreground' : 'text-foreground hover:bg-accent',
+                            test.retire && 'opacity-50',
+                          )}>
+                    <span className="min-w-0 flex-1">
+                      {test.libelle}
+                      {test.retire && <span className="ml-2 text-xs font-normal text-muted-foreground">{t('bilan.retire')}</span>}
+                    </span>
+                    {test.medias.length > 0 && (
+                      <span className="inline-flex shrink-0 items-center gap-1 font-mono text-xs tabular-nums text-muted-foreground">
+                        <ImageIcone className="h-3.5 w-3.5" aria-hidden /> {test.medias.length}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+
+          <button
+            type="button"
+            onClick={() => creerRubrique.mutate({ libelle: t('bilan.nouvelleRubrique') },
+                                                { onError: toastSaveError })}
+            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-dashed border-border px-3 text-sm hover:bg-accent"
+          >
+            <Plus className="h-4 w-4" /> {t("bilan.ajouterUneRubrique")}
+          </button>
+        </nav>
+
+        <div className="min-w-0 flex-1">
+          {courant
+            ? <EditeurDeTest key={courant.test.id} test={courant.test} modeleId={modeleId} rubrique={courant.rubrique} />
+            : <p className="text-sm text-muted-foreground">{t('bilan.aucunTestDansLeModele')}</p>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Compteur({ nombre, libelle }: { nombre: number; libelle: string }) {
+  return (
+    <div className="flex flex-col">
+      <span className="font-mono text-2xl tabular-nums text-foreground">{nombre}</span>
+      <span className="text-xs text-muted-foreground">{libelle}</span>
     </div>
   );
 }
@@ -305,33 +418,35 @@ export function BilanModelesView() {
   if (ouvert) return <Composeur modeleId={ouvert} onFermer={() => setOuvert(null)} />;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="flex items-center gap-2 text-sm font-semibold tracking-tight">
-          <ClipboardList className="h-4 w-4 text-primary" />
-          {t("bilan.modelesDeBilan")}
-        </h1>
-        {/* ⚠️ UN SEUL POINT D'ENTRÉE, ET C'EST LE CORRECTIF (25/08). Le bouton
-            disait « + Modèle vide » et la duplication vivait dans une icône ▢
-            posée sur chaque ligne. Thomas a cherché à repartir d'un modèle
-            existant, a cliqué ici, n'a rien vu — et a conclu que la
-            fonctionnalité avait disparu. On cherche « dupliquer » là où l'on
-            crée, pas sur la ligne de l'objet qu'on ne crée pas. Même mécanique
-            que « + Bloc » côté entraînement, au composant près. */}
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <h1 className="flex items-center gap-2 font-display text-3xl font-bold uppercase tracking-tight">
+            <ClipboardList className="h-6 w-6 text-primary" />
+            {t("bilan.modelesDeBilan")}
+          </h1>
+          <p className="text-sm text-muted-foreground">{t('bilan.unModeleFixe')}</p>
+        </div>
+        {/* ⚠️ UN SEUL POINT D'ENTRÉE POUR CRÉER, duplication comprise. On cherche
+            « dupliquer » là où l'on crée, pas sur la carte de l'objet qu'on ne
+            crée pas : posée en icône sur chaque ligne, la duplication était
+            passée pour disparue. Dupliquer est LA VOIE NORMALE (§6) — personne
+            ne recompose 32 protocoles à la main —, d'où une seule affordance, et
+            ici. Même mécanique que « + Bloc » côté entraînement. */}
         <AjouterAvecMenu
           label={t("bilan.modele")}
           sources={modeles.map(m => ({ label: t("bilan.modeleEtTests", { nom: m.nom, count: m.nbTests }) }))}
           titreSources={t("bilan.dupliquerUnModele")}
           iconeSource={ClipboardList}
           alignement="droite"
-          classeDeclencheur="inline-flex h-10 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-medium hover:bg-accent"
+          classeDeclencheur="inline-flex h-12 items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
           onChoisir={i => {
             const source = i === undefined ? undefined : modeles[i];
             creer.mutate(
               source
                 ? { nom: t("bilan.copieDe", { nom: source.nom }), description: source.description, dupliquerDe: source.id }
                 : { nom: t("bilan.nouveauModele") },
-              { onError: toastSaveError, onSuccess: m => setOuvert(m.id) },
+              { onError: toastSaveError, onSuccess: (m: BilanModele) => setOuvert(m.id) },
             );
           }}
         />
@@ -341,68 +456,62 @@ export function BilanModelesView() {
         <p className="text-sm text-muted-foreground">{t("bilan.aucunModele")}</p>
       )}
 
-      <ul className="flex flex-col gap-1.5">
+      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {modeles.map(m => (
-          <li key={m.id} className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setOuvert(m.id)}
-              className={cn(
-                // ⚠️ `min-w-0` AVEC `flex-1` : un enfant de flex ne rétrécit pas
-                // sous la largeur de son contenu tant qu'on ne l'y autorise pas,
-                // et le `truncate` du libellé ne sert alors à rien. À 320 px, la
-                // ligne faisait 375 — ce bouton en tenait 271, plus les deux
-                // carrés de 44 et leurs écarts.
-                'flex min-h-11 min-w-0 flex-1 items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2 text-left text-sm hover:bg-accent',
-                m.archive && 'opacity-50',
-              )}
-            >
-              <span className="min-w-0">
-                <span className="block truncate font-medium">
-                  {m.nom}
-                  {m.archive && <span className="ml-2 text-xs font-normal text-muted-foreground">{t('bilan.archive')}</span>}
-                </span>
-                {m.description && (
-                  <span className="block truncate text-xs text-muted-foreground">{m.description}</span>
-                )}
-              </span>
-              <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
-                {m.nbTests} tests
-              </span>
-            </button>
-            {/* ⚠️ L'ICÔNE « DUPLIQUER » ÉTAIT ICI, et elle a été retirée le 25/08.
-                Dupliquer reste LA VOIE NORMALE (§6) — personne ne recompose 32
-                protocoles à la main — mais le geste a rejoint le bouton « +
-                Modèle », qui est là où on le cherche. Deux affordances pour un
-                seul geste, c'était une de trop, et la moins visible des deux
-                était celle qui portait la voie normale. */}
-            {/* ⚠️ ARCHIVER PLUTÔT QUE SUPPRIMER, et c'est le geste PRINCIPAL : un
-                modèle utilisé par des bilans ne se supprime pas (le serveur
-                refuse), parce que le lien qui relie ces bilans entre eux
-                disparaîtrait sans que personne ne le voie. */}
-            <button
-              type="button"
-              title={m.archive ? t("bilan.remettreDansLesModeles") : t("bilan.archiverModele")}
-              onClick={() => archiver.mutate({ modeleId: m.id, archive: !m.archive },
-                                             { onError: toastSaveError })}
-              className="grid h-11 w-11 shrink-0 place-items-center rounded-md border border-border text-muted-foreground hover:bg-accent"
-            >
-              {m.archive ? <Undo2 className="h-3.5 w-3.5" /> : <Archive className="h-3.5 w-3.5" />}
-            </button>
-            <button
-              type="button"
-              title={t("bilan.supprimerDefinitivementModele")}
-              onClick={() => void (async () => {
-                if (!await confirm({
-                  title: t("bilan.supprimerLeModele", { nom: m.nom }),
-                  description: t("bilan.refuseSiModeleUtilise"),
-                })) return;
-                supprimer.mutate(m.id, { onError: toastSaveError });
-              })()}
-              className="grid h-11 w-11 shrink-0 place-items-center rounded-md border border-border text-muted-foreground hover:bg-accent"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </button>
+          <li key={m.id}
+              className={cn('flex flex-col gap-4 rounded-2xl border p-5',
+                m.archive ? 'border-dashed border-border' : 'border-border bg-card')}>
+            <div className="flex flex-col gap-1">
+              <h2 className={cn('font-display text-2xl font-bold uppercase leading-tight tracking-tight',
+                m.archive && 'text-muted-foreground')}>
+                {m.nom}
+                {m.archive && <span className="ml-2 align-middle font-sans text-xs font-normal normal-case tracking-normal">{t('bilan.archive')}</span>}
+              </h2>
+              {m.description && <p className="text-sm text-muted-foreground">{m.description}</p>}
+            </div>
+            <div className="flex gap-6">
+              <Compteur nombre={m.nbTests} libelle={t('bilan.tests')} />
+              <Compteur nombre={m.nbTestsAvecPhoto} libelle={t('bilan.avecPhoto')} />
+              <Compteur nombre={m.nbBilans} libelle={t('bilan.bilansPasses')} />
+            </div>
+            <div className="mt-auto flex gap-2">
+              <button
+                type="button"
+                onClick={() => setOuvert(m.id)}
+                className="h-11 flex-1 rounded-lg border border-primary text-sm font-semibold text-primary hover:bg-primary/10"
+              >
+                {t('bilan.ouvrir')}
+              </button>
+              {/* ⚠️ ARCHIVER PLUTÔT QUE SUPPRIMER, et c'est le geste PRINCIPAL : un
+                  modèle utilisé par des bilans ne se supprime pas (le serveur
+                  refuse), parce que le lien qui relie ces bilans entre eux
+                  disparaîtrait sans que personne ne le voie. */}
+              <button
+                type="button"
+                title={m.archive ? t("bilan.remettreDansLesModeles") : t("bilan.archiverModele")}
+                aria-label={m.archive ? t("bilan.remettreDansLesModeles") : t("bilan.archiverModele")}
+                onClick={() => archiver.mutate({ modeleId: m.id, archive: !m.archive },
+                                               { onError: toastSaveError })}
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-border text-muted-foreground hover:bg-accent"
+              >
+                {m.archive ? <Undo2 className="h-4 w-4" /> : <Archive className="h-4 w-4" />}
+              </button>
+              <button
+                type="button"
+                title={t("bilan.supprimerDefinitivementModele")}
+                aria-label={t("bilan.supprimerDefinitivementModele")}
+                onClick={() => void (async () => {
+                  if (!await confirm({
+                    title: t("bilan.supprimerLeModele", { nom: m.nom }),
+                    description: t("bilan.refuseSiModeleUtilise"),
+                  })) return;
+                  supprimer.mutate(m.id, { onError: toastSaveError });
+                })()}
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-border text-muted-foreground hover:bg-accent"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </div>
           </li>
         ))}
       </ul>

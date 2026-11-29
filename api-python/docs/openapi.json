@@ -8639,7 +8639,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/ModeleResume"
+                    "$ref": "#/components/schemas/ModeleAuCatalogue"
                   },
                   "type": "array",
                   "title": "Response List Modeles Bilan Modeles Get"
@@ -10170,7 +10170,7 @@
           "bilans"
         ],
         "summary": "Delete Bilan",
-        "description": "Supprime un bilan EN COURS.\n\n⚠️ Un bilan finalisé est une mesure datée : l'effacer retirerait un point\nd'une courbe de santé.\n\nRaises:\n    ErreurMetier: `bilan_deja_finalise` (409).",
+        "description": "Supprime un bilan EN COURS.\n\n⚠️ Un bilan finalisé est une mesure datée : l'effacer retirerait un point\nd'une courbe de santé.\n\n⚠️ SES VIDÉOS PARTENT DU SEAU AVEC LUI. Les lignes tombent par cascade, mais\nle seau n'en sait rien : les chemins se relèvent AVANT, et les objets\ns'effacent une fois la suppression validée.\n\nRaises:\n    ErreurMetier: `bilan_deja_finalise` (409).",
         "operationId": "delete_bilan_athletes__athlete_id__bilans__bilan_id__delete",
         "security": [
           {
@@ -10268,7 +10268,7 @@
           "bilans"
         ],
         "summary": "Patch Resultat",
-        "description": "Renseigne UN résultat.\n\nAppelé à chaque frappe, et idempotent : la ligne existe déjà (créée avec le\nbilan), on la met à jour.\n\n⚠️ Un test non bilatéral n'a pas de côté DROIT (§3.5), et c'est l'INSTANTANÉ\nqui en décide, pas le modèle courant : un bilan ouvert garde ce qui a été\ndemandé à l'athlète.\n\n⚠️ Un test SANS MESURE n'en reçoit pas : la valeur ne serait affichée ni\ncomparée nulle part — invisible, donc jamais corrigée.\n\n⚠️ Le commentaire du kiné passe par cette route, mais ne s'écrit que par le\nkiné de l'athlète.\n\nRaises:\n    ErreurMetier: `champs_reserves_au_kine` (403), `bilan_deja_finalise` (409),\n        `resultat_introuvable` (404), `test_non_bilateral` (422),\n        `test_sans_mesure` (422).",
+        "description": "Renseigne UN résultat.\n\nAppelé à chaque frappe, et idempotent : la ligne existe déjà (créée avec le\nbilan), on la met à jour.\n\n⚠️ Un test non bilatéral n'a pas de côté DROIT (§3.5), et c'est l'INSTANTANÉ\nqui en décide, pas le modèle courant : un bilan ouvert garde ce qui a été\ndemandé à l'athlète.\n\n⚠️ Un test SANS MESURE n'en reçoit pas : la valeur ne serait affichée ni\ncomparée nulle part — invisible, donc jamais corrigée.\n\n⚠️ Le commentaire du kiné passe par cette route, mais ne s'écrit que par le\nkiné de l'athlète.\n\n⚠️ LE CÔTÉ N'EXISTE QUE SOUS UNE GÊNE OU UNE DOULEUR, où son absence dit « des\ndeux côtés ». La règle se juge sur le ressenti tel qu'il SERA après l'écriture ;\net un ressenti qui quitte la gêne ou la douleur emporte le côté — sinon un RAS\ngarderait un côté qu'aucun écran ne montre.\n\nRaises:\n    ErreurMetier: `champs_reserves_au_kine` (403), `bilan_deja_finalise` (409),\n        `resultat_introuvable` (404), `test_non_bilateral` (422),\n        `test_sans_mesure` (422), `cote_sans_gene_ni_douleur` (422).",
         "operationId": "patch_resultat_athletes__athlete_id__bilans__bilan_id__resultats__resultat_id__patch",
         "security": [
           {
@@ -10326,6 +10326,501 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authentifié, mais hors de son périmètre.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflit avec l'état existant (unicité, ou dépendance qui empêche).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/athletes/{athlete_id}/bilans/{bilan_id}/resultats/{resultat_id}/videos": {
+      "post": {
+        "tags": [
+          "bilans"
+        ],
+        "summary": "Annoncer Une Video",
+        "description": "Annonce une vidéo sur un angle et rend l'adresse où déposer le fichier.\n\n⚠️ L'angle doit être DEMANDÉ par le test, et c'est l'INSTANTANÉ du résultat\nqui en décide (`vues`), pas le modèle courant.\n⚠️ Annoncer sur un angle occupé REMPLACE : l'ancienne vidéo part du seau une\nfois la nouvelle annoncée. La session d'envoi s'ouvre AVANT d'écrire : si le\nstockage ne répond pas, rien n'a bougé.\n\nRaises:\n    ErreurMetier: `bilan_deja_finalise` (409), `resultat_introuvable` (404),\n        `vue_non_demandee` (422), `videotheque_indisponible` (503).",
+        "operationId": "annoncer_une_video_athletes__athlete_id__bilans__bilan_id__resultats__resultat_id__videos_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "athlete_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Athlete Id"
+            }
+          },
+          {
+            "name": "bilan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "title": "Bilan Id"
+            }
+          },
+          {
+            "name": "resultat_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "title": "Resultat Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoCree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvoiOuvert"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authentifié, mais hors de son périmètre.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflit avec l'état existant (unicité, ou dépendance qui empêche).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dépendance indisponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/athletes/{athlete_id}/bilans/{bilan_id}/resultats/{resultat_id}/videos/{video_id}/arrivee": {
+      "post": {
+        "tags": [
+          "bilans"
+        ],
+        "summary": "Constater L Arrivee",
+        "description": "Le navigateur dit que l'envoi est fini ; le SEAU dit si c'est vrai.\n\n⚠️ La taille enregistrée est celle LUE dans le seau. Sans objet, l'envoi n'a\npas abouti, quoi que dise le client.\n\nRaises:\n    ErreurMetier: `video_introuvable` (404), `video_pas_arrivee` (409),\n        `videotheque_indisponible` (503).",
+        "operationId": "constater_l_arrivee_athletes__athlete_id__bilans__bilan_id__resultats__resultat_id__videos__video_id__arrivee_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "athlete_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Athlete Id"
+            }
+          },
+          {
+            "name": "bilan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "title": "Bilan Id"
+            }
+          },
+          {
+            "name": "resultat_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "title": "Resultat Id"
+            }
+          },
+          {
+            "name": "video_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "title": "Video Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoLue"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authentifié, mais hors de son périmètre.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflit avec l'état existant (unicité, ou dépendance qui empêche).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dépendance indisponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/athletes/{athlete_id}/bilans/{bilan_id}/resultats/{resultat_id}/videos/{video_id}/lecture": {
+      "get": {
+        "tags": [
+          "bilans"
+        ],
+        "summary": "Lire Une Video",
+        "description": "Une adresse de lecture, signée et courte, pour CETTE vidéo.\n\nRaises:\n    ErreurMetier: `video_introuvable` (404), `video_pas_arrivee` (409),\n        `videotheque_indisponible` (503).",
+        "operationId": "lire_une_video_athletes__athlete_id__bilans__bilan_id__resultats__resultat_id__videos__video_id__lecture_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "athlete_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Athlete Id"
+            }
+          },
+          {
+            "name": "bilan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "title": "Bilan Id"
+            }
+          },
+          {
+            "name": "resultat_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "title": "Resultat Id"
+            }
+          },
+          {
+            "name": "video_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "title": "Video Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LectureVideo"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authentifié, mais hors de son périmètre.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflit avec l'état existant (unicité, ou dépendance qui empêche).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dépendance indisponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/athletes/{athlete_id}/bilans/{bilan_id}/resultats/{resultat_id}/videos/{video_id}": {
+      "delete": {
+        "tags": [
+          "bilans"
+        ],
+        "summary": "Retirer Une Video",
+        "description": "Retire une vidéo d'un bilan EN COURS, et son fichier du seau.\n\nRaises:\n    ErreurMetier: `bilan_deja_finalise` (409), `video_introuvable` (404).",
+        "operationId": "retirer_une_video_athletes__athlete_id__bilans__bilan_id__resultats__resultat_id__videos__video_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "athlete_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Athlete Id"
+            }
+          },
+          {
+            "name": "bilan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "title": "Bilan Id"
+            }
+          },
+          {
+            "name": "resultat_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "title": "Resultat Id"
+            }
+          },
+          {
+            "name": "video_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "title": "Video Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "401": {
             "description": "Jeton absent, expiré ou invalide.",
@@ -15254,6 +15749,25 @@
         "title": "EntreeDeBibliotheque",
         "description": "Une entrée, toutes catégories confondues.\n\n⚠️ Une seule table pour les cinq catégories : un exercice, une variante et\nun tempo ont la même forme, et les deux champs conditionnels (`competition`,\n`supports`) portent toute la différence. Ils sont OMIS quand ils ne\ns'appliquent pas."
       },
+      "EnvoiOuvert": {
+        "properties": {
+          "video": {
+            "$ref": "#/components/schemas/VideoLue"
+          },
+          "urlEnvoi": {
+            "type": "string",
+            "title": "Urlenvoi"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "video",
+          "urlEnvoi"
+        ],
+        "title": "EnvoiOuvert",
+        "description": "La vidéo annoncée, et l'adresse où le NAVIGATEUR dépose le fichier.\n\n⚠️ `urlEnvoi` vaut pour CE fichier seulement, et pour l'origine qui l'a\ndemandée : le fichier va droit au seau, il ne traverse pas brokkr."
+      },
       "Erreur": {
         "properties": {
           "code": {
@@ -15289,6 +15803,7 @@
               "rubrique_introuvable",
               "test_introuvable",
               "resultat_introuvable",
+              "video_introuvable",
               "entree_introuvable",
               "record_introuvable",
               "seance_introuvable",
@@ -15305,6 +15820,9 @@
               "proposition_inapplicable",
               "test_non_bilateral",
               "test_sans_mesure",
+              "cote_sans_gene_ni_douleur",
+              "vue_non_demandee",
+              "video_pas_arrivee",
               "modele_vide",
               "modele_utilise",
               "rubrique_non_vide",
@@ -15348,6 +15866,7 @@
               "media_format_refuse",
               "photo_pas_png",
               "base_injoignable",
+              "videotheque_indisponible",
               "redacteur_indisponible",
               "corps_invalide"
             ],
@@ -17202,6 +17721,20 @@
         "title": "KineLu",
         "description": "Un kiné déclaré. Le strict nécessaire pour le choisir dans une liste —\naucun lien vers ses athlètes suivis, qui ne regardent pas le coach."
       },
+      "LectureVideo": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "LectureVideo"
+      },
       "LiaisonAthlete": {
         "properties": {
           "linked": {
@@ -18306,6 +18839,58 @@
         "title": "MediaDuTest",
         "description": "Une image telle qu'un TEST la porte — la forme courte.\n\n⚠️ Pas `MediaDemoLu` : `creePar`, `creeLe` et `type` regardent le CATALOGUE,\npas l'affichage d'un protocole. Un test porte plusieurs images, un bilan\nbeaucoup de tests : seuls les trois champs qui servent sont rendus."
       },
+      "ModeleAuCatalogue": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "nom": {
+            "type": "string",
+            "title": "Nom"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "archive": {
+            "type": "boolean",
+            "title": "Archive"
+          },
+          "nbTests": {
+            "type": "integer",
+            "title": "Nbtests"
+          },
+          "nbTestsAvecPhoto": {
+            "type": "integer",
+            "title": "Nbtestsavecphoto"
+          },
+          "nbBilans": {
+            "type": "integer",
+            "title": "Nbbilans"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "nom",
+          "description",
+          "archive",
+          "nbTests",
+          "nbTestsAvecPhoto",
+          "nbBilans"
+        ],
+        "title": "ModeleAuCatalogue",
+        "description": "Une ligne du catalogue de la KINÉ, avec ce qu'elle lit sans ouvrir.\n\n⚠️ Séparé de `ModeleResume`, que l'athlète reçoit en choisissant un modèle :\n`nbBilans` compte les bilans de tous les athlètes, il ne lui est pas destiné."
+      },
       "ModeleCree": {
         "properties": {
           "nom": {
@@ -18374,6 +18959,14 @@
             "type": "integer",
             "title": "Nbtests"
           },
+          "nbTestsAvecPhoto": {
+            "type": "integer",
+            "title": "Nbtestsavecphoto"
+          },
+          "nbBilans": {
+            "type": "integer",
+            "title": "Nbbilans"
+          },
           "rubriques": {
             "items": {
               "$ref": "#/components/schemas/RubriqueLue"
@@ -18390,6 +18983,8 @@
           "description",
           "archive",
           "nbTests",
+          "nbTestsAvecPhoto",
+          "nbBilans",
           "rubriques"
         ],
         "title": "ModeleLu"
@@ -20865,6 +21460,21 @@
             ],
             "title": "Ressenti"
           },
+          "cote": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "gauche",
+                  "droite"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cote"
+          },
           "detail": {
             "anyOf": [
               {
@@ -20970,6 +21580,17 @@
             ],
             "title": "Protocole"
           },
+          "recherche": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recherche"
+          },
           "vues": {
             "items": {
               "type": "string",
@@ -21032,6 +21653,21 @@
               }
             ],
             "title": "Ressenti"
+          },
+          "cote": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "gauche",
+                  "droite"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cote"
           },
           "detail": {
             "anyOf": [
@@ -21105,6 +21741,13 @@
             },
             "type": "array",
             "title": "Medias"
+          },
+          "videos": {
+            "items": {
+              "$ref": "#/components/schemas/VideoLue"
+            },
+            "type": "array",
+            "title": "Videos"
           }
         },
         "additionalProperties": false,
@@ -21115,18 +21758,21 @@
           "testLibelle",
           "rubriqueLibelle",
           "protocole",
+          "recherche",
           "vues",
           "cible",
           "mesure",
           "bilateral",
           "ordre",
           "ressenti",
+          "cote",
           "detail",
           "mesureGauche",
           "mesureDroite",
           "chargeKg",
           "materiel",
-          "medias"
+          "medias",
+          "videos"
         ],
         "title": "ResultatLu",
         "description": "Un résultat AVEC son instantané — c'est ce qui le rend lisible seul.\n\n⚠️ `testLibelle`, `mesure`, `bilateral` sont FIGÉS à la création du bilan\n(§3.1). Ils ne viennent pas du modèle courant : sans ça, une retouche de la\nkiné réécrirait le sens des bilans déjà passés. `chargeKg` est COPIÉE du\nmodèle à la création, puis reste écrivable (`ResultatEcrit`) : elle dit la\ncharge réellement utilisée."
@@ -22554,6 +23200,18 @@
             ],
             "title": "Protocole"
           },
+          "recherche": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recherche"
+          },
           "mesure": {
             "type": "string",
             "enum": [
@@ -22643,6 +23301,17 @@
             ],
             "title": "Protocole"
           },
+          "recherche": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recherche"
+          },
           "mesure": {
             "type": "string",
             "enum": [
@@ -22723,6 +23392,7 @@
           "id",
           "libelle",
           "protocole",
+          "recherche",
           "mesure",
           "bilateral",
           "chargeKg",
@@ -22760,6 +23430,18 @@
               }
             ],
             "title": "Protocole"
+          },
+          "recherche": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recherche"
           },
           "mesure": {
             "anyOf": [
@@ -23335,6 +24017,83 @@
         ],
         "title": "VariantesDuMouvement",
         "description": "Les variantes cochées pour un mouvement. Une ligne sans variante compte\ntoujours : la liste ne dit que ce qui s'y AJOUTE."
+      },
+      "VideoCree": {
+        "properties": {
+          "vue": {
+            "type": "string",
+            "enum": [
+              "face",
+              "profil",
+              "dos"
+            ],
+            "title": "Vue"
+          },
+          "contentType": {
+            "type": "string",
+            "maxLength": 100,
+            "pattern": "^video/[A-Za-z0-9.+-]+$",
+            "title": "Contenttype"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "vue",
+          "contentType"
+        ],
+        "title": "VideoCree",
+        "description": "L'annonce d'un envoi : un angle, et le type du fichier.\n\n⚠️ PAS DE TAILLE : aucune limite n'est posée sur une vidéo, et une taille\ndéclarée par le client ne prouverait rien."
+      },
+      "VideoLue": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "vue": {
+            "type": "string",
+            "enum": [
+              "face",
+              "profil",
+              "dos"
+            ],
+            "title": "Vue"
+          },
+          "envoyeeLe": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Envoyeele"
+          },
+          "taille": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taille"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "vue",
+          "envoyeeLe",
+          "taille"
+        ],
+        "title": "VideoLue",
+        "description": "Une vidéo de l'athlète sur un résultat — sans son adresse.\n\n⚠️ NI CHEMIN NI URL ICI. L'adresse de lecture se demande à part, vidéo par\nvidéo, au moment de la regarder (`LectureVideo`) : elle est signée et courte,\net un bilan relu ne sème pas trente adresses de vidéos dans une réponse."
       },
       "WeekContentReplace": {
         "properties": {

@@ -422,17 +422,19 @@ type AthletePr struct {
 }
 
 type Bilan struct {
-	ID          pgtype.UUID
-	AthleteID   pgtype.UUID
-	ModeleID    pgtype.UUID
-	ModeleNom   string
-	BilanDate   pgtype.Date
-	KineUid     *string
-	Statut      string
-	Antecedents *string
-	Notes       *string
-	CreeLe      pgtype.Timestamptz
-	ModifieLe   pgtype.Timestamptz
+	ID               pgtype.UUID
+	AthleteID        pgtype.UUID
+	ModeleID         pgtype.UUID
+	ModeleNom        string
+	BilanDate        pgtype.Date
+	KineUid          *string
+	Statut           string
+	Antecedents      *string
+	Notes            *string
+	CreeLe           pgtype.Timestamptz
+	ModifieLe        pgtype.Timestamptz
+	ObjectifKine     *string
+	ObjectifEcheance pgtype.Date
 }
 
 type BilanMediasDemo struct {
@@ -473,12 +475,27 @@ type BilanResultat struct {
 	ChargeKg        pgtype.Numeric
 	Materiel        *string
 	ModifieLe       pgtype.Timestamptz
+	CommentaireKine *string
+	Recherche       *string
+	Cote            *string
 }
 
 type BilanResultatMedia struct {
 	ResultatID pgtype.UUID
 	MediaID    pgtype.UUID
 	Ordre      int32
+}
+
+type BilanResultatVideo struct {
+	ID          pgtype.UUID
+	ResultatID  pgtype.UUID
+	Vue         string
+	Chemin      string
+	ContentType string
+	Taille      *int64
+	EnvoyeeLe   pgtype.Timestamptz
+	CreePar     string
+	CreeLe      pgtype.Timestamptz
 }
 
 type BilanRubrique struct {
@@ -501,6 +518,7 @@ type BilanTest struct {
 	Cible      *string
 	Ordre      int32
 	Retire     bool
+	Recherche  *string
 }
 
 type BilanTestMedia struct {

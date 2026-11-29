@@ -23,13 +23,28 @@ NB_TESTS = """
 """
 
 
+# Ce que le catalogue de la kiné affiche sans ouvrir un modèle.
+#
+# ⚠️ `nb_bilans` compte les bilans de TOUS les athlètes : il ne sort que par les
+# routes du catalogue (`require_kine`), jamais par le choix d'un modèle que
+# l'athlète lit en ouvrant son bilan (`metier_bilans.MODELES_DISPO_SQL`).
+COMPTES_DU_CATALOGUE = f"""
+    {NB_TESTS} AS nb_tests,
+    (SELECT count(*) FROM bilan_tests t
+     JOIN bilan_rubriques r ON r.id = t.rubrique_id
+     WHERE r.modele_id = m.id AND NOT t.retire
+       AND EXISTS (SELECT 1 FROM bilan_test_medias tm WHERE tm.test_id = t.id)
+    ) AS nb_tests_avec_photo,
+    (SELECT count(*) FROM bilans b WHERE b.modele_id = m.id) AS nb_bilans
+"""
+
 LISTE_SQL = text(
-    f"SELECT m.id, m.nom, m.description, m.archive, {NB_TESTS} AS nb_tests "
+    f"SELECT m.id, m.nom, m.description, m.archive, {COMPTES_DU_CATALOGUE} "
     "FROM bilan_modeles m ORDER BY m.archive, m.nom"
 )
 
 _UN_SQL = text(
-    f"SELECT m.id, m.nom, m.description, m.archive, {NB_TESTS} AS nb_tests "
+    f"SELECT m.id, m.nom, m.description, m.archive, {COMPTES_DU_CATALOGUE} "
     "FROM bilan_modeles m WHERE m.id = CAST(:mid AS uuid)"
 )
 
@@ -43,8 +58,8 @@ MEDIAS_DU_TEST = mediatheque.sql_medias("bilan_test_medias", "test_id", "t.id")
 
 _TESTS_SQL = text(
     f"""
-    SELECT t.id, t.rubrique_id, t.libelle, t.protocole, t.mesure, t.bilateral,
-           t.charge_kg, t.materiel, t.vues, t.cible, t.ordre, t.retire,
+    SELECT t.id, t.rubrique_id, t.libelle, t.protocole, t.recherche, t.mesure,
+           t.bilateral, t.charge_kg, t.materiel, t.vues, t.cible, t.ordre, t.retire,
            {MEDIAS_DU_TEST} AS medias
     FROM bilan_tests t
          JOIN bilan_rubriques r ON r.id = t.rubrique_id
@@ -65,6 +80,7 @@ def _num(v) -> float | None:
 def test_lu(r) -> dict:
     return {
         "id": str(r["id"]), "libelle": r["libelle"], "protocole": r["protocole"],
+        "recherche": r["recherche"],
         "mesure": r["mesure"], "bilateral": r["bilateral"],
         "chargeKg": _num(r["charge_kg"]), "materiel": r["materiel"],
         "vues": list(r["vues"] or []), "cible": r["cible"],
@@ -100,6 +116,7 @@ def resume(r) -> dict:
     return {
         "id": str(r["id"]), "nom": r["nom"], "description": r["description"],
         "archive": r["archive"], "nbTests": r["nb_tests"],
+        "nbTestsAvecPhoto": r["nb_tests_avec_photo"], "nbBilans": r["nb_bilans"],
     }
 
 
@@ -163,7 +180,8 @@ def lire_modele(session, modele_id: str) -> dict:
 # --------------------------------------------------------------------------- #
 
 #: camelCase du contrat → colonne d'un test.
-_COLONNES_TEST = {"libelle": "libelle", "protocole": "protocole", "mesure": "mesure",
+_COLONNES_TEST = {"libelle": "libelle", "protocole": "protocole",
+                  "recherche": "recherche", "mesure": "mesure",
                   "bilateral": "bilateral", "chargeKg": "charge_kg",
                   "materiel": "materiel", "vues": "vues", "cible": "cible",
                   "ordre": "ordre", "retire": "retire"}
@@ -193,22 +211,23 @@ def dupliquer_le_contenu(session, source_id: str, modele_id) -> None:
         # `ordre` supposerait qu'il soit unique dans la rubrique, et rien ne le
         # garantit. Une boucle dans la même transaction est aussi atomique.
         for t in session.execute(text(
-            "SELECT id, libelle, protocole, mesure, bilateral, charge_kg, "
+            "SELECT id, libelle, protocole, recherche, mesure, bilateral, charge_kg, "
             "materiel, vues, cible, ordre FROM bilan_tests "
             "WHERE rubrique_id = CAST(:source AS uuid) AND NOT retire"),
                 {"source": str(r["id"])}).mappings().all():
             copie = session.execute(text(
                 """
                 INSERT INTO bilan_tests
-                    (rubrique_id, libelle, protocole, mesure, bilateral,
+                    (rubrique_id, libelle, protocole, recherche, mesure, bilateral,
                      charge_kg, materiel, vues, cible, ordre)
-                VALUES (CAST(:nouvelle AS uuid), :libelle, :protocole,
+                VALUES (CAST(:nouvelle AS uuid), :libelle, :protocole, :recherche,
                         :mesure, :bilateral, :charge, :materiel, :vues,
                         :cible, :ordre)
                 RETURNING id
                 """),
                 {"nouvelle": nouvelle, "libelle": t["libelle"],
-                 "protocole": t["protocole"], "mesure": t["mesure"],
+                 "protocole": t["protocole"], "recherche": t["recherche"],
+                 "mesure": t["mesure"],
                  "bilateral": t["bilateral"], "charge": t["charge_kg"],
                  "materiel": t["materiel"], "vues": t["vues"],
                  "cible": t["cible"], "ordre": t["ordre"]}).scalar()
@@ -276,15 +295,16 @@ def ajouter_un_test(session, rubrique_id: str, payload):
     return session.execute(text(
         """
         INSERT INTO bilan_tests
-            (rubrique_id, libelle, protocole, mesure, bilateral, charge_kg,
-             materiel, vues, cible, ordre)
-        VALUES (CAST(:rid AS uuid), :libelle, :protocole, :mesure, :bilateral,
-                :charge, :materiel, :vues, :cible, :ordre)
-        RETURNING id, libelle, protocole, mesure, bilateral, charge_kg,
+            (rubrique_id, libelle, protocole, recherche, mesure, bilateral,
+             charge_kg, materiel, vues, cible, ordre)
+        VALUES (CAST(:rid AS uuid), :libelle, :protocole, :recherche, :mesure,
+                :bilateral, :charge, :materiel, :vues, :cible, :ordre)
+        RETURNING id, libelle, protocole, recherche, mesure, bilateral, charge_kg,
                   materiel, vues, cible, ordre, retire
         """),
         {"rid": rubrique_id, "libelle": payload.libelle,
-         "protocole": payload.protocole, "mesure": payload.mesure,
+         "protocole": payload.protocole, "recherche": payload.recherche,
+         "mesure": payload.mesure,
          "bilateral": payload.bilateral, "charge": payload.chargeKg,
          "materiel": payload.materiel, "vues": payload.vues,
          "cible": payload.cible, "ordre": ordre}).mappings().first()
@@ -299,7 +319,8 @@ def ecrire_le_test(session, test_id: str, champs: dict) -> None:
 
 def test_avec_ses_medias(session, test_id: str):
     return session.execute(text(
-        f"SELECT t.id, t.libelle, t.protocole, t.mesure, t.bilateral, t.charge_kg, "
+        f"SELECT t.id, t.libelle, t.protocole, t.recherche, t.mesure, t.bilateral, "
+        f"t.charge_kg, "
         f"t.materiel, t.vues, t.cible, t.ordre, t.retire, "
         f"{MEDIAS_DU_TEST} AS medias "
         f"FROM bilan_tests t WHERE t.id = CAST(:tid AS uuid)"),

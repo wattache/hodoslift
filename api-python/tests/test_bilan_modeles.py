@@ -93,15 +93,18 @@ def test_la_KINÉ_compose(auth_as, roles):
 def test_un_modèle_se_compose_de_bout_en_bout(auth_as, roles):
     client = auth_as(uid="kine-1")
     m = _modele(client, "Cycliste", description="Bilan court, bas du corps")
-    assert set(m) == {"id", "nom", "description", "archive", "nbTests", "rubriques"}
+    assert set(m) == {"id", "nom", "description", "archive", "nbTests",
+                      "nbTestsAvecPhoto", "nbBilans", "rubriques"}
     assert m["nbTests"] == 0 and m["rubriques"] == []
+    assert m["nbTestsAvecPhoto"] == 0 and m["nbBilans"] == 0
 
     r = _rubrique(client, m["id"], "Hanches")
     t = _test(client, m["id"], r["id"], "Hanche — rotation interne",
               mesure="reps", bilateral=True, chargeKg=5, materiel="élastique",
               vues=["face"], cible="20 reps", protocole="Assis, bassin fixe")
 
-    assert set(t) == {"id", "libelle", "protocole", "mesure", "bilateral", "chargeKg",
+    assert set(t) == {"id", "libelle", "protocole", "recherche", "mesure", "bilateral",
+                      "chargeKg",
                       "materiel", "vues", "cible", "ordre", "retire",
                     # Les images de démonstration (FRE-99), en LISTE ordonnée :
                     # un mouvement se montre en deux ou trois photos. Chacune
@@ -174,16 +177,96 @@ def test_DUPLIQUER_recopie_rubriques_et_tests(auth_as, roles):
     source = _modele(client, "Bilan complet")
     r = _rubrique(client, source["id"], "Activation")
     _test(client, source["id"], r["id"], "Grip", mesure="secondes",
-          bilateral=True, chargeKg=15, materiel="disque")
+          bilateral=True, chargeKg=15, materiel="disque",
+          recherche="la force de préhension")
 
     copie = client.post("/bilan-modeles", headers=_AUTH, json={
         "nom": "Cycliste", "dupliquerDe": source["id"]}).json()
 
     assert copie["nom"] == "Cycliste" and copie["nbTests"] == 1
     copie_test = copie["rubriques"][0]["tests"][0]
+    assert copie_test["recherche"] == "la force de préhension"
     assert copie_test["libelle"] == "Grip" and copie_test["chargeKg"] == 15
     assert copie_test["materiel"] == "disque" and copie_test["bilateral"] is True
     assert copie_test["id"] != _test  # une nouvelle identité, pas un partage
+
+
+# --------------------------------------------------------------------------- #
+# Ce que le test RECHERCHE, et ce que le catalogue compte
+# --------------------------------------------------------------------------- #
+
+def test_ce_que_le_test_RECHERCHE_s_écrit_et_se_relit(auth_as, roles):
+    client = auth_as(uid="kine-1")
+    m = _modele(client)
+    r = _rubrique(client, m["id"])
+    t = _test(client, m["id"], r["id"], "Gainage", recherche="l'endurance des lombaires")
+    assert t["recherche"] == "l'endurance des lombaires"
+
+    patch = client.patch(f"/bilan-modeles/{m['id']}/tests/{t['id']}", headers=_AUTH,
+                         json={"recherche": "la tenue du tronc sous charge"})
+    assert patch.status_code == 200, patch.text[:200]
+    relu = client.get(f"/bilan-modeles/{m['id']}", headers=_AUTH).json()
+    assert relu["rubriques"][0]["tests"][0]["recherche"] == "la tenue du tronc sous charge"
+
+
+@pytest.mark.parametrize("vide", ["", "   ", None])
+def test_un_RECHERCHÉ_vidé_est_NULL_jamais_une_chaîne_vide(auth_as, roles, vide):
+    """⚠️ Le défaut le plus récurrent du projet. `''` afficherait un intitulé
+    « Ce qu'on recherche » sans rien dessous."""
+    client = auth_as(uid="kine-1")
+    m = _modele(client)
+    r = _rubrique(client, m["id"])
+    t = _test(client, m["id"], r["id"], "Gainage", recherche="l'endurance des lombaires")
+
+    patch = client.patch(f"/bilan-modeles/{m['id']}/tests/{t['id']}", headers=_AUTH,
+                         json={"recherche": vide})
+    assert patch.status_code == 200, patch.text[:200]
+    assert patch.json()["recherche"] is None
+    assert roles.execute(text("SELECT recherche FROM bilan_tests WHERE id = CAST(:t AS uuid)"),
+                         {"t": t["id"]}).scalar() is None
+    cree = _test(client, m["id"], r["id"], "Autre", recherche=vide)
+    assert cree["recherche"] is None
+
+
+def test_le_catalogue_COMPTE_les_tests_illustrés_et_les_bilans(auth_as, roles):
+    """Ce que la liste des modèles affiche sans ouvrir : combien de tests ont une
+    photo, combien de bilans sont partis du modèle.
+
+    ⚠️ Un test RETIRÉ ne compte pas, même illustré — comme pour `nbTests`. Et un
+    test à trois photos compte pour UN."""
+    client = auth_as(uid="kine-1")
+    m = _modele(client)
+    r = _rubrique(client, m["id"])
+    illustre = _test(client, m["id"], r["id"], "Squat")
+    _test(client, m["id"], r["id"], "Fente")
+    retire = _test(client, m["id"], r["id"], "Ancien")
+
+    medias = [roles.execute(text(
+        "INSERT INTO bilan_medias_demo (chemin, type, cree_par) "
+        "VALUES (:c, 'image', 'kine-1') RETURNING id"), {"c": f"demo/{i}.png"}).scalar()
+        for i in range(3)]
+    for test, les_medias in ((illustre, medias), (retire, medias[:1])):
+        for ordre, media in enumerate(les_medias):
+            roles.execute(text(
+                "INSERT INTO bilan_test_medias (test_id, media_id, ordre) "
+                "VALUES (CAST(:t AS uuid), :m, :o)"), {"t": test["id"], "m": media, "o": ordre})
+    client.patch(f"/bilan-modeles/{m['id']}/tests/{retire['id']}", headers=_AUTH,
+                 json={"retire": True})
+    # ⚠️ Un SECOND modèle, avec son propre bilan : sans lui, « les bilans de ce
+    # modèle » et « tous les bilans » donnent le même nombre, et la spec ne
+    # distinguerait pas l'un de l'autre.
+    autre = _modele(client, "Cycliste")
+    _test(client, autre["id"], _rubrique(client, autre["id"])["id"], "Genou")
+    for jour, modele in (("2026-08-21", m), ("2026-09-21", m), ("2026-10-21", autre)):
+        assert client.post("/athletes/a1/bilans", headers=_AUTH, json={
+            "date": jour, "modeleId": modele["id"]}).status_code == 201
+
+    catalogue = {x["id"]: x for x in client.get("/bilan-modeles", headers=_AUTH).json()}
+    ligne = catalogue[m["id"]]
+    assert set(ligne) == {"id", "nom", "description", "archive", "nbTests",
+                          "nbTestsAvecPhoto", "nbBilans"}
+    assert (ligne["nbTests"], ligne["nbTestsAvecPhoto"], ligne["nbBilans"]) == (2, 1, 2)
+    assert (catalogue[autre["id"]]["nbTestsAvecPhoto"], catalogue[autre["id"]]["nbBilans"]) == (0, 1)
 
 
 def test_dupliquer_NE_RECOPIE_PAS_les_tests_retirés(auth_as, roles):

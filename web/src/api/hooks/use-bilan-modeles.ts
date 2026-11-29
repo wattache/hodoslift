@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api/client';
 import { mockBilanModele, mockBilanModeles, mockResolve } from '@/api/mock';
 import type {
-  BilanModele, BilanModeleCree, BilanModelePatch, BilanModeleResume,
+  BilanModele, BilanModeleAuCatalogue, BilanModeleCree, BilanModelePatch,
   BilanRubriqueCree, BilanRubriquePatch, BilanTest, BilanTestCree, BilanTestPatch,
 } from '@/api/types';
 import { isFirebaseConfigured } from '@/firebase';
@@ -23,11 +23,11 @@ const cleModeles = ['bilan-modeles'] as const;
 const cleModele = (id: string | null) => ['bilan-modele', id] as const;
 
 export function useBilanModeles(actif = true) {
-  return useQuery<BilanModeleResume[]>({
+  return useQuery<BilanModeleAuCatalogue[]>({
     queryKey: cleModeles,
     queryFn: () => (isMock
       ? mockResolve(mockBilanModeles)
-      : api.get<BilanModeleResume[]>('/bilan-modeles')),
+      : api.get<BilanModeleAuCatalogue[]>('/bilan-modeles')),
     enabled: actif,
     staleTime: 60_000,
   });

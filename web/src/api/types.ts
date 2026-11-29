@@ -766,6 +766,8 @@ export type BilanRubriqueCree = components['schemas']['RubriqueCree'];
 export type BilanRubriquePatch = components['schemas']['RubriquePatch'];
 
 export type BilanModeleResume = components['schemas']['ModeleResume'];
+/** Une ligne du catalogue de la KINÉ : avec ses compteurs, que l'athlète ne reçoit pas. */
+export type BilanModeleAuCatalogue = components['schemas']['ModeleAuCatalogue'];
 export type BilanModele = components['schemas']['ModeleLu'];
 export type BilanModeleCree = components['schemas']['ModeleCree'];
 export type BilanModelePatch = components['schemas']['ModelePatch'];
@@ -793,6 +795,11 @@ export type Bilan = components['schemas']['BilanLu'];
 export type BilanResultat = components['schemas']['ResultatLu'];
 
 export type BilanResultatEcrit = components['schemas']['ResultatEcrit'];
+/** Une vidéo de l'athlète sur un résultat — sans adresse : elle se demande à part. */
+export type BilanVideo = components['schemas']['VideoLue'];
+export type BilanVideoCree = components['schemas']['VideoCree'];
+export type BilanEnvoiOuvert = components['schemas']['EnvoiOuvert'];
+export type BilanLectureVideo = components['schemas']['LectureVideo'];
 export type BilanCree = components['schemas']['BilanCree'];
 export type BilanPatch = components['schemas']['BilanPatch'];
 

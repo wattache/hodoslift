@@ -14,8 +14,8 @@ import type { BilanResultat } from '@/api/types';
  *  brokkr et ne bouge pas ; `cle` dit où l'écran va chercher le mot. */
 export const RESSENTIS = [
   { valeur: 'ras', cle: 'suiviKine.ressentiRas' },
-  { valeur: 'douleur', cle: 'suiviKine.ressentiDouleur' },
   { valeur: 'gene', cle: 'suiviKine.ressentiGene' },
+  { valeur: 'douleur', cle: 'suiviKine.ressentiDouleur' },
 ] as const;
 
 /** ⚠️ `''` → `null` ET NON `0`. Un champ vidé veut dire « test non réalisé », pas
@@ -42,8 +42,12 @@ export function versNombre(v: string): number | null {
  *  « pas fait », jamais le zéro. */
 export function estRenseigne(r: BilanResultat | undefined): boolean {
   if (!r) return false;
+  // ⚠️ LA CHARGE N'Y EST PAS : elle est PRÉ-REMPLIE depuis le modèle, donc un test
+  // jamais touché en porte une. brokkr compte de la même façon
+  // (`_PORTE_QUELQUE_CHOSE`) ; avec elle, la liste cocherait des tests que le
+  // compteur du serveur ne compte pas.
   return r.ressenti != null || r.detail != null
-    || r.mesureGauche != null || r.mesureDroite != null || r.chargeKg != null;
+    || r.mesureGauche != null || r.mesureDroite != null;
 }
 
 /** L'inverse : `null` s'affiche vide, `0` s'affiche zéro. */

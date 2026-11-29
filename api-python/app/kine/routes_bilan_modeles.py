@@ -17,7 +17,7 @@ from app.socle.authz import require_kine
 from app.socle.db import get_session
 from app.socle.erreurs import ErreurMetier, UuidDeChemin, erreurs
 from app.kine.schemas_bilan import (
-    ModeleCree, ModeleLu, ModelePatch, ModeleResume, RubriqueCree, RubriquePatch,
+    ModeleAuCatalogue, ModeleCree, ModeleLu, ModelePatch, RubriqueCree, RubriquePatch,
     TestCree, TestPatch, TestLu,
 )
 from app.kine import metier_bilan_modeles as metier
@@ -31,7 +31,7 @@ router = APIRouter(prefix="/bilan-modeles", tags=["bilan-modeles"])
 _ABSENT = object()
 
 
-@router.get("", response_model=list[ModeleResume], responses=erreurs(401, 403))
+@router.get("", response_model=list[ModeleAuCatalogue], responses=erreurs(401, 403))
 def list_modeles(claims: dict = Depends(require_kine)) -> list:
     """Le catalogue, archivés compris — la kiné doit pouvoir les désarchiver."""
     with get_session() as session:

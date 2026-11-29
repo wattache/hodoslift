@@ -790,7 +790,12 @@ CREATE TABLE bilan_tests (
     -- ⚠️ RETRAIT DOUX. Retirer un test le fait disparaître des FUTURS bilans ;
     -- les résultats passés restent, et restent lisibles grâce à l'instantané
     -- ci-dessous. Une suppression franche effacerait des mesures d'athlètes.
-    retire       boolean NOT NULL DEFAULT false
+    retire       boolean NOT NULL DEFAULT false,
+
+    -- CE QUE LE TEST RECHERCHE, à côté de `protocole` qui dit quoi faire. Lu par
+    -- l'athlète sous la consigne. Distinct de `cible`, qui porte une valeur visée.
+    recherche    text
+        CONSTRAINT bilan_tests_recherche_non_vide CHECK (btrim(recherche) <> '')
 );
 
 CREATE INDEX bilan_tests_rubrique ON bilan_tests (rubrique_id, ordre);
@@ -916,6 +921,21 @@ CREATE TABLE bilan_resultats (
         CONSTRAINT bilan_resultats_commentaire_kine_non_vide
         CHECK (btrim(commentaire_kine) <> ''),
 
+    -- Fait partie de l'INSTANTANÉ, comme `protocole` : ce que le test recherchait
+    -- le jour où le bilan a été ouvert.
+    recherche     text
+        CONSTRAINT bilan_resultats_recherche_non_vide CHECK (btrim(recherche) <> ''),
+
+    -- ⚠️ LE CÔTÉ DE LA GÊNE OU DE LA DOULEUR, ET NULL N'EST PAS « PAS PRÉCISÉ » :
+    -- sous une gêne ou une douleur, l'absence de côté dit « des deux côtés ».
+    -- Le côté n'existe donc que sous l'un de ces deux ressentis ; le routeur
+    -- l'efface quand le ressenti repasse à RAS, et le CHECK tient la règle pour
+    -- ce qui écrit sans passer par lui.
+    cote          text
+        CONSTRAINT bilan_resultats_cote_connu CHECK (cote IN ('gauche', 'droite')),
+    CONSTRAINT bilan_resultats_cote_sous_gene_ou_douleur
+        CHECK (cote IS NULL OR ressenti IN ('gene', 'douleur')),
+
     -- ⚠️ LA FORME EST TENUE PAR LA BASE, PAS SEULEMENT PAR LE ROUTEUR. Les gardes
     -- HTTP refusent déjà ces deux cas, mais une garde de routeur ne protège que
     -- le chemin qu'on a écrit : un script de reprise ou un correctif SQL passé à
@@ -973,6 +993,37 @@ CREATE TABLE bilan_resultat_medias (
     media_id    uuid NOT NULL REFERENCES bilan_medias_demo(id) ON DELETE RESTRICT,
     ordre       integer NOT NULL,
     PRIMARY KEY (resultat_id, media_id)
+);
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- LES VIDÉOS DE L'ATHLÈTE — une par angle demandé, sur un résultat.
+--
+-- ⚠️ UNE DONNÉE DE SANTÉ NOMINATIVE : le corps de l'athlète en test. Table et
+-- seau SÉPARÉS des images de démonstration (`bilan_medias_demo`), qui ne sont
+-- sensibles en rien — une seule table ferait basculer les photos de consigne
+-- dans le régime des données de santé (spec §3.6).
+--
+-- ⚠️ LA LIGNE NE TIENT QU'UN CHEMIN dans le seau privé. Il ne sort jamais : la
+-- lecture passe par une URL signée et courte, délivrée à l'athlète ou à son
+-- kiné seulement (`owner_or_kine`, coach exclu).
+--
+-- ⚠️ `envoyee_le` NULL = ENVOI EN COURS. Le fichier part du navigateur droit
+-- vers le seau ; la ligne naît avant lui, et c'est brokkr qui constate l'arrivée
+-- (taille lue dans le seau, jamais déclarée par le client).
+-- ═══════════════════════════════════════════════════════════════════════════
+CREATE TABLE bilan_resultat_videos (
+    id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    resultat_id  uuid NOT NULL REFERENCES bilan_resultats(id) ON DELETE CASCADE,
+    vue          text NOT NULL CHECK (vue IN ('face', 'profil', 'dos')),
+    chemin       text NOT NULL UNIQUE,
+    content_type text NOT NULL,
+    taille       bigint,
+    envoyee_le   timestamptz,
+    cree_par     text NOT NULL,
+    cree_le      timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT bilan_resultat_videos_une_par_vue UNIQUE (resultat_id, vue),
+    CONSTRAINT bilan_resultat_videos_taille_si_envoyee
+        CHECK ((envoyee_le IS NULL) = (taille IS NULL))
 );
 
 -- ============================================================================

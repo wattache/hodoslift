@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ChevronDown, ChevronLeft, Lock, PlayCircle } from 'lucide-react';
+import { ChevronDown, ChevronLeft, Lock, PlayCircle, Upload } from 'lucide-react';
 
 import {
   useBilan, useBilans, useEnregistrerResultat, usePatchBilan,
@@ -9,7 +9,8 @@ import {
 import type { BilanResultat } from '@/api/types';
 import { Antecedents } from '@/components/kine/antecedents';
 import { estRenseigne } from '@/components/kine/bilan-mesures';
-import { LigneTest } from '@/components/kine/bilan-test';
+import { NavDesTests, TestEnGrand } from '@/components/kine/bilan-test';
+import { useEnvoisVideo } from '@/lib/envois-video';
 import { useAthleteSelection } from '@/lib/athlete-selection';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { toastSaveError } from '@/lib/save-error';
@@ -52,9 +53,14 @@ export function BilanView() {
   const patch = usePatchBilan(athleteId, bilanId);
   const ecrire = useEnregistrerResultat(athleteId, bilanId);
 
-  // Les rubriques REPLIÉES, et non les ouvertes : l'ensemble vide veut alors dire
-  // « tout ouvert », qui est l'état par défaut voulu.
-  const [replies, setReplies] = useState<Set<string>>(() => new Set());
+  // ⚠️ LE TEST AFFICHÉ EST CHOISI, PAS DÉDUIT À CHAQUE RENDU. « Le premier non
+  // renseigné » change dès qu'on pose un ressenti : déduit en continu, il ferait
+  // sauter l'écran au test suivant sous les doigts. Il ne sert qu'à l'OUVERTURE.
+  const [choisi, setChoisi] = useState<string | null>(null);
+  // Sur téléphone la liste des tests est repliée : on la déroule pour sauter.
+  const [listeOuverte, setListeOuverte] = useState(false);
+  const hautDuTest = useRef<HTMLDivElement>(null);
+  const envois = useEnvoisVideo();
 
   // ⚠️ LES RUBRIQUES VIENNENT DES RÉSULTATS, pas d'une liste écrite ici. Le
   // modèle est composé par la kiné : coder « Généraux / Mobilité / Activation »
@@ -89,12 +95,23 @@ export function BilanView() {
     () => bilan?.resultats.find(r => !estRenseigne(r)) ?? null,
     [bilan]);
 
-  // ⚠️ LE TEST VISÉ EST SURLIGNÉ À L'ARRIVÉE, et c'est ce qui rend le geste
-  // perceptible. Sans ça, sauter vers un test DÉJÀ visible ne produit aucun
-  // mouvement : le bouton semble ne rien faire, ce que William a constaté.
-  // Un défilement n'est un retour que s'il déplace quelque chose ; un surlignage
-  // en est un dans tous les cas.
-  const [vise, setVise] = useState<string | null>(null);
+  const premierId = bilan ? (premierNonFait ?? bilan.resultats[0])?.id ?? null : null;
+  useEffect(() => {
+    if (choisi === null && premierId) setChoisi(premierId);
+  }, [choisi, premierId]);
+
+  const resultats = bilan?.resultats ?? [];
+  const rang = Math.max(0, resultats.findIndex(r => r.id === choisi));
+  const courant = resultats[rang];
+
+  const aller = (resultatId: string) => {
+    setChoisi(resultatId);
+    setListeOuverte(false);
+    // ⚠️ ON REMONTE AU TITRE DU TEST. Changer de test en restant au bas du
+    // précédent montrerait « Test suivant » sans que rien ne semble avoir bougé.
+    requestAnimationFrame(() =>
+      hautDuTest.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+  };
 
   // ⚠️ UN BILAN NE SE FINALISE QUE COMPLET, et c'est le SERVEUR qui le tient
   // (409 `bilan_incomplet`). Le front reprend la même condition — la règle
@@ -113,7 +130,7 @@ export function BilanView() {
   if (!bilan) return null;
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
       {/* ⚠️ COLLANT EN HAUT. Sur téléphone, la progression et le retour sont ce
           qu'on cherche après avoir déroulé quinze tests ; les laisser filer en haut
           de page obligerait à remonter tout le formulaire pour les atteindre. */}
@@ -153,25 +170,7 @@ export function BilanView() {
               <button
                 type="button"
                 title={t("bilan.allerAuPremierNonRenseigne", { libelle: premierNonFait.testLibelle })}
-                onClick={() => {
-                  // ⚠️ DÉPLIER D'ABORD. Le test visé peut être dans une rubrique
-                  // refermée — c'est même le cas le plus probable, puisqu'on
-                  // referme ce qu'on a fini. Sauter sans déplier viserait un
-                  // élément qui n'existe pas dans le DOM, et le bouton n'aurait
-                  // simplement aucun effet.
-                  setReplies(s => {
-                    const n = new Set(s);
-                    n.delete(premierNonFait.rubriqueLibelle ?? 'Autres tests');
-                    return n;
-                  });
-                  setVise(premierNonFait.id);
-                  // Le rendu suit le `setState` : on attend la frame suivante pour
-                  // que la ligne existe avant de la viser.
-                  requestAnimationFrame(() => {
-                    document.getElementById(`test-${premierNonFait.id}`)
-                      ?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-                  });
-                }}
+                onClick={() => aller(premierNonFait.id)}
                 className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-medium hover:bg-accent"
               >
                 <PlayCircle className="h-3.5 w-3.5 shrink-0 text-primary" />
@@ -257,6 +256,32 @@ export function BilanView() {
             style={{ transform: `scaleX(${bilan.testsRenseignes / Math.max(bilan.testsTotal, 1)})` }}
           />
         </div>
+
+        {/* ⚠️ LES ENVOIS DE VIDÉO SE VOIENT D'ICI, quel que soit le test affiché :
+            ils continuent quand on passe au suivant, et un envoi qu'on ne voit
+            plus est un envoi qu'on croit fini — ou qu'on coupe en fermant. */}
+        {envois.length > 0 && (
+          <ul className="flex w-full flex-col gap-1">
+            {envois.map(e => (
+              <li key={e.cle}>
+                <button type="button" onClick={() => aller(e.resultatId)}
+                        className="flex w-full items-center gap-2 rounded-md px-1 py-1 text-left text-xs text-muted-foreground hover:bg-accent">
+                  <Upload className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
+                  <span className="min-w-0 flex-1 truncate">
+                    {e.etat === 'echec'
+                      ? t('bilan.envoiEchoueSur', { libelle: e.libelle, vue: t(`bilan.vue.${e.vue}`) })
+                      : t('bilan.envoiEnCoursSur', { libelle: e.libelle, vue: t(`bilan.vue.${e.vue}`) })}
+                  </span>
+                  {e.etat === 'en_cours' && (
+                    <span className="font-mono tabular-nums text-foreground">
+                      {Math.round((e.total ? e.envoye / e.total : 0) * 100)} %
+                    </span>
+                  )}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </header>
 
       {bilan.statut === 'finalise' && (
@@ -335,52 +360,51 @@ export function BilanView() {
         </section>
       )}
 
-      {/* ⚠️ REPLIABLES, ET C'EST UNE QUESTION DE PRATICABILITÉ. 32 tests déroulés
-          font un mur — la mobilité en compte 15 à elle seule — et un bilan se
-          remplit rubrique par rubrique, sur plusieurs séances. Refermer ce qui est
-          fait, c'est retrouver où on en était sans faire défiler.
+      {/* ⚠️ LA LISTE À GAUCHE, UN TEST EN GRAND À DROITE. 32 tests déroulés font un
+          mur où chaque test n'a de place que pour une vignette ; la liste garde la
+          vue d'ensemble, et le test affiché prend la largeur qu'il lui faut.
 
-          OUVERTES PAR DÉFAUT : une page de bilan doit montrer son contenu. */}
-      {rubriques.map(({ titre, tests }) => {
-        const ouverte = !replies.has(titre);
-        const renseignes = tests.filter(estRenseigne).length;
-        return (
-          <section key={titre} className="rounded-xl border border-border bg-card px-4 pb-2">
+          Sur téléphone la liste passe AU-DESSUS, repliée : dépliée d'office, il
+          faudrait la faire défiler en entier avant d'atteindre le test. */}
+      {courant && athleteId && (
+        <div ref={hautDuTest} className="flex scroll-mt-40 flex-col gap-4 lg:flex-row lg:items-start lg:gap-8">
+          <aside className="lg:sticky lg:top-40 lg:max-h-[calc(100vh-11rem)] lg:w-72 lg:shrink-0 lg:overflow-y-auto">
             <button
               type="button"
-              onClick={() => setReplies(s => {
-                const n = new Set(s);
-                if (n.has(titre)) n.delete(titre); else n.add(titre);
-                return n;
-              })}
-              className="flex w-full items-center gap-1.5 py-3 text-left"
+              onClick={() => setListeOuverte(o => !o)}
+              aria-expanded={listeOuverte}
+              className="flex h-11 w-full items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm text-foreground lg:hidden"
             >
-              <ChevronDown className={cn(
-                'h-3.5 w-3.5 shrink-0 text-primary transition-transform',
-                !ouverte && '-rotate-90',
-              )} />
-              <h2 className="text-xs font-semibold uppercase tracking-wide text-primary">
-                {titre}
-              </h2>
-              {/* Le compte par rubrique, visible même repliée : sans lui, refermer
-                  reviendrait à cacher l'information qu'on cherchait. */}
-              <span className="ml-auto font-mono text-[11px] tabular-nums text-muted-foreground">
-                {renseignes} / {tests.length}
+              <ChevronDown className={cn('h-4 w-4 shrink-0 text-primary transition-transform',
+                !listeOuverte && '-rotate-90')} />
+              <span className="min-w-0 flex-1 truncate text-left">{t('bilan.tousLesTests')}</span>
+              <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                {t('bilan.testNSurM', { n: rang + 1, m: resultats.length })}
               </span>
             </button>
-            {ouverte && tests.map(r => (
-              <LigneTest
-                key={r.id}
-                resultat={r}
-                precedent={r.testId ? precedentParTest.get(r.testId) : undefined}
-                lecture={fige}
-                vise={vise === r.id}
-                onEcrire={v => enregistrer(r.id, v)}
-              />
-            ))}
-          </section>
-        );
-      })}
+            <div className={cn('mt-3 lg:mt-0', !listeOuverte && 'hidden lg:block')}>
+              <NavDesTests rubriques={rubriques} courantId={courant.id} onAller={aller} />
+            </div>
+          </aside>
+
+          <div className="min-w-0 flex-1">
+            <TestEnGrand
+              key={courant.id}
+              athleteId={athleteId}
+              bilanId={bilan.id}
+              resultat={courant}
+              rang={rang + 1}
+              total={resultats.length}
+              precedent={courant.testId ? precedentParTest.get(courant.testId) : undefined}
+              lecture={fige}
+              avant={resultats[rang - 1]}
+              apres={resultats[rang + 1]}
+              onAller={aller}
+              onEcrire={v => enregistrer(courant.id, v)}
+            />
+          </div>
+        </div>
+      )}
 
       <section className="rounded-xl border border-border bg-card p-4">
         <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-primary">{t('bilan.notes')}</h2>

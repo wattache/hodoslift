@@ -17,7 +17,10 @@ from app.entrainement import (routes_programs, routes_training_lines, routes_tra
 from app.suivi import (routes_daily_logs, routes_douleurs, routes_guichet, routes_poids, routes_prs,
                        routes_tracking)
 from app.competitions import routes_competitions, routes_weight_categories
-from app.kine import routes_bilan_medias, routes_bilan_modeles, routes_bilans, routes_kine_notes, routes_kines
+from app.kine import (
+    routes_bilan_medias, routes_bilan_modeles, routes_bilan_videos, routes_bilans,
+    routes_kine_notes, routes_kines,
+)
 from app.objectifs import routes_goals, routes_objectifs_techniques
 from app.bibliotheque import routes_library
 from app.notifications import routes_push
@@ -118,6 +121,8 @@ app.include_router(routes_bilan_modeles.router)
 # exclu, un bilan portant des antécédents et des pathologies (bilan-kine.md §8).
 app.include_router(routes_bilan_medias.router)
 app.include_router(routes_bilans.router)
+# Les VIDÉOS de l'athlète sur un résultat — même garde que le bilan.
+app.include_router(routes_bilan_videos.router)
 app.include_router(routes_kine_notes.router)
 # Les OBJECTIFS TECHNIQUES par mouvement (FRE-122). ⚠️ LECTURE et ÉCRITURE
 # n'ont pas le même mode : `owner_or_staff` d'un côté, `coach` de l'autre —

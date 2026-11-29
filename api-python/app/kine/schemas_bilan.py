@@ -28,6 +28,14 @@ Ressenti = Literal["ras", "douleur", "gene"]
 # `None` : chaque lecteur interpréterait le vide à sa façon.
 Mesure = Literal["aucune", "reps", "secondes"]
 Vue = Literal["face", "profil", "dos"]
+# ⚠️ PAS DE « les deux » : sous une gêne ou une douleur, l'ABSENCE de côté le dit.
+# Un troisième littéral ferait deux écritures pour un même état.
+Cote = Literal["gauche", "droite"]
+
+# Ce que le test RECHERCHE, à côté du protocole qui dit quoi faire. Le vide est
+# replié sur `None` : la colonne refuse `''`.
+Recherche = Annotated[Annotated[str, Field(max_length=2000)] | None,
+                      BeforeValidator(vide_en_none)]
 
 # LA PART DU KINÉ (FRE-97) : son commentaire sur un test, son objectif et
 # l'échéance sur le bilan.
@@ -52,6 +60,7 @@ class TestLu(BaseModel):
     id: str
     libelle: str
     protocole: str | None
+    recherche: str | None
     mesure: Mesure
     # ⚠️ Dit s'il y a DEUX RÉSULTATS, pas si le geste a un côté (§3.5).
     bilateral: bool
@@ -92,7 +101,21 @@ class ModeleResume(BaseModel):
     nbTests: int
 
 
-class ModeleLu(ModeleResume):
+class ModeleAuCatalogue(ModeleResume):
+    """Une ligne du catalogue de la KINÉ, avec ce qu'elle lit sans ouvrir.
+
+    ⚠️ Séparé de `ModeleResume`, que l'athlète reçoit en choisissant un modèle :
+    `nbBilans` compte les bilans de tous les athlètes, il ne lui est pas destiné.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    # Les tests VIFS qui portent au moins une image de démonstration.
+    nbTestsAvecPhoto: int
+    nbBilans: int
+
+
+class ModeleLu(ModeleAuCatalogue):
     model_config = ConfigDict(extra="forbid")
 
     rubriques: list[RubriqueLue]
@@ -138,6 +161,7 @@ class TestCree(BaseModel):
 
     libelle: str = Field(min_length=1, max_length=200)
     protocole: str | None = None
+    recherche: Recherche = None
     mesure: Mesure = "aucune"
     bilateral: bool = False
     chargeKg: float | None = None
@@ -151,6 +175,7 @@ class TestPatch(BaseModel):
 
     libelle: str | None = Field(default=None, min_length=1, max_length=200)
     protocole: str | None = None
+    recherche: Recherche = None
     mesure: Mesure | None = None
     bilateral: bool | None = None
     chargeKg: float | None = None
@@ -173,6 +198,56 @@ class TestPatch(BaseModel):
 # ══════════════════════════════════════════════════════════════════════════
 # L'INSTANCE — passée par un athlète
 # ══════════════════════════════════════════════════════════════════════════
+
+class VideoLue(BaseModel):
+    """Une vidéo de l'athlète sur un résultat — sans son adresse.
+
+    ⚠️ NI CHEMIN NI URL ICI. L'adresse de lecture se demande à part, vidéo par
+    vidéo, au moment de la regarder (`LectureVideo`) : elle est signée et courte,
+    et un bilan relu ne sème pas trente adresses de vidéos dans une réponse.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    vue: Vue
+    # `None` tant que le fichier n'est pas arrivé dans le seau : envoi en cours,
+    # ou interrompu. La taille est LUE dans le seau, jamais déclarée par le client.
+    envoyeeLe: DateTime | None
+    taille: int | None
+
+
+class VideoCree(BaseModel):
+    """L'annonce d'un envoi : un angle, et le type du fichier.
+
+    ⚠️ PAS DE TAILLE : aucune limite n'est posée sur une vidéo, et une taille
+    déclarée par le client ne prouverait rien.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    vue: Vue
+    contentType: str = Field(pattern=r"^video/[A-Za-z0-9.+-]+$", max_length=100)
+
+
+class EnvoiOuvert(BaseModel):
+    """La vidéo annoncée, et l'adresse où le NAVIGATEUR dépose le fichier.
+
+    ⚠️ `urlEnvoi` vaut pour CE fichier seulement, et pour l'origine qui l'a
+    demandée : le fichier va droit au seau, il ne traverse pas brokkr.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    video: VideoLue
+    urlEnvoi: str
+
+
+class LectureVideo(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    url: str
+
 
 class ResultatLu(BaseModel):
     """Un résultat AVEC son instantané — c'est ce qui le rend lisible seul.
@@ -197,6 +272,7 @@ class ResultatLu(BaseModel):
     # catalogue des modèles (réservé à la kiné) : sans elles ici, aucun chemin ne
     # les lui apporte. Et un résultat obtenu sous une consigne garde CETTE consigne.
     protocole: str | None
+    recherche: str | None
     vues: list[Vue]
     cible: str | None
     mesure: Mesure
@@ -204,6 +280,8 @@ class ResultatLu(BaseModel):
     ordre: int | None
 
     ressenti: Ressenti | None
+    # ⚠️ `None` sous une gêne ou une douleur = DES DEUX CÔTÉS (cf. `Cote`).
+    cote: Cote | None
     detail: str | None
     # ⚠️ NULL ≠ 0, jusqu'ici. `None` = test non réalisé ; `0` = réalisé, échec
     # complet. Ne JAMAIS replier l'un sur l'autre en sérialisant.
@@ -220,6 +298,9 @@ class ResultatLu(BaseModel):
     # à côté du protocole d'hier.
     medias: list[MediaDuTest]
 
+    # Les vidéos de l'athlète, dans l'ordre face, profil, dos.
+    videos: list[VideoLue]
+
 
 class ResultatEcrit(BaseModel):
     """Ce que la saisie modifie d'un résultat.
@@ -235,6 +316,9 @@ class ResultatEcrit(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     ressenti: Ressenti | None = None
+    # ⚠️ Refusé (422 `cote_sans_gene_ni_douleur`) hors d'une gêne ou d'une
+    # douleur, et effacé par le serveur quand le ressenti les quitte.
+    cote: Cote | None = None
     detail: str | None = None
     mesureGauche: float | None = None
     mesureDroite: float | None = None

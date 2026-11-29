@@ -271,6 +271,7 @@ CODES: dict[str, str] = {
     "rubrique_introuvable": "Aucune rubrique pour cet identifiant, dans ce modèle.",
     "test_introuvable": "Aucun test pour cet identifiant, dans ce modèle.",
     "resultat_introuvable": "Aucun résultat pour cet identifiant, dans ce bilan.",
+    "video_introuvable": "Aucune vidéo pour cet identifiant, sur ce résultat.",
     "entree_introuvable": "Aucune entrée de bibliothèque pour cet identifiant.",
     "record_introuvable": "Aucun record pour cet athlète et cet identifiant.",
     "seance_introuvable": "Aucune séance pour cet identifiant.",
@@ -303,6 +304,12 @@ CODES: dict[str, str] = {
     ),
     "test_non_bilateral": "Ce test n'a qu'un seul résultat : une mesure droite n'a pas de sens.",
     "test_sans_mesure": "Ce test ne se mesure pas : seul le ressenti est attendu.",
+    # ⚠️ Sous une gêne ou une douleur, l'ABSENCE de côté dit « des deux côtés » :
+    # un côté posé sous un RAS ne serait montré nulle part.
+    "cote_sans_gene_ni_douleur": "Un côté ne se donne que sous une gêne ou une douleur.",
+    "vue_non_demandee": "Ce test ne demande pas de vidéo sous cet angle.",
+    # Le navigateur dit avoir fini, le seau ne porte pas le fichier.
+    "video_pas_arrivee": "Cette vidéo n'est pas arrivée dans le stockage.",
     "modele_vide": "Ce modèle ne contient aucun test : un bilan vide ne mesure rien.",
     # ⚠️ Trois refus qui disent « archive plutôt que supprimer ». La base
     # survivrait (SET NULL, CASCADE), mais les résultats déjà enregistrés ne
@@ -410,6 +417,7 @@ CODES: dict[str, str] = {
     "photo_pas_png": "Un fichier PNG est attendu.",
     # — Infrastructure ——————————————————————————————————————
     "base_injoignable": "La base de données ne répond pas.",
+    "videotheque_indisponible": "Le stockage des vidéos ne répond pas.",
     # Clé absente, service en panne ou délai dépassé : la trame se retouche
     # toujours à la main.
     "redacteur_indisponible": "La rédaction assistée ne répond pas pour le moment.",

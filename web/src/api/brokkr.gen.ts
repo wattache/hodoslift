@@ -2518,6 +2518,10 @@ export interface paths {
          *     ⚠️ Un bilan finalisé est une mesure datée : l'effacer retirerait un point
          *     d'une courbe de santé.
          *
+         *     ⚠️ SES VIDÉOS PARTENT DU SEAU AVEC LUI. Les lignes tombent par cascade, mais
+         *     le seau n'en sait rien : les chemins se relèvent AVANT, et les objets
+         *     s'effacent une fois la suppression validée.
+         *
          *     Raises:
          *         ErreurMetier: `bilan_deja_finalise` (409).
          */
@@ -2577,12 +2581,121 @@ export interface paths {
          *     ⚠️ Le commentaire du kiné passe par cette route, mais ne s'écrit que par le
          *     kiné de l'athlète.
          *
+         *     ⚠️ LE CÔTÉ N'EXISTE QUE SOUS UNE GÊNE OU UNE DOULEUR, où son absence dit « des
+         *     deux côtés ». La règle se juge sur le ressenti tel qu'il SERA après l'écriture ;
+         *     et un ressenti qui quitte la gêne ou la douleur emporte le côté — sinon un RAS
+         *     garderait un côté qu'aucun écran ne montre.
+         *
          *     Raises:
          *         ErreurMetier: `champs_reserves_au_kine` (403), `bilan_deja_finalise` (409),
          *             `resultat_introuvable` (404), `test_non_bilateral` (422),
-         *             `test_sans_mesure` (422).
+         *             `test_sans_mesure` (422), `cote_sans_gene_ni_douleur` (422).
          */
         patch: operations["patch_resultat_athletes__athlete_id__bilans__bilan_id__resultats__resultat_id__patch"];
+        trace?: never;
+    };
+    "/athletes/{athlete_id}/bilans/{bilan_id}/resultats/{resultat_id}/videos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Annoncer Une Video
+         * @description Annonce une vidéo sur un angle et rend l'adresse où déposer le fichier.
+         *
+         *     ⚠️ L'angle doit être DEMANDÉ par le test, et c'est l'INSTANTANÉ du résultat
+         *     qui en décide (`vues`), pas le modèle courant.
+         *     ⚠️ Annoncer sur un angle occupé REMPLACE : l'ancienne vidéo part du seau une
+         *     fois la nouvelle annoncée. La session d'envoi s'ouvre AVANT d'écrire : si le
+         *     stockage ne répond pas, rien n'a bougé.
+         *
+         *     Raises:
+         *         ErreurMetier: `bilan_deja_finalise` (409), `resultat_introuvable` (404),
+         *             `vue_non_demandee` (422), `videotheque_indisponible` (503).
+         */
+        post: operations["annoncer_une_video_athletes__athlete_id__bilans__bilan_id__resultats__resultat_id__videos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/athletes/{athlete_id}/bilans/{bilan_id}/resultats/{resultat_id}/videos/{video_id}/arrivee": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Constater L Arrivee
+         * @description Le navigateur dit que l'envoi est fini ; le SEAU dit si c'est vrai.
+         *
+         *     ⚠️ La taille enregistrée est celle LUE dans le seau. Sans objet, l'envoi n'a
+         *     pas abouti, quoi que dise le client.
+         *
+         *     Raises:
+         *         ErreurMetier: `video_introuvable` (404), `video_pas_arrivee` (409),
+         *             `videotheque_indisponible` (503).
+         */
+        post: operations["constater_l_arrivee_athletes__athlete_id__bilans__bilan_id__resultats__resultat_id__videos__video_id__arrivee_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/athletes/{athlete_id}/bilans/{bilan_id}/resultats/{resultat_id}/videos/{video_id}/lecture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lire Une Video
+         * @description Une adresse de lecture, signée et courte, pour CETTE vidéo.
+         *
+         *     Raises:
+         *         ErreurMetier: `video_introuvable` (404), `video_pas_arrivee` (409),
+         *             `videotheque_indisponible` (503).
+         */
+        get: operations["lire_une_video_athletes__athlete_id__bilans__bilan_id__resultats__resultat_id__videos__video_id__lecture_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/athletes/{athlete_id}/bilans/{bilan_id}/resultats/{resultat_id}/videos/{video_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Retirer Une Video
+         * @description Retire une vidéo d'un bilan EN COURS, et son fichier du seau.
+         *
+         *     Raises:
+         *         ErreurMetier: `bilan_deja_finalise` (409), `video_introuvable` (404).
+         */
+        delete: operations["retirer_une_video_athletes__athlete_id__bilans__bilan_id__resultats__resultat_id__videos__video_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/athletes/{athlete_id}/notes-kine": {
@@ -4240,6 +4353,18 @@ export interface components {
             supports?: string[];
         };
         /**
+         * EnvoiOuvert
+         * @description La vidéo annoncée, et l'adresse où le NAVIGATEUR dépose le fichier.
+         *
+         *     ⚠️ `urlEnvoi` vaut pour CE fichier seulement, et pour l'origine qui l'a
+         *     demandée : le fichier va droit au seau, il ne traverse pas brokkr.
+         */
+        EnvoiOuvert: {
+            video: components["schemas"]["VideoLue"];
+            /** Urlenvoi */
+            urlEnvoi: string;
+        };
+        /**
          * Erreur
          * @description La forme UNIQUE de toute erreur — succès mis à part, rien d'autre ne sort.
          *
@@ -4258,7 +4383,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "erreur_interne" | "route_introuvable" | "methode_non_autorisee" | "token_invalide" | "email_non_verifie" | "reserve_aux_coachs" | "reserve_aux_admins" | "reserve_au_staff" | "reserve_aux_kines" | "reserve_aux_membres" | "athlete_hors_perimetre" | "programme_hors_perimetre" | "champs_reserves_au_staff" | "prescription_reservee_au_staff" | "champs_reserves_au_kine" | "athlete_introuvable" | "programme_introuvable" | "utilisateur_introuvable" | "structure_inconnue" | "profil_introuvable" | "profil_requis_avant_photo" | "competition_introuvable" | "evenement_introuvable" | "bilan_introuvable" | "douleur_introuvable" | "modele_introuvable" | "note_introuvable" | "rubrique_introuvable" | "test_introuvable" | "resultat_introuvable" | "entree_introuvable" | "record_introuvable" | "seance_introuvable" | "signalement_introuvable" | "exercice_introuvable" | "objet_arbre_introuvable" | "identifiant_pris" | "objectif_introuvable" | "coach_encore_reference" | "kine_a_des_athletes" | "bilan_deja_finalise" | "bilan_incomplet" | "mouvement_inconnu" | "proposition_inapplicable" | "test_non_bilateral" | "test_sans_mesure" | "modele_vide" | "modele_utilise" | "rubrique_non_vide" | "test_utilise" | "email_fige_par_le_compte" | "email_fige_par_le_dossier_kine" | "slug_deja_pris" | "slug_immuable" | "entree_deja_existante" | "dernier_bloc" | "semaine_deja_remplie" | "semaine_non_alignable" | "base_sans_dates" | "essais_perdus" | "slug_requis" | "pas_un_kine" | "identifiant_invalide" | "pas_un_lift_de_competition" | "jour_hors_competition" | "categorie_exige_le_genre" | "categorie_invalide" | "motif_exige_un_echec" | "verdict_sans_charge" | "annonce_en_baisse" | "categorie_dans_deux_flights" | "flight_en_double" | "fin_avant_debut" | "date_invalide" | "date_future" | "intervalle_inverse" | "competition_hors_exercices" | "reordonnancement_incoherent" | "seance_d_une_autre_semaine" | "objectifs_perimes" | "objectif_en_double" | "competition_perimee" | "coach_inconnu" | "coach_d_une_autre_structure" | "photo_trop_lourde" | "media_trop_lourd" | "media_format_refuse" | "photo_pas_png" | "base_injoignable" | "redacteur_indisponible" | "corps_invalide";
+            code: "erreur_interne" | "route_introuvable" | "methode_non_autorisee" | "token_invalide" | "email_non_verifie" | "reserve_aux_coachs" | "reserve_aux_admins" | "reserve_au_staff" | "reserve_aux_kines" | "reserve_aux_membres" | "athlete_hors_perimetre" | "programme_hors_perimetre" | "champs_reserves_au_staff" | "prescription_reservee_au_staff" | "champs_reserves_au_kine" | "athlete_introuvable" | "programme_introuvable" | "utilisateur_introuvable" | "structure_inconnue" | "profil_introuvable" | "profil_requis_avant_photo" | "competition_introuvable" | "evenement_introuvable" | "bilan_introuvable" | "douleur_introuvable" | "modele_introuvable" | "note_introuvable" | "rubrique_introuvable" | "test_introuvable" | "resultat_introuvable" | "video_introuvable" | "entree_introuvable" | "record_introuvable" | "seance_introuvable" | "signalement_introuvable" | "exercice_introuvable" | "objet_arbre_introuvable" | "identifiant_pris" | "objectif_introuvable" | "coach_encore_reference" | "kine_a_des_athletes" | "bilan_deja_finalise" | "bilan_incomplet" | "mouvement_inconnu" | "proposition_inapplicable" | "test_non_bilateral" | "test_sans_mesure" | "cote_sans_gene_ni_douleur" | "vue_non_demandee" | "video_pas_arrivee" | "modele_vide" | "modele_utilise" | "rubrique_non_vide" | "test_utilise" | "email_fige_par_le_compte" | "email_fige_par_le_dossier_kine" | "slug_deja_pris" | "slug_immuable" | "entree_deja_existante" | "dernier_bloc" | "semaine_deja_remplie" | "semaine_non_alignable" | "base_sans_dates" | "essais_perdus" | "slug_requis" | "pas_un_kine" | "identifiant_invalide" | "pas_un_lift_de_competition" | "jour_hors_competition" | "categorie_exige_le_genre" | "categorie_invalide" | "motif_exige_un_echec" | "verdict_sans_charge" | "annonce_en_baisse" | "categorie_dans_deux_flights" | "flight_en_double" | "fin_avant_debut" | "date_invalide" | "date_future" | "intervalle_inverse" | "competition_hors_exercices" | "reordonnancement_incoherent" | "seance_d_une_autre_semaine" | "objectifs_perimes" | "objectif_en_double" | "competition_perimee" | "coach_inconnu" | "coach_d_une_autre_structure" | "photo_trop_lourde" | "media_trop_lourd" | "media_format_refuse" | "photo_pas_png" | "base_injoignable" | "videotheque_indisponible" | "redacteur_indisponible" | "corps_invalide";
             /** Detail */
             detail: string;
             /** Status */
@@ -4796,6 +4921,11 @@ export interface components {
             /** Email */
             email: string;
         };
+        /** LectureVideo */
+        LectureVideo: {
+            /** Url */
+            url: string;
+        };
         /**
          * LiaisonAthlete
          * @description `POST /athletes/link` — rattacher un compte à une fiche athlète.
@@ -5137,6 +5267,29 @@ export interface components {
             legende: string | null;
         };
         /**
+         * ModeleAuCatalogue
+         * @description Une ligne du catalogue de la KINÉ, avec ce qu'elle lit sans ouvrir.
+         *
+         *     ⚠️ Séparé de `ModeleResume`, que l'athlète reçoit en choisissant un modèle :
+         *     `nbBilans` compte les bilans de tous les athlètes, il ne lui est pas destiné.
+         */
+        ModeleAuCatalogue: {
+            /** Id */
+            id: string;
+            /** Nom */
+            nom: string;
+            /** Description */
+            description: string | null;
+            /** Archive */
+            archive: boolean;
+            /** Nbtests */
+            nbTests: number;
+            /** Nbtestsavecphoto */
+            nbTestsAvecPhoto: number;
+            /** Nbbilans */
+            nbBilans: number;
+        };
+        /**
          * ModeleCree
          * @description Un modèle à créer, vide ou par duplication.
          *
@@ -5163,6 +5316,10 @@ export interface components {
             archive: boolean;
             /** Nbtests */
             nbTests: number;
+            /** Nbtestsavecphoto */
+            nbTestsAvecPhoto: number;
+            /** Nbbilans */
+            nbBilans: number;
             /** Rubriques */
             rubriques: components["schemas"]["RubriqueLue"][];
         };
@@ -6001,6 +6158,8 @@ export interface components {
         ResultatEcrit: {
             /** Ressenti */
             ressenti?: ("ras" | "douleur" | "gene") | null;
+            /** Cote */
+            cote?: ("gauche" | "droite") | null;
             /** Detail */
             detail?: string | null;
             /** Mesuregauche */
@@ -6033,6 +6192,8 @@ export interface components {
             rubriqueLibelle: string | null;
             /** Protocole */
             protocole: string | null;
+            /** Recherche */
+            recherche: string | null;
             /** Vues */
             vues: ("face" | "profil" | "dos")[];
             /** Cible */
@@ -6048,6 +6209,8 @@ export interface components {
             ordre: number | null;
             /** Ressenti */
             ressenti: ("ras" | "douleur" | "gene") | null;
+            /** Cote */
+            cote: ("gauche" | "droite") | null;
             /** Detail */
             detail: string | null;
             /** Mesuregauche */
@@ -6062,6 +6225,8 @@ export interface components {
             commentaireKine?: string | null;
             /** Medias */
             medias: components["schemas"]["MediaDuTest"][];
+            /** Videos */
+            videos: components["schemas"]["VideoLue"][];
         };
         /** RetraitPush */
         RetraitPush: {
@@ -6561,6 +6726,8 @@ export interface components {
             libelle: string;
             /** Protocole */
             protocole?: string | null;
+            /** Recherche */
+            recherche?: string | null;
             /**
              * Mesure
              * @default aucune
@@ -6589,6 +6756,8 @@ export interface components {
             libelle: string;
             /** Protocole */
             protocole: string | null;
+            /** Recherche */
+            recherche: string | null;
             /**
              * Mesure
              * @enum {string}
@@ -6617,6 +6786,8 @@ export interface components {
             libelle?: string | null;
             /** Protocole */
             protocole?: string | null;
+            /** Recherche */
+            recherche?: string | null;
             /** Mesure */
             mesure?: ("aucune" | "reps" | "secondes") | null;
             /** Bilateral */
@@ -6818,6 +6989,43 @@ export interface components {
             mouvement: "MUSCLE UP" | "PULL UP" | "CHIN UP" | "DIPS" | "SQUAT" | "BENCH PRESS" | "DEADLIFT";
             /** Variantes */
             variantes: string[];
+        };
+        /**
+         * VideoCree
+         * @description L'annonce d'un envoi : un angle, et le type du fichier.
+         *
+         *     ⚠️ PAS DE TAILLE : aucune limite n'est posée sur une vidéo, et une taille
+         *     déclarée par le client ne prouverait rien.
+         */
+        VideoCree: {
+            /**
+             * Vue
+             * @enum {string}
+             */
+            vue: "face" | "profil" | "dos";
+            /** Contenttype */
+            contentType: string;
+        };
+        /**
+         * VideoLue
+         * @description Une vidéo de l'athlète sur un résultat — sans son adresse.
+         *
+         *     ⚠️ NI CHEMIN NI URL ICI. L'adresse de lecture se demande à part, vidéo par
+         *     vidéo, au moment de la regarder (`LectureVideo`) : elle est signée et courte,
+         *     et un bilan relu ne sème pas trente adresses de vidéos dans une réponse.
+         */
+        VideoLue: {
+            /** Id */
+            id: string;
+            /**
+             * Vue
+             * @enum {string}
+             */
+            vue: "face" | "profil" | "dos";
+            /** Envoyeele */
+            envoyeeLe: string | null;
+            /** Taille */
+            taille: number | null;
         };
         /**
          * WeekContentReplace
@@ -12886,7 +13094,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ModeleResume"][];
+                    "application/json": components["schemas"]["ModeleAuCatalogue"][];
                 };
             };
             /** @description Jeton absent, expiré ou invalide. */
@@ -14059,6 +14267,314 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["BilanResume"];
                 };
+            };
+            /** @description Jeton absent, expiré ou invalide. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Authentifié, mais hors de son périmètre. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Conflit avec l'état existant (unicité, ou dépendance qui empêche). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    annoncer_une_video_athletes__athlete_id__bilans__bilan_id__resultats__resultat_id__videos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                athlete_id: string;
+                bilan_id: string;
+                resultat_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VideoCree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnvoiOuvert"];
+                };
+            };
+            /** @description Jeton absent, expiré ou invalide. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Authentifié, mais hors de son périmètre. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Conflit avec l'état existant (unicité, ou dépendance qui empêche). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Dépendance indisponible. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+        };
+    };
+    constater_l_arrivee_athletes__athlete_id__bilans__bilan_id__resultats__resultat_id__videos__video_id__arrivee_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                athlete_id: string;
+                bilan_id: string;
+                resultat_id: string;
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoLue"];
+                };
+            };
+            /** @description Jeton absent, expiré ou invalide. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Authentifié, mais hors de son périmètre. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Conflit avec l'état existant (unicité, ou dépendance qui empêche). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Dépendance indisponible. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+        };
+    };
+    lire_une_video_athletes__athlete_id__bilans__bilan_id__resultats__resultat_id__videos__video_id__lecture_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                athlete_id: string;
+                bilan_id: string;
+                resultat_id: string;
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LectureVideo"];
+                };
+            };
+            /** @description Jeton absent, expiré ou invalide. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Authentifié, mais hors de son périmètre. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Conflit avec l'état existant (unicité, ou dépendance qui empêche). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Dépendance indisponible. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+        };
+    };
+    retirer_une_video_athletes__athlete_id__bilans__bilan_id__resultats__resultat_id__videos__video_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                athlete_id: string;
+                bilan_id: string;
+                resultat_id: string;
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Jeton absent, expiré ou invalide. */
             401: {

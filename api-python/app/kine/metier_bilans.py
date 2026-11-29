@@ -12,6 +12,7 @@ from fastapi import status
 from sqlalchemy import text
 
 from app.kine import mediatheque
+from app.kine import metier_bilan_videos
 from app.socle.erreurs import ErreurMetier
 
 MEDIAS_DU_RESULTAT = mediatheque.sql_medias(
@@ -20,9 +21,10 @@ MEDIAS_DU_RESULTAT = mediatheque.sql_medias(
 RESULTATS_SQL = text(
     f"""
     SELECT r.id, r.test_id, r.test_libelle, r.rubrique_libelle, r.protocole,
-           r.vues, r.cible, r.mesure, r.bilateral, r.ordre,
-           r.ressenti, r.detail, r.mesure_gauche, r.mesure_droite,
+           r.recherche, r.vues, r.cible, r.mesure, r.bilateral, r.ordre,
+           r.ressenti, r.cote, r.detail, r.mesure_gauche, r.mesure_droite,
            r.charge_kg, r.materiel, r.commentaire_kine,
+           {metier_bilan_videos.SQL_VIDEOS_DU_RESULTAT} AS videos,
            -- ⚠️ LES IMAGES DU RÉSULTAT, PAS CELLES DU TEST. C'est toute la
            -- différence entre montrer la consigne d'alors et celle
            -- d'aujourd'hui : `bilan_resultat_medias` est un instantané.
@@ -58,9 +60,10 @@ DERNIERS_ANTECEDENTS_SQL = text(
 COPIER_TESTS_SQL = text(
     """
     INSERT INTO bilan_resultats
-        (bilan_id, test_id, test_libelle, rubrique_libelle, protocole, vues,
-         cible, mesure, bilateral, ordre, charge_kg, materiel)
-    SELECT CAST(:bid AS uuid), t.id, t.libelle, r.libelle, t.protocole, t.vues,
+        (bilan_id, test_id, test_libelle, rubrique_libelle, protocole, recherche,
+         vues, cible, mesure, bilateral, ordre, charge_kg, materiel)
+    SELECT CAST(:bid AS uuid), t.id, t.libelle, r.libelle, t.protocole, t.recherche,
+           t.vues,
            t.cible, t.mesure, t.bilateral,
            row_number() OVER (ORDER BY r.ordre, t.ordre), t.charge_kg, t.materiel
     FROM bilan_tests t JOIN bilan_rubriques r ON r.id = t.rubrique_id
@@ -170,12 +173,14 @@ def resultat_lu(r, *, part_du_kine: bool) -> dict:
         "testLibelle": r["test_libelle"],
         "rubriqueLibelle": r["rubrique_libelle"],
         "protocole": r["protocole"],
+        "recherche": r["recherche"],
         "vues": list(r["vues"] or []),
         "cible": r["cible"],
         "mesure": r["mesure"],
         "bilateral": r["bilateral"],
         "ordre": r["ordre"],
         "ressenti": r["ressenti"],
+        "cote": r["cote"],
         "detail": r["detail"],
         "mesureGauche": _num(r["mesure_gauche"]),
         "mesureDroite": _num(r["mesure_droite"]),
@@ -184,6 +189,7 @@ def resultat_lu(r, *, part_du_kine: bool) -> dict:
         # ⚠️ Des URL SIGNÉES, jamais des chemins. Signer est un calcul local : le
         # faire par image ne coûte ni appel réseau ni quota.
         "medias": mediatheque.liste_lue(r["medias"]),
+        "videos": metier_bilan_videos.liste_lue(r["videos"]),
     }
     if part_du_kine:
         lu["commentaireKine"] = r["commentaire_kine"]
@@ -219,7 +225,7 @@ def bilan_lu(ligne, resultats, *, part_du_kine: bool) -> dict:
 _COLONNES_META = {"date": "bilan_date", "antecedents": "antecedents",
                   "notes": "notes", "statut": "statut",
                   "objectifKine": "objectif_kine", "objectifEcheance": "objectif_echeance"}
-_COLONNES_RESULTAT = {"ressenti": "ressenti", "detail": "detail",
+_COLONNES_RESULTAT = {"ressenti": "ressenti", "cote": "cote", "detail": "detail",
                       "mesureGauche": "mesure_gauche", "mesureDroite": "mesure_droite",
                       "chargeKg": "charge_kg", "commentaireKine": "commentaire_kine"}
 
@@ -294,7 +300,7 @@ def resultat_ou_404(session, resultat_id: str, bilan_id: str):
         ErreurMetier: `resultat_introuvable` (404).
     """
     resultat = session.execute(text(
-        "SELECT mesure, bilateral FROM bilan_resultats "
+        "SELECT mesure, bilateral, ressenti, vues FROM bilan_resultats "
         "WHERE id = CAST(:rid AS uuid) AND bilan_id = CAST(:bid AS uuid)"),
         {"rid": resultat_id, "bid": bilan_id}).mappings().first()
     if resultat is None:

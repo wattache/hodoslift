@@ -26,7 +26,9 @@ from app.socle.erreurs import ErreurMetier, UuidDeChemin, erreurs
 from app.kine.schemas_bilan import (
     BilanCree, BilanLu, BilanPatch, BilanResume, ModelesDisponibles, ResultatEcrit,
 )
+from app.kine import metier_bilan_videos
 from app.kine import metier_bilans as metier
+from app.kine import videotheque
 
 router = APIRouter(prefix="/athletes/{athlete_id}/bilans", tags=["bilans"])
 
@@ -217,10 +219,15 @@ def patch_resultat(athlete_id: str, bilan_id: UuidDeChemin,
     ⚠️ Le commentaire du kiné passe par cette route, mais ne s'écrit que par le
     kiné de l'athlète.
 
+    ⚠️ LE CÔTÉ N'EXISTE QUE SOUS UNE GÊNE OU UNE DOULEUR, où son absence dit « des
+    deux côtés ». La règle se juge sur le ressenti tel qu'il SERA après l'écriture ;
+    et un ressenti qui quitte la gêne ou la douleur emporte le côté — sinon un RAS
+    garderait un côté qu'aucun écran ne montre.
+
     Raises:
         ErreurMetier: `champs_reserves_au_kine` (403), `bilan_deja_finalise` (409),
             `resultat_introuvable` (404), `test_non_bilateral` (422),
-            `test_sans_mesure` (422).
+            `test_sans_mesure` (422), `cote_sans_gene_ni_douleur` (422).
     """
     champs = payload.model_dump(exclude_unset=True)
     _refuser_la_part_du_kine(access, champs)
@@ -242,6 +249,15 @@ def patch_resultat(athlete_id: str, bilan_id: UuidDeChemin,
             raise ErreurMetier("test_sans_mesure", status.HTTP_422_UNPROCESSABLE_CONTENT,
                                "ce test ne se mesure pas : seul le ressenti est attendu")
 
+        ressenti = champs["ressenti"] if "ressenti" in champs else resultat["ressenti"]
+        if ressenti not in ("gene", "douleur"):
+            if champs.get("cote") is not None:
+                raise ErreurMetier(
+                    "cote_sans_gene_ni_douleur", status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    "un côté ne se donne que sous une gêne ou une douleur")
+            if "ressenti" in champs:
+                champs["cote"] = None
+
         if champs:
             metier.ecrire_un_resultat(session, bilan_id, resultat_id, champs)
         ligne = metier.bilan_ou_404(session, bilan_id, aid)
@@ -259,6 +275,10 @@ def delete_bilan(athlete_id: str, bilan_id: UuidDeChemin,
     ⚠️ Un bilan finalisé est une mesure datée : l'effacer retirerait un point
     d'une courbe de santé.
 
+    ⚠️ SES VIDÉOS PARTENT DU SEAU AVEC LUI. Les lignes tombent par cascade, mais
+    le seau n'en sait rien : les chemins se relèvent AVANT, et les objets
+    s'effacent une fois la suppression validée.
+
     Raises:
         ErreurMetier: `bilan_deja_finalise` (409).
     """
@@ -268,7 +288,9 @@ def delete_bilan(athlete_id: str, bilan_id: UuidDeChemin,
         if ligne["statut"] == "finalise":
             raise ErreurMetier("bilan_deja_finalise", status.HTTP_409_CONFLICT,
                                "un bilan finalisé ne se supprime pas")
+        chemins = metier_bilan_videos.chemins_du_bilan(session, bilan_id)
         metier.supprimer_le_bilan(session, bilan_id)
+    videotheque.effacer_sans_bruit(chemins)
     log_write(uid=access.claims["uid"], resource="bilan",
               doc_path=f"athletes/{athlete_id}/bilans/{bilan_id}", fields=[], status="deleted")
     return metier.resume(ligne)

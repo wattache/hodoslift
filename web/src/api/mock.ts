@@ -13,7 +13,7 @@ import type {
   CoachCompetitionAvailability,
   ManualPr, Me, Signalement, TrackingResponse, UserRow, WeightCategories,
   BilanModele,
-  BilanModeleResume,
+  BilanModeleAuCatalogue,
   BilanResultat, BilanResume,
   MediaDemo,
   RecordDeForce,
@@ -991,11 +991,15 @@ export function mockAvailability(competitionId: string): CoachAvailability[] {
  * bilatéral, secondes bilatéral, secondes de tronc).
  * ------------------------------------------------------------------------- */
 
-export const mockBilanModeles: BilanModeleResume[] = [
+export const mockBilanModeles: BilanModeleAuCatalogue[] = [
   { id: 'modele-complet', nom: 'Bilan complet',
-    description: 'Tests généraux, mobilité et activation.', archive: false, nbTests: 32 },
+    description: 'Tests généraux, mobilité et activation.', archive: false, nbTests: 32,
+    nbTestsAvecPhoto: 4, nbBilans: 18 },
   { id: 'modele-cycliste', nom: 'Cycliste',
-    description: 'Bilan court, bas du corps.', archive: false, nbTests: 8 },
+    description: 'Bilan court, bas du corps.', archive: false, nbTests: 8,
+    nbTestsAvecPhoto: 2, nbBilans: 0 },
+  { id: 'modele-epaule', nom: 'Retour épaule',
+    description: null, archive: true, nbTests: 9, nbTestsAvecPhoto: 0, nbBilans: 3 },
 ];
 
 /** Les résultats d'un bilan de démonstration — AVEC leur instantané, comme le
@@ -1068,12 +1072,17 @@ export const mockRecords: RecordDeForce[] = [
     location: 'Prépa Coupe de France · Accumulation · S3' },
 ];
 
+const mockRechercheSquat = 'La mobilité des chevilles, des hanches et des épaules, '
+  + 'et la tenue du tronc sur un geste complet.';
+
 export const mockBilanModele: BilanModele = {
   id: 'modele-1',
   nom: 'Bilan complet',
   description: 'Tests généraux, mobilité et activation',
   archive: false,
   nbTests: 4,
+  nbTestsAvecPhoto: 1,
+  nbBilans: 18,
   rubriques: [
     {
       id: 'rub-1', libelle: 'Tests généraux', ordre: 1,
@@ -1083,6 +1092,7 @@ export const mockBilanModele: BilanModele = {
         // rend lisible ; zéro ne montrerait pas l'état « rattaché » du tout.
         { id: 't1', libelle: 'Squat overhead',
           protocole: '20 squats, bras tendus tenant un bâton',
+          recherche: mockRechercheSquat,
           mesure: 'aucune', bilateral: false, chargeKg: null, materiel: null,
           vues: ['face', 'profil', 'dos'], cible: null, ordre: 1, retire: false,
           medias: [mockMediasDemo[0], mockMediasDemo[1]] },
@@ -1093,16 +1103,19 @@ export const mockBilanModele: BilanModele = {
       tests: [
         { id: 't3', libelle: 'Grip',
           protocole: 'Tenir un disque du bout des doigts, isométrie jusqu’à l’échec',
+          recherche: null,
           mesure: 'secondes', bilateral: true, chargeKg: 15, materiel: 'disque',
           vues: ['profil'], cible: null, ordre: 1, retire: false,
           medias: [] },
         { id: 't4', libelle: 'Érecteur du rachis',
           protocole: 'GHD, pencher le torse puis remonter. Maintien',
+          recherche: null,
           mesure: 'secondes', bilateral: false, chargeKg: 40, materiel: 'GHD',
           vues: ['profil'], cible: '60 s', ordre: 2, retire: false,
           medias: [] },
         { id: 't5', libelle: 'Gainage latéral (retiré du modèle)',
           protocole: 'Sur le coude, bassin décollé',
+          recherche: null,
           mesure: 'secondes', bilateral: true, chargeKg: null, materiel: null,
           vues: [], cible: null, ordre: 3, retire: true,
           medias: [] },
@@ -1114,6 +1127,13 @@ export const mockBilanModele: BilanModele = {
 export const mockBilanResultats: BilanResultat[] = [
   { id: 'res-1', testId: 't1', testLibelle: 'Squat overhead', rubriqueLibelle: 'Tests généraux',
     protocole: '20 squats, bras tendus tenant un bâton', vues: ['face', 'profil', 'dos'],
+    recherche: mockRechercheSquat, cote: null,
+    // ⚠️ LES TROIS ÉTATS D'UN ANGLE côte à côte : arrivée, annoncée mais pas
+    // arrivée (envoi interrompu), et jamais envoyée (le dos, absent de la liste).
+    videos: [
+      { id: 'video-1', vue: 'face', envoyeeLe: iso(-2) + 'T09:12:00Z', taille: 18_400_000 },
+      { id: 'video-2', vue: 'profil', envoyeeLe: null, taille: null },
+    ],
     cible: null, mesure: 'aucune', bilateral: false, ordre: 1, ressenti: 'ras', detail: null,
     mesureGauche: null, mesureDroite: null, chargeKg: null, materiel: null,
     // ⚠️ LES IMAGES VIENNENT DE L'INSTANTANÉ DU RÉSULTAT (FRE-99), pas du modèle :
@@ -1122,6 +1142,7 @@ export const mockBilanResultats: BilanResultat[] = [
     medias: [mockMediasDemo[0], mockMediasDemo[1]] },
   { id: 'res-2', testId: 't2', testLibelle: 'Cervicale — rotation', rubriqueLibelle: 'Tests de mobilité',
     protocole: '3 rotations droites, 3 gauches', vues: ['face'], cible: null,
+    recherche: null, cote: 'droite', videos: [],
     mesure: 'aucune', bilateral: false, ordre: 2, ressenti: 'gene', detail: 'tire à droite',
     mesureGauche: null, mesureDroite: null, chargeKg: null, materiel: null,
     // ⚠️ UN SEUL RÉSULTAT PORTE LA CLÉ DU KINÉ, les autres non : brokkr l'omet
@@ -1132,6 +1153,7 @@ export const mockBilanResultats: BilanResultat[] = [
   { id: 'res-3', testId: 't3', testLibelle: 'Grip', rubriqueLibelle: "Tests d'activation musculaire",
     protocole: 'Tenir un disque du bout des doigts, isométrie jusqu’à l’échec',
     vues: ['profil'], cible: null, mesure: 'secondes', bilateral: true, ordre: 3, ressenti: null, detail: null,
+    recherche: null, cote: null, videos: [],
     mesureGauche: null, mesureDroite: null, chargeKg: 15, materiel: 'disque',
     // ⚠️ RATTACHÉ MAIS SANS URL — le cas d'une clé expirée (FRE-104). L'écran
     // doit le DIRE : sans ça, une panne ressemble à « ce test n'a pas d'image ».
@@ -1139,6 +1161,7 @@ export const mockBilanResultats: BilanResultat[] = [
   { id: 'res-4', testId: 't4', testLibelle: 'Érecteur du rachis', rubriqueLibelle: "Tests d'activation musculaire",
     protocole: 'GHD, pencher le torse puis remonter. Maintien', vues: ['profil'],
     cible: '60 s', mesure: 'secondes', bilateral: false, ordre: 4, ressenti: null, detail: null,
+    recherche: null, cote: null, videos: [],
     mesureGauche: null, mesureDroite: null, chargeKg: 40, materiel: 'GHD',
     medias: [] },
 ];

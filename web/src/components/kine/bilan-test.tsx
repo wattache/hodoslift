@@ -1,13 +1,18 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Check, ChevronLeft, ChevronRight, ImageOff, Lock, Video } from 'lucide-react';
 
 import type { BilanResultat } from '@/api/types';
 import { RESSENTIS, estRenseigne, versNombre, versTexte } from './bilan-mesures';
+import { VideosDuTest } from './bilan-videos';
 import { cn } from '@/lib/utils';
 
-/** UNE LIGNE DE TEST du bilan kiné — la brique de saisie, réutilisée par la page
- *  du bilan. Sortie de son écran pour que la liste et le détail n'aient pas à
- *  vivre dans le même fichier : ils n'ont ni la même page, ni la même largeur. */
+/** UN TEST DU BILAN KINÉ, EN GRAND — et la liste qui mène de l'un à l'autre.
+ *
+ *  ⚠️ UN TEST À LA FOIS. Un bilan porte jusqu'à 32 tests ; déroulés ensemble, ils
+ *  n'avaient de place que pour une vignette et une ligne de consigne. En n'en
+ *  montrant qu'un, la photo de démonstration, la consigne et la vidéo de
+ *  l'athlète tiennent à leur taille, et la liste à gauche garde la vue d'ensemble. */
 
 function ChampMesure({ valeur, unite, onCommit, lecture, placeholder }: {
   valeur: number | null | undefined; unite: string;
@@ -41,159 +46,181 @@ function ChampMesure({ valeur, unite, onCommit, lecture, placeholder }: {
   );
 }
 
-/** LES IMAGES DE DÉMONSTRATION DU TEST (FRE-99).
+
+const COTES = ['gauche', 'droite'] as const;
+
+/** LES PHOTOS DE DÉMONSTRATION DU TEST (FRE-99) : une grande, les autres en bande.
  *
- *  ⚠️ DES VIGNETTES QUI S'AGRANDISSENT, PAS DES IMAGES EN PLEINE LARGEUR. Un
- *  bilan porte jusqu'à 32 tests, et certains montrent le mouvement en trois
- *  photos : autant d'images déroulées feraient une page qu'on ne parcourt plus,
- *  et noieraient le seul geste utile ici — poser un ressenti. On regarde une
- *  image quand on ne sait pas faire le mouvement, donc rarement et une à la fois.
+ *  ⚠️ ELLES VIENNENT DE L'INSTANTANÉ DU RÉSULTAT, jamais du modèle courant :
+ *  c'est la consigne sous laquelle CE bilan a été passé (§3.1).
  *
- *  ⚠️ ET ELLES VIENNENT DE L'INSTANTANÉ DU RÉSULTAT, jamais du modèle courant :
- *  c'est la consigne sous laquelle CE bilan a été passé (§3.1). */
-function ImagesDemo({ resultat }: { resultat: BilanResultat }) {
+ *  ⚠️ RATTACHÉES MAIS INAFFICHABLES : on le DIT, au lieu de ne rien montrer. Sans
+ *  cette ligne, une clé expirée (FRE-104) ressemblerait à « ce test n'a pas
+ *  d'image » — et personne ne signalerait jamais la panne. */
+function Demonstration({ resultat }: { resultat: BilanResultat }) {
   const { t: traduire } = useTranslation();
-  // Laquelle est ouverte — une seule à la fois : deux images agrandies côte à
-  // côte reprendraient la place qu'on vient d'économiser.
-  const [ouverte, setOuverte] = useState<string | null>(null);
+  const [rang, setRang] = useState(0);
 
   const medias = resultat.medias;
   if (medias.length === 0) return null;
-
   const affichables = medias.filter(m => m.url);
-  // ⚠️ RATTACHÉES MAIS INAFFICHABLES : on le DIT, au lieu de ne rien montrer.
-  // Sans cette ligne, une clé expirée (FRE-104) ressemblerait à « ce test n'a pas
-  // d'image » — et personne ne signalerait jamais la panne.
   const manquantes = medias.length - affichables.length;
+  const montree = affichables[Math.min(rang, affichables.length - 1)];
+  const legende = (i: number) => affichables[i]?.legende
+    ?? traduire('suiviKine.demonstrationN', { n: i + 1, libelle: resultat.testLibelle });
 
   return (
-    <div className="mt-2 flex flex-col gap-1">
-      {affichables.length > 0 && (
-        <div className="flex flex-wrap items-start gap-2">
-          {affichables.map((m, i) => {
-            const grande = ouverte === m.id;
-            return (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => setOuverte(grande ? null : m.id)}
-                aria-expanded={grande}
-                aria-label={traduire('suiviKine.demonstrationN', { n: i + 1, libelle: resultat.testLibelle })}
-                className={cn(
-                  'block overflow-hidden rounded-md border border-border transition-colors hover:border-primary/50',
-                  grande && 'w-full',
-                )}
-              >
-                <img
-                  src={m.url!}
-                  alt={m.legende ?? traduire('suiviKine.demonstrationN', { n: i + 1, libelle: resultat.testLibelle })}
-                  loading="lazy"
-                  className={cn('object-cover', grande ? 'max-h-80 w-full' : 'h-16 w-24')}
-                />
-              </button>
-            );
-          })}
+    <section className="flex flex-col gap-2" aria-label={traduire('bilan.demonstration')}>
+      <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        {traduire('bilan.demonstration')}
+      </h3>
+      {montree ? (
+        <figure className="relative overflow-hidden rounded-xl border border-border bg-muted/40">
+          <img src={montree.url!} alt={legende(affichables.indexOf(montree))}
+               className="max-h-[70vh] w-full object-contain" />
+          {affichables.length > 1 && (
+            <figcaption className="absolute bottom-2 left-2 rounded-full bg-background/90 px-2.5 py-0.5 font-mono text-xs tabular-nums text-foreground">
+              {affichables.indexOf(montree) + 1} / {affichables.length}
+            </figcaption>
+          )}
+        </figure>
+      ) : (
+        <div className="grid aspect-[4/3] place-items-center rounded-xl border border-border bg-muted/40 text-muted-foreground">
+          <ImageOff className="h-6 w-6" aria-hidden />
+        </div>
+      )}
+      {affichables.length > 1 && (
+        <div className="grid grid-cols-4 gap-2">
+          {affichables.map((m, i) => (
+            <button key={m.id} type="button" onClick={() => setRang(i)}
+                    aria-pressed={m.id === montree?.id} aria-label={legende(i)}
+                    className={cn(
+                      'overflow-hidden rounded-lg border-2 transition-colors',
+                      m.id === montree?.id ? 'border-primary' : 'border-transparent hover:border-border',
+                    )}>
+              <img src={m.url!} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
+            </button>
+          ))}
         </div>
       )}
       {manquantes > 0 && (
-        <p className="text-[11px] italic text-muted-foreground/70">
+        <p className="text-xs italic text-muted-foreground">
           {traduire('suiviKine.imagesIndisponibles', { count: manquantes })}
         </p>
       )}
-    </div>
+    </section>
   );
 }
 
-
-/** ⚠️ PLUS DE PROP `test` : LE RÉSULTAT SE SUFFIT. Depuis le moteur, chaque
- *  résultat porte l'INSTANTANÉ de ce qui lui a été demandé — libellé, protocole,
- *  unité, latéralité, charge, angles de vue. L'écran n'a donc plus à joindre un
- *  référentiel, et surtout : il affiche ce qui a été demandé À CE BILAN-LÀ, pas
- *  ce que le modèle dit aujourd'hui. C'est la garantie §3.1 rendue visible. */
-export function LigneTest({ resultat, precedent, lecture, vise = false, onEcrire }: {
+/** ⚠️ LE RÉSULTAT SE SUFFIT : il porte l'INSTANTANÉ de ce qui lui a été demandé —
+ *  libellé, consigne, ce qu'on recherche, unité, latéralité, charge, angles de
+ *  vue, photos. L'écran affiche donc ce qui a été demandé À CE BILAN-LÀ, pas ce
+ *  que le modèle dit aujourd'hui. C'est la garantie §3.1 rendue visible. */
+export function TestEnGrand({
+  athleteId, bilanId, resultat, rang, total, precedent, lecture, avant, apres, onAller, onEcrire,
+}: {
+  athleteId: string;
+  bilanId: string;
   resultat: BilanResultat;
+  /** La place du test dans le bilan, à partir de 1. */
+  rang: number;
+  total: number;
   precedent: BilanResultat | undefined;
   lecture: boolean;
-  /** Ce test vient d'être visé par « aller au premier non renseigné ». */
-  vise?: boolean;
+  avant: BilanResultat | undefined;
+  apres: BilanResultat | undefined;
+  onAller: (resultatId: string) => void;
   onEcrire: (valeurs: Partial<BilanResultat>) => void;
 }) {
   const { t: traduire } = useTranslation();
   const unite = resultat.mesure === 'reps' ? 'reps' : 's';
-  // ⚠️ LA CHARGE EST DÉJÀ CELLE DU BILAN. La copie du modèle l'a pré-remplie à la
-  // création ; la saisie la corrige quand la salle n'a pas le bon disque. Il n'y a
-  // donc plus de « repli sur la prescrite » à gérer côté écran — une ambiguïté de
-  // moins, et c'est cette valeur-là qui décide si deux bilans se comparent.
   const charge = resultat.chargeKg;
   const chargesDifferentes =
     precedent != null && charge != null && precedent.chargeKg != null
     && precedent.chargeKg !== charge;
-
-  // ⚠️ LE MARQUEUR EST CE QUI PERMET DE REPRENDRE. Un bilan se remplit sur
-  // plusieurs séances (§5) : sans repère par test, retrouver où l'on s'est arrêté
-  // demande de relire les 32 lignes une à une. Le compteur global dit COMBIEN,
-  // pas OÙ.
-  const renseigne = estRenseigne(resultat);
+  // ⚠️ LA PART DU KINÉ S'OUVRE SUR LA PRÉSENCE DE LA CLÉ, pas sur un rôle calculé
+  // ici. brokkr OMET `commentaireKine` pour qui n'est pas le kiné de l'athlète, et
+  // refuse qu'il l'écrive : `null` veut dire « rien d'écrit », `undefined` « pas
+  // pour toi ».
+  const pourLeKine = resultat.commentaireKine !== undefined;
+  const aUnCote = resultat.ressenti === 'gene' || resultat.ressenti === 'douleur';
 
   return (
-    <div
-      // L'ancre du bouton « Reprendre ». `scroll-mt` compense l'en-tête collant,
-      // sans quoi le test visé se retrouverait DERRIÈRE lui.
-      id={`test-${resultat.id}`}
-      className={cn(
-      'relative scroll-mt-24 border-t border-border/60 py-3 pl-3 first:border-t-0',
-      // Un filet doré à gauche plutôt qu'une pastille : il suit toute la hauteur
-      // du test, donc se voit même quand la ligne est haute — et il ne prend
-      // aucune place en largeur, ce qui compte sur 375 px.
-      renseigne && 'before:absolute before:bottom-3 before:left-0 before:top-3 '
-        + 'before:w-0.5 before:rounded-full before:bg-primary',
-      // ⚠️ CE QUI REND LE SAUT PERCEPTIBLE. Viser un test DÉJÀ visible ne déplace
-      // rien : le bouton semblait alors ne rien faire. Un liseré doré dit « c'est
-      // ici » même sans mouvement, et il reste tant qu'on n'a pas visé ailleurs —
-      // donc on retrouve sa place après avoir levé les yeux de son téléphone.
-      vise && '-mx-2 rounded-lg bg-primary/5 px-2 ring-1 ring-primary/40',
-    )}>
-      {/* ⚠️ EN COLONNE SUR TÉLÉPHONE, en ligne à partir de `sm`. Les trois boutons
-          de ressenti et un libellé ne tiennent pas côte à côte sur 375 px : ils s'y
-          écrasaient, et la zone tactile devenait un piège. */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between">
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-foreground">{resultat.testLibelle}</p>
-          <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{resultat.protocole}</p>
-          <p className="mt-1 text-[11px] text-muted-foreground/70">
-            {resultat.vues.join(' · ')}
-            {resultat.cible && <> · cible {resultat.cible}</>}
+    <article className="flex min-w-0 flex-col gap-6">
+      <header className="flex flex-col gap-2">
+        <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+          {resultat.rubriqueLibelle ?? traduire('bilan.autresTests')}
+          {' · '}
+          <span className="font-mono tabular-nums">{traduire('bilan.testNSurM', { n: rang, m: total })}</span>
+        </p>
+        <h2 className="font-display text-3xl font-bold uppercase leading-none tracking-tight text-foreground sm:text-4xl">
+          {resultat.testLibelle}
+        </h2>
+        {resultat.protocole && (
+          <p className="max-w-[62ch] whitespace-pre-wrap text-lg leading-relaxed text-foreground">
+            {resultat.protocole}
           </p>
-          <ImagesDemo resultat={resultat} />
-        </div>
-        <div className="flex shrink-0 gap-1.5">
+        )}
+        {/* ⚠️ CE QU'ON RECHERCHE, SOUS LA CONSIGNE. La consigne dit quoi faire ;
+            sans cette ligne, l'athlète tient une minute de gainage sans savoir ce
+            qu'on regarde. Figé avec le bilan, comme la consigne. */}
+        {resultat.recherche && (
+          <div className="max-w-[62ch] border-l-2 border-primary/40 pl-3">
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              {traduire('bilan.ceQuOnRecherche')}
+            </p>
+            <p className="whitespace-pre-wrap text-base leading-relaxed text-foreground">{resultat.recherche}</p>
+          </div>
+        )}
+        {resultat.cible && (
+          <p className="text-sm text-muted-foreground">{traduire('bilan.cibleN', { cible: resultat.cible })}</p>
+        )}
+      </header>
+
+      <div className="grid gap-6 xl:grid-cols-2">
+        <Demonstration resultat={resultat} />
+        <VideosDuTest
+          key={resultat.id}
+          athleteId={athleteId}
+          bilanId={bilanId}
+          resultat={resultat}
+          lecture={lecture}
+          ouvrirLaPremiere={pourLeKine}
+        />
+      </div>
+
+      <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:p-5">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          {traduire('bilan.ressenti')}
+        </h3>
+        <div className="flex flex-wrap gap-2">
           {RESSENTIS.map(r => (
             <button
               key={r.valeur}
               type="button"
               disabled={lecture}
+              aria-pressed={resultat.ressenti === r.valeur}
               // ⚠️ RECLIQUER DÉSÉLECTIONNE. Sans ça, un ressenti posé par erreur
               // était définitif : les trois valeurs s'excluent, donc rien ne
-              // permettait de revenir à « pas encore renseigné ». Or c'est un état
-              // réel et fréquent — un test qu'on n'a pas encore fait.
-              //
-              // `null` est bien accepté par le contrat (`ressenti: Ressenti | None`),
-              // et il ne se confond pas avec « RAS » : « rien à signaler » est une
+              // permettait de revenir à « pas encore renseigné ». `null` ne se
+              // confond pas avec « RAS » : « rien à signaler » est une
               // observation, « pas renseigné » est une absence d'observation.
-              onClick={() => onEcrire({
-                ressenti: resultat.ressenti === r.valeur ? null : r.valeur,
-              })}
-              // ⚠️ DORÉ (`bg-primary`) ET NON BLANC : c'est la couleur de l'état
-              // actif partout ailleurs dans le produit. Une sélection qui ne
-              // ressemble pas aux autres se lit mal, même bien visible.
               //
-              // `h-10 flex-1` : cible tactile, et les trois se partagent la largeur
-              // sur téléphone plutôt que de se serrer à droite.
+              // ⚠️ LE CÔTÉ PART AVEC LA GÊNE OU LA DOULEUR. brokkr l'efface quand
+              // le ressenti les quitte ; le cache optimiste doit dire la même
+              // chose, sinon un RAS afficherait un côté jusqu'à la relecture.
+              onClick={() => {
+                const ressenti = resultat.ressenti === r.valeur ? null : r.valeur;
+                const gardeLeCote = ressenti === 'gene' || ressenti === 'douleur';
+                onEcrire(gardeLeCote ? { ressenti } : { ressenti, cote: null });
+              }}
+              // ⚠️ DORÉ (`bg-primary`) ET NON BLANC : c'est la couleur de l'état
+              // actif partout ailleurs dans le produit.
               className={cn(
-                'h-10 flex-1 rounded-md border px-3 text-xs transition-colors sm:flex-none',
+                'h-12 min-w-28 flex-1 rounded-lg border px-4 text-base transition-colors sm:flex-none',
                 resultat.ressenti === r.valeur
-                  ? 'border-transparent bg-primary font-medium text-primary-foreground'
-                  : 'border-border bg-background text-muted-foreground hover:bg-accent',
+                  ? 'border-transparent bg-primary font-semibold text-primary-foreground'
+                  : 'border-border bg-background text-foreground hover:bg-accent',
                 lecture && 'cursor-default opacity-70',
               )}
             >
@@ -201,125 +228,223 @@ export function LigneTest({ resultat, precedent, lecture, vise = false, onEcrire
             </button>
           ))}
         </div>
-      </div>
 
-      {resultat.mesure !== 'aucune' && (
-        <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
-          {resultat.bilateral ? (
-            <>
-              <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                Gauche
+        {/* ⚠️ LE CÔTÉ N'EXISTE QUE SOUS UNE GÊNE OU UNE DOULEUR, et ne rien
+            cocher veut dire « des deux côtés » — c'est écrit sous les cases,
+            parce que l'absence de choix n'a ce sens-là nulle part ailleurs.
+            brokkr refuse un côté sous un RAS : la ligne n'apparaît donc pas. */}
+        {aUnCote && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <span className="text-sm text-muted-foreground">{traduire('bilan.deQuelCote')}</span>
+            <div role="group" aria-label={traduire('bilan.deQuelCote')} className="flex gap-2">
+              {COTES.map(cote => {
+                const coche = resultat.cote === cote;
+                return (
+                  <button key={cote} type="button" disabled={lecture} aria-pressed={coche}
+                          onClick={() => onEcrire({ cote: coche ? null : cote })}
+                          className={cn(
+                            'inline-flex h-11 items-center gap-2 rounded-lg border px-4 text-sm transition-colors',
+                            coche
+                              ? 'border-primary bg-primary/15 font-semibold text-primary'
+                              : 'border-border bg-background text-foreground hover:bg-accent',
+                            lecture && 'cursor-default opacity-70',
+                          )}>
+                    {coche && <Check className="h-4 w-4" aria-hidden />}
+                    {traduire(`bilan.cote.${cote}`)}
+                  </button>
+                );
+              })}
+            </div>
+            {resultat.cote == null && (
+              <span className="text-xs text-muted-foreground">{traduire('bilan.rienDeCocheLesDeux')}</span>
+            )}
+          </div>
+        )}
+
+        {resultat.mesure !== 'aucune' && (
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            {resultat.bilateral ? (
+              <>
+                <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                  {traduire('bilan.cote.gauche')}
+                  <ChampMesure valeur={resultat.mesureGauche} unite={unite} lecture={lecture}
+                               onCommit={v => onEcrire({ mesureGauche: v })} />
+                </label>
+                <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                  {traduire('bilan.cote.droite')}
+                  <ChampMesure valeur={resultat.mesureDroite} unite={unite} lecture={lecture}
+                               onCommit={v => onEcrire({ mesureDroite: v })} />
+                </label>
+              </>
+            ) : (
+              // ⚠️ UN SEUL CHAMP QUAND LE TEST N'A PAS DE CÔTÉ (§3.3). Le serveur
+              // refuse une mesure droite sur un test de tronc : l'interface ne
+              // doit donc pas l'offrir.
+              <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                {traduire('bilan.mesure')}
                 <ChampMesure valeur={resultat.mesureGauche} unite={unite} lecture={lecture}
                              onCommit={v => onEcrire({ mesureGauche: v })} />
               </label>
-              <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                Droite
-                <ChampMesure valeur={resultat.mesureDroite} unite={unite} lecture={lecture}
-                             onCommit={v => onEcrire({ mesureDroite: v })} />
+            )}
+            {charge != null && (
+              <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                {traduire('bilan.charge')}
+                <ChampMesure valeur={charge} unite="kg" lecture={lecture}
+                             onCommit={v => onEcrire({ chargeKg: v })} />
+                {resultat.materiel && <span className="text-xs text-muted-foreground/70">({resultat.materiel})</span>}
               </label>
-            </>
+            )}
+          </div>
+        )}
+
+        {/* ⚠️ UN COMMENTAIRE PAR TEST, affiché pour TOUS les tests, y compris ceux
+            de mobilité qui n'ont aucune mesure : ce sont justement ceux où
+            l'observation est tout ce qu'il y a. */}
+        {(!lecture || resultat.detail) && (
+          lecture ? (
+            <p className="whitespace-pre-wrap text-base italic text-muted-foreground">{resultat.detail}</p>
           ) : (
-            // ⚠️ UN SEUL CHAMP QUAND LE TEST N'A PAS DE CÔTÉ (§3.3). Le formulaire
-            // d'origine posait « Droite/Gauche » sur des tests de TRONC, et le
-            // serveur refuse désormais une mesure droite sur ceux-là : l'interface
-            // ne doit donc pas l'offrir.
-            <label className="flex items-center gap-2 text-xs text-muted-foreground">
-              Mesure
-              <ChampMesure valeur={resultat.mesureGauche} unite={unite} lecture={lecture}
-                           onCommit={v => onEcrire({ mesureGauche: v })} />
-            </label>
-          )}
-
-          {charge != null && (
-            <label className="flex items-center gap-2 text-xs text-muted-foreground">
-              Charge
-              <ChampMesure valeur={charge} unite="kg" lecture={lecture}
-                           
-                           onCommit={v => onEcrire({ chargeKg: v })} />
-              {resultat.materiel && <span className="text-[11px] text-muted-foreground/70">({resultat.materiel})</span>}
-            </label>
-          )}
-        </div>
-      )}
-
-      {/* ⚠️ UN COMMENTAIRE PAR TEST, et il n'est pas décoratif : c'est là que se
-          note ce qu'aucune case ne capture — « douleur au 3e set », « fait avec un
-          disque de 12 faute de 15 ». Le champ `detail` existait dans le contrat
-          depuis le premier jour ; l'écran ne l'affichait pas.
-
-          Affiché POUR TOUS les tests, y compris ceux de mobilité qui n'ont aucune
-          mesure : ce sont justement ceux où l'observation est tout ce qu'il y a. */}
-      {(!lecture || resultat.detail) && (
-        <div className="mt-2">
-          {lecture ? (
-            <p className="text-xs italic text-muted-foreground">{resultat.detail}</p>
-          ) : (
-            <input
-              type="text"
-              defaultValue={resultat.detail ?? ''}
-              key={`detail-${resultat.id}`}
-              placeholder={traduire('suiviKine.commentaire')}
-              onBlur={e => {
-                const v = e.target.value.trim();
-                if (v !== (resultat.detail ?? '')) onEcrire({ detail: v || null });
-              }}
-              className="h-10 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground placeholder:text-muted-foreground/60"
-            />
-          )}
-        </div>
-      )}
-
-      {/* ⚠️ LA ZONE DU KINÉ S'OUVRE SUR LA PRÉSENCE DE LA CLÉ, pas sur un rôle
-          calculé ici. brokkr OMET `commentaireKine` pour qui n'est pas le kiné de
-          l'athlète, et refuse qu'il l'écrive : `null` veut dire « rien d'écrit »,
-          `undefined` « pas pour toi ». Sous le commentaire de l'athlète, pour
-          que les deux paroles se lisent dans l'ordre où elles sont dites. */}
-      {resultat.commentaireKine !== undefined && (!lecture || resultat.commentaireKine) && (
-        <div className="mt-2">
-          {lecture ? (
-            <p className="whitespace-pre-wrap text-xs text-foreground">
-              <span className="text-muted-foreground">{traduire('bilan.commentaireKine')} · </span>
-              {resultat.commentaireKine}
-            </p>
-          ) : (
-            // ⚠️ UN LIBELLÉ ÉCRIT, pas seulement un placeholder : une fois les
-            // deux zones remplies, rien d'autre ne dit laquelle est celle du
-            // praticien — elles se suivent et ont la même forme.
-            <label className="flex flex-col gap-1 text-[11px] text-primary/80">
-              {traduire('bilan.commentaireKine')}
+            <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+              {traduire('bilan.commentaire')}
               <textarea
-                defaultValue={resultat.commentaireKine ?? ''}
-                key={`kine-${resultat.id}`}
-                rows={1}
-                placeholder={traduire('bilan.commentaireKinePlaceholder')}
+                defaultValue={resultat.detail ?? ''}
+                key={`detail-${resultat.id}`}
+                rows={2}
+                placeholder={traduire('suiviKine.commentaire')}
                 onBlur={e => {
                   const v = e.target.value.trim();
-                  if (v !== (resultat.commentaireKine ?? '')) onEcrire({ commentaireKine: v || null });
+                  if (v !== (resultat.detail ?? '')) onEcrire({ detail: v || null });
                 }}
-                className="max-h-[50vh] min-h-10 w-full resize-y rounded-md field-sizing-content border border-primary/40 bg-background px-2 py-2 text-xs text-foreground placeholder:text-muted-foreground/60"
+                className="max-h-[50vh] min-h-12 w-full resize-y rounded-lg field-sizing-content border border-border bg-background px-3 py-2.5 text-base text-foreground placeholder:text-muted-foreground/60"
               />
             </label>
+          )
+        )}
+
+        {/* Sur un test sans mesure, le bilan précédent n'a rien à comparer. */}
+        {precedent && resultat.mesure !== 'aucune' && (
+          <p className="text-sm text-muted-foreground">
+            {traduire('bilan.precedent')}{' '}
+            <span className="font-mono tabular-nums">
+              {versTexte(precedent.mesureGauche) || '—'}
+              {resultat.bilateral && <> / {versTexte(precedent.mesureDroite) || '—'}</>}
+            </span>
+            {/* ⚠️ ON SIGNALE PLUTÔT QUE DE CALCULER UNE ÉVOLUTION. Deux bilans ne se
+                comparent que si la charge coïncide : afficher « +5 s » entre 12 kg et
+                15 kg serait une progression inventée. */}
+            {chargesDifferentes && (
+              <span className="ml-2 rounded bg-primary/15 px-1.5 py-0.5 text-xs text-foreground">
+                {traduire('bilan.chargeDifferente', { kg: precedent.chargeKg })}
+              </span>
+            )}
+          </p>
+        )}
+      </section>
+
+      {pourLeKine && (!lecture || resultat.commentaireKine) && (
+        <section className="flex flex-col gap-3 rounded-xl border border-primary/40 bg-card p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {/* ⚠️ UN LIBELLÉ ÉCRIT, pas seulement un placeholder : rien d'autre ne
+                dit laquelle des deux zones de texte est celle du praticien. */}
+            <label htmlFor={`kine-${resultat.id}`}
+                   className="text-xs font-semibold uppercase tracking-wider text-primary">
+              {traduire('bilan.commentaireKine')}
+            </label>
+            <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Lock className="h-3.5 w-3.5" aria-hidden /> {traduire('bilan.partDuKine')}
+            </span>
+          </div>
+          {lecture ? (
+            <p className="whitespace-pre-wrap text-base text-foreground">{resultat.commentaireKine}</p>
+          ) : (
+            <textarea
+              id={`kine-${resultat.id}`}
+              defaultValue={resultat.commentaireKine ?? ''}
+              key={`kine-${resultat.id}`}
+              rows={3}
+              placeholder={traduire('bilan.commentaireKinePlaceholder')}
+              onBlur={e => {
+                const v = e.target.value.trim();
+                if (v !== (resultat.commentaireKine ?? '')) onEcrire({ commentaireKine: v || null });
+              }}
+              className="max-h-[50vh] min-h-12 w-full resize-y rounded-lg field-sizing-content border border-border bg-background px-3 py-2.5 text-base text-foreground placeholder:text-muted-foreground/60"
+            />
           )}
-        </div>
+        </section>
       )}
 
-      {precedent && (
-        <p className="mt-2 text-xs text-muted-foreground">
-          {traduire('bilan.precedent')}{' '}
-          <span className="font-mono tabular-nums">
-            {versTexte(precedent.mesureGauche) || '—'}
-            {resultat.bilateral && <> / {versTexte(precedent.mesureDroite) || '—'}</>}
-          </span>
-          {/* ⚠️ ON SIGNALE PLUTÔT QUE DE CALCULER UNE ÉVOLUTION. Deux bilans ne se
-              comparent que si la charge coïncide : afficher « +5 s » entre 12 kg et
-              15 kg serait une progression inventée. */}
-          {chargesDifferentes && (
-            <span className="ml-2 rounded bg-primary/15 px-1.5 py-0.5 text-[11px] text-foreground">
-              {traduire('bilan.chargeDifferente', { kg: precedent.chargeKg })}
+      <nav className="flex flex-wrap justify-between gap-3" aria-label={traduire('bilan.dUnTestALAutre')}>
+        <button type="button" disabled={!avant} onClick={() => avant && onAller(avant.id)}
+                className="inline-flex h-12 items-center gap-2 rounded-lg border border-border px-4 text-sm text-foreground hover:bg-accent disabled:pointer-events-none disabled:opacity-40">
+          <ChevronLeft className="h-4 w-4" /> {traduire('bilan.precedentTest')}
+        </button>
+        {apres && (
+          <button type="button" onClick={() => onAller(apres.id)}
+                  className="inline-flex h-12 min-w-0 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
+            <span className="truncate">{traduire('bilan.testSuivant', { libelle: apres.testLibelle })}</span>
+            <ChevronRight className="h-4 w-4 shrink-0" />
+          </button>
+        )}
+      </nav>
+    </article>
+  );
+}
+
+/** LA LISTE DES TESTS, par rubrique — la vue d'ensemble à côté du test en grand.
+ *
+ *  ⚠️ LES RUBRIQUES VIENNENT DES RÉSULTATS, pas d'une liste écrite ici : le modèle
+ *  est composé par la kiné, et coder « Généraux / Mobilité / Activation » en dur
+ *  ferait disparaître toute rubrique qu'elle inventerait. */
+export function NavDesTests({ rubriques, courantId, onAller }: {
+  rubriques: { titre: string; tests: BilanResultat[] }[];
+  courantId: string | null;
+  onAller: (resultatId: string) => void;
+}) {
+  const { t: traduire } = useTranslation();
+  return (
+    <nav aria-label={traduire('bilan.tousLesTests')} className="flex flex-col gap-4">
+      {rubriques.map(({ titre, tests }) => (
+        <div key={titre} className="flex flex-col gap-0.5">
+          <div className="flex items-baseline justify-between gap-2 px-2.5 pb-1">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{titre}</span>
+            {/* Le compte par rubrique : où en est-on, sans ouvrir chaque test. */}
+            <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+              {tests.filter(estRenseigne).length} / {tests.length}
             </span>
-          )}
-        </p>
-      )}
-    </div>
+          </div>
+          {tests.map(r => {
+            const courant = r.id === courantId;
+            const fait = estRenseigne(r);
+            const mal = r.ressenti === 'gene' || r.ressenti === 'douleur';
+            return (
+              <button key={r.id} type="button" onClick={() => onAller(r.id)}
+                      aria-current={courant ? 'true' : undefined}
+                      className={cn(
+                        'flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors',
+                        courant ? 'bg-primary/15 font-semibold text-foreground'
+                          : fait ? 'text-foreground hover:bg-accent'
+                            : 'text-muted-foreground hover:bg-accent',
+                      )}>
+                {fait
+                  ? <Check className="h-3.5 w-3.5 shrink-0 text-success" aria-label={traduire('bilan.renseigne')} />
+                  : <span aria-hidden className={cn('ml-0.5 mr-0.5 h-2.5 w-2.5 shrink-0 rounded-full border',
+                      courant ? 'border-primary bg-primary' : 'border-muted-foreground/60')} />}
+                <span className="min-w-0 flex-1">{r.testLibelle}</span>
+                {/* Gêne ou douleur, ÉCRIT : c'est ce que le kiné cherche du regard. */}
+                {mal && (
+                  <span className={cn('shrink-0 rounded-full px-2 py-px text-[11px]',
+                    r.ressenti === 'douleur' ? 'bg-destructive/20 text-foreground' : 'bg-primary/20 text-foreground')}>
+                    {traduire(r.ressenti === 'douleur' ? 'suiviKine.ressentiDouleur' : 'suiviKine.ressentiGene')}
+                  </span>
+                )}
+                {r.videos.some(v => v.envoyeeLe) && (
+                  <Video className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-label={traduire('bilan.videoEnvoyee')} />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      ))}
+    </nav>
   );
 }

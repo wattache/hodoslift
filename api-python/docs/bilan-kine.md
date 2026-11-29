@@ -110,8 +110,8 @@ lui, on récolte pour des années une colonne remplie au hasard.
 | Contenu | le mouvement montré | le corps de l'athlète en test |
 | Sensibilité | aucune | **donnée de santé nominative** |
 | Portée | identique pour tous | un athlète, un bilan |
-| Hébergement | CDN, cacheable | privé, périmètre HDS (FRE-58) |
-| Lot | **B** (tout de suite) | **C** (après FRE-58) |
+| Hébergement | CDN, cacheable | seau GCS privé ; périmètre HDS : FRE-58 |
+| Lot | **B** | **C** (§3.12) |
 
 ⚠️ **Une seule table `medias` ferait basculer les photos de démonstration dans
 le régime des données de santé** — et annulerait le bénéfice de la
@@ -150,13 +150,64 @@ le lien `kine` sur l'athlète, et refusent qu'il les écrive
 propre patient garde sa part, un athlète qui est coach ne l'a pas. L'écran ouvre
 la zone sur la présence de la clé ; il ne recalcule aucun droit.
 
-Le ressenti et le commentaire de l'athlète (`ressenti`, `detail`) ne sont PAS
-séparés par côté : il écrit lui-même « à gauche j'ai mal là ». Le commentaire du
-kiné non plus. Seule la mesure a deux côtés.
+Le commentaire de l'athlète (`detail`) et celui du kiné ne sont PAS séparés par
+côté. Le ressenti reste UN ressenti, mais il porte son côté (§3.10).
 
 Ces champs décrivent ce qui a été CONSTATÉ : ils sont du côté modifiable, comme
 `charge_kg`, et se figent avec le bilan. Le commentaire du kiné ne compte pas
 comme « renseigné » — le compteur est lu par l'athlète.
+
+### 3.10 Le côté d'une gêne ou d'une douleur
+
+Un seul ressenti par test, et un champ `cote` : `gauche`, `droite`, ou rien.
+
+⚠️ **Rien ne veut pas dire « pas précisé » : sous une gêne ou une douleur,
+l'absence de côté dit « des deux côtés ».** Il n'y a donc pas de troisième
+valeur, qui ferait deux écritures pour un même état. Corollaire : le côté
+n'existe QUE sous une gêne ou une douleur. Le routeur le refuse ailleurs
+(422 `cote_sans_gene_ni_douleur`), l'efface quand le ressenti repasse à RAS, et
+la base tient la même règle par un CHECK pour ce qui écrit sans passer par lui.
+
+Sans ce champ, le côté finissait dans le commentaire libre, où rien ne le compte.
+
+### 3.11 Ce que le test recherche
+
+`recherche`, à côté de `protocole` : le protocole dit quoi faire, celui-ci dit ce
+que le test cherche à voir. Le kiné l'écrit dans le modèle, l'athlète le lit sous
+la consigne. C'est une consigne : elle est FIGÉE dans le résultat avec le reste
+de l'instantané (§3.1). À ne pas confondre avec `cible`, qui porte une valeur
+visée (« 20 s »).
+
+### 3.12 Les vidéos de l'athlète
+
+Une vidéo par angle demandé (`vues` de l'instantané), sur un résultat :
+`bilan_resultat_videos`. C'est le « lot C » de §7.
+
+⚠️ **Une donnée de santé nominative.** Même garde que le bilan (`owner_or_kine`,
+coach exclu), sur toutes les routes, lecture comprise. Seau GCS privé, séparé des
+images de démonstration (§3.6).
+
+⚠️ **Le fichier ne traverse pas brokkr.** Aucune limite de taille n'est posée,
+et Cloud Run plafonne une requête à 32 Mo. Le chemin est donc :
+
+1. le navigateur ANNONCE la vidéo (angle, type) ; brokkr ouvre une session
+   d'envoi dans le seau et en rend l'adresse ;
+2. le navigateur dépose le fichier à cette adresse, plusieurs envois pouvant
+   courir en même temps ;
+3. il signale l'ARRIVÉE ; brokkr la vérifie dans le seau, et enregistre la
+   taille qu'il y lit — jamais celle que le client déclarerait.
+
+Conséquence assumée : brokkr ne contrôle rien AVANT que le fichier existe, là où
+il vérifie les octets d'une image avant de l'écrire.
+
+⚠️ **Le chemin dans le seau ne sort jamais**, et le bilan ne porte aucune adresse
+de vidéo : la lecture se demande vidéo par vidéo, et rend une adresse signée de
+deux heures. Signer passe par l'API IAM sur Cloud Run — un appel par adresse, ce
+qui interdit d'en semer trente dans chaque lecture de bilan.
+
+⚠️ **Rien ne traîne dans le seau.** Remplacer un angle, retirer une vidéo,
+supprimer un bilan en cours : l'objet part avec sa ligne. Un bilan finalisé ne
+reçoit ni ne perd de vidéo.
 
 ---
 
@@ -391,7 +442,7 @@ le tableau « qui va mal en ce moment », en portant sa provenance.
 |---|---|---|
 | **A** ✅ | Le moteur : modèles, rubriques, tests éditables ; bilan instancié ; résultats auto-descriptifs ; le premier modèle semé. **Livré le 2026-08-21** (brokkr `7a7caa7`, eitri `ca2597d`) | date de naissance sur `athletes` |
 | **B** | Upload des médias de **démonstration** (kiné) — non sensibles, bucket public | A |
-| **C** | Upload des **vidéos d'athlète** — données de santé, bucket privé | **FRE-58** |
+| **C** ✅ | Les **vidéos d'athlète** — données de santé, seau GCS privé (§3.12) | la conformité reste portée par **FRE-58** |
 
 ⚠️ **Le calendrier doit être dit franchement** : A+B, c'est plusieurs semaines,
 là où les 32 tests écrits en dur auraient pris quelques jours. La kiné reste sur
@@ -416,7 +467,7 @@ d'entraînement. D'où une découpe explicite plutôt qu'un accès global.
 | Texte libre « si douleur ou gêne, détaillez » | ❌ | ✅ | ✅ |
 | Mesures chiffrées | ❌ | ✅ | ✅ |
 | Antécédents, pathologies, opérations | ❌ | ✅ | ✅ |
-| Médias d'athlète (lot C) | ❌ | ✅ | ✅ |
+| Vidéos de l'athlète (§3.12) | ❌ | ✅ | ✅ |
 | Commentaire du kiné par test, objectif et échéance (§3.9) | ❌ | ❌ | ✅ |
 
 **Pourquoi cette ligne-là** : le signal dérivé est *exactement* ce que le coach
@@ -437,7 +488,5 @@ matrice par rôle), pas ailleurs.
 bilans ; l'historique déjà collecté n'est pas repris. Une migration reste
 possible plus tard — la structure d'accueil existe — mais elle n'est pas dans ce
 lot, et elle ne conditionne rien.
-
-**Les vidéos d'athlète** : lot C, après FRE-58 (§3.6).
 
 **Le référentiel modifiable par d'autres que la kiné** : non prévu (§6).

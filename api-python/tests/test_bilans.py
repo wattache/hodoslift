@@ -327,6 +327,9 @@ def test_UNE_RÉPONSE_PEUPLÉE_porte_TOUS_ses_champs(auth_as, monde):
         "id", "testId", "testLibelle", "rubriqueLibelle", "protocole", "vues",
         "cible", "mesure", "bilateral", "ordre", "ressenti", "detail",
         "mesureGauche", "mesureDroite", "chargeKg", "materiel",
+        # Ce que le test recherche (instantané), le côté de la gêne, et les
+        # vidéos de l'athlète.
+        "recherche", "cote", "videos",
         # Les images de démonstration (FRE-99) — figées avec le reste de
         # l'instantané, et en LISTE : un mouvement se montre en plusieurs photos.
         "medias",
@@ -548,6 +551,160 @@ def test_n_IMPORTE_QUEL_champ_de_saisie_suffit_à_compter(auth_as, monde):
 # --------------------------------------------------------------------------- #
 
 _PART_BILAN = {"objectifKine", "objectifEcheance"}
+
+
+# --------------------------------------------------------------------------- #
+# LE CÔTÉ D'UNE GÊNE OU D'UNE DOULEUR
+#
+# ⚠️ L'ABSENCE de côté n'est pas « pas précisé » : sous une gêne ou une douleur,
+# elle dit « des deux côtés ». Le côté n'existe donc que sous l'un de ces deux
+# ressentis, et il part avec eux.
+# --------------------------------------------------------------------------- #
+
+def _ecrire(client, bilan, rid, **corps):
+    return client.patch(f"/athletes/a1/bilans/{bilan['id']}/resultats/{rid}",
+                        headers=_AUTH, json=corps)
+
+
+def _relu(client, bilan, rid) -> dict:
+    relu = client.get(f"/athletes/a1/bilans/{bilan['id']}", headers=_AUTH).json()
+    return next(r for r in relu["resultats"] if r["id"] == rid)
+
+
+def _cote_en_base(monde, rid):
+    return monde["pg"].execute(text(
+        "SELECT cote FROM bilan_resultats WHERE id = CAST(:r AS uuid)"), {"r": rid}).scalar()
+
+
+@pytest.mark.parametrize("ressenti", ["gene", "douleur"])
+@pytest.mark.parametrize("cote", ["gauche", "droite"])
+def test_le_CÔTÉ_s_écrit_avec_la_gêne_ou_la_douleur(auth_as, monde, ressenti, cote):
+    """Dans le MÊME envoi, sur un résultat encore vierge : la règle se juge sur le
+    ressenti tel qu'il sera, pas sur celui d'avant."""
+    client = auth_as(uid="uid-1")
+    bilan = _creer(client, monde)
+    rid = _resultat(bilan, "Grip")["id"]
+    assert _ecrire(client, bilan, rid, ressenti=ressenti, cote=cote).status_code == 200
+    relu = _relu(client, bilan, rid)
+    assert (relu["ressenti"], relu["cote"]) == (ressenti, cote)
+
+
+def test_le_côté_se_pose_APRÈS_le_ressenti(auth_as, monde):
+    client = auth_as(uid="uid-1")
+    bilan = _creer(client, monde)
+    rid = _resultat(bilan, "Grip")["id"]
+    assert _ecrire(client, bilan, rid, ressenti="gene").status_code == 200
+    assert _relu(client, bilan, rid)["cote"] is None, "sans côté : des deux côtés"
+    assert _ecrire(client, bilan, rid, cote="droite").status_code == 200
+    assert _relu(client, bilan, rid)["cote"] == "droite"
+
+
+@pytest.mark.parametrize("avant, corps", [
+    (None, {"cote": "gauche"}),                       # aucun ressenti posé
+    ("ras", {"cote": "gauche"}),                      # un RAS déjà posé
+    ("douleur", {"ressenti": "ras", "cote": "gauche"}),   # le côté ET la sortie
+    ("gene", {"ressenti": None, "cote": "droite"}),
+])
+def test_le_CÔTÉ_est_REFUSÉ_hors_gêne_et_douleur(auth_as, monde, avant, corps):
+    """⚠️ Un côté sous un RAS ne s'afficherait nulle part, donc personne ne le
+    corrigerait. Le refus est un 422 du routeur, pas la contrainte de la base qui
+    tombe en 500 — et rien n'a bougé."""
+    client = auth_as(uid="uid-1")
+    bilan = _creer(client, monde)
+    rid = _resultat(bilan, "Grip")["id"]
+    if avant:
+        assert _ecrire(client, bilan, rid, ressenti=avant).status_code == 200
+
+    r = _ecrire(client, bilan, rid, **corps)
+    assert r.status_code == 422, r.text[:200]
+    assert r.json()["code"] == "cote_sans_gene_ni_douleur"
+    relu = _relu(client, bilan, rid)
+    assert (relu["ressenti"], relu["cote"]) == (avant, None)
+
+
+@pytest.mark.parametrize("sortie", ["ras", None])
+def test_le_ressenti_qui_QUITTE_la_douleur_EMPORTE_le_côté(auth_as, monde, sortie):
+    """⚠️ La demi-règle à ne pas laisser passer : posé à l'écriture, oublié à la
+    sortie. Un RAS qui garderait « gauche » porterait une donnée invisible."""
+    client = auth_as(uid="uid-1")
+    bilan = _creer(client, monde)
+    rid = _resultat(bilan, "Grip")["id"]
+    assert _ecrire(client, bilan, rid, ressenti="douleur", cote="gauche").status_code == 200
+    assert _cote_en_base(monde, rid) == "gauche"
+
+    r = _ecrire(client, bilan, rid, ressenti=sortie)
+    assert r.status_code == 200, r.text[:200]
+    assert _cote_en_base(monde, rid) is None
+    assert _relu(client, bilan, rid)["ressenti"] == sortie
+
+
+def test_passer_de_GÊNE_à_DOULEUR_garde_le_côté(auth_as, monde):
+    client = auth_as(uid="uid-1")
+    bilan = _creer(client, monde)
+    rid = _resultat(bilan, "Grip")["id"]
+    assert _ecrire(client, bilan, rid, ressenti="gene", cote="gauche").status_code == 200
+    assert _ecrire(client, bilan, rid, ressenti="douleur").status_code == 200
+    assert _relu(client, bilan, rid)["cote"] == "gauche"
+
+
+def test_le_côté_se_RETIRE_seul_pour_dire_les_deux(auth_as, monde):
+    client = auth_as(uid="uid-1")
+    bilan = _creer(client, monde)
+    rid = _resultat(bilan, "Grip")["id"]
+    assert _ecrire(client, bilan, rid, ressenti="douleur", cote="gauche").status_code == 200
+    assert _ecrire(client, bilan, rid, cote=None).status_code == 200
+    relu = _relu(client, bilan, rid)
+    assert (relu["ressenti"], relu["cote"]) == ("douleur", None)
+
+
+def test_un_autre_champ_ne_touche_PAS_au_côté(auth_as, monde):
+    """Écrire un commentaire ne doit pas effacer le côté : l'effacement ne joue
+    que si le RESSENTI est dans l'envoi."""
+    client = auth_as(uid="uid-1")
+    bilan = _creer(client, monde)
+    rid = _resultat(bilan, "Grip")["id"]
+    assert _ecrire(client, bilan, rid, ressenti="gene", cote="droite").status_code == 200
+    assert _ecrire(client, bilan, rid, detail="en fin de série").status_code == 200
+    assert _relu(client, bilan, rid)["cote"] == "droite"
+
+
+def test_il_n_y_a_PAS_de_troisième_côté(auth_as, monde):
+    """« Les deux » ne s'écrit pas : c'est l'absence qui le dit."""
+    client = auth_as(uid="uid-1")
+    bilan = _creer(client, monde)
+    rid = _resultat(bilan, "Grip")["id"]
+    r = _ecrire(client, bilan, rid, ressenti="gene", cote="les_deux")
+    assert r.status_code == 422
+
+
+# --------------------------------------------------------------------------- #
+# CE QUE LE TEST RECHERCHE — une consigne, donc figée avec le bilan
+# --------------------------------------------------------------------------- #
+
+def test_ce_que_le_test_RECHERCHE_est_figé_avec_le_bilan(auth_as, monde):
+    """Comme le protocole : l'athlète le lit par son résultat (il n'a pas accès au
+    catalogue), et une retouche du modèle ne réécrit pas un bilan ouvert."""
+    pg, grip = monde["pg"], monde["tests"]["grip"]
+    pg.execute(text("UPDATE bilan_tests SET recherche = 'la force de préhension' "
+                    "WHERE id = CAST(:t AS uuid)"), {"t": grip})
+    client = auth_as(uid="uid-1")
+    bilan = _creer(client, monde)
+    assert _resultat(bilan, "Grip")["recherche"] == "la force de préhension"
+    assert _resultat(bilan, "Épaule — flexion")["recherche"] is None
+
+    pg.execute(text("UPDATE bilan_tests SET recherche = 'autre chose' "
+                    "WHERE id = CAST(:t AS uuid)"), {"t": grip})
+    relu = client.get(f"/athletes/a1/bilans/{bilan['id']}", headers=_AUTH).json()
+    assert _resultat(relu, "Grip")["recherche"] == "la force de préhension"
+
+
+def test_le_choix_d_un_modèle_ne_dit_PAS_combien_de_bilans_existent(auth_as, monde):
+    """⚠️ L'athlète lit cette liste en ouvrant son bilan. `nbBilans` compte les
+    bilans de TOUS les athlètes : il reste au catalogue de la kiné."""
+    client = auth_as(uid="uid-1")
+    _creer(client, monde)
+    modeles = client.get("/athletes/a1/bilans/modeles", headers=_AUTH).json()["modeles"]
+    assert set(modeles[0]) == {"id", "nom", "description", "archive", "nbTests"}
 
 
 def _bilan_annote_par_le_kine(auth_as, monde) -> tuple[dict, str]:

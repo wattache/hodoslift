@@ -88,6 +88,10 @@ class Settings(BaseSettings):
     # l'hébergeur remplaçable sans réécrire de lignes.
     scaleway_bucket_public: str = ""
     scaleway_bucket_prive: str = ""
+    # Seau GCS PRIVÉ des vidéos d'athlète (bilan kiné) — une donnée de santé.
+    # Vide par défaut : en local comme en tests, rien ne part vers un vrai seau,
+    # et `videotheque` répond « indisponible » au lieu d'écrire ailleurs.
+    bilan_videos_bucket: str = ""
     # ⚠️ Lu par `scripts/purger_photos_athletes.py` SEUL, jamais par l'application :
     # elle ne sert aucune photo d'athlète, ce bucket n'existe que pour être purgé.
     athlete_photos_bucket: str = "french-forge-600-athlete-avatars"

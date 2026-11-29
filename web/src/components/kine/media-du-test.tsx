@@ -87,31 +87,34 @@ export function MediaDuTest({ test, onChoisir }: {
 
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-xs text-muted-foreground">{traduire('suiviKine.imagesDeDemonstration')}</span>
+      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{traduire('suiviKine.imagesDeDemonstration')}</span>
 
-      <div className="flex flex-wrap items-center gap-2">
+      {/* ⚠️ DE GRANDES TUILES, NUMÉROTÉES. C'est ici que la kiné juge si la photo
+          montre bien le geste, et dans quel ordre elles se liront : une vignette
+          de la taille d'un timbre ne permet ni l'un ni l'autre. */}
+      <div className="grid grid-cols-2 items-start gap-3 sm:grid-cols-3">
         {posees.map((m, i) => (
           <span key={m.id} className="relative">
             <Vignette url={m.url} alt={traduire('suiviKine.demonstrationN', { n: i + 1, libelle: test.libelle })}
-                      className="h-14 w-20 rounded-md border border-border" />
+                      className="aspect-[4/3] w-full rounded-xl border border-border" />
+            <span className="absolute left-2 top-2 grid h-7 w-7 place-items-center rounded-full bg-primary font-mono text-sm font-semibold text-primary-foreground">
+              {i + 1}
+            </span>
             <button
               type="button"
               aria-label={traduire('suiviKine.retirerLImage', { n: i + 1, libelle: test.libelle })}
               onClick={() => onChoisir(ids.filter(x => x !== m.id))}
-              className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full border border-border bg-background text-muted-foreground hover:bg-destructive/15 hover:text-destructive"
+              className="absolute right-1.5 top-1.5 grid h-11 w-11 place-items-center rounded-lg bg-background/90 text-foreground hover:bg-destructive/15 hover:text-destructive"
             >
-              <X className="h-3 w-3" />
+              <X className="h-4 w-4" />
             </button>
           </span>
         ))}
-        {posees.length === 0 && (
-          <span className="text-xs text-muted-foreground/70">{traduire('suiviKine.aucuneImage')}</span>
-        )}
-
-        <Button size="sm" variant="outline" onClick={() => setOuvert(o => !o)}>
-          <ImagePlus className="h-3.5 w-3.5" />
-          {traduire(posees.length ? 'common.edit' : 'suiviKine.choisir')}
-        </Button>
+        <button type="button" onClick={() => setOuvert(o => !o)} aria-expanded={ouvert}
+                className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border text-sm text-foreground hover:bg-accent">
+          <ImagePlus className="h-5 w-5 text-primary" />
+          {traduire(posees.length ? 'suiviKine.ajouterUnePhoto' : 'suiviKine.choisir')}
+        </button>
       </div>
 
       {ouvert && (

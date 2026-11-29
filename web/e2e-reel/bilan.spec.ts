@@ -314,7 +314,8 @@ test('le parcours écran : le kiné mesure, l’athlète ressent, le kiné final
   const athlete = await contexte.newPage();
   await seConnecter(athlete, ATHLETE);
   await athlete.goto(`/kine/bilans/${bilanId}`);
-  await expect(athlete.getByText('Grip')).toBeVisible({ timeout: 15_000 });
+  // Le TITRE du test : son nom figure aussi dans la liste des tests, à gauche.
+  await expect(athlete.getByRole('heading', { name: 'Grip' })).toBeVisible({ timeout: 15_000 });
 
   // ⚠️ LA PART DU KINÉ N'EXISTE PAS POUR LUI (FRE-97) : ni à l'écran…
   await expect(athlete.getByText('Compense par le poignet')).toHaveCount(0);
