@@ -57,10 +57,11 @@ def ouvrir_un_envoi(chemin: str, content_type: str, origine: str | None) -> str:
     """Ouvre une session d'envoi vers `chemin` et rend son adresse.
 
     ⚠️ L'ADRESSE RENDUE EST LE SECRET, et le seul : qui la tient dépose dans CET
-    objet, depuis n'importe quel site. `origine` est transmise parce que GCS le
-    demande pour un envoi fait par un navigateur ; elle ne restreint rien —
-    mesuré sur le seau, une session répond à toutes les origines. L'adresse ne se
-    donne donc qu'à qui a passé la garde du bilan.
+    objet. Elle ne se donne donc qu'à qui a passé la garde du bilan.
+    ⚠️ `origine` DOIT ÊTRE CELLE DU NAVIGATEUR QUI DÉPOSERA. Le seau répond à
+    toutes les origines pendant l'envoi, mais sa DERNIÈRE réponse n'est lisible
+    que depuis celle-ci : sans elle, ou avec une autre, le fichier arrive et le
+    navigateur croit à un échec (mesuré sur le seau, depuis un navigateur).
     ⚠️ Aucune taille n'est annoncée : la session accepte un fichier de n'importe
     quel poids, et se reprend après une coupure.
     """

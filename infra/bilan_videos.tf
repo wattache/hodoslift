@@ -9,7 +9,7 @@
 #
 # ⚠️ LE FICHIER NE PASSE PAS PAR BROKKR. Aucune limite de taille n'est posée sur
 # une vidéo, et Cloud Run plafonne une requête à 32 Mo. Brokkr ouvre une session
-# d'envoi et en rend l'adresse ; le navigateur y dépose le fichier, d'où le CORS.
+# d'envoi et en rend l'adresse ; le navigateur y dépose le fichier.
 # La lecture se fait par une adresse signée et courte, que brokkr délivre à
 # l'athlète ou à son kiné seulement (`routes_bilan_videos.py`).
 
@@ -39,18 +39,11 @@ resource "google_storage_bucket" "bilan_videos" {
     retention_duration_seconds = 604800
   }
 
-  # ⚠️ CE BLOC N'EST PAS UNE BARRIÈRE. Le navigateur dépose le fichier par des
-  # `PUT` sur une adresse de session, et une adresse de session répond à TOUTES
-  # les origines, quoi que dise ce bloc (mesuré sur ce seau). Ce qui protège
-  # l'envoi, c'est que l'adresse ne se donne qu'à qui a passé la garde du bilan.
-  # Il ne vaut que pour une requête directe au seau depuis un navigateur — que
-  # rien ne fait aujourd'hui : un `<video src>` est une requête simple.
-  cors {
-    origin          = var.bilan_videos_origines
-    method          = ["PUT"]
-    response_header = ["Content-Type", "Content-Range", "Range"]
-    max_age_seconds = 3600
-  }
+  # ⚠️ PAS DE BLOC `cors`, ET CE N'EST PAS UN OUBLI. Le navigateur dépose par des
+  # `PUT` sur une adresse de SESSION, dont le CORS ne lit pas le seau : il suit
+  # l'origine que brokkr donne en ouvrant la session (mesuré ici, depuis un
+  # navigateur, avec une origine absente de tout bloc). Et la lecture est un
+  # `<video src>`, une requête simple. Un bloc ici ne servirait à personne.
 
   labels = {
     app     = var.app_name
@@ -77,9 +70,4 @@ resource "google_service_account_iam_member" "brokkr_signe_pour_lui_meme" {
   service_account_id = google_service_account.brokkr.name
   role               = "roles/iam.serviceAccountTokenCreator"
   member             = "serviceAccount:${google_service_account.brokkr.email}"
-}
-
-output "bilan_videos_bucket" {
-  description = "Seau privé des vidéos d'athlète du bilan kiné"
-  value       = google_storage_bucket.bilan_videos.name
 }

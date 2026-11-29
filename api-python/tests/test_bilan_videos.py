@@ -242,11 +242,10 @@ def test_seule_une_VIDÉO_s_annonce(auth_as, monde, seau, type_):
 
 
 def test_l_origine_du_navigateur_ACCOMPAGNE_l_ouverture_de_la_session(auth_as, monde, seau):
-    """GCS demande l'origine du site qui déposera, à l'ouverture de la session.
-
-    ⚠️ Ce n'est PAS une barrière : mesuré sur le vrai seau, une session répond à
-    toutes les origines. Le secret est l'adresse de session elle-même, que seule
-    la garde du bilan délivre."""
+    """⚠️ SANS ELLE, L'ENVOI ABOUTIT ET LE NAVIGATEUR CROIT À UN ÉCHEC. Le seau ne
+    rend sa dernière réponse lisible que depuis l'origine donnée à l'ouverture de
+    la session (mesuré sur le vrai seau). C'est donc celle de la requête qui
+    part au stockage, telle quelle — et rien quand il n'y en a pas."""
     client = auth_as(uid="uid-1")
     bilan = _bilan(client, monde)
     resultat = _resultat(bilan)

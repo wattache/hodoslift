@@ -70,15 +70,6 @@ variable "public_media_bucket_name" {
 #
 # Vide, brokkr n'envoie rien : c'est l'interrupteur, et il permet de couper les
 # envois sans redéployer le code.
-variable "bilan_videos_origines" {
-  description = "Origines autorisées à déposer une vidéo dans le seau du bilan kiné. Les adresses de l'APPLICATION, celles que brokkr accepte (`allowed_origins`), sans le site vitrine."
-  type        = list(string)
-  default = [
-    "https://app.hodoslift.com",
-    "https://trainer.french-forge.com",
-  ]
-}
-
 variable "sentry_dsn" {
   description = "DSN Sentry du projet brokkr (hébergement UE). Public, pas un secret."
   type        = string
