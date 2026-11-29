@@ -37,15 +37,19 @@ test('le catalogue liste les modèles avec leur nombre de tests', async ({ page 
 
   await expect(page.getByRole('heading', { name: 'Modèles de bilan' })).toBeVisible();
 
-  const complet = page.getByRole('button', { name: /Bilan complet Tests généraux/ });
+  // Une carte par modèle, avec ce qu'on lit sans ouvrir : ses tests, ceux qui
+  // ont une photo, les bilans qui en sont partis.
+  const complet = page.getByRole('listitem').filter({ hasText: 'Bilan complet' });
   await expect(complet).toBeVisible();
-  await expect(complet).toContainText('32 tests');
+  await expect(complet).toContainText(/32\s*tests/);
+  await expect(complet).toContainText(/4\s*avec photo/);
+  await expect(complet).toContainText(/18\s*bilans passés/);
 
   // Un second modèle : c'est la preuve que la page en gère PLUSIEURS, ce qui est
   // toute la raison du chantier — le bilan du cycliste n'est pas celui du
   // streetlifteur.
-  await expect(page.getByRole('button', { name: /Cycliste Bilan court/ }))
-    .toContainText('8 tests');
+  await expect(page.getByRole('listitem').filter({ hasText: 'Cycliste' }))
+    .toContainText(/8\s*tests/);
 });
 
 test('« + Modèle » propose de partir de zéro OU de dupliquer', async ({ page }) => {
@@ -91,7 +95,8 @@ test('ouvrir un modèle montre ses rubriques et ses tests', async ({ page }) => 
    *  corriger une charge de peur d'abîmer l'historique — et le modèle se fige
    *  par prudence plutôt que par choix (§3.1). */
   await page.goto('/bilan-modeles');
-  await page.getByRole('button', { name: /Bilan complet/ }).first().click();
+  await page.getByRole('listitem').filter({ hasText: 'Bilan complet' })
+    .getByRole('button', { name: 'Ouvrir' }).click();
 
   // ⚠️ APOSTROPHE DROITE : la source écrit `n'affecte`, pas `n’affecte`. Les
   // deux se ressemblent à l'œil et jamais au sélecteur.
@@ -105,8 +110,9 @@ test('ouvrir un modèle montre ses rubriques et ses tests', async ({ page }) => 
   // ce qu'un lecteur d'écran en entendait : « zone de texte », rien de plus.
   await expect(page.getByRole('textbox', { name: /Libellé de la rubrique/ }).first())
     .toHaveValue('Tests généraux');
-  await expect(page.getByText('Squat overhead')).toBeVisible();
-  await expect(page.getByText('Grip')).toBeVisible();
+  const liste = page.getByRole('navigation', { name: 'Tous les tests' });
+  await expect(liste.getByRole('button', { name: /^Squat overhead/ })).toBeVisible();
+  await expect(liste.getByRole('button', { name: /^Grip/ })).toBeVisible();
 
   // ⚠️ UN TEST RETIRÉ RESTE VISIBLE, EN GRISÉ. Il ne part plus dans les nouveaux
   // bilans mais doit rester retrouvable et réactivable : le faire disparaître

@@ -22,34 +22,36 @@ async function ouvrirLeBilan(page: import('@playwright/test').Page) {
   await page.getByRole('button', { name: /Bilan complet/ }).first().click();
 }
 
-test('le test montre SES images, et chacune s’agrandit', async ({ page }) => {
+/** Le bilan n'affiche qu'UN test à la fois : on y va par la liste des tests. */
+async function allerAuTest(page: import('@playwright/test').Page, libelle: RegExp) {
+  await page.getByRole('navigation', { name: 'Tous les tests' })
+    .getByRole('button', { name: libelle }).click();
+  await expect(page.getByRole('heading', { level: 2, name: libelle })).toBeVisible();
+}
+
+test('le test montre SES images en grand, et la bande choisit laquelle', async ({ page }) => {
   await ouvrirLeBilan(page);
+  await allerAuTest(page, /Squat overhead/);
 
-  // ⚠️ DEUX VIGNETTES : le mouvement se montre en plusieurs photos, et le bilan
-  // porte l'instantané de CE que la kiné avait posé.
-  await expect(page.getByRole('button', { name: /Démonstration 2 — Squat overhead/ }))
-    .toBeVisible();
+  // ⚠️ UNE GRANDE IMAGE, les autres en bande : c'est la raison d'être de l'écran
+  // « un test à la fois ». La première est montrée d'office.
+  const premiere = page.getByRole('button', { name: 'Départ, vue de face' });
+  const seconde = page.getByRole('button', { name: /Démonstration 2 — Squat overhead/ });
+  await expect(premiere).toHaveAttribute('aria-pressed', 'true');
+  await expect(seconde).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('img', { name: 'Départ, vue de face' })).toBeVisible();
 
-  const vignette = page.getByRole('button', { name: /Démonstration 1 — Squat overhead/ });
-  await expect(vignette).toBeVisible();
-
-  // ⚠️ REPLIÉE PAR DÉFAUT : c'est ce qui garde la page parcourable. L'assertion
-  // porte sur `aria-expanded`, pas sur des classes — la taille est un détail de
-  // mise en forme, l'état déplié est ce qui se promet.
-  await expect(vignette).toHaveAttribute('aria-expanded', 'false');
-  await vignette.click();
-  await expect(vignette).toHaveAttribute('aria-expanded', 'true');
-
-  // ⚠️ UNE SEULE À LA FOIS : deux images agrandies côte à côte reprendraient la
-  // place qu'on vient d'économiser.
-  const autre = page.getByRole('button', { name: /Démonstration 2 — Squat overhead/ });
-  await autre.click();
-  await expect(vignette).toHaveAttribute('aria-expanded', 'false');
-  await expect(autre).toHaveAttribute('aria-expanded', 'true');
+  // ⚠️ UNE SEULE EN GRAND : choisir la seconde remplace la première.
+  await seconde.click();
+  await expect(seconde).toHaveAttribute('aria-pressed', 'true');
+  await expect(premiere).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('img', { name: /Démonstration 2 — Squat overhead/ })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Départ, vue de face' })).toHaveCount(0);
 });
 
 test('une image rattachée mais injoignable se DIT', async ({ page }) => {
   await ouvrirLeBilan(page);
+  await allerAuTest(page, /Grip/);
 
   await expect(page.getByText(/image de démonstration momentanément indisponible/))
     .toBeVisible();
@@ -60,9 +62,8 @@ test('un test SANS image n’affiche ni vignette ni excuse', async ({ page }) =>
    *  par son protocole écrit : afficher un cadre vide ou une mention sur chacun
    *  transformerait l'absence — normale — en défaut apparent. */
   await ouvrirLeBilan(page);
+  await allerAuTest(page, /Érecteur du rachis/);
 
-  await expect(page.getByRole('button', { name: /Démonstration 1 — Érecteur du rachis/ }))
-    .toHaveCount(0);
-  // Une seule mention d'indisponibilité en tout : celle du Grip.
-  await expect(page.getByText(/momentanément indisponible/)).toHaveCount(1);
+  await expect(page.getByText('La démonstration')).toHaveCount(0);
+  await expect(page.getByText(/momentanément indisponible/)).toHaveCount(0);
 });

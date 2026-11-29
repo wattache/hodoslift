@@ -21,8 +21,10 @@ import { expect, test } from '@playwright/test';
 
 async function ouvrirLeTest(page: import('@playwright/test').Page) {
   await page.goto('/bilan-modeles');
-  await page.getByRole('button', { name: /Bilan complet/ }).first().click();
-  await page.getByRole('button', { name: 'Squat overhead' }).click();
+  await page.getByRole('listitem').filter({ hasText: 'Bilan complet' })
+    .getByRole('button', { name: 'Ouvrir' }).click();
+  // Le nom du bouton porte aussi le nombre de photos du test.
+  await page.getByRole('button', { name: /^Squat overhead/ }).click();
 }
 
 test('le test montre SES images, et le retrait est offert sans les supprimer', async ({ page }) => {
@@ -46,7 +48,7 @@ test('la médiathèque montre le RANG de chaque image posée', async ({ page }) 
    *  dans le désordre racontent une autre histoire : sans le rang affiché, rien
    *  à l'écran ne dit dans quel ordre elles partiront. */
   await ouvrirLeTest(page);
-  await page.getByRole('button', { name: 'Modifier' }).click();
+  await page.getByRole('button', { name: 'Ajouter une photo' }).click();
 
   const premiere = page.getByRole('button', { name: 'Départ, vue de face' });
   await expect(premiere).toHaveAttribute('aria-pressed', 'true');
@@ -65,7 +67,7 @@ test('la médiathèque s’ouvre depuis le composeur et propose de téléverser'
   // déplié, et ne garderait plus le geste.
   await expect(page.getByText('Médiathèque')).toBeHidden();
 
-  await page.getByRole('button', { name: 'Modifier' }).click();
+  await page.getByRole('button', { name: 'Ajouter une photo' }).click();
   await expect(page.getByText('Médiathèque')).toBeVisible();
 
   // ⚠️ L'ENVOI EST DANS LE MÊME PANNEAU QUE LE CHOIX : le geste réel est « je
@@ -80,7 +82,7 @@ test('la médiathèque s’ouvre depuis le composeur et propose de téléverser'
 
 test('une vignette indisponible se dit, au lieu de casser', async ({ page }) => {
   await ouvrirLeTest(page);
-  await page.getByRole('button', { name: 'Modifier' }).click();
+  await page.getByRole('button', { name: 'Ajouter une photo' }).click();
 
   const sansUrl = page.getByRole('button', { name: /Vignette indisponible/ });
   await expect(sansUrl).toBeVisible();
