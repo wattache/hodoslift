@@ -412,7 +412,7 @@
     "figerCeBilan": "Zamyka to badanie jako punkt odniesienia. Nieodwracalne: potem nie można go edytować, otworzyć ponownie ani usunąć.",
     "finaliser": "Zamknij",
     "finaliserCeBilan": "Zamknąć to badanie ({{count}} testów)?",
-    "gaucheDroite": "Lewa / prawa",
+    "gaucheDroite": "Dwa pomiary: lewa i prawa",
     "gd": "L/P",
     "libelle": "Etykieta",
     "libelleDeLaRubrique": "Etykieta sekcji „{{libelle}}”",
@@ -520,8 +520,7 @@
     "videoEnvoyee": "Wideo wysłane",
     "consigne": "Instrukcja",
     "ceQueLAthleteSaisit": "Co wpisuje zawodnik",
-    "ressentiSeul": "Tylko odczucie",
-    "ressentiToujoursDemande": "Odczucie (bez uwag, dyskomfort, ból), strona, gdy coś przeszkadza lub boli, oraz komentarz są zawsze wymagane.",
+    "ressentiToujoursDemande": "Odczucie (bez uwag, dyskomfort, ból), strona lewa lub prawa, gdy pojawia się dyskomfort lub ból, oraz komentarz. Nic tu nie trzeba ustawiać.",
     "videoDemandee": "Wideo wymagane od zawodnika",
     "unEnvoiParAngle": "Jedno pole przesyłania na każde zaznaczone ujęcie. Brak ujęć: ten test nie wymaga wideo.",
     "filtrer": "Filtruj testy",
@@ -533,7 +532,9 @@
     "bilansPasses": "wykonane bilanse",
     "ouvrir": "Otwórz",
     "unModeleFixe": "Szablon ustala testy, ich instrukcje i zdjęcia. Bilans zawsze powstaje z szablonu.",
-    "aucunTestDansLeModele": "Ten szablon nie ma jeszcze żadnego testu."
+    "aucunTestDansLeModele": "Ten szablon nie ma jeszcze żadnego testu.",
+    "toujours": "Zawsze wymagane",
+    "mesureEnPlus": "Dodatkowy pomiar"
   },
   "blocTableau": {
     "absent": "nie zaplanowano w tym tygodniu",

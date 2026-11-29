@@ -167,44 +167,55 @@ function EditeurDeTest({ test, modeleId, rubrique }: {
           <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             {t('bilan.ceQueLAthleteSaisit')}
           </h3>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-            <div role="group" aria-label={t('bilan.mesure')}
-                 className="flex overflow-hidden rounded-lg border border-border">
-              {MESURES.map(m => (
-                <button key={m.valeur} type="button" aria-pressed={test.mesure === m.valeur}
-                        onClick={() => ecrire({ mesure: m.valeur })}
-                        className={cn('h-11 px-3 text-sm',
-                          test.mesure === m.valeur
-                            ? 'bg-primary font-semibold text-primary-foreground'
-                            : 'text-muted-foreground hover:bg-accent')}>
-                  {t(m.valeur === 'aucune' ? 'bilan.ressentiSeul' : m.cle)}
-                </button>
-              ))}
+          {/* ⚠️ DEUX ÉTAGES, DITS SÉPARÉMENT. Ce qui est TOUJOURS demandé (ressenti,
+              côté d'une gêne ou d'une douleur, commentaire), puis la mesure qu'on
+              demande EN PLUS. Mêlés, « Gauche / droite » sous la mesure se lisait
+              comme l'interrupteur du côté — alors qu'il ne règle que le nombre de
+              mesures, et que le côté ne se règle nulle part : il est toujours là. */}
+          <div className="flex flex-col gap-1">
+            <span className="text-sm font-semibold text-foreground">{t('bilan.toujours')}</span>
+            <p className="text-sm text-muted-foreground">{t('bilan.ressentiToujoursDemande')}</p>
+          </div>
+          <div className="flex flex-col gap-2">
+            <span className="text-sm font-semibold text-foreground">{t('bilan.mesureEnPlus')}</span>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+              <div role="group" aria-label={t('bilan.mesureEnPlus')}
+                   className="flex overflow-hidden rounded-lg border border-border">
+                {MESURES.map(m => (
+                  <button key={m.valeur} type="button" aria-pressed={test.mesure === m.valeur}
+                          onClick={() => ecrire({ mesure: m.valeur })}
+                          className={cn('h-11 px-3 text-sm',
+                            test.mesure === m.valeur
+                              ? 'bg-primary font-semibold text-primary-foreground'
+                              : 'text-muted-foreground hover:bg-accent')}>
+                    {t(m.cle)}
+                  </button>
+                ))}
+              </div>
+              {/* ⚠️ PAS DE DEUXIÈME MESURE SANS MESURE (§3.5). Deux résultats
+                  n'ont de sens que s'il y a quelque chose à mettre dedans — le
+                  serveur ne l'accepterait pas, l'écran ne le propose donc pas. */}
+              {test.mesure !== 'aucune' && (
+                <label className="flex min-h-11 items-center gap-2 text-sm text-foreground">
+                  <input
+                    type="checkbox"
+                    checked={test.bilateral}
+                    onChange={e => ecrire({ bilateral: e.target.checked })}
+                    className="h-5 w-5 accent-[var(--primary)]"
+                  />
+                  {t('bilan.gaucheDroite')}
+                </label>
+              )}
             </div>
-            {/* ⚠️ PAS DE LATÉRALITÉ SANS MESURE (§3.5). Deux résultats n'ont de
-                sens que s'il y a quelque chose à mettre dedans — le serveur ne
-                l'accepterait pas, l'écran ne le propose donc pas. */}
-            {test.mesure !== 'aucune' && (
-              <label className="flex min-h-11 items-center gap-2 text-sm text-foreground">
-                <input
-                  type="checkbox"
-                  checked={test.bilateral}
-                  onChange={e => ecrire({ bilateral: e.target.checked })}
-                  className="h-5 w-5 accent-[var(--primary)]"
-                />
-                {t('bilan.gaucheDroite')}
-              </label>
-            )}
+            <div className="flex flex-wrap items-end gap-3">
+              <Champ label={t('bilan.chargeKg')} type="number" valeur={test.chargeKg?.toString() ?? ''}
+                     onCommit={v => ecrire({ chargeKg: v === '' ? null : Number(v) })} />
+              <Champ label={t('bilan.materiel')} valeur={test.materiel ?? ''} placeholder={t('bilan.materielPlaceholder')}
+                     onCommit={v => ecrire({ materiel: v || null })} />
+              <Champ label={t('bilan.cible')} valeur={test.cible ?? ''} placeholder={t('bilan.dureePlaceholder')}
+                     onCommit={v => ecrire({ cible: v || null })} />
+            </div>
           </div>
-          <div className="flex flex-wrap items-end gap-3">
-            <Champ label={t('bilan.chargeKg')} type="number" valeur={test.chargeKg?.toString() ?? ''}
-                   onCommit={v => ecrire({ chargeKg: v === '' ? null : Number(v) })} />
-            <Champ label={t('bilan.materiel')} valeur={test.materiel ?? ''} placeholder={t('bilan.materielPlaceholder')}
-                   onCommit={v => ecrire({ materiel: v || null })} />
-            <Champ label={t('bilan.cible')} valeur={test.cible ?? ''} placeholder={t('bilan.dureePlaceholder')}
-                   onCommit={v => ecrire({ cible: v || null })} />
-          </div>
-          <p className="text-xs text-muted-foreground">{t('bilan.ressentiToujoursDemande')}</p>
         </section>
 
         {/* ⚠️ LES ANGLES SONT CE QUI OUVRE L'ENVOI D'UNE VIDÉO. Dans le bilan,

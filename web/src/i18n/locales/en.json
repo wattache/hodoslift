@@ -377,7 +377,7 @@
     "figerCeBilan": "Freezes this assessment as the comparison reference. Irreversible: afterwards it cannot be edited, reopened or deleted.",
     "finaliser": "Finalise",
     "finaliserCeBilan": "Finalise this assessment ({{count}} tests)?",
-    "gaucheDroite": "Left / right",
+    "gaucheDroite": "Two measures: left and right",
     "gd": "L/R",
     "libelle": "Label",
     "libelleDeLaRubrique": "Label of section “{{libelle}}”",
@@ -483,8 +483,7 @@
     "videoEnvoyee": "Video sent",
     "consigne": "Instructions",
     "ceQueLAthleteSaisit": "What the athlete fills in",
-    "ressentiSeul": "Feeling only",
-    "ressentiToujoursDemande": "The feeling (nothing to report, discomfort, pain), the side when it bothers or hurts, and the comment are always asked.",
+    "ressentiToujoursDemande": "The feeling (nothing to report, discomfort, pain), the left or right side as soon as there is discomfort or pain, and a comment. Nothing to set here.",
     "videoDemandee": "Video requested from the athlete",
     "unEnvoiParAngle": "One upload slot per ticked angle. No angle: no video requested for this test.",
     "filtrer": "Filter the tests",
@@ -496,7 +495,9 @@
     "bilansPasses": "assessments taken",
     "ouvrir": "Open",
     "unModeleFixe": "A template sets the tests, their instructions and their photos. An assessment always starts from a template.",
-    "aucunTestDansLeModele": "This template has no test yet."
+    "aucunTestDansLeModele": "This template has no test yet.",
+    "toujours": "Always asked",
+    "mesureEnPlus": "Extra measure"
   },
   "blocTableau": {
     "absent": "not prescribed this week",

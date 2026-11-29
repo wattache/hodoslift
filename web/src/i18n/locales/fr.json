@@ -377,7 +377,7 @@
     "figerCeBilan": "Fige ce bilan comme référence de comparaison. Irréversible : ensuite, il ne se modifie plus, ne se rouvre pas et ne se supprime pas.",
     "finaliser": "Finaliser",
     "finaliserCeBilan": "Finaliser ce bilan ({{count}} tests) ?",
-    "gaucheDroite": "Gauche / droite",
+    "gaucheDroite": "Deux mesures : gauche et droite",
     "gd": "G/D",
     "libelle": "Libellé",
     "libelleDeLaRubrique": "Libellé de la rubrique « {{libelle}} »",
@@ -483,8 +483,7 @@
     "videoEnvoyee": "Vidéo envoyée",
     "consigne": "La consigne",
     "ceQueLAthleteSaisit": "Ce que l'athlète saisit",
-    "ressentiSeul": "Ressenti seul",
-    "ressentiToujoursDemande": "Le ressenti (RAS, gêne, douleur), le côté quand ça gêne ou fait mal, et le commentaire sont toujours demandés.",
+    "ressentiToujoursDemande": "Le ressenti (RAS, gêne, douleur), le côté gauche ou droite dès qu'il y a gêne ou douleur, et un commentaire. Rien à régler ici.",
     "videoDemandee": "Vidéo demandée à l'athlète",
     "unEnvoiParAngle": "Une case d'envoi par angle coché. Aucun angle : pas de vidéo demandée pour ce test.",
     "filtrer": "Filtrer les tests",
@@ -496,7 +495,9 @@
     "bilansPasses": "bilans passés",
     "ouvrir": "Ouvrir",
     "unModeleFixe": "Un modèle fixe les tests, leurs consignes et leurs photos. Un bilan part toujours d'un modèle.",
-    "aucunTestDansLeModele": "Ce modèle n'a encore aucun test."
+    "aucunTestDansLeModele": "Ce modèle n'a encore aucun test.",
+    "toujours": "Toujours demandé",
+    "mesureEnPlus": "Mesure demandée en plus"
   },
   "blocTableau": {
     "absent": "non prescrit cette semaine",
