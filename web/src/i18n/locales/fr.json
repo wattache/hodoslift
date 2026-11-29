@@ -438,11 +438,7 @@
       "droite": "Droite"
     },
     "videos": "Vidéos",
-    "anglesDemandes": "Angles demandés : {{count}}",
-    "videosArrivees": "arrivées : {{count}}",
-    "videosSansLimite": "Sans limite de taille. Les envois se font en même temps, et continuent pendant que tu passes aux tests suivants. Seuls l'athlète et son kiné voient ces vidéos.",
-    "choisirUneVideo": "Choisir une vidéo",
-    "deposerUneVideo": "Dépose la vidéo ici, ou choisis un fichier.",
+    "videosSansLimite": "Sans limite de taille. Seuls l'athlète et son kiné la voient.",
     "choisirANouveau": "Choisir à nouveau",
     "envoiInterrompu": "L'envoi ne s'est pas terminé : la vidéo n'est pas arrivée.",
     "envoiEnCours": "Envoi en cours",
@@ -450,9 +446,7 @@
     "envoiDeLaVideo": "Envoi de la vidéo, {{vue}}",
     "envoiEnCoursSur": "Envoi en cours · {{libelle}} · {{vue}}",
     "envoiEchoueSur": "Envoi interrompu · {{libelle}} · {{vue}}",
-    "envoyee": "Envoyée",
     "envoyeeLe": "Envoyée le {{date}}",
-    "regarder": "Regarder",
     "remplacer": "Remplacer",
     "retirer": "Retirer",
     "retirerLaVideo": "Retirer la vidéo · {{vue}}",
@@ -497,7 +491,10 @@
     "unModeleFixe": "Un modèle fixe les tests, leurs consignes et leurs photos. Un bilan part toujours d'un modèle.",
     "aucunTestDansLeModele": "Ce modèle n'a encore aucun test.",
     "toujours": "Toujours demandé",
-    "mesureEnPlus": "Mesure demandée en plus"
+    "mesureEnPlus": "Mesure demandée en plus",
+    "angleDeLaVideo": "Angle de la vidéo",
+    "tuPeuxContinuer": "tu peux passer au test suivant",
+    "choisirLaVideoDe": "Choisir la vidéo de {{vue}}"
   },
   "blocTableau": {
     "absent": "non prescrit cette semaine",

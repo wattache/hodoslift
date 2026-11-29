@@ -475,11 +475,7 @@
       "droite": "Prawa"
     },
     "videos": "Wideo",
-    "anglesDemandes": "Wymagane ujęcia: {{count}}",
-    "videosArrivees": "odebrane: {{count}}",
-    "videosSansLimite": "Bez limitu rozmiaru. Przesyłanie odbywa się równolegle i trwa, gdy przechodzisz do kolejnych testów. Te nagrania widzą tylko zawodnik i jego fizjoterapeuta.",
-    "choisirUneVideo": "Wybierz wideo",
-    "deposerUneVideo": "Upuść wideo tutaj lub wybierz plik.",
+    "videosSansLimite": "Bez limitu rozmiaru. Widzą je tylko zawodnik i jego fizjoterapeuta.",
     "choisirANouveau": "Wybierz ponownie",
     "envoiInterrompu": "Przesyłanie nie zostało ukończone: wideo nie dotarło.",
     "envoiEnCours": "Przesyłanie",
@@ -487,9 +483,7 @@
     "envoiDeLaVideo": "Przesyłanie wideo, {{vue}}",
     "envoiEnCoursSur": "Przesyłanie · {{libelle}} · {{vue}}",
     "envoiEchoueSur": "Przesyłanie przerwane · {{libelle}} · {{vue}}",
-    "envoyee": "Wysłane",
     "envoyeeLe": "Wysłane {{date}}",
-    "regarder": "Obejrzyj",
     "remplacer": "Zastąp",
     "retirer": "Usuń",
     "retirerLaVideo": "Usuń wideo · {{vue}}",
@@ -534,7 +528,10 @@
     "unModeleFixe": "Szablon ustala testy, ich instrukcje i zdjęcia. Bilans zawsze powstaje z szablonu.",
     "aucunTestDansLeModele": "Ten szablon nie ma jeszcze żadnego testu.",
     "toujours": "Zawsze wymagane",
-    "mesureEnPlus": "Dodatkowy pomiar"
+    "mesureEnPlus": "Dodatkowy pomiar",
+    "angleDeLaVideo": "Ujęcie wideo",
+    "tuPeuxContinuer": "możesz przejść do następnego testu",
+    "choisirLaVideoDe": "Wybierz wideo: {{vue}}"
   },
   "blocTableau": {
     "absent": "nie zaplanowano w tym tygodniu",

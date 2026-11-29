@@ -144,6 +144,7 @@ export function TestEnGrand({
   // pour toi ».
   const pourLeKine = resultat.commentaireKine !== undefined;
   const aUnCote = resultat.ressenti === 'gene' || resultat.ressenti === 'douleur';
+  const aDesMedias = resultat.medias.length > 0 || resultat.vues.length > 0;
 
   return (
     <article className="flex min-w-0 flex-col gap-6">
@@ -177,23 +178,33 @@ export function TestEnGrand({
         )}
       </header>
 
-      <div className="grid gap-6 xl:grid-cols-2">
-        <Demonstration resultat={resultat} />
-        <VideosDuTest
-          key={resultat.id}
-          athleteId={athleteId}
-          bilanId={bilanId}
-          resultat={resultat}
-          lecture={lecture}
-          ouvrirLaPremiere={pourLeKine}
-        />
-      </div>
+      {/* ⚠️ À GAUCHE CE QU'ON REGARDE, À DROITE CE QU'ON SAISIT. La photo et la
+          vidéo d'un côté, le ressenti et les commentaires de l'autre : on remplit
+          en gardant le geste sous les yeux, sans rien faire défiler. Un test qui
+          n'a ni photo ni vidéo à montrer ne garde qu'une colonne — une moitié
+          d'écran vide à côté d'un formulaire ressemblait à une panne. */}
+      <div className={cn('grid gap-6', aDesMedias && 'xl:grid-cols-2 xl:items-start')}>
+        {aDesMedias && (
+          <div className="flex min-w-0 flex-col gap-6">
+            <Demonstration resultat={resultat} />
+            <VideosDuTest
+              key={resultat.id}
+              athleteId={athleteId}
+              bilanId={bilanId}
+              resultat={resultat}
+              lecture={lecture}
+            />
+          </div>
+        )}
 
+        <div className="flex min-w-0 flex-col gap-4">
       <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:p-5">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           {traduire('bilan.ressenti')}
         </h3>
-        <div className="flex flex-wrap gap-2">
+        {/* Trois boutons de même largeur, sur UNE ligne : à trois sur deux lignes,
+            le dernier semblait un choix à part. */}
+        <div className="grid grid-cols-3 gap-2">
           {RESSENTIS.map(r => (
             <button
               key={r.valeur}
@@ -217,7 +228,7 @@ export function TestEnGrand({
               // ⚠️ DORÉ (`bg-primary`) ET NON BLANC : c'est la couleur de l'état
               // actif partout ailleurs dans le produit.
               className={cn(
-                'h-12 min-w-28 flex-1 rounded-lg border px-4 text-base transition-colors sm:flex-none',
+                'h-12 rounded-lg border px-2 text-base transition-colors',
                 resultat.ressenti === r.valeur
                   ? 'border-transparent bg-primary font-semibold text-primary-foreground'
                   : 'border-border bg-background text-foreground hover:bg-accent',
@@ -304,12 +315,11 @@ export function TestEnGrand({
           lecture ? (
             <p className="whitespace-pre-wrap text-base italic text-muted-foreground">{resultat.detail}</p>
           ) : (
-            <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
-              {traduire('bilan.commentaire')}
               <textarea
                 defaultValue={resultat.detail ?? ''}
                 key={`detail-${resultat.id}`}
                 rows={2}
+                aria-label={traduire('bilan.commentaire')}
                 placeholder={traduire('suiviKine.commentaire')}
                 onBlur={e => {
                   const v = e.target.value.trim();
@@ -317,7 +327,6 @@ export function TestEnGrand({
                 }}
                 className="max-h-[50vh] min-h-12 w-full resize-y rounded-lg field-sizing-content border border-border bg-background px-3 py-2.5 text-base text-foreground placeholder:text-muted-foreground/60"
               />
-            </label>
           )
         )}
 
@@ -372,6 +381,9 @@ export function TestEnGrand({
           )}
         </section>
       )}
+
+        </div>
+      </div>
 
       <nav className="flex flex-wrap justify-between gap-3" aria-label={traduire('bilan.dUnTestALAutre')}>
         <button type="button" disabled={!avant} onClick={() => avant && onAller(avant.id)}

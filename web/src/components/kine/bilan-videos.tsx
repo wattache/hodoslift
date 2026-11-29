@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  AlertTriangle, Check, ChevronLeft, ChevronRight, Play, Upload, X,
-} from 'lucide-react';
+import { AlertTriangle, Check, ChevronLeft, ChevronRight, Upload } from 'lucide-react';
 
 import { api } from '@/api/client';
 import type { BilanLectureVideo, BilanResultat, BilanVideo } from '@/api/types';
@@ -91,7 +89,9 @@ function Lecteur({ contexte, resultatId, video }: {
           controls
           playsInline
           preload="metadata"
-          className="aspect-video w-full bg-black"
+          // ⚠️ PAS DE FORMAT IMPOSÉ. Un téléphone filme en hauteur : dans un
+          // cadre 16:9, la vidéo n'occupait qu'un tiers de la largeur.
+          className="mx-auto max-h-[70vh] min-h-48 w-full bg-black object-contain"
         />
       ) : (
         <div className="grid aspect-video w-full place-items-center px-4 text-center text-sm text-muted-foreground">
@@ -100,7 +100,7 @@ function Lecteur({ contexte, resultatId, video }: {
               : t('common.loading')}
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-2 border-t border-border bg-card px-3 py-2">
+      <div className="flex flex-wrap items-center gap-2 border-t border-border bg-card px-2 py-2">
         <button type="button" onClick={() => dUneImage(-1)}
                 aria-label={t('bilan.imagePrecedente')}
                 className="grid h-11 w-11 place-items-center rounded-md border border-border text-foreground hover:bg-accent">
@@ -158,167 +158,79 @@ function ChoisirUneVideo({ libelle, principal = false, onChoisir }: {
   );
 }
 
-function UnAngle({ vue, video, envoi, lecture, regardee, onRegarder, onChoisir, onRetirer }: {
-  vue: Vue;
-  video: BilanVideo | undefined;
-  envoi: Envoi | undefined;
-  lecture: boolean;
-  regardee: boolean;
-  onRegarder: () => void;
-  onChoisir: (fichier: File) => void;
-  onRetirer: () => void;
-}) {
-  const { t, i18n } = useTranslation();
-  const [survol, setSurvol] = useState(false);
-  const titre = <span className="text-base font-semibold text-foreground">{t(`bilan.vue.${vue}`)}</span>;
-  const cadre = 'flex flex-col gap-2 rounded-xl border bg-card p-3';
+type Etat = 'arrivee' | 'envoi' | 'echec' | 'vide';
 
-  if (envoi?.etat === 'en_cours') {
-    const part = envoi.total ? envoi.envoye / envoi.total : 0;
-    return (
-      <div className={cn(cadre, 'border-border')}>
-        <div className="flex items-center justify-between gap-3">
-          {titre}
-          <button type="button" onClick={() => annulerEnvoi(envoi.cle)}
-                  className="h-11 rounded-md px-3 text-sm text-muted-foreground hover:bg-accent">
-            {t('common.cancel')}
-          </button>
-        </div>
-        <div role="progressbar" aria-valuemin={0} aria-valuemax={100}
-             aria-valuenow={Math.round(part * 100)}
-             aria-label={t('bilan.envoiDeLaVideo', { vue: t(`bilan.vue.${vue}`) })}
-             className="h-1.5 overflow-hidden rounded-full bg-border">
-          <div className="h-full origin-left rounded-full bg-primary transition-transform duration-300 ease-ui"
-               style={{ transform: `scaleX(${part})` }} />
-        </div>
-        <p className="text-xs text-muted-foreground">
-          {t('bilan.envoiEnCours')} ·{' '}
-          <span className="font-mono tabular-nums text-foreground">{Math.round(part * 100)} %</span>
-          {' '}· {t('bilan.surTotal', {
-            fait: poids(envoi.envoye, i18n.language), total: poids(envoi.total, i18n.language),
-          })}
-        </p>
-      </div>
-    );
-  }
-
-  // ⚠️ DEUX FAÇONS DE NE PAS ÊTRE ARRIVÉE, UN SEUL MESSAGE : l'envoi a échoué
-  // sous nos yeux, ou la ligne dit « annoncée » sans qu'aucun envoi ne tourne
-  // (onglet fermé en route). Dans les deux cas le fichier n'est pas là, et le
-  // seul geste utile est de le choisir à nouveau.
-  if (envoi?.etat === 'echec' || (video && !video.envoyeeLe)) {
-    return (
-      <div className={cn(cadre, 'border-destructive/50')}>
-        <div className="flex items-center gap-2">
-          {titre}
-          <AlertTriangle className="h-4 w-4 text-destructive" aria-hidden />
-        </div>
-        <p className="text-sm text-muted-foreground">{t('bilan.envoiInterrompu')}</p>
-        {!lecture && (
-          <div className="flex flex-wrap gap-2">
-            <ChoisirUneVideo libelle={t('bilan.choisirANouveau')} principal onChoisir={onChoisir} />
-            <button type="button" onClick={onRetirer}
-                    className="h-11 rounded-md border border-border px-3 text-sm text-muted-foreground hover:bg-accent">
-              {t('bilan.retirer')}
-            </button>
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  if (video?.envoyeeLe) {
-    return (
-      <div className={cn(cadre, regardee ? 'border-primary/60' : 'border-border')}>
-        <div className="flex items-center gap-2">
-          {titre}
-          <Check className="h-4 w-4 text-success" aria-label={t('bilan.envoyee')} />
-        </div>
-        <p className="text-xs text-muted-foreground">
-          {t('bilan.envoyeeLe', {
-            date: new Date(video.envoyeeLe).toLocaleDateString(i18n.language,
-              { day: 'numeric', month: 'long' }),
-          })}
-          {video.taille != null && <> · {poids(video.taille, i18n.language)}</>}
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={onRegarder} aria-pressed={regardee}
-                  className="inline-flex h-11 items-center gap-2 rounded-md border border-border px-3 text-sm text-foreground hover:bg-accent">
-            <Play className="h-4 w-4" /> {t('bilan.regarder')}
-          </button>
-          {!lecture && (
-            <>
-              <ChoisirUneVideo libelle={t('bilan.remplacer')} onChoisir={onChoisir} />
-              <button type="button" onClick={onRetirer} aria-label={t('bilan.retirerLaVideo', { vue: t(`bilan.vue.${vue}`) })}
-                      className="grid h-11 w-11 place-items-center rounded-md border border-border text-muted-foreground hover:bg-destructive/15 hover:text-destructive">
-                <X className="h-4 w-4" />
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-    );
-  }
-
-  if (lecture) {
-    return (
-      <div className={cn(cadre, 'border-dashed border-border')}>
-        {titre}
-        <p className="text-sm text-muted-foreground">{t('bilan.pasDeVideo')}</p>
-      </div>
-    );
-  }
-
-  return (
-    <div
-      onDragOver={e => { e.preventDefault(); setSurvol(true); }}
-      onDragLeave={() => setSurvol(false)}
-      onDrop={e => {
-        e.preventDefault();
-        setSurvol(false);
-        const fichier = [...e.dataTransfer.files].find(f => f.type.startsWith('video/'));
-        if (fichier) onChoisir(fichier);
-      }}
-      className={cn(cadre, 'items-start border-dashed', survol ? 'border-primary bg-primary/5' : 'border-border')}
-    >
-      {titre}
-      <p className="text-sm text-muted-foreground">{t('bilan.deposerUneVideo')}</p>
-      <ChoisirUneVideo libelle={t('bilan.choisirUneVideo')} principal onChoisir={onChoisir} />
-    </div>
-  );
+/** L'état d'un angle, d'un seul mot.
+ *
+ *  ⚠️ DEUX FAÇONS DE NE PAS ÊTRE ARRIVÉE, UN SEUL ÉTAT : l'envoi a échoué sous nos
+ *  yeux, ou la ligne dit « annoncée » sans qu'aucun envoi ne tourne (onglet fermé
+ *  en route). Dans les deux cas le fichier n'est pas là, et le seul geste utile
+ *  est de le choisir à nouveau. */
+function etatDe(video: BilanVideo | undefined, envoi: Envoi | undefined): Etat {
+  if (envoi?.etat === 'en_cours') return 'envoi';
+  if (envoi?.etat === 'echec' || (video && !video.envoyeeLe)) return 'echec';
+  return video?.envoyeeLe ? 'arrivee' : 'vide';
 }
 
-export function VideosDuTest({ athleteId, bilanId, resultat, lecture, ouvrirLaPremiere }: {
+function Marque({ etat, part }: { etat: Etat; part: number }) {
+  if (etat === 'arrivee') return <Check className="h-3.5 w-3.5 text-success" aria-hidden />;
+  if (etat === 'echec') return <AlertTriangle className="h-3.5 w-3.5 text-destructive" aria-hidden />;
+  if (etat === 'envoi') {
+    return <span className="font-mono text-[11px] tabular-nums">{Math.round(part * 100)} %</span>;
+  }
+  return null;
+}
+
+export function VideosDuTest({ athleteId, bilanId, resultat, lecture }: {
   athleteId: string;
   bilanId: string;
   resultat: BilanResultat;
   lecture: boolean;
-  /** Le kiné vient pour REGARDER : la première vidéo arrivée s'ouvre d'elle-même. */
-  ouvrirLaPremiere: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const qc = useQueryClient();
   const confirm = useConfirm();
   const envois = useEnvoisVideo();
   const contexte = { athleteId, bilanId };
 
-  const arrivees = resultat.videos.filter(v => v.envoyeeLe);
-  const [choisie, setChoisie] = useState<string | null>(null);
-  const regardee = arrivees.find(v => v.id === choisie)
-    ?? (ouvrirLaPremiere ? arrivees[0] : undefined);
+  const angles = resultat.vues.map(vue => {
+    const video = resultat.videos.find(v => v.vue === vue);
+    const envoi = envois.find(e => e.cle === cleEnvoi(resultat.id, vue));
+    return {
+      vue, video, envoi,
+      etat: etatDe(video, envoi),
+      part: envoi?.total ? envoi.envoye / envoi.total : 0,
+    };
+  });
+  const arrivees = angles.filter(a => a.etat === 'arrivee').length;
 
-  if (resultat.vues.length === 0) return null;
+  // ⚠️ UN ANGLE À LA FOIS. Le lecteur et trois cartes empilées faisaient quatre
+  // blocs pour une seule question — « où en est cet angle ? ». Les onglets
+  // disent l'état des trois d'un coup d'œil, et le cadre dessous ne montre que
+  // celui qu'on regarde : sa vidéo, son envoi, ou l'invitation à l'envoyer.
+  // À l'ouverture : le premier angle qui a une vidéo, sinon le premier.
+  const [choisi, setChoisi] = useState<Vue | null>(null);
+  const [survol, setSurvol] = useState(false);
+  const courant = angles.find(a => a.vue === choisi)
+    ?? angles.find(a => a.etat === 'arrivee')
+    ?? angles[0];
 
-  const envoyer = (vue: Vue, fichier: File) => {
-    lancerEnvoi({ ...contexte, resultatId: resultat.id, vue, libelle: resultat.testLibelle },
-      fichier, qc);
+  if (!courant) return null;
+  const nomDeLAngle = t(`bilan.vue.${courant.vue}`);
+
+  const envoyer = (fichier: File) => {
+    setChoisi(courant.vue);
+    lancerEnvoi({
+      ...contexte, resultatId: resultat.id, vue: courant.vue, libelle: resultat.testLibelle,
+    }, fichier, qc);
   };
 
-  const retirer = (vue: Vue, video: BilanVideo | undefined) => void (async () => {
-    annulerEnvoi(cleEnvoi(resultat.id, vue));
+  const retirer = () => void (async () => {
+    annulerEnvoi(cleEnvoi(resultat.id, courant.vue));
+    const { video } = courant;
     if (!video) return;
     if (video.envoyeeLe && !await confirm({
-      title: t('bilan.retirerLaVideo', { vue: t(`bilan.vue.${vue}`) }),
+      title: t('bilan.retirerLaVideo', { vue: nomDeLAngle }),
       description: t('bilan.ellePartDefinitivement'),
     })) return;
     try {
@@ -329,39 +241,124 @@ export function VideosDuTest({ athleteId, bilanId, resultat, lecture, ouvrirLaPr
     }
   })();
 
+  const discret = 'h-11 rounded-md px-3 text-sm text-muted-foreground hover:bg-accent hover:text-foreground';
+
   return (
-    <section className="flex flex-col gap-3" aria-label={t('bilan.videos')}>
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+    <section className="flex flex-col gap-2" aria-label={t('bilan.videos')}>
+      <div className="flex items-baseline justify-between gap-2">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           {t('bilan.videos')}
         </h3>
-        <span className="text-xs text-muted-foreground">
-          {t('bilan.anglesDemandes', { count: resultat.vues.length })} · {t('bilan.videosArrivees', { count: arrivees.length })}
+        <span className="font-mono text-xs tabular-nums text-muted-foreground">
+          {arrivees} / {angles.length}
         </span>
       </div>
 
-      {regardee && <Lecteur contexte={contexte} resultatId={resultat.id} video={regardee} />}
+      {angles.length > 1 && (
+        <div role="tablist" aria-label={t('bilan.angleDeLaVideo')}
+             className="grid auto-cols-fr grid-flow-col overflow-hidden rounded-lg border border-border">
+          {angles.map(a => (
+            <button key={a.vue} type="button" role="tab" aria-selected={a.vue === courant.vue}
+                    onClick={() => setChoisi(a.vue)}
+                    className={cn(
+                      'flex h-11 items-center justify-center gap-1.5 px-2 text-sm transition-colors',
+                      a.vue === courant.vue
+                        ? 'bg-primary/15 font-semibold text-foreground'
+                        : 'text-muted-foreground hover:bg-accent',
+                    )}>
+              {t(`bilan.vue.${a.vue}`)}
+              <Marque etat={a.etat} part={a.part} />
+            </button>
+          ))}
+        </div>
+      )}
 
-      <div className="flex flex-col gap-2">
-        {resultat.vues.map(vue => {
-          const video = resultat.videos.find(v => v.vue === vue);
-          return (
-            <UnAngle
-              key={vue}
-              vue={vue}
-              video={video}
-              envoi={envois.find(e => e.cle === cleEnvoi(resultat.id, vue))}
-              lecture={lecture}
-              regardee={regardee != null && regardee.id === video?.id}
-              onRegarder={() => setChoisie(video?.id ?? null)}
-              onChoisir={fichier => envoyer(vue, fichier)}
-              onRetirer={() => retirer(vue, video)}
-            />
-          );
-        })}
-      </div>
+      {courant.etat === 'arrivee' && courant.video && (
+        <>
+          <Lecteur contexte={contexte} resultatId={resultat.id} video={courant.video} />
+          <div className="flex flex-wrap items-center justify-between gap-x-3">
+            <p className="text-xs text-muted-foreground">
+              {angles.length === 1 && <>{nomDeLAngle} · </>}
+              {t('bilan.envoyeeLe', {
+                date: new Date(courant.video.envoyeeLe!).toLocaleDateString(i18n.language,
+                  { day: 'numeric', month: 'long' }),
+              })}
+              {courant.video.taille != null && <> · {poids(courant.video.taille, i18n.language)}</>}
+            </p>
+            {/* Remplacer et retirer restent DISCRETS : on vient ici regarder. */}
+            {!lecture && (
+              <div className="flex">
+                <ChoisirUneVideo libelle={t('bilan.remplacer')} onChoisir={envoyer} />
+                <button type="button" onClick={retirer} className={discret}>{t('bilan.retirer')}</button>
+              </div>
+            )}
+          </div>
+        </>
+      )}
 
-      {!lecture && <p className="text-xs text-muted-foreground">{t('bilan.videosSansLimite')}</p>}
+      {courant.etat === 'envoi' && courant.envoi && (
+        <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm text-foreground">
+              {t('bilan.envoiEnCours')} · <span className="font-mono tabular-nums">{Math.round(courant.part * 100)} %</span>
+            </span>
+            <button type="button" onClick={() => annulerEnvoi(courant.envoi!.cle)} className={discret}>
+              {t('common.cancel')}
+            </button>
+          </div>
+          <div role="progressbar" aria-valuemin={0} aria-valuemax={100}
+               aria-valuenow={Math.round(courant.part * 100)}
+               aria-label={t('bilan.envoiDeLaVideo', { vue: nomDeLAngle })}
+               className="h-1.5 overflow-hidden rounded-full bg-border">
+            <div className="h-full origin-left rounded-full bg-primary transition-transform duration-300 ease-ui"
+                 style={{ transform: `scaleX(${courant.part})` }} />
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {t('bilan.surTotal', {
+              fait: poids(courant.envoi.envoye, i18n.language),
+              total: poids(courant.envoi.total, i18n.language),
+            })} · {t('bilan.tuPeuxContinuer')}
+          </p>
+        </div>
+      )}
+
+      {courant.etat === 'echec' && (
+        <div className="flex flex-col items-start gap-3 rounded-xl border border-destructive/50 bg-card p-4">
+          <p className="text-sm text-foreground">{t('bilan.envoiInterrompu')}</p>
+          {!lecture && (
+            <div className="flex flex-wrap gap-2">
+              <ChoisirUneVideo libelle={t('bilan.choisirANouveau')} principal onChoisir={envoyer} />
+              <button type="button" onClick={retirer} className={discret}>{t('bilan.retirer')}</button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {courant.etat === 'vide' && (lecture ? (
+        <p className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
+          {t('bilan.pasDeVideo')}
+        </p>
+      ) : (
+        <div
+          onDragOver={e => { e.preventDefault(); setSurvol(true); }}
+          onDragLeave={() => setSurvol(false)}
+          onDrop={e => {
+            e.preventDefault();
+            setSurvol(false);
+            const fichier = [...e.dataTransfer.files].find(f => f.type.startsWith('video/'));
+            if (fichier) envoyer(fichier);
+          }}
+          className={cn(
+            'flex flex-col items-center gap-3 rounded-xl border border-dashed px-4 py-8 text-center',
+            survol ? 'border-primary bg-primary/5' : 'border-border',
+          )}
+        >
+          <ChoisirUneVideo
+            libelle={t('bilan.choisirLaVideoDe', { vue: nomDeLAngle.toLowerCase() })}
+            principal onChoisir={envoyer} />
+          <p className="text-xs text-muted-foreground">{t('bilan.videosSansLimite')}</p>
+        </div>
+      ))}
     </section>
   );
 }

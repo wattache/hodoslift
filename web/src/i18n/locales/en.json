@@ -438,11 +438,7 @@
       "droite": "Right"
     },
     "videos": "Videos",
-    "anglesDemandes": "Angles requested: {{count}}",
-    "videosArrivees": "received: {{count}}",
-    "videosSansLimite": "No size limit. Uploads run side by side and keep going while you move on to the next tests. Only the athlete and their physio see these videos.",
-    "choisirUneVideo": "Choose a video",
-    "deposerUneVideo": "Drop the video here, or choose a file.",
+    "videosSansLimite": "No size limit. Only the athlete and their physio see it.",
     "choisirANouveau": "Choose again",
     "envoiInterrompu": "The upload did not finish: the video has not arrived.",
     "envoiEnCours": "Uploading",
@@ -450,9 +446,7 @@
     "envoiDeLaVideo": "Uploading the video, {{vue}}",
     "envoiEnCoursSur": "Uploading · {{libelle}} · {{vue}}",
     "envoiEchoueSur": "Upload interrupted · {{libelle}} · {{vue}}",
-    "envoyee": "Sent",
     "envoyeeLe": "Sent on {{date}}",
-    "regarder": "Watch",
     "remplacer": "Replace",
     "retirer": "Remove",
     "retirerLaVideo": "Remove the video · {{vue}}",
@@ -497,7 +491,10 @@
     "unModeleFixe": "A template sets the tests, their instructions and their photos. An assessment always starts from a template.",
     "aucunTestDansLeModele": "This template has no test yet.",
     "toujours": "Always asked",
-    "mesureEnPlus": "Extra measure"
+    "mesureEnPlus": "Extra measure",
+    "angleDeLaVideo": "Video angle",
+    "tuPeuxContinuer": "you can move on to the next test",
+    "choisirLaVideoDe": "Choose the {{vue}} video"
   },
   "blocTableau": {
     "absent": "not prescribed this week",
