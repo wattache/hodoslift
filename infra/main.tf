@@ -67,6 +67,8 @@ resource "google_project_service" "apis" {
     "monitoring.googleapis.com",
     "secretmanager.googleapis.com",
     "cloudscheduler.googleapis.com",
+    # Signer une adresse de lecture depuis Cloud Run (bilan_videos.tf).
+    "iamcredentials.googleapis.com",
   ])
 
   service            = each.value

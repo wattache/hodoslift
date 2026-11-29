@@ -18,7 +18,6 @@
 # la remet. C'est le même défaut que celui que FRE-82 reprochait aux `GRANT`
 # posés à la main, dans l'autre sens.
 #
-# S'il faut un jour re-héberger des médias d'athlètes, ne pas ressortir ce
-# fichier de l'historique : le produit stocke désormais ses images chez Scaleway
-# (`scaleway.tf`, seau PRIVÉ servi par brokkr), et ouvrir un second stockage est
-# exactement ce que FRE-100 cherche à éviter.
+# Ne pas ressortir ce fichier de l'historique. Les IMAGES du produit vivent chez
+# Scaleway (`scaleway.tf`, seau PRIVÉ servi par brokkr) ; les VIDÉOS d'athlète du
+# bilan kiné ont leur propre seau GCS, privé lui aussi (`bilan_videos.tf`).

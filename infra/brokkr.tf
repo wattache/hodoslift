@@ -272,6 +272,12 @@ resource "google_cloud_run_v2_service" "brokkr" {
         name  = "SCALEWAY_BUCKET_PRIVE"
         value = scaleway_object_bucket.kine_prive.name
       }
+      # Les vidéos d'athlète du bilan kiné — seau GCS privé (bilan_videos.tf).
+      # Absent, brokkr répond « stockage indisponible » plutôt que d'écrire ailleurs.
+      env {
+        name  = "BILAN_VIDEOS_BUCKET"
+        value = google_storage_bucket.bilan_videos.name
+      }
 
       # --- Le courrier transactionnel (FRE-166, cf. scaleway_email.tf) ------
       #
