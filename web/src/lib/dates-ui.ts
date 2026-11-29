@@ -40,6 +40,11 @@ export function formatShort(iso: string): string {
   return fmt({ day: 'numeric', month: 'short' }).format(parseISODate(iso));
 }
 
+/** « 29 novembre 2026 » — pour ce qui se relit des mois plus tard (un bilan). */
+export function formatJour(iso: string): string {
+  return fmt({ day: 'numeric', month: 'long', year: 'numeric' }).format(parseISODate(iso));
+}
+
 export function formatLong(iso: string): string {
   return fmt({ weekday: 'short', day: 'numeric', month: 'long' }).format(parseISODate(iso));
 }

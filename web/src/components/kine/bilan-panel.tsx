@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { ChevronRight, ClipboardList, Lock, Plus, Trash2 } from 'lucide-react';
+import { ClipboardList, Lock, Plus, Trash2 } from 'lucide-react';
 
 import {
   useBilanModelesDisponibles, useBilans, useCreerBilan, useSupprimerBilan,
 } from '@/api/hooks/use-bilans';
-import { todayISO } from '@/lib/dates-ui';
+import { formatJour, todayISO } from '@/lib/dates-ui';
+import { cn } from '@/lib/utils';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { toastSaveError } from '@/lib/save-error';
 
@@ -47,10 +48,10 @@ export function BilanPanel({ athleteId, lectureSeule }: {
   };
 
   return (
-    <section className="rounded-xl border border-border bg-card p-4">
-      <header className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-sm font-semibold tracking-tight">
-          <ClipboardList className="h-4 w-4 text-primary" />
+    <section className="flex flex-col gap-4">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <h2 className="flex items-center gap-2 font-display text-2xl font-bold uppercase tracking-tight">
+          <ClipboardList className="h-5 w-5 text-primary" />
           {traduire('suiviKine.bilans')}
         </h2>
         {/* ⚠️ PAS DE CHOIX QUAND IL N'Y EN A PAS. Avec un seul modèle — le cas de
@@ -61,9 +62,9 @@ export function BilanPanel({ athleteId, lectureSeule }: {
           <button
             type="button"
             onClick={() => (modeles.length === 1 ? ouvrir(modeles[0].id) : setChoix(v => !v))}
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-medium hover:bg-accent"
+            className="inline-flex h-12 items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
           >
-            <Plus className="h-3.5 w-3.5" /> {traduire('suiviKine.nouveauBilan')}
+            <Plus className="h-4 w-4" /> {traduire('suiviKine.nouveauBilan')}
           </button>
         )}
         {/* Aucun modèle : on le DIT, plutôt que de masquer le bouton sans motif —
@@ -76,7 +77,7 @@ export function BilanPanel({ athleteId, lectureSeule }: {
       </header>
 
       {choix && (
-        <ul className="mb-3 flex flex-col gap-1.5 rounded-lg border border-border bg-background p-2">
+        <ul className="flex flex-col gap-1.5 rounded-xl border border-border bg-card p-2">
           {modeles.map(m => (
             <li key={m.id}>
               <button
@@ -103,48 +104,70 @@ export function BilanPanel({ athleteId, lectureSeule }: {
         <p className="text-sm text-muted-foreground">{traduire('suiviKine.aucunBilan')}</p>
       )}
 
-      <ul className="flex flex-col gap-1.5">
-        {bilans.map(b => (
-          <li key={b.id} className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => navigate(`/kine/bilans/${b.id}`)}
-              className="flex h-11 flex-1 items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 text-left text-sm transition-colors hover:bg-accent"
-            >
-              <span className="flex min-w-0 items-center gap-2">
-                {b.statut === 'finalise' && <Lock className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
-                <span className="min-w-0">
-                  <span className="block">{b.date}</span>
-                  {modeles.length > 1 && (
-                    <span className="block truncate text-xs text-muted-foreground">{b.modeleNom}</span>
-                  )}
+      {/* ⚠️ UNE CARTE PAR BILAN, comme pour les modèles. Ce qu'on lit sans ouvrir :
+          sa date, s'il est en cours ou figé, et où il en est — c'est ce qui
+          permet de choisir lequel reprendre. */}
+      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {bilans.map(b => {
+          const fige = b.statut === 'finalise';
+          return (
+            <li key={b.id} className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="font-display text-2xl font-bold uppercase leading-tight tracking-tight">
+                    {formatJour(b.date)}
+                  </h3>
+                  <p className="truncate text-sm text-muted-foreground">{b.modeleNom}</p>
+                </div>
+                <span className={cn(
+                  'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs',
+                  fige ? 'border-border text-muted-foreground' : 'border-primary/50 text-primary',
+                )}>
+                  {fige && <Lock className="h-3 w-3" aria-hidden />}
+                  {traduire(fige ? 'suiviKine.finalise' : 'suiviKine.enCours')}
                 </span>
-              </span>
-              <span className="flex items-center gap-2">
-                <span className="font-mono text-xs tabular-nums text-muted-foreground">
-                  {b.testsRenseignes} / {b.testsTotal}
-                </span>
-                <ChevronRight className="h-4 w-4 text-muted-foreground" />
-              </span>
-            </button>
-            {!lectureSeule && b.statut === 'en_cours' && (
-              <button
-                type="button"
-                title={traduire('suiviKine.supprimerBilanEnCours')}
-                onClick={() => void (async () => {
-                  if (!await confirm({
-                    title: traduire('suiviKine.supprimerLeBilanDu', { date: b.date }),
-                    description: traduire('suiviKine.resultatsPartentAvec'),
-                  })) return;
-                  supprimer.mutate(b.id, { onError: toastSaveError });
-                })()}
-                className="grid h-11 w-11 shrink-0 place-items-center rounded-md border border-border text-muted-foreground hover:bg-accent"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </li>
-        ))}
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <p className="text-xs text-muted-foreground">
+                  <span className="font-mono text-xl tabular-nums text-foreground">{b.testsRenseignes}</span>
+                  <span className="font-mono tabular-nums"> / {b.testsTotal}</span> {traduire('bilan.tests')}
+                </p>
+                <div className="h-1.5 overflow-hidden rounded-full bg-border">
+                  <div className="h-full origin-left rounded-full bg-primary"
+                       style={{ transform: `scaleX(${b.testsRenseignes / Math.max(b.testsTotal, 1)})` }} />
+                </div>
+              </div>
+
+              <div className="mt-auto flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => navigate(`/kine/bilans/${b.id}`)}
+                  className="h-11 flex-1 rounded-lg border border-primary text-sm font-semibold text-primary hover:bg-primary/10"
+                >
+                  {traduire(fige || lectureSeule ? 'bilan.ouvrir' : 'bilan.reprendre')}
+                </button>
+                {!lectureSeule && !fige && (
+                  <button
+                    type="button"
+                    title={traduire('suiviKine.supprimerBilanEnCours')}
+                    aria-label={traduire('suiviKine.supprimerBilanEnCours')}
+                    onClick={() => void (async () => {
+                      if (!await confirm({
+                        title: traduire('suiviKine.supprimerLeBilanDu', { date: formatJour(b.date) }),
+                        description: traduire('suiviKine.resultatsPartentAvec'),
+                      })) return;
+                      supprimer.mutate(b.id, { onError: toastSaveError });
+                    })()}
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-border text-muted-foreground hover:bg-accent"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

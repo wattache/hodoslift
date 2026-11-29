@@ -448,7 +448,7 @@ export function NavDesTests({ rubriques, courantId, onAller }: {
                   className="flex min-h-9 items-center gap-1.5 rounded-lg px-1.5 text-left hover:bg-accent">
             <ChevronDown className={cn('h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform',
               replies.has(titre) && '-rotate-90')} aria-hidden />
-            <span className="min-w-0 flex-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{titre}</span>
+            <span className="min-w-0 flex-1 text-[11px] font-semibold uppercase tracking-wider text-primary">{titre}</span>
             {/* Le compte par rubrique, visible même repliée : sans lui, refermer
                 reviendrait à cacher l'information qu'on cherchait. */}
             <span className="font-mono text-[11px] tabular-nums text-muted-foreground">

@@ -12,6 +12,7 @@ import { estRenseigne } from '@/components/kine/bilan-mesures';
 import { NavDesTests, TestEnGrand } from '@/components/kine/bilan-test';
 import { useEnvoisVideo } from '@/lib/envois-video';
 import { useAthleteSelection } from '@/lib/athlete-selection';
+import { formatJour } from '@/lib/dates-ui';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { toastSaveError } from '@/lib/save-error';
 import { cn } from '@/lib/utils';
@@ -135,10 +136,9 @@ export function BilanView() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
-      {/* ⚠️ COLLANT EN HAUT. Sur téléphone, la progression et le retour sont ce
-          qu'on cherche après avoir déroulé quinze tests ; les laisser filer en haut
-          de page obligerait à remonter tout le formulaire pour les atteindre. */}
-      <header className="sticky top-0 z-10 -mx-1 flex flex-wrap items-center gap-3 border-b border-border bg-background/95 px-1 py-3 backdrop-blur">
+      {/* Le titre de la page : d'où l'on vient, quel bilan. Ce qui suit la
+          progression des tests est plus bas, dans la barre qui colle. */}
+      <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
           // ⚠️ `?vue=bilans` ET NON `/kine` TOUT COURT. Depuis que le suivi a des
@@ -153,12 +153,107 @@ export function BilanView() {
           <ChevronLeft className="h-4 w-4" /> {t("bilan.suiviKine")}
         </button>
         <div className="min-w-0">
-          <h1 className="flex items-center gap-2 text-sm font-semibold tracking-tight">
-            {bilan.statut === 'finalise' && <Lock className="h-3.5 w-3.5 text-muted-foreground" />}
-            Bilan du {bilan.date}
+          <h1 className="flex items-center gap-2 font-display text-2xl font-bold uppercase leading-tight tracking-tight sm:text-3xl">
+            {bilan.statut === 'finalise' && <Lock className="h-5 w-5 text-muted-foreground" />}
+            Bilan du {formatJour(bilan.date)}
           </h1>
-          <p className="font-mono text-xs tabular-nums text-muted-foreground">
-            {bilan.testsRenseignes} / {bilan.testsTotal} tests
+          <p className="text-xs text-muted-foreground">{bilan.modeleNom}</p>
+        </div>
+      </div>
+
+      {bilan.statut === 'finalise' && (
+        <p className="flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-xs text-muted-foreground">
+          <Lock className="h-3.5 w-3.5 shrink-0" />
+          {t("bilan.bilanFinalise")}.
+        </p>
+      )}
+
+      {/* ⚠️ LE DOSSIER, AVANT LES TESTS : ce qu'on sait de l'athlète et ce que le
+          kiné vise. Côte à côte quand l'objectif est là — il ne l'est que pour
+          le kiné. */}
+      <div className={cn('grid gap-4', bilan.objectifKine !== undefined && 'lg:grid-cols-2')}>
+      <section className="rounded-xl border border-border bg-card p-4">
+        <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-primary">
+          {t('bilan.antecedents')}
+        </h2>
+        <Antecedents
+          valeur={bilan.antecedents}
+          lecture={fige}
+          onCommit={v => patch.mutate({ antecedents: v }, { onError: toastSaveError })}
+        />
+      </section>
+
+      {/* ⚠️ L'OBJECTIF DU KINÉ, AU-DESSUS DES TESTS — ce que le praticien vise,
+          et pour quand. La section s'ouvre sur la PRÉSENCE de la clé : brokkr
+          l'omet pour l'athlète et refuse qu'il l'écrive. */}
+      {bilan.objectifKine !== undefined && (
+        <section className="rounded-xl border border-border bg-card p-4">
+          <h2 className="mb-2 flex items-baseline gap-2 text-xs font-semibold uppercase tracking-wide text-primary">
+            {t('bilan.objectifKine')}
+            <span className="font-normal normal-case tracking-normal text-muted-foreground">
+              {t('bilan.partDuKine')}
+            </span>
+          </h2>
+          {fige ? (
+            <p className="whitespace-pre-wrap text-sm text-foreground">
+              {bilan.objectifKine || <span className="text-muted-foreground">{t('bilan.aucunObjectif')}</span>}
+              {bilan.objectifEcheance && (
+                <span className="ml-2 font-mono text-xs tabular-nums text-muted-foreground">
+                  {t('bilan.objectifEcheance')} {bilan.objectifEcheance}
+                </span>
+              )}
+            </p>
+          ) : (
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+              <textarea
+                defaultValue={bilan.objectifKine ?? ''}
+                key={`objectif-${bilan.id}`}
+                rows={1}
+                aria-label={t('bilan.objectifKine')}
+                placeholder={t('bilan.objectifKinePlaceholder')}
+                onBlur={e => {
+                  const v = e.target.value.trim();
+                  if (v !== (bilan.objectifKine ?? '')) {
+                    patch.mutate({ objectifKine: v || null }, { onError: toastSaveError });
+                  }
+                }}
+                className="max-h-[50vh] min-h-10 w-full resize-y rounded-md field-sizing-content border border-border bg-background px-2 py-2 text-sm text-foreground placeholder:text-muted-foreground/60"
+              />
+              <label className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
+                {t('bilan.objectifEcheance')}
+                <input
+                  type="date"
+                  defaultValue={bilan.objectifEcheance ?? ''}
+                  key={`echeance-${bilan.id}`}
+                  // ⚠️ `''` → `null` : un champ date vidé veut dire « pas
+                  // d'échéance », et brokkr refuse la chaîne vide pour une date.
+                  onBlur={e => {
+                    const v = e.target.value || null;
+                    if (v !== (bilan.objectifEcheance ?? null)) {
+                      patch.mutate({ objectifEcheance: v }, { onError: toastSaveError });
+                    }
+                  }}
+                  className="h-10 rounded-md border border-border bg-background px-2 font-mono text-sm tabular-nums text-foreground"
+                />
+              </label>
+            </div>
+          )}
+        </section>
+      )}
+      </div>
+
+      {/* ⚠️ LA BARRE DES TESTS COLLE EN HAUT. La progression, « Reprendre » et
+          « Finaliser » sont ce qu'on cherche après avoir déroulé quinze tests ; les
+          laisser filer obligerait à remonter toute la page pour les atteindre.
+
+          ⚠️ ELLE VIENT APRÈS LES ANTÉCÉDENTS ET L'OBJECTIF, qui ne dépendent pas
+          des tests : placés sous la progression, ils se lisaient comme une étape
+          du décompte. */}
+      <div className="sticky top-0 z-10 -mx-1 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-background/95 px-1 py-3 backdrop-blur">
+        <div className="min-w-0">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-primary">{t('bilan.lesTests')}</h2>
+          <p className="font-mono text-sm tabular-nums text-foreground">
+            {bilan.testsRenseignes} / {bilan.testsTotal}
           </p>
         </div>
         {!fige && (
@@ -286,83 +381,7 @@ export function BilanView() {
             ))}
           </ul>
         )}
-      </header>
-
-      {bilan.statut === 'finalise' && (
-        <p className="flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-xs text-muted-foreground">
-          <Lock className="h-3.5 w-3.5 shrink-0" />
-          {t("bilan.bilanFinalise")}.
-        </p>
-      )}
-
-      <section className="rounded-xl border border-border bg-card p-4">
-        <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-primary">
-          {t('bilan.antecedents')}
-        </h2>
-        <Antecedents
-          valeur={bilan.antecedents}
-          lecture={fige}
-          onCommit={v => patch.mutate({ antecedents: v }, { onError: toastSaveError })}
-        />
-      </section>
-
-      {/* ⚠️ L'OBJECTIF DU KINÉ, AU-DESSUS DES TESTS — ce que le praticien vise,
-          et pour quand. La section s'ouvre sur la PRÉSENCE de la clé : brokkr
-          l'omet pour l'athlète et refuse qu'il l'écrive. */}
-      {bilan.objectifKine !== undefined && (
-        <section className="rounded-xl border border-border bg-card p-4">
-          <h2 className="mb-2 flex items-baseline gap-2 text-xs font-semibold uppercase tracking-wide text-primary">
-            {t('bilan.objectifKine')}
-            <span className="font-normal normal-case tracking-normal text-muted-foreground">
-              {t('bilan.partDuKine')}
-            </span>
-          </h2>
-          {fige ? (
-            <p className="whitespace-pre-wrap text-sm text-foreground">
-              {bilan.objectifKine || <span className="text-muted-foreground">{t('bilan.aucunObjectif')}</span>}
-              {bilan.objectifEcheance && (
-                <span className="ml-2 font-mono text-xs tabular-nums text-muted-foreground">
-                  {t('bilan.objectifEcheance')} {bilan.objectifEcheance}
-                </span>
-              )}
-            </p>
-          ) : (
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
-              <textarea
-                defaultValue={bilan.objectifKine ?? ''}
-                key={`objectif-${bilan.id}`}
-                rows={1}
-                aria-label={t('bilan.objectifKine')}
-                placeholder={t('bilan.objectifKinePlaceholder')}
-                onBlur={e => {
-                  const v = e.target.value.trim();
-                  if (v !== (bilan.objectifKine ?? '')) {
-                    patch.mutate({ objectifKine: v || null }, { onError: toastSaveError });
-                  }
-                }}
-                className="max-h-[50vh] min-h-10 w-full resize-y rounded-md field-sizing-content border border-border bg-background px-2 py-2 text-sm text-foreground placeholder:text-muted-foreground/60"
-              />
-              <label className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
-                {t('bilan.objectifEcheance')}
-                <input
-                  type="date"
-                  defaultValue={bilan.objectifEcheance ?? ''}
-                  key={`echeance-${bilan.id}`}
-                  // ⚠️ `''` → `null` : un champ date vidé veut dire « pas
-                  // d'échéance », et brokkr refuse la chaîne vide pour une date.
-                  onBlur={e => {
-                    const v = e.target.value || null;
-                    if (v !== (bilan.objectifEcheance ?? null)) {
-                      patch.mutate({ objectifEcheance: v }, { onError: toastSaveError });
-                    }
-                  }}
-                  className="h-10 rounded-md border border-border bg-background px-2 font-mono text-sm tabular-nums text-foreground"
-                />
-              </label>
-            </div>
-          )}
-        </section>
-      )}
+      </div>
 
       {/* ⚠️ LA LISTE À GAUCHE, UN TEST EN GRAND À DROITE. 32 tests déroulés font un
           mur où chaque test n'a de place que pour une vignette ; la liste garde la
@@ -371,10 +390,10 @@ export function BilanView() {
           Sur téléphone la liste passe AU-DESSUS, repliée : dépliée d'office, il
           faudrait la faire défiler en entier avant d'atteindre le test. */}
       {courant && athleteId && (
-        <div ref={hautDuTest} className={cn('flex scroll-mt-40 flex-col gap-4',
+        <div ref={hautDuTest} className={cn('flex scroll-mt-32 flex-col gap-4',
           !listeMasquee && 'lg:flex-row lg:items-start lg:gap-8')}>
           <aside className={cn(!listeMasquee
-            && 'lg:sticky lg:top-40 lg:max-h-[calc(100vh-11rem)] lg:w-72 lg:shrink-0 lg:overflow-y-auto')}>
+            && 'lg:sticky lg:top-32 lg:max-h-[calc(100vh-9rem)] lg:w-72 lg:shrink-0 lg:overflow-y-auto')}>
             <button
               type="button"
               onClick={() => { if (listeMasquee) setListeMasquee(false); else setListeOuverte(o => !o); }}

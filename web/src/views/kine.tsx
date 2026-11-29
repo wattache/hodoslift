@@ -43,7 +43,12 @@ function SousOnglets({ vues, active, onChoisir }: {
 }) {
   const { t } = useTranslation();
   return (
-    <div role="tablist" aria-label={t('suiviKine.sections')} className="flex flex-wrap gap-1.5">
+    // ⚠️ UN SEUL BLOC À TROIS CASES, pas trois pastilles pleines. Ce sont des
+    // sous-onglets, sous les onglets de l'athlète : une pastille dorée pleine
+    // pesait plus lourd que l'onglet « Suivi kiné » qui la contient. Même forme
+    // que les autres sélecteurs des écrans kiné (mesure, vitesse de lecture).
+    <div role="tablist" aria-label={t('suiviKine.sections')}
+         className="inline-flex self-start divide-x divide-border overflow-hidden rounded-lg border border-border bg-card">
       {vues.map(v => (
         <button
           key={v.cle}
@@ -57,10 +62,10 @@ function SousOnglets({ vues, active, onChoisir }: {
           aria-controls={`suivi-${v.cle}`}
           onClick={() => onChoisir(v.cle)}
           className={cn(
-            'h-9 rounded-full border px-4 text-xs font-medium transition-colors',
+            'h-10 px-4 text-sm transition-colors',
             v.cle === active
-              ? 'border-transparent bg-primary text-primary-foreground'
-              : 'border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground',
+              ? 'bg-primary/15 font-semibold text-primary'
+              : 'text-muted-foreground hover:bg-accent hover:text-foreground',
           )}
         >
           {v.libelle}

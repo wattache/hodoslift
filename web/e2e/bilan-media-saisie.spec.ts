@@ -19,7 +19,8 @@ import { expect, test } from '@playwright/test';
 async function ouvrirLeBilan(page: import('@playwright/test').Page) {
   await page.goto('/kine');
   await page.getByRole('tab', { name: /Bilans/ }).click();
-  await page.getByRole('button', { name: /Bilan complet/ }).first().click();
+  // Une carte par bilan : on y entre par son bouton, « Reprendre » tant qu'il est en cours.
+  await page.getByRole('button', { name: 'Reprendre' }).first().click();
 }
 
 /** Le bilan n'affiche qu'UN test à la fois : on y va par la liste des tests. */

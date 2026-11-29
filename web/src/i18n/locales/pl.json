@@ -532,7 +532,9 @@
     "tuPeuxContinuer": "możesz przejść do następnego testu",
     "choisirLaVideoDe": "Wybierz wideo: {{vue}}",
     "masquerLaListe": "Ukryj listę",
-    "replierLaRubrique": "Zwiń lub rozwiń: {{libelle}}"
+    "replierLaRubrique": "Zwiń lub rozwiń: {{libelle}}",
+    "lesTests": "Testy",
+    "reprendre": "Wznów"
   },
   "blocTableau": {
     "absent": "nie zaplanowano w tym tygodniu",
@@ -1990,7 +1992,9 @@
     "supprimerLeBilanDu": "Usunąć badanie z {{date}}?",
     "televerser": "Prześlij",
     "vignetteIndisponible": "Miniatura niedostępna — magazyn nie odpowiedział",
-    "ajouterUnePhoto": "Dodaj zdjęcie"
+    "ajouterUnePhoto": "Dodaj zdjęcie",
+    "enCours": "W toku",
+    "finalise": "Zakończony"
   },
   "tracker": {
     "allFilled": "Wszystko wypełnione",

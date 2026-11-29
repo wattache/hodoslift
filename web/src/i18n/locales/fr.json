@@ -495,7 +495,9 @@
     "tuPeuxContinuer": "tu peux passer au test suivant",
     "choisirLaVideoDe": "Choisir la vidéo de {{vue}}",
     "masquerLaListe": "Masquer la liste",
-    "replierLaRubrique": "Replier ou déplier {{libelle}}"
+    "replierLaRubrique": "Replier ou déplier {{libelle}}",
+    "lesTests": "Les tests",
+    "reprendre": "Reprendre"
   },
   "blocTableau": {
     "absent": "non prescrit cette semaine",
@@ -1863,7 +1865,9 @@
     "supprimerLeBilanDu": "Supprimer le bilan du {{date}} ?",
     "televerser": "Téléverser",
     "vignetteIndisponible": "Vignette indisponible — le stockage n’a pas répondu",
-    "ajouterUnePhoto": "Ajouter une photo"
+    "ajouterUnePhoto": "Ajouter une photo",
+    "enCours": "En cours",
+    "finalise": "Finalisé"
   },
   "tracker": {
     "allFilled": "Tout est rempli",

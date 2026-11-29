@@ -495,7 +495,9 @@
     "tuPeuxContinuer": "you can move on to the next test",
     "choisirLaVideoDe": "Choose the {{vue}} video",
     "masquerLaListe": "Hide the list",
-    "replierLaRubrique": "Collapse or expand {{libelle}}"
+    "replierLaRubrique": "Collapse or expand {{libelle}}",
+    "lesTests": "Tests",
+    "reprendre": "Resume"
   },
   "blocTableau": {
     "absent": "not prescribed this week",
@@ -1863,7 +1865,9 @@
     "supprimerLeBilanDu": "Delete the assessment of {{date}}?",
     "televerser": "Upload",
     "vignetteIndisponible": "Thumbnail unavailable — storage did not respond",
-    "ajouterUnePhoto": "Add a photo"
+    "ajouterUnePhoto": "Add a photo",
+    "enCours": "In progress",
+    "finalise": "Finalised"
   },
   "tracker": {
     "allFilled": "All filled in",
