@@ -124,6 +124,25 @@ def _jamais_la_base_de_env(monkeypatch):
     monkeypatch.setattr(db_mod, "get_engine", _postgres_sans_fixture)
 
 
+@pytest.fixture(autouse=True)
+def _jamais_le_seau_de_env(monkeypatch):
+    """⚠️ AUCUN TEST NE PARLE À UN VRAI SEAU, QUEL QUE SOIT LE `.env` DU POSTE.
+
+    `.env` peut nommer le seau des vidéos de bilan — le VRAI, celui de la
+    production — pour éprouver l'envoi en local. Sans cette garde, la suite le
+    lirait et ouvrirait de vraies sessions d'envoi dans un seau de données de
+    santé : c'est arrivé, et c'est la spec « sans seau configuré » qui l'a dit en
+    rendant 201 au lieu de 503. Les specs qui ont besoin d'un seau remplacent les
+    fonctions de `videotheque` ; les autres n'en ont pas."""
+    from app.kine import videotheque
+    from app.socle.config import settings
+
+    monkeypatch.setattr(settings, "bilan_videos_bucket", "")
+    videotheque._seau.cache_clear()
+    yield
+    videotheque._seau.cache_clear()
+
+
 # --------------------------------------------------------------------------- #
 # Postgres RÉEL (testcontainers) — préparation FRE-12
 #
