@@ -219,8 +219,8 @@ def patch_resultat(athlete_id: str, bilan_id: UuidDeChemin,
     ⚠️ Le commentaire du kiné passe par cette route, mais ne s'écrit que par le
     kiné de l'athlète.
 
-    ⚠️ LE CÔTÉ N'EXISTE QUE SOUS UNE GÊNE OU UNE DOULEUR, où son absence dit « des
-    deux côtés ». La règle se juge sur le ressenti tel qu'il SERA après l'écriture ;
+    ⚠️ LE CÔTÉ — gauche, droite ou les deux — N'EXISTE QUE SOUS UNE GÊNE OU UNE
+    DOULEUR. La règle se juge sur le ressenti tel qu'il SERA après l'écriture ;
     et un ressenti qui quitte la gêne ou la douleur emporte le côté — sinon un RAS
     garderait un côté qu'aucun écran ne montre.
 

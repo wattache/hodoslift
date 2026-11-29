@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { Check, ChevronLeft, ChevronRight, ImageOff, Lock, Video } from 'lucide-react';
 
 import type { BilanResultat } from '@/api/types';
-import { RESSENTIS, estRenseigne, versNombre, versTexte } from './bilan-mesures';
+import {
+  RESSENTIS, coteDe, cotesCoches, estRenseigne, versNombre, versTexte,
+} from './bilan-mesures';
 import { VideosDuTest } from './bilan-videos';
 import { cn } from '@/lib/utils';
 
@@ -240,19 +242,22 @@ export function TestEnGrand({
           ))}
         </div>
 
-        {/* ⚠️ LE CÔTÉ N'EXISTE QUE SOUS UNE GÊNE OU UNE DOULEUR, et ne rien
-            cocher veut dire « des deux côtés » — c'est écrit sous les cases,
-            parce que l'absence de choix n'a ce sens-là nulle part ailleurs.
-            brokkr refuse un côté sous un RAS : la ligne n'apparaît donc pas. */}
+        {/* ⚠️ LE CÔTÉ N'EXISTE QUE SOUS UNE GÊNE OU UNE DOULEUR : brokkr le refuse
+            sous un RAS, la ligne n'apparaît donc pas ailleurs.
+
+            ⚠️ DEUX CASES QUI SE COCHENT ENSEMBLE. « Des deux côtés » se dit en
+            cochant les deux — ne rien cocher pour le dire déroutait. Aucune case
+            cochée veut seulement dire que le côté n'est pas précisé. */}
         {aUnCote && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <span className="text-sm text-muted-foreground">{traduire('bilan.deQuelCote')}</span>
             <div role="group" aria-label={traduire('bilan.deQuelCote')} className="flex gap-2">
               {COTES.map(cote => {
-                const coche = resultat.cote === cote;
+                const coches = cotesCoches(resultat.cote);
+                const coche = coches[cote];
                 return (
                   <button key={cote} type="button" disabled={lecture} aria-pressed={coche}
-                          onClick={() => onEcrire({ cote: coche ? null : cote })}
+                          onClick={() => onEcrire({ cote: coteDe({ ...coches, [cote]: !coche }) })}
                           className={cn(
                             'inline-flex h-11 items-center gap-2 rounded-lg border px-4 text-sm transition-colors',
                             coche
@@ -266,9 +271,6 @@ export function TestEnGrand({
                 );
               })}
             </div>
-            {resultat.cote == null && (
-              <span className="text-xs text-muted-foreground">{traduire('bilan.rienDeCocheLesDeux')}</span>
-            )}
           </div>
         )}
 

@@ -556,9 +556,9 @@ _PART_BILAN = {"objectifKine", "objectifEcheance"}
 # --------------------------------------------------------------------------- #
 # LE CÔTÉ D'UNE GÊNE OU D'UNE DOULEUR
 #
-# ⚠️ L'ABSENCE de côté n'est pas « pas précisé » : sous une gêne ou une douleur,
-# elle dit « des deux côtés ». Le côté n'existe donc que sous l'un de ces deux
-# ressentis, et il part avec eux.
+# Un côté, les deux, ou rien de dit — trois états distincts : « les deux »
+# s'écrit. Le côté n'existe que sous une gêne ou une douleur, et il part avec
+# elles.
 # --------------------------------------------------------------------------- #
 
 def _ecrire(client, bilan, rid, **corps):
@@ -577,7 +577,7 @@ def _cote_en_base(monde, rid):
 
 
 @pytest.mark.parametrize("ressenti", ["gene", "douleur"])
-@pytest.mark.parametrize("cote", ["gauche", "droite"])
+@pytest.mark.parametrize("cote", ["gauche", "droite", "les_deux"])
 def test_le_CÔTÉ_s_écrit_avec_la_gêne_ou_la_douleur(auth_as, monde, ressenti, cote):
     """Dans le MÊME envoi, sur un résultat encore vierge : la règle se juge sur le
     ressenti tel qu'il sera, pas sur celui d'avant."""
@@ -594,7 +594,7 @@ def test_le_côté_se_pose_APRÈS_le_ressenti(auth_as, monde):
     bilan = _creer(client, monde)
     rid = _resultat(bilan, "Grip")["id"]
     assert _ecrire(client, bilan, rid, ressenti="gene").status_code == 200
-    assert _relu(client, bilan, rid)["cote"] is None, "sans côté : des deux côtés"
+    assert _relu(client, bilan, rid)["cote"] is None, "rien n'a été dit du côté"
     assert _ecrire(client, bilan, rid, cote="droite").status_code == 200
     assert _relu(client, bilan, rid)["cote"] == "droite"
 
@@ -603,6 +603,7 @@ def test_le_côté_se_pose_APRÈS_le_ressenti(auth_as, monde):
     (None, {"cote": "gauche"}),                       # aucun ressenti posé
     ("ras", {"cote": "gauche"}),                      # un RAS déjà posé
     ("douleur", {"ressenti": "ras", "cote": "gauche"}),   # le côté ET la sortie
+    ("ras", {"cote": "les_deux"}),
     ("gene", {"ressenti": None, "cote": "droite"}),
 ])
 def test_le_CÔTÉ_est_REFUSÉ_hors_gêne_et_douleur(auth_as, monde, avant, corps):
@@ -647,7 +648,7 @@ def test_passer_de_GÊNE_à_DOULEUR_garde_le_côté(auth_as, monde):
     assert _relu(client, bilan, rid)["cote"] == "gauche"
 
 
-def test_le_côté_se_RETIRE_seul_pour_dire_les_deux(auth_as, monde):
+def test_le_côté_se_RETIRE_seul_sans_toucher_au_ressenti(auth_as, monde):
     client = auth_as(uid="uid-1")
     bilan = _creer(client, monde)
     rid = _resultat(bilan, "Grip")["id"]
@@ -668,13 +669,31 @@ def test_un_autre_champ_ne_touche_PAS_au_côté(auth_as, monde):
     assert _relu(client, bilan, rid)["cote"] == "droite"
 
 
-def test_il_n_y_a_PAS_de_troisième_côté(auth_as, monde):
-    """« Les deux » ne s'écrit pas : c'est l'absence qui le dit."""
+def test_LES_DEUX_côtés_se_disent_et_ne_sont_pas_une_absence(auth_as, monde):
+    """⚠️ Gauche et droite se cochent ensemble à l'écran. « Les deux » est une
+    valeur À PART de « rien de dit » : passer de l'une à l'autre se voit en base."""
     client = auth_as(uid="uid-1")
     bilan = _creer(client, monde)
     rid = _resultat(bilan, "Grip")["id"]
-    r = _ecrire(client, bilan, rid, ressenti="gene", cote="les_deux")
-    assert r.status_code == 422
+    assert _ecrire(client, bilan, rid, ressenti="douleur", cote="les_deux").status_code == 200
+    assert _cote_en_base(monde, rid) == "les_deux"
+    assert _relu(client, bilan, rid)["cote"] == "les_deux"
+    # Décocher un côté : il en reste un.
+    assert _ecrire(client, bilan, rid, cote="droite").status_code == 200
+    assert _cote_en_base(monde, rid) == "droite"
+    # Et « les deux » part avec la douleur, comme un côté seul.
+    assert _ecrire(client, bilan, rid, cote="les_deux").status_code == 200
+    assert _ecrire(client, bilan, rid, ressenti="ras").status_code == 200
+    assert _cote_en_base(monde, rid) is None
+
+
+@pytest.mark.parametrize("cote", ["milieu", "", "Gauche", "gauche,droite"])
+def test_un_côté_INCONNU_est_refusé(auth_as, monde, cote):
+    client = auth_as(uid="uid-1")
+    bilan = _creer(client, monde)
+    rid = _resultat(bilan, "Grip")["id"]
+    assert _ecrire(client, bilan, rid, ressenti="gene", cote=cote).status_code == 422
+    assert _cote_en_base(monde, rid) is None
 
 
 # --------------------------------------------------------------------------- #

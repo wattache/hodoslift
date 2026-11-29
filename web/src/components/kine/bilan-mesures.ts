@@ -54,3 +54,24 @@ export function estRenseigne(r: BilanResultat | undefined): boolean {
 export function versTexte(v: number | null | undefined): string {
   return v == null ? '' : String(v);
 }
+
+type Cote = BilanResultat['cote'];
+
+/** Le côté d'une gêne ou d'une douleur, tel que l'écran le montre : DEUX cases,
+ *  qui se cochent ensemble.
+ *
+ *  ⚠️ LE CONTRAT, LUI, PORTE UNE SEULE VALEUR — `gauche`, `droite`, `les_deux`, ou
+ *  `null` quand rien n'est dit. Ces deux fonctions sont la seule traduction entre
+ *  les deux formes : « les deux » s'écrit, il ne se déduit jamais d'une absence. */
+export function cotesCoches(cote: Cote | undefined): { gauche: boolean; droite: boolean } {
+  return {
+    gauche: cote === 'gauche' || cote === 'les_deux',
+    droite: cote === 'droite' || cote === 'les_deux',
+  };
+}
+
+export function coteDe({ gauche, droite }: { gauche: boolean; droite: boolean }): Cote {
+  if (gauche && droite) return 'les_deux';
+  if (gauche) return 'gauche';
+  return droite ? 'droite' : null;
+}

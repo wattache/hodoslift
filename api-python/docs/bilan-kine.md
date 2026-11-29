@@ -159,12 +159,15 @@ comme « renseigné » — le compteur est lu par l'athlète.
 
 ### 3.10 Le côté d'une gêne ou d'une douleur
 
-Un seul ressenti par test, et un champ `cote` : `gauche`, `droite`, ou rien.
+Un seul ressenti par test, et un champ `cote` : `gauche`, `droite`, `les_deux`,
+ou rien.
 
-⚠️ **Rien ne veut pas dire « pas précisé » : sous une gêne ou une douleur,
-l'absence de côté dit « des deux côtés ».** Il n'y a donc pas de troisième
-valeur, qui ferait deux écritures pour un même état. Corollaire : le côté
-n'existe QUE sous une gêne ou une douleur. Le routeur le refuse ailleurs
+⚠️ **« Les deux » s'écrit, il ne se déduit pas d'une absence.** À l'écran,
+gauche et droite sont deux cases qui se cochent ensemble ; sans case cochée, le
+côté n'est simplement pas précisé. (La première forme faisait dire « les deux » à
+l'absence de côté : à l'usage, ne rien cocher pour le dire déroutait.)
+
+Le côté n'existe QUE sous une gêne ou une douleur. Le routeur le refuse ailleurs
 (422 `cote_sans_gene_ni_douleur`), l'efface quand le ressenti repasse à RAS, et
 la base tient la même règle par un CHECK pour ce qui écrit sans passer par lui.
 

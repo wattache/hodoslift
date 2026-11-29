@@ -304,8 +304,7 @@ CODES: dict[str, str] = {
     ),
     "test_non_bilateral": "Ce test n'a qu'un seul résultat : une mesure droite n'a pas de sens.",
     "test_sans_mesure": "Ce test ne se mesure pas : seul le ressenti est attendu.",
-    # ⚠️ Sous une gêne ou une douleur, l'ABSENCE de côté dit « des deux côtés » :
-    # un côté posé sous un RAS ne serait montré nulle part.
+    # Un côté posé sous un RAS ne serait montré nulle part.
     "cote_sans_gene_ni_douleur": "Un côté ne se donne que sous une gêne ou une douleur.",
     "vue_non_demandee": "Ce test ne demande pas de vidéo sous cet angle.",
     # Le navigateur dit avoir fini, le seau ne porte pas le fichier.

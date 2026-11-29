@@ -926,13 +926,14 @@ CREATE TABLE bilan_resultats (
     recherche     text
         CONSTRAINT bilan_resultats_recherche_non_vide CHECK (btrim(recherche) <> ''),
 
-    -- ⚠️ LE CÔTÉ DE LA GÊNE OU DE LA DOULEUR, ET NULL N'EST PAS « PAS PRÉCISÉ » :
-    -- sous une gêne ou une douleur, l'absence de côté dit « des deux côtés ».
-    -- Le côté n'existe donc que sous l'un de ces deux ressentis ; le routeur
-    -- l'efface quand le ressenti repasse à RAS, et le CHECK tient la règle pour
-    -- ce qui écrit sans passer par lui.
+    -- ⚠️ LE CÔTÉ DE LA GÊNE OU DE LA DOULEUR : un côté, les deux, ou NULL — rien
+    -- de dit. Trois états distincts : « les deux » s'ÉCRIT, il ne se déduit pas
+    -- d'une absence. Le côté n'existe que sous une gêne ou une douleur ; le
+    -- routeur l'efface quand le ressenti repasse à RAS, et le CHECK tient la
+    -- règle pour ce qui écrit sans passer par lui.
     cote          text
-        CONSTRAINT bilan_resultats_cote_connu CHECK (cote IN ('gauche', 'droite')),
+        CONSTRAINT bilan_resultats_cote_connu
+        CHECK (cote IN ('gauche', 'droite', 'les_deux')),
     CONSTRAINT bilan_resultats_cote_sous_gene_ou_douleur
         CHECK (cote IS NULL OR ressenti IN ('gene', 'douleur')),
 

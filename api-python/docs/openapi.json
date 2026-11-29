@@ -10268,7 +10268,7 @@
           "bilans"
         ],
         "summary": "Patch Resultat",
-        "description": "Renseigne UN résultat.\n\nAppelé à chaque frappe, et idempotent : la ligne existe déjà (créée avec le\nbilan), on la met à jour.\n\n⚠️ Un test non bilatéral n'a pas de côté DROIT (§3.5), et c'est l'INSTANTANÉ\nqui en décide, pas le modèle courant : un bilan ouvert garde ce qui a été\ndemandé à l'athlète.\n\n⚠️ Un test SANS MESURE n'en reçoit pas : la valeur ne serait affichée ni\ncomparée nulle part — invisible, donc jamais corrigée.\n\n⚠️ Le commentaire du kiné passe par cette route, mais ne s'écrit que par le\nkiné de l'athlète.\n\n⚠️ LE CÔTÉ N'EXISTE QUE SOUS UNE GÊNE OU UNE DOULEUR, où son absence dit « des\ndeux côtés ». La règle se juge sur le ressenti tel qu'il SERA après l'écriture ;\net un ressenti qui quitte la gêne ou la douleur emporte le côté — sinon un RAS\ngarderait un côté qu'aucun écran ne montre.\n\nRaises:\n    ErreurMetier: `champs_reserves_au_kine` (403), `bilan_deja_finalise` (409),\n        `resultat_introuvable` (404), `test_non_bilateral` (422),\n        `test_sans_mesure` (422), `cote_sans_gene_ni_douleur` (422).",
+        "description": "Renseigne UN résultat.\n\nAppelé à chaque frappe, et idempotent : la ligne existe déjà (créée avec le\nbilan), on la met à jour.\n\n⚠️ Un test non bilatéral n'a pas de côté DROIT (§3.5), et c'est l'INSTANTANÉ\nqui en décide, pas le modèle courant : un bilan ouvert garde ce qui a été\ndemandé à l'athlète.\n\n⚠️ Un test SANS MESURE n'en reçoit pas : la valeur ne serait affichée ni\ncomparée nulle part — invisible, donc jamais corrigée.\n\n⚠️ Le commentaire du kiné passe par cette route, mais ne s'écrit que par le\nkiné de l'athlète.\n\n⚠️ LE CÔTÉ — gauche, droite ou les deux — N'EXISTE QUE SOUS UNE GÊNE OU UNE\nDOULEUR. La règle se juge sur le ressenti tel qu'il SERA après l'écriture ;\net un ressenti qui quitte la gêne ou la douleur emporte le côté — sinon un RAS\ngarderait un côté qu'aucun écran ne montre.\n\nRaises:\n    ErreurMetier: `champs_reserves_au_kine` (403), `bilan_deja_finalise` (409),\n        `resultat_introuvable` (404), `test_non_bilateral` (422),\n        `test_sans_mesure` (422), `cote_sans_gene_ni_douleur` (422).",
         "operationId": "patch_resultat_athletes__athlete_id__bilans__bilan_id__resultats__resultat_id__patch",
         "security": [
           {
@@ -21466,7 +21466,8 @@
                 "type": "string",
                 "enum": [
                   "gauche",
-                  "droite"
+                  "droite",
+                  "les_deux"
                 ]
               },
               {
@@ -21660,7 +21661,8 @@
                 "type": "string",
                 "enum": [
                   "gauche",
-                  "droite"
+                  "droite",
+                  "les_deux"
                 ]
               },
               {

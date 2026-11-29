@@ -28,9 +28,9 @@ Ressenti = Literal["ras", "douleur", "gene"]
 # `None` : chaque lecteur interpréterait le vide à sa façon.
 Mesure = Literal["aucune", "reps", "secondes"]
 Vue = Literal["face", "profil", "dos"]
-# ⚠️ PAS DE « les deux » : sous une gêne ou une douleur, l'ABSENCE de côté le dit.
-# Un troisième littéral ferait deux écritures pour un même état.
-Cote = Literal["gauche", "droite"]
+# ⚠️ « LES DEUX » S'ÉCRIT, il ne se déduit pas d'une absence : `None` veut dire
+# que rien n'a été dit du côté. À l'écran, gauche et droite se cochent ensemble.
+Cote = Literal["gauche", "droite", "les_deux"]
 
 # Ce que le test RECHERCHE, à côté du protocole qui dit quoi faire. Le vide est
 # replié sur `None` : la colonne refuse `''`.
@@ -280,7 +280,7 @@ class ResultatLu(BaseModel):
     ordre: int | None
 
     ressenti: Ressenti | None
-    # ⚠️ `None` sous une gêne ou une douleur = DES DEUX CÔTÉS (cf. `Cote`).
+    # `None` = rien de dit sur le côté (cf. `Cote`).
     cote: Cote | None
     detail: str | None
     # ⚠️ NULL ≠ 0, jusqu'ici. `None` = test non réalisé ; `0` = réalisé, échec
