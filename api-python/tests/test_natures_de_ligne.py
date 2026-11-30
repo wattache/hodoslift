@@ -564,3 +564,92 @@ def test_le_kine_ne_redate_pas_les_semaines(monde):
     assert r.status_code == 200, r.text[:300]
     assert pg.execute(text("SELECT start_date::text FROM training_weeks WHERE id = CAST(:w AS uuid)"),
                       {"w": semaine}).scalar() == debut
+
+
+# --------------------------------------------------------------------------- #
+# LA CHARPENTE — au coach ; le kiné crée une semaine, par la trame
+# --------------------------------------------------------------------------- #
+
+def _charpente(conn) -> dict:
+    """Un objet de chaque niveau de p1, et le compte de chacun — le témoin."""
+    un = lambda sql: str(conn.execute(text(sql)).scalar())
+    return {
+        "macro": un("SELECT id FROM training_macros WHERE program_id = 'p1' ORDER BY number LIMIT 1"),
+        "bloc": un("SELECT b.id FROM training_blocks b JOIN training_macros m ON m.id = b.macro_id "
+                   "WHERE m.program_id = 'p1' ORDER BY b.number LIMIT 1"),
+        "semaine": un("SELECT w.id FROM training_weeks w JOIN training_blocks b ON b.id = w.block_id "
+                      "JOIN training_macros m ON m.id = b.macro_id WHERE m.program_id = 'p1' "
+                      "ORDER BY w.number LIMIT 1"),
+        "seance": un("SELECT s.id FROM training_sessions s JOIN training_weeks w ON w.id = s.week_id "
+                     "JOIN training_blocks b ON b.id = w.block_id JOIN training_macros m ON m.id = b.macro_id "
+                     "WHERE m.program_id = 'p1' ORDER BY s.position LIMIT 1"),
+    }
+
+
+def _comptes(conn) -> tuple:
+    return tuple(conn.execute(text(
+        "SELECT (SELECT count(*) FROM training_macros), (SELECT count(*) FROM training_blocks), "
+        "(SELECT count(*) FROM training_weeks), (SELECT count(*) FROM training_sessions), "
+        "(SELECT count(*) FROM training_exercises), (SELECT count(*) FROM block_objectives)")).one())
+
+
+# (geste, méthode, chemin, corps) — CHAQUE route de la charpente, une par une : une
+# route oubliée sous l'ancienne porte ferait tomber SA case, pas les autres.
+_CHARPENTE = [
+    ("créer un macro", "post", "/macros", {"name": "M"}),
+    ("renommer un macro", "patch", "/macros/{macro}", {"name": "VOLÉ"}),
+    ("supprimer un macro", "delete", "/macros/{macro}", None),
+    ("créer un bloc", "post", "/macros/{macro}/blocks", {"name": "B"}),
+    ("renommer un bloc", "patch", "/blocks/{bloc}", {"name": "VOLÉ"}),
+    ("supprimer un bloc", "delete", "/blocks/{bloc}", None),
+    ("remplacer les objectifs", "put", "/blocks/{bloc}/objectives", {"objectives": []}),
+    ("créer une semaine LIBRE", "post", "/blocks/{bloc}/weeks", {"weekNumber": 9, "sessions": []}),
+    ("remplir une semaine", "put", "/weeks/{semaine}/content", {"sessions": []}),
+    ("supprimer une semaine", "delete", "/weeks/{semaine}", None),
+    ("créer une séance", "post", "/weeks/{semaine}/sessions", {"name": "J9"}),
+    ("supprimer une séance", "delete", "/sessions/{seance}", None),
+    ("réordonner les séances", "put", "/weeks/{semaine}/sessions/order", {"ids": []}),
+    ("faire rédiger la trame", "post", "/blocks/{bloc}/base/proposal", {"text": "x", "base": {}}),
+]
+
+
+@pytest.mark.parametrize("geste", _CHARPENTE, ids=[g[0] for g in _CHARPENTE])
+def test_la_charpente_du_programme_est_au_coach(arbre, geste):
+    """Macros, blocs, séances, et tout ce qui supprime ou crée LIBREMENT : le
+    kiné de l'athlète y lit tout et n'y écrit rien. Rien ne bouge.
+
+    MUTATION QUI ROUGIT : `kine` remis dans le mode `coach_seul` (`authz._MODES`)."""
+    _, methode, chemin, corps = geste
+    ids = _charpente(arbre)
+    avant = _comptes(arbre)
+    r = getattr(client_de(_KINE), methode)(
+        "/programs/p1" + chemin.format(**ids), headers=AUTH, **({"json": corps} if corps is not None else {}))
+    assert r.status_code == 403, r.text[:300]
+    assert r.json()["code"] == "programme_hors_perimetre"
+    assert _comptes(arbre) == avant
+
+
+def test_le_kine_cree_une_semaine_par_la_trame(monde):
+    """Les DEUX gestes qui tirent une semaine de la trame lui restent : générer la
+    semaine 1, et ajouter la suivante. Une semaine née ainsi suit la répartition
+    des jours du coach — c'est ce qui la distingue d'une création libre.
+
+    MUTATION QUI ROUGIT : `generate_week` ou `create_next_week` passée sous `coach_seul`."""
+    assert _ecrire(monde, _COACH, _trame()).status_code == 200
+    _assigner(monde, _KINE)
+    kine = client_de(_KINE)
+    assert _ecrire(monde, _KINE, _base(accessories=[
+        _accessoire("LEG CURL", "J1", kind="rehab")])).status_code == 200
+
+    r = kine.post(f"/programs/p1/blocks/{monde['bloc']}/generate-week", headers=AUTH)
+    assert r.status_code == 201, r.text[:300]
+    j1 = _seances(monde)["J1"]
+    # La séance du coach, avec SON exercice en tête : elle vient de la trame entière.
+    assert [(n, k) for n, k, _ in _lignes_de(monde, j1)] == [
+        ("LEG CURL", "rehab"), ("SQUAT", "training"), ("CURL", "training")]
+
+    r = kine.post(f"/programs/p1/blocks/{monde['bloc']}/next-week", headers=AUTH)
+    assert r.status_code == 201, r.text[:300]
+    assert monde["pg"].execute(text(
+        "SELECT count(*) FROM training_weeks WHERE block_id = CAST(:b AS uuid)"),
+        {"b": monde["bloc"]}).scalar() == 2

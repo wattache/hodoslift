@@ -247,7 +247,7 @@ CODES: dict[str, str] = {
     "reserve_aux_membres": "Ce compte n'a aucun lien avec l'application.",
     "athlete_hors_perimetre": "Cet athlète n'est pas suivi par l'appelant.",
     "programme_hors_perimetre": "Ce programme n'appartient pas à l'appelant.",
-    "champs_reserves_au_staff": "L'athlète a tenté d'écrire des champs qui ne sont pas les siens.",
+    "champs_reserves_au_staff": "L'appelant a tenté d'écrire des champs de structure qui ne sont pas les siens.",
     "prescription_reservee_au_staff": "L'athlète a tenté d'écrire une prescription (FRE-52).",
     # Le coach sur une ligne kiné, le kiné sur une ligne du coach : chacun lit les
     # lignes de l'autre, aucun n'y écrit (`perimetre.NATURES_PAR_ROLE`).

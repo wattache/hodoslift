@@ -151,31 +151,34 @@ _ROUTES = [
         "macro : renommer",
         "patch", "/programs/p1/macros/{macro}", {"name": "VOLÉ"},
         "SELECT name::text FROM training_macros WHERE id = CAST(:id AS uuid)", "macro", "VOLÉ",
-        {"coach": 200, "athlete": 403, "kine": 200, "kine_etranger": 403, "inconnu": 403},
+        # ⚠️ LA CHARPENTE EST AU COACH (`coach_seul`) : son kiné y lit tout et n'y
+        # écrit rien. C'est la colonne `kine` de ces lignes-ci qui le montre.
+        {"coach": 200, "athlete": 403, "kine": 403, "kine_etranger": 403, "inconnu": 403},
     ),
     (
         "bloc : renommer",
         "patch", "/programs/p1/blocks/{bloc}", {"name": "VOLÉ"},
         "SELECT name::text FROM training_blocks WHERE id = CAST(:id AS uuid)", "bloc", "VOLÉ",
-        {"coach": 200, "athlete": 403, "kine": 200, "kine_etranger": 403, "inconnu": 403},
+        {"coach": 200, "athlete": 403, "kine": 403, "kine_etranger": 403, "inconnu": 403},
     ),
     (
         "semaine : renommer (champ COACH)",
         "patch", "/programs/p1/weeks/{semaine}", {"name": "VOLÉ"},
         "SELECT name::text FROM training_weeks WHERE id = CAST(:id AS uuid)", "semaine", "VOLÉ",
-        # 403 pour l'athlète par le PÉRIMÈTRE PAR CHAMP (il a bien accès à la
-        # route), 403 pour les étrangers par le MODE. Même code, deux étages.
-        {"coach": 200, "athlete": 403, "kine": 200, "kine_etranger": 403, "inconnu": 403},
+        # 403 pour l'athlète ET pour le kiné par le PÉRIMÈTRE PAR CHAMP (ils ont
+        # bien accès à la route), 403 pour les étrangers par le MODE. Même code,
+        # deux étages.
+        {"coach": 200, "athlete": 403, "kine": 403, "kine_etranger": 403, "inconnu": 403},
     ),
     (
         "semaine : son poids (champ ATHLÈTE)",
         "patch", "/programs/p1/weeks/{semaine}", {"athleteWeightKg": 77.5},
         "SELECT athlete_weight_kg::text FROM training_weeks WHERE id = CAST(:id AS uuid)",
         "semaine", "77.5",
-        # Le poids de la semaine est un champ que l'ATHLÈTE saisit, et que le
-        # STAFF peut corriger — le coach le pouvait déjà, le kiné le peut aussi.
-        # Ce n'est pas « le kiné est le patient », c'est « le kiné programme ».
-        {"coach": 200, "athlete": 200, "kine": 200, "kine_etranger": 403, "inconnu": 403},
+        # Le poids de la semaine est un champ que l'ATHLÈTE saisit, et que son
+        # COACH peut corriger. Le kiné programme ses lignes : il ne corrige pas
+        # la semaine.
+        {"coach": 200, "athlete": 200, "kine": 403, "kine_etranger": 403, "inconnu": 403},
     ),
     (
         "séance : forme du jour (champ ATHLÈTE)",
@@ -183,7 +186,7 @@ _ROUTES = [
         "patch", "/programs/p1/sessions/{seance}", {"formOfTheDay": 2},
         "SELECT form_of_the_day::text FROM training_sessions WHERE id = CAST(:id AS uuid)",
         "seance", "2",
-        {"coach": 200, "athlete": 200, "kine": 200, "kine_etranger": 403, "inconnu": 403},
+        {"coach": 200, "athlete": 200, "kine": 403, "kine_etranger": 403, "inconnu": 403},
     ),
     (
         "ligne : la charge",
@@ -229,7 +232,8 @@ _ROUTES = [
         "delete", "/programs/p1/weeks/{semaine}", None,
         "SELECT count(*)::text FROM training_weeks WHERE id = CAST(:id AS uuid)",
         "semaine", "0",
-        {"coach": 200, "athlete": 403, "kine": 200, "kine_etranger": 403, "inconnu": 403},
+        # Supprimer une semaine emporte les lignes du coach : le kiné ne le fait pas.
+        {"coach": 200, "athlete": 403, "kine": 403, "kine_etranger": 403, "inconnu": 403},
     ),
 ]
 
@@ -300,24 +304,18 @@ def test_le_kine_ne_lit_pas_le_programme_d_un_AUTRE_athlete(monde):
 
 def test_un_objet_d_un_AUTRE_programme_reste_introuvable_pour_le_kine(monde):
     """404 ICI, et non 403 : `require_program_access` laisse passer (kine-1 EST
-    le kiné de p1), mais l'objet visé appartient à p2 — `_verifier` ne confirme
-    pas son existence. Les deux étages de refus sont distincts et le restent."""
-    cible = _ids(monde, "p2")["macro"]
-    avant = monde.execute(text(
-        "SELECT name FROM training_macros WHERE id = CAST(:i AS uuid)"), {"i": cible}).scalar()
-    r = _client("kine-1").patch(f"/programs/p1/macros/{cible}",
-                                json={"name": "VOLÉ"}, headers=_AUTH)
-    # 403 : le kiné n'a de toute façon pas le mode d'écriture. L'important est
-    # que rien ne bouge — et que le 404 d'objet reste celui du coach, testé
-    # juste en dessous.
-    # 404 et non 403 : le kiné ATTEINT bien ce programme (il suit cet athlète),
-    # c'est l'OBJET visé qui appartient à un autre. `_verifier` ne confirme pas
-    # l'existence de ce qu'on n'a pas le droit de voir. L'isolation est donc plus
-    # stricte qu'avant, pas moins : le refus ne dit même plus que l'objet existe.
+    le kiné de p1), mais la ligne visée appartient à p2 — la remontée ne confirme
+    pas son existence. Les deux étages de refus sont distincts et le restent.
+
+    ⚠️ UNE LIGNE KINÉ, par la porte des lignes : c'est celle que le kiné franchit,
+    et la nature est la sienne. Seule l'appartenance le sépare de cette ligne."""
+    cible = _ids(monde, "p2")["exercice_kine"]
+    lire = text("SELECT weight FROM training_exercises WHERE id = CAST(:i AS uuid)")
+    avant = monde.execute(lire, {"i": cible}).scalar()
+    r = _client("kine-1").patch(f"/programs/p1/exercises/{cible}",
+                                json={"weight": "999"}, headers=_AUTH)
     assert r.status_code == 404
-    assert monde.execute(text(
-        "SELECT name FROM training_macros WHERE id = CAST(:i AS uuid)"),
-        {"i": cible}).scalar() == avant
+    assert monde.execute(lire, {"i": cible}).scalar() == avant
 
 
 def test_le_404_d_objet_etranger_n_a_pas_bouge(monde):

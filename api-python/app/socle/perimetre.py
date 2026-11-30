@@ -30,8 +30,9 @@ from app.socle.erreurs import ErreurMetier
 # programme se lit plus bas, dans `NATURES_PAR_ROLE`.
 PROGRAMMEURS = frozenset({"coach", "kine"})
 
-# Ce que chaque rôle NON-PROGRAMMEUR écrit, par niveau. Le staff n'y figure pas :
-# il écrit tout.
+# Ce que chaque rôle écrit de la STRUCTURE, par niveau. Le coach n'y figure pas :
+# il écrit tout. Le kiné non plus, pour la raison inverse : il n'y écrit rien —
+# le nom d'une semaine, ses dates, le nom d'une séance sont de la charpente.
 #
 # ⚠️ L'athlète décrit SON ÉTAT — ce qu'il pèse, comment il se sent — jamais la
 # programmation. La méta d'une semaine (nom, dates, `hidden`) lui reste fermée,
@@ -47,6 +48,9 @@ CHAMPS_PAR_ROLE: dict[str, dict[str, set[str]]] = {
 def refuser_hors_perimetre(access: ProgramAccess, niveau: str, fourni: dict) -> None:
     """403 sur les champs de STRUCTURE que le rôle de l'appelant ne couvre pas.
 
+    La structure — une semaine, une séance — est au COACH. L'athlète y décrit son
+    état (`CHAMPS_PAR_ROLE`) ; le kiné n'y écrit rien.
+
     ⚠️ Le rôle vient de `access.roles`, JAMAIS d'une comparaison d'uid faite ici :
     un deuxième endroit qui sait d'où viennent les rôles serait oublié le jour où
     leur source change (FRE-64), et ouvrirait un accès sans que rien le signale.
@@ -54,8 +58,8 @@ def refuser_hors_perimetre(access: ProgramAccess, niveau: str, fourni: dict) -> 
     Raises:
         ErreurMetier: `champs_reserves_au_staff` (403).
     """
-    if PROGRAMMEURS & access.roles:
-        return                          # le staff écrit tout
+    if "coach" in access.roles:
+        return                          # le coach écrit tout
     # UNION des rôles portés : on peut être l'athlète ET le kiné d'un programme,
     # et le périmètre est alors la somme des deux, pas le premier rencontré.
     permis: set[str] = set()

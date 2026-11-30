@@ -73,9 +73,10 @@ interface Props {
   naturesEcrites?: ReadonlySet<ExerciseKind>;
   /** ⚠️ LA TRAME A DEUX AUTEURS. Le coach y règle tout : les jours, les principes,
    *  ses accessoires. Le kiné n'y pose que SES exercices, jour par jour — la
-   *  répartition, les dates et la génération ne sont pas à lui, et brokkr ne les
-   *  écrirait pas (`ecrire_la_base`). Chacun lit ce que l'autre a posé dans
-   *  l'aperçu de la semaine, qui est généré depuis la trame ENTIÈRE. */
+   *  répartition et les dates ne sont pas à lui, et brokkr ne les écrirait pas
+   *  (`ecrire_la_base`). Générer la semaine 1 lui reste : elle naît de la trame.
+   *  Chacun lit ce que l'autre a posé dans l'aperçu de la semaine, qui est
+   *  généré depuis la trame ENTIÈRE. */
   domaine?: 'coach' | 'kine';
   blockLabel: string;
   /** Identités nécessaires à l'APERÇU, qui est calculé par le serveur. */
@@ -946,8 +947,8 @@ export function BlockBaseEditor({ naturesEcrites = TOUTES_LES_NATURES, domaine =
               </span>
             </div>
           </div>
-          {/* LE GESTE QUI CONCLUT LA TRAME, en tête de la carte. */}
-          {!enKine && (
+          {/* LE GESTE QUI CONCLUT LA TRAME, en tête de la carte — offert au kiné
+              aussi : la semaine 1 naît de la trame ENTIÈRE, la sienne comprise. */}
           <button
             type="button"
             disabled={!!raisonDeNePasGenerer}
@@ -958,7 +959,6 @@ export function BlockBaseEditor({ naturesEcrites = TOUTES_LES_NATURES, domaine =
           >
             <Wand2 className="h-3.5 w-3.5" /> {t("base.genererLaSemaine1")}
           </button>
-          )}
         </div>
         {!enKine && (<>
         <div aria-hidden className="mx-5 h-px bg-gradient-to-r from-gold/50 via-gold/[0.12] to-transparent" />

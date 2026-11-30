@@ -165,10 +165,16 @@ def require_athlete_access(
 # Les noms énumèrent QUI, et restent longs à dessein : `coach_or_athlete_or_kine`
 # se lit et se grep, là où `lecture` nommerait un USAGE.
 #
-# ⚠️ LE KINÉ ENTRE PAR LES MÊMES PORTES QUE LE COACH, d'où `kine` dans TOUS les
-# modes. Le mode est la PORTE ; ce que chacun écrit une fois entré — ses lignes,
-# pas celles de l'autre — se lit dans `perimetre.NATURES_PAR_ROLE`.
+# ⚠️ LE KINÉ ENTRE PAR LES MÊMES PORTES QUE LE COACH — sauf une. Le mode est la
+# PORTE ; ce que chacun écrit une fois entré — ses lignes, pas celles de l'autre
+# — se lit dans `perimetre.NATURES_PAR_ROLE`.
+#
+# ⚠️ `coach_seul` EST LA PORTE DE LA CHARPENTE : macros, blocs, séances, et tout
+# ce qui supprime ou crée librement. Elle suit la répartition des jours, qui est
+# au coach. Le kiné crée une semaine par les deux gestes qui la tirent de la
+# trame (`generate-week`, `next-week`), restés sous `coach`.
 _MODES: dict[str, frozenset[str]] = {
+    "coach_seul": frozenset({"coach"}),
     "coach": frozenset({"coach", "kine"}),
     "coach_or_athlete": frozenset({"coach", "athlete", "kine"}),
     "coach_or_athlete_or_kine": frozenset({"coach", "athlete", "kine"}),
@@ -192,7 +198,7 @@ class _ProgramAccessDep:
 
     def __init__(
         self,
-        mode: Literal["coach", "coach_or_athlete", "coach_or_athlete_or_kine"],
+        mode: Literal["coach_seul", "coach", "coach_or_athlete", "coach_or_athlete_or_kine"],
     ) -> None:
         self.mode = mode
 
@@ -229,10 +235,11 @@ class _ProgramAccessDep:
 
 
 def require_program_access(
-    mode: Literal["coach", "coach_or_athlete", "coach_or_athlete_or_kine"] = "coach",
+    mode: Literal["coach_seul", "coach", "coach_or_athlete", "coach_or_athlete_or_kine"] = "coach",
 ) -> _ProgramAccessDep:
     """Rend la dépendance FastAPI qui garde l'accès à un programme.
 
+    mode="coach_seul"               → le coach, sans le kiné : la CHARPENTE du programme.
     mode="coach"                    → ceux qui PROGRAMMENT : le coach propriétaire
         (`programs.coach_uid`) et le kiné qui suit l'athlète (`athletes.kine_uid`).
     mode="coach_or_athlete"         → les mêmes, plus l'athlète lié (`athletes.user_uid`).
@@ -240,9 +247,9 @@ def require_program_access(
         Lecture du programme et PATCH d'une ligne : les trois entrent, et c'est
         le périmètre par champ (`perimetre.py`) qui dit QUOI chacun écrit.
 
-    ⚠️ Le kiné est dans les TROIS modes : il programme, lui aussi — ses lignes
-    (`perimetre.NATURES_PAR_ROLE`). Les deux derniers noms restent distincts parce
-    qu'ils disent QUI on a voulu laisser entrer, pas parce qu'ils diffèrent.
+    ⚠️ Le kiné est dans les TROIS derniers modes : il programme, lui aussi — ses
+    lignes (`perimetre.NATURES_PAR_ROLE`). Les deux derniers noms restent distincts
+    parce qu'ils disent QUI on a voulu laisser entrer, pas parce qu'ils diffèrent.
 
     La dépendance lève 404 `programme_introuvable` si le programme n'existe pas,
     puis 403 `programme_hors_perimetre` si l'appelant n'y porte aucun rôle admis.

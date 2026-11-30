@@ -33,13 +33,19 @@ test('qui coache sans suivre n’a pas le mode Kiné ; qui fait les deux a les t
 test('en mode Kiné, la charpente du bloc ne s’offre pas et la séance du coach se lit, repliée', async ({ page }) => {
   await ouvrir(page, 'mock-theo');
   await mode(page, 'Coach').click();
-  await expect(page.getByRole('button', { name: 'Semaine', exact: true }).last()).toBeVisible();
-  const ajouts = page.getByRole('navigation', { name: 'Gérer' });
-  await expect(ajouts).toBeVisible();
+  const cycleDeVie = page.getByRole('navigation', { name: 'Gérer' });
+  const ajouter = (quoi: string) => page.getByRole('button', { name: quoi, exact: true });
+  await expect(cycleDeVie).toBeVisible();
+  await expect(ajouter('Séance')).toBeVisible();
 
   await mode(page, 'Kiné').click();
   // MUTATION QUI ROUGIT : la barre du cycle de vie rendue quel que soit le domaine.
-  await expect(ajouts).toHaveCount(0);
+  await expect(cycleDeVie).toHaveCount(0);
+  await expect(ajouter('Séance')).toHaveCount(0);
+  await expect(ajouter('Bloc')).toHaveCount(0);
+  // ⚠️ « + SEMAINE » LUI RESTE : la semaine suivante naît de la précédente et de
+  // la trame du coach. MUTATION QUI ROUGIT : le bouton rangé avec ceux du coach.
+  await expect(ajouter('Semaine')).toBeVisible();
   await expect(page.getByTitle('Supprimer la séance')).toHaveCount(0);
   await expect(page.getByTitle('Renommer la séance')).toHaveCount(0);
 
@@ -63,8 +69,9 @@ test('la trame du kiné ne porte que ses exercices, et un exercice ajouté y na�
 
   await expect(page.getByRole('heading', { name: 'Exercices du kiné' })).toBeVisible();
   // MUTATION QUI ROUGIT : les sections du coach rendues en mode Kiné.
-  await expect(page.getByRole('button', { name: 'Générer la semaine 1' })).toHaveCount(0);
   await expect(page.getByLabel('Début S1')).toHaveCount(0);
+  // Générer la semaine 1 lui reste : elle naît de la trame entière.
+  await expect(page.getByRole('button', { name: 'Générer la semaine 1' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Accessoire', exact: true }).click();
   const brouillon = page.locator('[data-accessoire-brouillon]');
@@ -76,5 +83,5 @@ test('la trame du kiné ne porte que ses exercices, et un exercice ajouté y na�
 
   // Le mode Coach, lui, retrouve toute la trame.
   await mode(page, 'Coach').click();
-  await expect(page.getByRole('button', { name: 'Générer la semaine 1' })).toBeVisible();
+  await expect(page.getByLabel('Début S1')).toBeVisible();
 });

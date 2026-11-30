@@ -422,9 +422,10 @@ export function TrainingView() {
                 </div>
                 {/* LE CYCLE DE VIE EN FIL D'ARIANE : chaque maillon ouvre son menu
                     (renommer, supprimer). Il dit aussi où l'on est. */}
-                {/* ⚠️ LA CHARPENTE EST AU COACH : macro, bloc, semaine et séance se
-                    créent, se renomment et se suppriment dans SON domaine. Le kiné
-                    garde la bascule ci-dessus — sa semaine, ou sa trame. */}
+                {/* ⚠️ LA CHARPENTE EST AU COACH : macro, bloc et séance se créent,
+                    se renomment et se suppriment dans SON domaine, comme une
+                    semaine se supprime. Le kiné garde la bascule ci-dessus — sa
+                    semaine, ou sa trame — et « + Semaine », plus bas. */}
                 {domaine === 'coach' && (
                 <nav aria-label={t('training.gerer')} className="flex flex-wrap items-center gap-0.5 text-xs">
                   {macro && macroIndex >= 0 && (
@@ -470,8 +471,8 @@ export function TrainingView() {
                   aurait mis un clic devant le rythme normal du coach. Seuls
                   renommer et supprimer — quelques fois par mois — passent
                   dans le menu de leur maillon. */}
-              {domaine === 'coach' && (
               <div className="ml-auto flex flex-wrap items-center gap-1">
+                {domaine === 'coach' && (<>
                 <AjouterAvecMenu
                   label={t("training.macro")}
                   sources={enLigne ? availableBases : []}
@@ -490,6 +491,10 @@ export function TrainingView() {
                   onChoisir={i => void editor.addBlock(
                     i === undefined ? undefined : { duplicateFrom: baseSource(i) })}
                 />
+                </>)}
+                {/* ⚠️ LA SEMAINE SUIVANTE EST AUSSI AU KINÉ : brokkr la tire de la
+                    précédente et la date depuis la trame — elle suit donc la
+                    répartition du coach, ce qu'une création libre ne garantit pas. */}
                 <ProgBtn label={t("training.semaine")} onClick={() => void editor.addWeek()}
                          disabled={!!raisonPasDeSemaine || !!raisonReseau} />
                 {/* ⚠️ UNE SÉANCE VIT DANS UNE SEMAINE : sur un bloc qui n'en a pas
@@ -497,10 +502,11 @@ export function TrainingView() {
                     envoyait `POST /weeks/undefined/sessions` et un 404 — vu le
                     16/09 sur le bloc 1 d'ELIAS. Le bouton n'agit que là où
                     brokkr accepte l'écriture. */}
+                {domaine === 'coach' && (
                 <ProgBtn label={t('training.seance')} onClick={() => editor.addSession(t('misc.newSession'))}
                          disabled={!week?.id} />
+                )}
               </div>
-              )}
               </div>
               {/* ⚠️ LA RAISON S'AFFICHE, ELLE NE SE SURVOLE PAS — la leçon du 09/09 sur
                   « Générer » (« le bouton est grisé et rien ne dit pourquoi »). Et

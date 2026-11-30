@@ -8,7 +8,8 @@ import { KINE, arbre, jeton, nettoyer, poserUnMacro, seConnecter, BROKKR, PROGRA
  *  c'est le LIEN qui ouvre, pas le rôle. Le kiné d'un AUTRE athlète n'aurait rien.
  *
  *  Une ligne `rehab` est à lui, les autres au coach (`perimetre.NATURES_PAR_ROLE`,
- *  brokkr) : il écrit la sienne, le serveur lui refuse celle du coach.
+ *  brokkr) : il écrit la sienne, le serveur lui refuse celle du coach. La
+ *  charpente du programme est au coach ; créer la semaine suivante lui reste.
  *
  *  Les deux moitiés se testent différemment, comme pour l'athlète :
  *   - l'ENTRÉE et l'AFFORDANCE passent par l'interface ;
@@ -23,7 +24,7 @@ test('le kiné entre, voit le programme de son athlète, et y écrit SES lignes'
   await poserUnMacro([
     { name: 'SQUAT', sets: '5', reps: '3', weight: '100' },
     { name: 'CURL BICEPS', kind: 'rehab', sets: '3', reps: '12', weight: '5' },
-  ]);
+  ], { datesDeS1: { debut: '2026-09-07', fin: '2026-09-13' } });   // exigées pour ajouter une semaine
 
   await seConnecter(page, KINE);
 
@@ -71,11 +72,19 @@ test('le kiné entre, voit le programme de son athlète, et y écrit SES lignes'
   expect(await patch(`/exercises/${sienne.id}`, { weight: '999' })).toBe(200);
   // MUTATION QUI ROUGIT : `refuser_la_nature` retiré de `patch_exercise` — 200.
   expect(await patch(`/exercises/${duCoach.id}`, { weight: '999' })).toBe(403);
-  expect(await patch(`/weeks/${semaine.id}`, { name: 'par le kiné' })).toBe(200);
+  // LA CHARPENTE EST AU COACH : le nom d'une semaine ne se change pas de sa main.
+  // MUTATION QUI ROUGIT : `PROGRAMMEURS` au lieu de `coach` dans `refuser_hors_perimetre`.
+  expect(await patch(`/weeks/${semaine.id}`, { name: 'par le kiné' })).toBe(403);
+  // …mais il CRÉE la semaine suivante : elle naît de la précédente et de la trame.
+  const suivante = await fetch(`${BROKKR}/programs/${PROGRAMME}/blocks/${macros[0].blocks[0].id}/next-week`, {
+    method: 'POST', headers: { Authorization: `Bearer ${t}` },
+  });
+  expect(suivante.status).toBe(201);
 
   // L'EFFET, pas seulement le code : un 200 qui n'écrit rien passerait sinon.
   const relu = await arbre();
+  expect(relu.macros[0].blocks[0].weeks).toHaveLength(2);
   const semaineRelue = relu.macros[0].blocks[0].weeks[0];
-  expect(semaineRelue.name).toBe('par le kiné');
+  expect(semaineRelue.name).not.toBe('par le kiné');
   expect(semaineRelue.sessions?.[0]?.exercises?.map(l => l.weight)).toEqual(['999', '100']);
 });

@@ -52,6 +52,11 @@ from app.notifications.metier_push import notifier_nouvelle_semaine
 router = APIRouter(prefix="/programs/{program_id}", tags=["training"])
 
 _coach = require_program_access("coach")
+# ⚠️ LA CHARPENTE EST AU COACH : créer, renommer, réordonner, supprimer un macro,
+# un bloc, une séance — et supprimer une semaine. Le kiné garde `_coach` là où
+# une semaine NAÎT DE LA TRAME (`generate-week`, `next-week`) et là où il écrit
+# la sienne (`PUT /base`, par nature).
+_coach_seul = require_program_access("coach_seul")
 
 
 # --------------------------------------------------------------------------- #
@@ -60,7 +65,7 @@ _coach = require_program_access("coach")
 
 @router.patch("/macros/{macro_id}", response_model=ChampsEcrits, responses=erreurs(401, 403, 404))
 def patch_macro(program_id: str, macro_id: str, payload: MacroPatch,
-                access: ProgramAccess = Depends(_coach)) -> dict:
+                access: ProgramAccess = Depends(_coach_seul)) -> dict:
     with get_session() as conn:
         metier.verifier(conn, "macro", program_id, macro_id)
         ecrits = metier.patch(conn, "macro", macro_id, payload.model_dump(exclude_unset=True))
@@ -71,7 +76,7 @@ def patch_macro(program_id: str, macro_id: str, payload: MacroPatch,
 
 @router.post("/macros", status_code=status.HTTP_201_CREATED, response_model=ArbreCree, response_model_exclude_unset=True, responses=erreurs(401, 403, 404, 409))
 def create_macro(program_id: str, payload: MacroCreate,
-                 access: ProgramAccess = Depends(_coach)) -> dict:
+                 access: ProgramAccess = Depends(_coach_seul)) -> dict:
     """Crée un macro, et par défaut son premier bloc.
 
     Un macro vide n'est pas un état que l'interface sait présenter.
@@ -113,7 +118,7 @@ def get_contenu_realise(
 
 @router.delete("/macros/{macro_id}", response_model=Confirmation, responses=erreurs(401, 403, 404))
 def delete_macro(program_id: str, macro_id: str,
-                 access: ProgramAccess = Depends(_coach)) -> dict:
+                 access: ProgramAccess = Depends(_coach_seul)) -> dict:
     """Supprime un macro et tout ce qu'il porte.
 
     La cascade est tenue par les clés étrangères (`ON DELETE CASCADE`) : blocs,
@@ -137,7 +142,7 @@ def delete_macro(program_id: str, macro_id: str,
 
 @router.patch("/blocks/{block_id}", response_model=ChampsEcrits, responses=erreurs(401, 403, 404))
 def patch_block(program_id: str, block_id: str, payload: BlockPatch,
-                access: ProgramAccess = Depends(_coach)) -> dict:
+                access: ProgramAccess = Depends(_coach_seul)) -> dict:
     with get_session() as conn:
         metier.verifier(conn, "bloc", program_id, block_id)
         ecrits = metier.patch(conn, "bloc", block_id, payload.model_dump(exclude_unset=True))
@@ -148,7 +153,7 @@ def patch_block(program_id: str, block_id: str, payload: BlockPatch,
 
 @router.post("/macros/{macro_id}/blocks", status_code=status.HTTP_201_CREATED, response_model=ArbreCree, response_model_exclude_unset=True, responses=erreurs(401, 403, 404, 409))
 def create_block(program_id: str, macro_id: str, payload: BlockCreate,
-                 access: ProgramAccess = Depends(_coach)) -> dict:
+                 access: ProgramAccess = Depends(_coach_seul)) -> dict:
     with get_session() as conn:
         macro = metier.verifier(conn, "macro", program_id, macro_id)
         ids = creer_bloc(conn, macro["id"], payload)
@@ -159,7 +164,7 @@ def create_block(program_id: str, macro_id: str, payload: BlockCreate,
 
 @router.delete("/blocks/{block_id}", response_model=Confirmation, responses=erreurs(401, 403, 404, 409))
 def delete_block(program_id: str, block_id: str,
-                 access: ProgramAccess = Depends(_coach)) -> dict:
+                 access: ProgramAccess = Depends(_coach_seul)) -> dict:
     """Supprime un bloc, sauf le DERNIER de son macro.
 
     Un macro vide n'a pas de représentation à l'écran.
@@ -220,7 +225,7 @@ def replace_base(program_id: str, block_id: str, payload: BaseReplace,
 
 @router.put("/blocks/{block_id}/objectives", response_model=ObjectifsRemplaces, responses=erreurs(401, 403, 404, 409))
 def replace_objectives(program_id: str, block_id: str, payload: ObjectivesReplace,
-                       access: ProgramAccess = Depends(_coach)) -> dict:
+                       access: ProgramAccess = Depends(_coach_seul)) -> dict:
     """Remplace la liste d'objectifs d'un bloc, si elle n'a pas bougé depuis sa lecture.
 
     Le bloc est désigné par son uuid : `block_objectives` porte une vraie clé
@@ -299,7 +304,7 @@ def patch_week(program_id: str, week_id: str, payload: WeekPatch,
 
 @router.post("/blocks/{block_id}/weeks", status_code=status.HTTP_201_CREATED, response_model=ArbreCree, response_model_exclude_unset=True, responses=erreurs(401, 403, 404))
 def create_week(program_id: str, block_id: str, payload: WeekCreate,
-                access: ProgramAccess = Depends(_coach)) -> dict:
+                access: ProgramAccess = Depends(_coach_seul)) -> dict:
     """Crée une semaine ET ses séances en un appel. Route-outil, cf. ci-dessus."""
     with get_session() as conn:
         bloc = metier.verifier(conn, "bloc", program_id, block_id)
@@ -313,7 +318,7 @@ def create_week(program_id: str, block_id: str, payload: WeekCreate,
 @router.put("/weeks/{week_id}/content", response_model=ArbreCree, response_model_exclude_unset=True,
             responses=erreurs(401, 403, 404, 409))
 def replace_week_content(program_id: str, week_id: str, payload: WeekContentReplace,
-                         access: ProgramAccess = Depends(_coach)) -> dict:
+                         access: ProgramAccess = Depends(_coach_seul)) -> dict:
     """Remplit une semaine VIDE avec le contenu reçu, et rend les ids créés.
 
     Route-outil, cf. l'en-tête de section.
@@ -444,7 +449,7 @@ def week_diff(program_id: str, block_id: str, payload: BaseCompare,
 @router.post("/blocks/{block_id}/base/proposal", response_model=PropositionDeTrame,
              responses=erreurs(401, 403, 404, 503))
 def propose_base(program_id: str, block_id: str, payload: BaseProposal,
-                 access: ProgramAccess = Depends(_coach)) -> dict:
+                 access: ProgramAccess = Depends(_coach_seul)) -> dict:
     """Traduit des retouches DÉCRITES en une trame proposée — sans rien écrire.
 
     Le coach lit ensuite la proposition dans la grille (`week-diff`) et
@@ -553,7 +558,7 @@ def create_next_week(program_id: str, block_id: str,
 
 @router.delete("/weeks/{week_id}", response_model=Confirmation, responses=erreurs(401, 403, 404))
 def delete_week(program_id: str, week_id: str,
-                access: ProgramAccess = Depends(_coach)) -> dict:
+                access: ProgramAccess = Depends(_coach_seul)) -> dict:
     with get_session() as conn:
         semaine = metier.verifier(conn, "semaine", program_id, week_id)
         # ⚠️ Compté AVANT d'effacer : le journal est le seul endroit où une
@@ -593,7 +598,7 @@ def patch_session(program_id: str, session_id: str, payload: SessionPatch,
 
 @router.post("/weeks/{week_id}/sessions", status_code=status.HTTP_201_CREATED, response_model=ObjetCree, responses=erreurs(401, 403, 404, 409))
 def create_session(program_id: str, week_id: str, payload: SessionCreate,
-                   access: ProgramAccess = Depends(_coach)) -> dict:
+                   access: ProgramAccess = Depends(_coach_seul)) -> dict:
     with get_session() as conn:
         semaine = metier.verifier(conn, "semaine", program_id, week_id)
         session_id = metier.ajouter_une_seance(conn, semaine["id"], payload)
@@ -604,7 +609,7 @@ def create_session(program_id: str, week_id: str, payload: SessionCreate,
 
 @router.delete("/sessions/{session_id}", response_model=Confirmation, responses=erreurs(401, 403, 404))
 def delete_session(program_id: str, session_id: str,
-                   access: ProgramAccess = Depends(_coach)) -> dict:
+                   access: ProgramAccess = Depends(_coach_seul)) -> dict:
     with get_session() as conn:
         seance = metier.verifier(conn, "seance", program_id, session_id)
         # ⚠️ Compté AVANT d'effacer : le journal est le seul endroit où une
@@ -620,7 +625,7 @@ def delete_session(program_id: str, session_id: str,
 
 @router.put("/weeks/{week_id}/sessions/order", response_model=Denombrement, responses=erreurs(401, 403, 404))
 def reorder_sessions(program_id: str, week_id: str, payload: Order,
-                     access: ProgramAccess = Depends(_coach)) -> dict:
+                     access: ProgramAccess = Depends(_coach_seul)) -> dict:
     with get_session() as conn:
         semaine = metier.verifier(conn, "semaine", program_id, week_id)
         exiger_la_liste_complete(
