@@ -27,7 +27,50 @@ import { createEmptyExercise } from '@/lib/exercise';
 
 export const isMockDelayMs = 150;
 
-export const mockMe: Me = {
+/** LE VISITEUR DU DEV-MOCK — deux personnages sur les mêmes fiches.
+ *
+ *   - `coach` (par défaut) : Coach Démo. Il coache Léa, Théo, Paul et Zoé, et
+ *     suit AUSSI Théo comme kiné — le rôle combiné.
+ *   - `kine` : Kiné Démo, kiné PUR. Il ne coache personne et suit Théo, que
+ *     Coach Démo coache : il y écrit ses lignes et y lit celles du coach.
+ *
+ *  `?visiteur=kine` dans l'adresse le choisit, `?visiteur=coach` le défait. Le
+ *  choix tient dans l'onglet (`sessionStorage`) : il survit au rechargement et
+ *  à la navigation, pas à un nouvel onglet.
+ *
+ *  ⚠️ LE MOCK NE GARDE RIEN ENTRE DEUX VISITEURS : chacun lit les lignes de
+ *  l'autre telles que `mockTraining` les pose, pas ce que l'autre vient d'écrire. */
+export type VisiteurDuMock = 'coach' | 'kine';
+const CLE_DU_VISITEUR = 'eitri-mock-visiteur';
+
+function lireLeVisiteur(): VisiteurDuMock {
+  if (typeof window === 'undefined') return 'coach';
+  try {
+    const demande = new URLSearchParams(window.location.search).get('visiteur');
+    if (demande === 'kine' || demande === 'coach') sessionStorage.setItem(CLE_DU_VISITEUR, demande);
+    return sessionStorage.getItem(CLE_DU_VISITEUR) === 'kine' ? 'kine' : 'coach';
+  } catch {
+    // Stockage refusé (navigation privée stricte) : le visiteur par défaut.
+    return 'coach';
+  }
+}
+
+export const mockVisiteur: VisiteurDuMock = lireLeVisiteur();
+
+const mockKine: Me = {
+  uid: 'mock-kine',
+  email: 'kine@frenchforge.dev',
+  displayName: 'Kiné Démo',
+  isCoach: false,
+  isKine: true,
+  isAdmin: false,
+  athleteId: null,
+  structures: [
+    { slug: 'french-forge', nom: 'French Forge', isCoach: false, isKine: true, athleteId: null, isAdmin: false },
+  ],
+};
+
+const mockCoach: Me = {
   uid: 'mock-coach',
   email: 'coach@frenchforge.dev',
   displayName: 'Coach Démo',
@@ -56,6 +99,8 @@ export const mockMe: Me = {
     { slug: 'scappulift', nom: 'SCAPPULIFT', isCoach: true, isKine: false, athleteId: null, isAdmin: false },
   ],
 };
+
+export const mockMe: Me = mockVisiteur === 'kine' ? mockKine : mockCoach;
 
 /** La structure de chaque fiche du dev-mock — French Forge sauf mention. */
 export const mockStructureDe: Record<string, string> = { 'mock-zoe': 'scappulift' };
@@ -857,6 +902,8 @@ export const mockUsers: UserRow[] = [
     coachStructure: 'french-forge', kineStructure: 'french-forge', athleteStructures: ['french-forge'], adminStructures: [] },
   { uid: 'other-coach', email: 'autre@frenchforge.dev', displayName: 'Autre Coach', isCoach: true, isKine: false, isAdmin: false,
     coachStructure: 'french-forge', athleteStructures: [], adminStructures: [] },
+  { uid: 'mock-kine', email: 'kine@frenchforge.dev', displayName: 'Kiné Démo', isCoach: false, isKine: true, isAdmin: false,
+    kineStructure: 'french-forge', athleteStructures: [], adminStructures: [] },
   { uid: 'user-1', email: 'lea@frenchforge.dev', displayName: 'Léa Martin', isCoach: false, isKine: false, isAdmin: false,
     athleteStructures: ['french-forge'], adminStructures: [] },
 ];

@@ -189,6 +189,7 @@
     "cetAccessoire": "this accessory",
     "choisirTiret": "— choose —",
     "configureAuMoinsUn": "Configure at least one principle or accessory: there is nothing to generate.",
+    "ajouteUnExerciceDuKine": "Add at least one physio exercise: there is nothing to generate.",
     "configureLaRepartitionEt": "Set the split and the schemes to see the preview.",
     "construisLaSemaineType": "Build the block's template week, then generate week 1 once the template is ready.",
     "debutS1": "W1 start",
@@ -1972,6 +1973,7 @@
   "training": {
     "allerALaBase": "Go to the template",
     "semaineSansDatesDeBase": "To add a week, first set the start and end of week 1 in the block template: every week takes its dates from them.",
+    "datesDeS1AuCoach": "The block has no dates for week 1 yet: the coach sets them in the template, and every week takes its dates from them.",
     "aucunAthleteSelectionne": "No athlete selected.",
     "aucunEnCours": "none open",
     "aucunObjectifTechnique": "No technical goal yet.",

@@ -158,7 +158,7 @@ export function TrainingView() {
    *  contenu du bloc. Tant qu'elle manque, on ne sait pas — et on ne l'affirme
    *  pas (le serveur, lui, refuserait quand même). */
   const raisonPasDeSemaine = block?.base && !((block.base.s1StartDate ?? '').trim() && (block.base.s1EndDate ?? '').trim())
-    ? t('training.semaineSansDatesDeBase')
+    ? (domaine === 'kine' ? t('training.datesDeS1AuCoach') : t('training.semaineSansDatesDeBase'))
     : null;
   /** ⚠️ CE QUE LE SERVEUR CALCULE NE S'OFFRE PAS SANS RÉSEAU. La semaine
    *  suivante, la génération, une copie de trame : leur contenu se fabrique
@@ -521,10 +521,13 @@ export function TrainingView() {
                 <p role="status" className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                   <TriangleAlert className="h-3.5 w-3.5 shrink-0 text-gold" />
                   <span>{raisonPasDeSemaine}</span>
+                  {/* Les dates sont au coach : le kiné n'a pas de chemin à prendre. */}
+                  {domaine !== 'kine' && (
                   <button type="button" onClick={() => setShowBase(true)}
                           className="font-medium text-gold underline-offset-2 hover:underline">
                     {t('training.allerALaBase')}
                   </button>
+                  )}
                 </p>
               )}
               {raisonReseau && !raisonPasDeSemaine && !showBase && (

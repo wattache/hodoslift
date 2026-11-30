@@ -189,6 +189,7 @@
     "cetAccessoire": "cet accessoire",
     "choisirTiret": "— choisir —",
     "configureAuMoinsUn": "Configure au moins un principe ou un accessoire : il n’y a rien à générer.",
+    "ajouteUnExerciceDuKine": "Ajoute au moins un exercice du kiné : il n’y a rien à générer.",
     "configureLaRepartitionEt": "Configure la répartition et les principes pour voir l'aperçu.",
     "construisLaSemaineType": "Construis la semaine type du bloc, puis génère la semaine 1 quand la trame est prête.",
     "debutS1": "Début S1",
@@ -1972,6 +1973,7 @@
   "training": {
     "allerALaBase": "Aller à la BASE",
     "semaineSansDatesDeBase": "Pour ajouter une semaine, pose d'abord le début et la fin de la semaine 1 dans la BASE : c'est d'elles que chaque semaine tire ses dates.",
+    "datesDeS1AuCoach": "Le bloc n'a pas encore les dates de sa semaine 1 : c'est le coach qui les pose dans sa trame, et chaque semaine en tire les siennes.",
     "aucunAthleteSelectionne": "Aucun athlète sélectionné.",
     "aucunEnCours": "aucun en cours",
     "aucunObjectifTechnique": "Aucun objectif technique pour l’instant.",

@@ -169,7 +169,9 @@ export function AthleteSpace() {
                   <UserRound className="h-2.5 w-2.5" /> {t('espace.monProfil')}
                 </span>
               )}
-              {sel.canManage && !sel.isSelf && (
+              {/* Le lien de COACH, pas « il gère » : le kiné de l'athlète gère
+                  aussi, et sa pastille est la suivante. */}
+              {sel.naturesEcrites.has('training') && !sel.isSelf && (
                 <span className="inline-flex items-center gap-1 rounded-md border border-gold/25 bg-gold/10 px-1.5 py-0.5 text-[11px] font-medium text-gold">
                   <ShieldCheck className="h-2.5 w-2.5" /> {t('espace.coach')}
                 </span>

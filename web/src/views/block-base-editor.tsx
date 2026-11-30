@@ -886,7 +886,10 @@ export function BlockBaseEditor({ naturesEcrites = TOUTES_LES_NATURES, domaine =
     .sort((x, y) => (rangDeCycle(x.a.day) - rangDeCycle(y.a.day)) || (x.i - y.i));
 
   const hasAnyTier = daySplit.some(d => Object.keys(d.tiers).length > 0);
-  const hasContentToGenerate = (hasAnyTier && principles.length > 0) || accessories.some(a => !!a.name);
+  // Ce que le DOMAINE génère : le kiné n'a que ses exercices, pas les principes du coach.
+  const hasContentToGenerate = enKine
+    ? accessories.some(a => !!a.name && naturesEcrites.has(natureDeLigne(a)))
+    : (hasAnyTier && principles.length > 0) || accessories.some(a => !!a.name);
 
   /** ⚠️ LA TRAME DOIT PORTER SA DATE DE DÉBUT POUR ÊTRE GÉNÉRÉE (FRE-138), et
    *  c'est brokkr qui tranche — il répond `base_sans_dates` en 409. Ici on ne
@@ -927,8 +930,8 @@ export function BlockBaseEditor({ naturesEcrites = TOUTES_LES_NATURES, domaine =
     // ⚠️ LE BOUTON N'EXISTE QUE LÀ OÙ BROKKR ACCEPTE : dans la semaine de l'autre,
     // la génération est un report, refusé une fois la semaine entraînée ou suivie.
     : s1ASesSeances && apercu && !apercu.alignable ? t("base.semaine1NeSeReportePlus")
-    : !hasContentToGenerate ? t("base.configureAuMoinsUn")
-    : !aSesDates ? t("base.poseLaDateDeS1")
+    : !hasContentToGenerate ? (enKine ? t("base.ajouteUnExerciceDuKine") : t("base.configureAuMoinsUn"))
+    : !aSesDates ? (enKine ? t("training.datesDeS1AuCoach") : t("base.poseLaDateDeS1"))
     : null;
   // Les jours du cycle qui portent au moins un tier — les autres sont du repos.
   const configuredDays = daySplit.filter(d => Object.keys(d.tiers).length > 0).length;
@@ -1007,7 +1010,9 @@ export function BlockBaseEditor({ naturesEcrites = TOUTES_LES_NATURES, domaine =
           </label>
           <span className="ml-auto text-xs italic text-muted-foreground/70">{t("base.construisLaSemaineType")}</span>
         </div>
-        {/* ⚠️ LA RAISON S'AFFICHE, ELLE NE SE SURVOLE PAS : à côté du bouton grisé. */}
+        </>)}
+        {/* ⚠️ LA RAISON S'AFFICHE, ELLE NE SE SURVOLE PAS : à côté du bouton grisé,
+            dans les deux domaines — le bouton y est. */}
         {raisonDeNePasGenerer && (
           <p role="status"
              className="mx-5 mb-3 flex items-start gap-2 rounded-lg border border-gold/25 bg-gold/5 px-3 py-2 text-xs text-muted-foreground">
@@ -1015,7 +1020,7 @@ export function BlockBaseEditor({ naturesEcrites = TOUTES_LES_NATURES, domaine =
             <span>{raisonDeNePasGenerer}</span>
           </p>
         )}
-        {!base && previousBase && (
+        {!enKine && !base && previousBase && (
           <div className="border-t border-border/60 px-4 py-3">
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gold/20 bg-gold/5 px-3 py-2">
               <p className="text-xs text-muted-foreground">
@@ -1031,7 +1036,6 @@ export function BlockBaseEditor({ naturesEcrites = TOUTES_LES_NATURES, domaine =
             </div>
           </div>
         )}
-        </>)}
       </div>
 
       {/* Répartition du cycle, puis principes : la charpente de la semaine, au coach. */}

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api/client';
-import { mockAthletes, mockResolve, mockStructureDe } from '@/api/mock';
+import { mockAthletes, mockMe, mockResolve, mockStructureDe } from '@/api/mock';
 import type { AccesSupportDemande, AccesSupportEcrit, Athlete, AthleteAnnuaire, AthleteArchive, AthleteCoachReassign, AthleteCreate, AthleteKineSet, AthleteProfilePatch, DisquesTechniques } from '@/api/types';
 import { useMe } from '@/api/hooks/use-me';
 import { useSlugCourant } from '@/api/hooks/use-structure-choisie';
@@ -40,7 +40,7 @@ export function useMyAthletes() {
   return useQuery<Athlete[]>({
     queryKey: ['athletes', 'mine', slug],
     enabled: pret,
-    queryFn: () => (isMock ? mockResolve(mockAthletes.filter(a => a.coachId === 'mock-coach').filter(deLaStructure(slug)))
+    queryFn: () => (isMock ? mockResolve(mockAthletes.filter(a => a.coachId === mockMe.uid).filter(deLaStructure(slug)))
                            : api.get<Athlete[]>(`/athletes/mine${dans(slug)}`)),
     staleTime: 60_000,
   });
@@ -122,6 +122,7 @@ export function useAthletesSuivis() {
     // parcours du PRATICIEN n'existait nulle part dans le harnais. Théo joue ce
     // rôle — Léa reste le cas « c'est mon propre bilan », et les deux mondes se
     // voient enfin dans la même session, comme chez un coach-kiné réel.
+    // Le kiné PUR du mock (`?visiteur=kine`) suit ce même Théo, face à son coach.
     queryFn: () => (isMock ? mockResolve(mockAthletes.filter(a => a.id === 'mock-theo').filter(deLaStructure(slug)))
                            : api.get<Athlete[]>(`/athletes/suivis${dans(slug)}`)),
     // ⚠️ LE `!isMock` A ÉTÉ RETIRÉ, ET C'ÉTAIT LA VRAIE RACINE DU TROU. La

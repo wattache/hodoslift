@@ -32,6 +32,7 @@ import './index.css';
 import { AuthProvider, useAuth } from '@/auth/auth-context';
 import { AuthCard, AuthSpinner } from '@/auth/auth-card';
 import { ProvisionHorsLigne } from '@/lib/provision-hors-ligne';
+import { mockMe } from '@/api/mock';
 import { lireLaFile, rejouerLaFile } from '@/lib/file-hors-ligne';
 import { deciderIci, estUneAncienneAdresse, rapatrier } from '@/lib/rapatriement';
 import { clesDeLArbre, clesDeriveesDuRealise, invalider } from '@/api/cles';
@@ -196,7 +197,7 @@ const router = createBrowserRouter([
  *  Deux personnes partagent parfois un téléphone. Sans cet ordre, la seconde
  *  ouvrirait l'app sur les séances de la première le temps d'un aller-retour. */
 function Application() {
-  const { user, loading } = useAuth();
+  const { user, loading, devMode } = useAuth();
 
   /** ⚠️ UNE SEULE ORIGINE DE PRODUCTION (FRE-146), ET ON N'EN PART QUE FILE VIDE.
    *
@@ -273,7 +274,9 @@ function Application() {
     return <AuthCard><AuthSpinner /></AuthCard>;
   }
   return (
-    <ProvisionHorsLigne client={queryClient} uid={user?.uid ?? null}>
+    // En dev-mock personne ne se connecte : c'est le VISITEUR du mock qui tient
+    // lieu d'identité, pour que passer du coach au kiné jette le cache de l'autre.
+    <ProvisionHorsLigne client={queryClient} uid={user?.uid ?? (devMode ? mockMe.uid : null)}>
       {saisiesRetenues && (
         <div role="status" className="bg-amber-500/15 px-4 py-2 text-center text-sm text-amber-200">
           <strong>{i18n.t('auth.saisiesRetenues')}</strong> {i18n.t('auth.saisiesRetenuesSuite')}

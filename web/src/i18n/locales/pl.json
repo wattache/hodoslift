@@ -204,6 +204,7 @@
     "cetAccessoire": "to akcesorium",
     "choisirTiret": "— wybierz —",
     "configureAuMoinsUn": "Skonfiguruj przynajmniej jedną zasadę lub akcesorium: nie ma czego generować.",
+    "ajouteUnExerciceDuKine": "Dodaj co najmniej jedno ćwiczenie fizjoterapeuty: nie ma czego generować.",
     "configureLaRepartitionEt": "Ustaw podział i schematy, aby zobaczyć podgląd.",
     "construisLaSemaineType": "Zbuduj tydzień wzorcowy bloku, a potem wygeneruj tydzień 1, gdy szablon będzie gotowy.",
     "debutS1": "Początek T1",
@@ -2109,6 +2110,7 @@
   "training": {
     "allerALaBase": "Przejdź do szablonu",
     "semaineSansDatesDeBase": "Aby dodać tydzień, najpierw ustaw początek i koniec tygodnia 1 w szablonie bloku: każdy tydzień bierze z nich swoje daty.",
+    "datesDeS1AuCoach": "Blok nie ma jeszcze dat tygodnia 1: ustawia je trener w swoim szablonie, a każdy tydzień bierze z nich swoje daty.",
     "aucunAthleteSelectionne": "Nie wybrano zawodnika.",
     "aucunEnCours": "brak otwartych",
     "aucunObjectifTechnique": "Brak celów technicznych.",
