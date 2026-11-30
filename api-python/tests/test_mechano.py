@@ -228,7 +228,11 @@ def test_le_score_RENVOYE_a_l_ecriture_est_ignore_sans_erreur(monde_lu, client_l
     Deux façons de casser, toutes deux rencontrées en écrivant ce ticket :
     `extra="forbid"` sur le schéma rendait 422, et laisser le champ atteindre le
     SQL levait `KeyError: 'mechano'`, donc 500. Le contrat l'ACCEPTE et
-    `_LECTURE_SEULE` l'écarte avant la requête."""
+    `_LECTURE_SEULE` l'écarte avant la requête.
+
+    Celui qui réécrit une ligne `rehab` est le kiné assigné : ici, le coach l'est."""
+    monde_lu.execute(text("INSERT INTO kines (uid) VALUES ('coach-1')"))
+    monde_lu.execute(text("UPDATE athletes SET kine_uid = 'coach-1'"))
     monde_lu.execute(text(
         "UPDATE training_exercises SET kind = 'rehab', tempo = '3010', reps = '12' "
         "WHERE name = 'SQUAT'"))

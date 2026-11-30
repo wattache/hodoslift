@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useMe } from '@/api/hooks/use-me';
 import { useAthletesSuivis, useMonAthlete, useMyAthletes } from '@/api/hooks/use-athletes';
-import type { Athlete, Me } from '@/api/types';
+import type { Athlete, ExerciseKind, Me } from '@/api/types';
 
 /** Sélection d'athlète + permissions dérivées — l'ex-cœur de l'adapter v2.
  *
@@ -36,6 +36,11 @@ export interface AthleteSelection {
   canMedical: boolean;
   /** Lecture des données privées (programme, logs, events…). */
   canView: boolean;
+  /** Les NATURES de ligne que l'appelant écrit dans le programme de cet athlète :
+   *  l'entraînement et l'échauffement pour son coach, `rehab` pour son kiné
+   *  ASSIGNÉ — les trois pour qui est les deux. Le pendant de
+   *  `perimetre.NATURES_PAR_ROLE` (brokkr) ; vide pour l'athlète seul. */
+  naturesEcrites: ReadonlySet<ExerciseKind>;
   /** L'athlète sélectionné n'est accessible QUE par le suivi kiné : lecture du
    *  programme seulement — les vues aux ressources athlète (dashboard, tracker,
    *  calendrier) doivent renvoyer vers l'entraînement. */
@@ -107,8 +112,14 @@ export function AthleteSelectionProvider({ children }: { children: ReactNode }) 
     // alors ses écritures, et proposer un geste qu'il refuse est précisément ce
     // que la règle d'affordance du projet interdit. Il les accepte désormais
     // (`_MODES` et `_AthleteAccessDep`, brokkr) : les deux côtés se suivent.
-    const canManage = Boolean(selected
-      && ((me?.isCoach && selected.coachId === me.uid) || kineDeCetAthlete));
+    // ⚠️ L'ACCÈS SUPPORT VAUT LES DEUX LIENS, comme dans la vue `liens_athlete`.
+    const coachDeCetAthlete = Boolean(selected
+      && ((me?.isCoach && selected.coachId === me.uid) || selected.supportJusquAu));
+    const canManage = coachDeCetAthlete || kineDeCetAthlete;
+    const naturesEcrites = new Set<ExerciseKind>([
+      ...(coachDeCetAthlete ? ['training', 'warmup'] as const : []),
+      ...(kineDeCetAthlete ? ['rehab'] as const : []),
+    ]);
     return {
       athletes,
       loading: isLoading,
@@ -122,6 +133,7 @@ export function AthleteSelectionProvider({ children }: { children: ReactNode }) 
       // elle tient à ce seul mot. `canManage` inclut le coach.
       canMedical: isSelf || kineDeCetAthlete,
       canView: isSelf || canManage,
+      naturesEcrites,
       suivisIds,
       me,
     };

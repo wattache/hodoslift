@@ -1,4 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { createContext, useContext } from 'react';
+import { naturesOffertes, TOUTES_LES_NATURES } from '@/lib/natures';
 import * as PopoverPrimitive from '@radix-ui/react-popover';
 import { CalendarDays, ChevronUp, ChevronDown, Dumbbell, EllipsisVertical, Flame, HeartPulse, TrendingUp, Link2, Lock, LockOpen, ListChecks, MessageSquare, Minus, Plus, RotateCw, Settings2, Sparkles, Target, TriangleAlert, Trash2, Wand2, Copy } from 'lucide-react';
 import type {
@@ -61,7 +63,14 @@ export interface CoachLib {
   formats: string[];
 }
 
+/** Les natures que le visiteur peut donner à une ligne de la trame. Un contexte
+ *  du fichier, et non une prop : le sélecteur de nature vit à quatre niveaux sous
+ *  l'éditeur, dans deux tableaux. */
+const NaturesDeLaTrame = createContext<ReadonlySet<ExerciseKind>>(TOUTES_LES_NATURES);
+
 interface Props {
+  /** Ce que le visiteur écrit sur cet athlète (`athlete-selection`). Absent ⇒ tout. */
+  naturesEcrites?: ReadonlySet<ExerciseKind>;
   blockLabel: string;
   /** Identités nécessaires à l'APERÇU, qui est calculé par le serveur. */
   programId: string | null | undefined;
@@ -212,7 +221,7 @@ function dureeDuCycle(split: DayTiers[]): number {
   return joursDuCycle(Math.max(split.length, dernier)).length;
 }
 
-export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, canGenerate, onChange, onGenerate, onReporter, hasPendingWrites, pastBlocks = [], onAjouterObjectif, objectifs = [], onModifierObjectif, disques = [] }: Props) {
+export function BlockBaseEditor({ naturesEcrites = TOUTES_LES_NATURES, blockLabel, programId, blockId, base, lib, canGenerate, onChange, onGenerate, onReporter, hasPendingWrites, pastBlocks = [], onAjouterObjectif, objectifs = [], onModifierObjectif, disques = [] }: Props) {
   /* `index` : l'objectif existant que la ligne rouvre ; `null`, un nouveau. */
   const [objectifDepuis, setObjectifDepuisEtat] = useState<{
     o: BlockObjective; index: number | null; ligne?: Principle | BaseAccessory;
@@ -905,6 +914,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
   const previewSessionCount = previewWeek?.sessions?.length ?? 0;
 
   return (
+    <NaturesDeLaTrame.Provider value={naturesEcrites}>
     <div className="flex flex-col gap-4" onKeyDown={naviguerAuClavier}>
       <div className="overflow-hidden rounded-xl border border-border/80 bg-card shadow-[0_18px_46px_rgba(0,0,0,0.18)]">
         <div className="flex flex-wrap items-end justify-between gap-4 px-5 pb-3 pt-4">
@@ -1521,6 +1531,7 @@ export function BlockBaseEditor({ blockLabel, programId, blockId, base, lib, can
         />
       )}
     </div>
+    </NaturesDeLaTrame.Provider>
   );
 }
 
@@ -2053,6 +2064,11 @@ function NatureEnIcone({ kind, libelle, onChange }: {
   const { t } = useTranslation();
   const actuelle = kind && kind in ICONE_DE_NATURE ? kind : 'training';
   const Icone = ICONE_DE_NATURE[actuelle];
+  // Ce que le visiteur peut DONNER comme nature, plus celle que la ligne porte
+  // déjà : le coach ne propose pas « kiné », mais une ligne kiné reste lisible.
+  const naturesEcrites = useContext(NaturesDeLaTrame);
+  const offertes = new Set<ExerciseKind>([...naturesOffertes(naturesEcrites), actuelle]);
+  const LIBELLES = { training: "base.entrainementCourt", warmup: "base.echauffementCourt", rehab: "base.kine" } as const;
   return (
     <label title={libelleKind(actuelle, t)}
            className={cn(COL.nature, 'relative flex h-7 cursor-pointer items-center justify-center rounded-md hover:bg-accent focus-within:ring-1 focus-within:ring-gold/60', TON_DE_NATURE[actuelle])}>
@@ -2060,9 +2076,9 @@ function NatureEnIcone({ kind, libelle, onChange }: {
       <select value={actuelle} onChange={e => onChange(e.target.value as ExerciseKind)}
               aria-label={t("base.natureDe", { libelle })}
               className="absolute inset-0 cursor-pointer appearance-none opacity-0">
-        <option value="training">{t("base.entrainementCourt")}</option>
-        <option value="warmup">{t("base.echauffementCourt")}</option>
-        <option value="rehab">{t("base.kine")}</option>
+        {(["training", "warmup", "rehab"] as const).filter(k => offertes.has(k)).map(k => (
+          <option key={k} value={k}>{t(LIBELLES[k])}</option>
+        ))}
       </select>
     </label>
   );

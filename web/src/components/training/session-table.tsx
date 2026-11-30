@@ -47,6 +47,9 @@ export interface SessionTableProps {
   onSetExerciseKind?: (exerciseIndex: number, kind: ExerciseKind) => void;
   /** Bascule toute la séance d'un coup. */
   onSetSessionKind?: (kind: ExerciseKind) => void;
+  /** Les natures que le visiteur peut DONNER à une ligne : le coach ne propose
+   *  pas « kiné », le kiné ne propose que « kiné ». Absent ⇒ les trois. */
+  naturesEcrites?: ReadonlySet<ExerciseKind>;
   onRemoveExercise?: (exerciseIndex: number) => void;
   /** Duplique la ligne juste dessous ; rend l'identité de la copie. */
   onDuplicateExercise?: (exerciseIndex: number) => Promise<string | null>;

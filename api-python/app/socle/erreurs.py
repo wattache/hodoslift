@@ -249,6 +249,9 @@ CODES: dict[str, str] = {
     "programme_hors_perimetre": "Ce programme n'appartient pas à l'appelant.",
     "champs_reserves_au_staff": "L'athlète a tenté d'écrire des champs qui ne sont pas les siens.",
     "prescription_reservee_au_staff": "L'athlète a tenté d'écrire une prescription (FRE-52).",
+    # Le coach sur une ligne kiné, le kiné sur une ligne du coach : chacun lit les
+    # lignes de l'autre, aucun n'y écrit (`perimetre.NATURES_PAR_ROLE`).
+    "nature_reservee": "La ligne est d'une nature que l'appelant n'écrit pas sur ce programme.",
     # ⚠️ Le LIEN, pas le rôle (FRE-97) : la part du kiné dans un bilan ne s'écrit
     # que par le kiné DE cet athlète. `reserve_aux_kines` dit autre chose — « être
     # un kiné déclaré », là où il n'y a pas d'athlète.

@@ -1566,6 +1566,10 @@
         "title": "The base has no dates",
         "hint": "Set week 1’s start and end in the base before generating: the following weeks derive theirs from them."
       },
+      "nature_reservee": {
+        "title": "This line isn’t yours",
+        "hint": "Physio exercises are written by the athlete’s assigned physio, session exercises by their coach."
+      },
       "semaine_non_alignable": {
         "title": "Week 1 can no longer follow the template",
         "hint": "It has been trained, or the block already has a following week. The template was not changed."
@@ -2067,6 +2071,9 @@
   "week": {
     "ajouterUnExercice": "Add an exercise",
     "apercuDe": "Overview of {{nom}}",
+    "blocDuKine": "Physio",
+    "enLecture": "read-only",
+    "seanceDuCoach": "Coach’s session",
     "aujourdHui": "Today",
     "descendreLaSeance": "Move session down",
     "exercicesPartentAvecElle": "Its exercises and the weights recorded go with it.",

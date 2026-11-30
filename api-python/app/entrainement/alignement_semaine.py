@@ -25,6 +25,7 @@ from app.entrainement.prescription import normaliser_groupes, valeur_ligne
 from app.entrainement.relecture import marquer_modifiee
 from app.entrainement.schemas_training_structure import SessionCreate
 from app.socle.erreurs import ErreurMetier
+from app.socle.perimetre import NATURE_PAR_DEFAUT
 
 #: Ce qui s'écrit sur une ligne gardée. `groupId` y est, à la différence de
 #: l'écart : l'étiquette refabriquée doit être celle que la génération poserait.
@@ -44,12 +45,17 @@ def seances_voulues(base: dict[str, Any]) -> list[dict[str, Any]]:
     return seances
 
 
-def raison_de_ne_pas_aligner(conn, program_id: str, semaines: list[dict[str, Any]]) -> str | None:
+def raison_de_ne_pas_aligner(conn, program_id: str, semaines: list[dict[str, Any]],
+                             natures: frozenset[str]) -> str | None:
     """Pourquoi la trame ne peut pas se reporter sur ce bloc — `None` si elle le peut.
 
     `semaines` : celles du bloc, avec leurs séances lues (`read_block_weeks`, ou
     `weeks` de `bloc_de_l_arbre`). L'aperçu et l'écriture posent la question par
-    cette seule fonction."""
+    cette seule fonction.
+
+    `natures` : celles que l'appelant écrit (`perimetre.natures_ecrites`).
+    ⚠️ Aligner RETIRE de la semaine 1 ce que la trame ne génère pas : une ligne
+    que le kiné y a posée à la main partirait par le geste du coach."""
     if not semaines:
         return "le bloc n'a pas de semaine 1"
     if len(semaines) > 1:
@@ -59,10 +65,14 @@ def raison_de_ne_pas_aligner(conn, program_id: str, semaines: list[dict[str, Any
     realise = metier.contenu_realise(conn, "semaine", program_id, semaines[0]["id"])
     if realise["lignes"] or any(s.get("formOfTheDay") for s in semaines[0]["sessions"]):
         return "la semaine 1 porte déjà du réalisé"
+    if any((ligne.get("kind") or NATURE_PAR_DEFAUT) not in natures
+           for seance in semaines[0]["sessions"] for ligne in seance["exercises"]):
+        return "la semaine 1 porte des lignes qui ne sont pas à l'appelant"
     return None
 
 
-def aligner_la_semaine_1(conn, program_id: str, block_id: str, uid: str) -> dict[str, int]:
+def aligner_la_semaine_1(conn, program_id: str, block_id: str, uid: str,
+                         natures: frozenset[str]) -> dict[str, int]:
     """Rend la semaine 1 égale à ce que la trame ENREGISTRÉE génère, et le compte de ses gestes.
 
     S'appelle dans la transaction qui vient d'écrire la trame.
@@ -73,7 +83,7 @@ def aligner_la_semaine_1(conn, program_id: str, block_id: str, uid: str) -> dict
             défaut de ce module, qui annule la transaction.
     """
     bloc = metier.bloc_de_l_arbre(conn, program_id, block_id)
-    raison = raison_de_ne_pas_aligner(conn, program_id, bloc["weeks"])
+    raison = raison_de_ne_pas_aligner(conn, program_id, bloc["weeks"], natures)
     if raison is not None:
         raise ErreurMetier("semaine_non_alignable", status.HTTP_409_CONFLICT, raison)
     semaine = bloc["weeks"][0]

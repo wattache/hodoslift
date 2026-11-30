@@ -56,9 +56,11 @@ export function badgeKind(kind: Exclude<ExerciseKind, 'training'>, t: (k: string
  *  et celui vers lequel on revient. */
 export const KIND_CYCLE: ExerciseKind[] = ['training', 'warmup', 'rehab'];
 
-export function kindSuivant(kind: ExerciseKind | null | undefined): ExerciseKind {
-  const i = KIND_CYCLE.indexOf(kind && kind !== 'training' ? kind : 'training');
-  return KIND_CYCLE[(i + 1) % KIND_CYCLE.length];
+/** `cycle` : les natures que le visiteur peut donner (`naturesOffertes`) — le
+ *  coach tourne entre entraînement et échauffement, sans passer par « kiné ». */
+export function kindSuivant(kind: ExerciseKind | null | undefined, cycle: readonly ExerciseKind[] = KIND_CYCLE): ExerciseKind {
+  const i = cycle.indexOf(kind && kind !== 'training' ? kind : 'training');
+  return cycle[(i + 1) % cycle.length];
 }
 
 

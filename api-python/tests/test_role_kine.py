@@ -106,6 +106,13 @@ def _ids(conn, program_id: str = "p1") -> dict:
                      "JOIN training_blocks b ON b.id = w.block_id "
                      "JOIN training_macros m ON m.id = b.macro_id WHERE m.program_id = :p "
                      "ORDER BY e.position"),
+        # LA ligne du kiné : la seule de la fixture qui soit `rehab`.
+        "exercice_kine": ("SELECT e.id FROM training_exercises e "
+                          "JOIN training_sessions s ON s.id = e.session_id "
+                          "JOIN training_weeks w ON w.id = s.week_id "
+                          "JOIN training_blocks b ON b.id = w.block_id "
+                          "JOIN training_macros m ON m.id = b.macro_id WHERE m.program_id = :p "
+                          "AND e.kind = 'rehab' ORDER BY e.position"),
     }
     return {k: str(conn.execute(text(f"{sql} LIMIT 1"), {"p": program_id}).scalar())
             for k, sql in q.items()}
@@ -118,11 +125,11 @@ def _ids(conn, program_id: str = "p1") -> dict:
 # changerait. C'est lui qui distingue « refusé » de « refusé après coup ».
 # --------------------------------------------------------------------------- #
 
-# ⚠️ LA COLONNE QUI COMPTE EST DÉSORMAIS `kine_etranger`. Depuis que le kiné
-# PROGRAMME comme le coach sur l'athlète qu'il suit (2026-08-18), sa colonne à lui
-# ressemble à celle du coach — et c'est le kiné d'un AUTRE athlète qui prouve que
-# le droit vient bien du LIEN `athletes.kine_uid`, et pas du fait d'être kiné.
-# Sans elle, ce tableau dirait seulement « les kinés écrivent », ce qui est faux.
+# ⚠️ DEUX COLONNES COMPTENT. `kine_etranger` : le kiné d'un AUTRE athlète prouve
+# que le droit vient du LIEN `athletes.kine_uid`, et pas du fait d'être kiné.
+# `kine` contre `coach` : sur la STRUCTURE ils se ressemblent, sur les LIGNES ils
+# s'excluent — chacun écrit les siennes (`perimetre.NATURES_PAR_ROLE`), et c'est
+# la paire « ligne » / « ligne kiné » qui le montre.
 _ROLES = ("coach", "athlete", "kine", "kine_etranger", "inconnu")
 _UID = {"coach": "coach-1", "athlete": "ath-1", "kine": "kine-1",
         "kine_etranger": "kine-2", "inconnu": "inconnu"}
@@ -189,7 +196,33 @@ _ROUTES = [
         # écrire la charge PRESCRITE. Il ne le pouvait que côté serveur —
         # l'interface ne lui offre que le réalisé — mais « aucun écran ne le
         # fait » n'est pas une autorisation. `weight` est de la prescription.
-        {"coach": 200, "athlete": 403, "kine": 200, "kine_etranger": 403, "inconnu": 403},
+        # Le kiné lit cette ligne et ne l'écrit pas : elle est au coach.
+        {"coach": 200, "athlete": 403, "kine": 403, "kine_etranger": 403, "inconnu": 403},
+    ),
+    (
+        "ligne kiné : la charge",
+        "patch", "/programs/p1/exercises/{exercice_kine}", {"weight": "999"},
+        "SELECT weight::text FROM training_exercises WHERE id = CAST(:id AS uuid)",
+        "exercice_kine", "999",
+        # Le miroir de la case précédente : la ligne `rehab` est au kiné ASSIGNÉ,
+        # et son coach n'y écrit rien.
+        {"coach": 403, "athlete": 403, "kine": 200, "kine_etranger": 403, "inconnu": 403},
+    ),
+    (
+        "ligne : supprimer",
+        "delete", "/programs/p1/exercises/{exercice}", None,
+        "SELECT count(*)::text FROM training_exercises WHERE id = CAST(:id AS uuid)",
+        "exercice", "0",
+        {"coach": 200, "athlete": 403, "kine": 403, "kine_etranger": 403, "inconnu": 403},
+    ),
+    (
+        "ligne kiné : supprimer",
+        "delete", "/programs/p1/exercises/{exercice_kine}", None,
+        "SELECT count(*)::text FROM training_exercises WHERE id = CAST(:id AS uuid)",
+        "exercice_kine", "0",
+        # ⚠️ Supprimer n'écrit aucun CHAMP : c'est la case qu'une règle posée sur
+        # le seul PATCH laisserait ouverte.
+        {"coach": 403, "athlete": 403, "kine": 200, "kine_etranger": 403, "inconnu": 403},
     ),
     (
         "semaine : supprimer",

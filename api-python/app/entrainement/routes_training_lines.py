@@ -7,7 +7,12 @@ ligne, et une règle par nature de ligne (FRE-13, FRE-53) devient applicable.
 ligne visée : seule la remontée de `metier_training_lines` empêche un coach de
 passer SON program_id avec l'id d'une ligne d'un autre athlète.
 ⚠️ Le mode est la PORTE, pas la règle : l'appartenance d'abord (404), puis
-`app/socle/perimetre.py` tranche sur les champs écrits (403).
+`app/socle/perimetre.py` tranche (403) — sur les champs écrits, et sur la NATURE
+des lignes touchées : le coach n'écrit pas une ligne kiné, ni le kiné une ligne
+du coach.
+⚠️ TOUS les gestes de ce fichier passent par `refuser_la_nature`, y compris ceux
+qui ne changent aucun champ (supprimer, déplacer, réordonner) : une demi-règle
+laisserait le coach retirer la ligne qu'il ne peut pas modifier.
 """
 
 
@@ -17,7 +22,7 @@ from app.socle.erreurs import erreurs
 from app.socle.audit import log_write
 from app.socle.authz import ProgramAccess, require_program_access
 from app.socle.db import get_session
-from app.socle.perimetre import refuser_prescription
+from app.socle.perimetre import natures_ecrites, refuser_la_nature, refuser_prescription
 from app.entrainement.prescription import (
     vide_vaut_absence,
 )
@@ -57,7 +62,12 @@ def patch_exercise(
 
     Le MODE laisse entrer les trois principaux — l'athlète y saisit son RÉALISÉ.
     `refuser_prescription` tranche ensuite sur les CHAMPS écrits : le réalisé pour
-    tous, la prescription pour le staff seul.
+    tous, la prescription pour le staff seul. `refuser_la_nature` tranche sur la
+    LIGNE : le staff n'écrit que les siennes, l'athlète rapporte son réalisé sur
+    toutes.
+
+    Raises:
+        ErreurMetier: `prescription_reservee_au_staff`, `nature_reservee` (403).
     """
     # ⚠️ `''` devient `NULL` ICI AUSSI (FRE-137), et c'est le chemin qui compte :
     # le PATCH réécrit la ligne à chaque saisie de réalisé. La règle vit dans
@@ -79,6 +89,14 @@ def patch_exercise(
         # ligne qui ne regarde pas l'appelant.
         ligne = metier.exercice(conn, program_id, exercise_id)
         refuser_prescription(access, fourni)
+        # La nature de DÉPART, celle d'ARRIVÉE si le patch la change, et celles
+        # du groupe quitté comme du groupe rejoint.
+        refuser_la_nature(access, [
+            ligne["kind"],
+            *([fourni["kind"]] if "kind" in fourni else []),
+            *metier.natures_du_groupe(conn, ligne["session_id"], ligne["group_id"]),
+            *metier.natures_du_groupe(conn, ligne["session_id"], fourni.get("groupId")),
+        ], fourni)
         # AVANT de bâtir le SET : `metier.derivations` retire du patch les
         # scalaires que le serveur recalcule.
         derivees = metier.derivations(fourni)
@@ -102,6 +120,8 @@ def patch_exercise(
             metier.propager_la_nature(conn, ligne["session_id"], gid, nature)
         metier.aligner_un_groupe_chronometre(
             conn, ligne["session_id"], (fourni.get("groupId", ligne["group_id"]) or "").strip())
+        if "kind" in fourni:
+            metier.ranger_les_natures(conn, ligne["session_id"])
         metier.ranger_les_liens(conn, ligne["session_id"])
         # ⚠️ QUI a écrit, pas seulement QUAND : l'athlète qui ressaisit son réalisé
         # remet la séance dans la file de relecture, pas le coach qui la retouche.
@@ -126,7 +146,11 @@ def add_exercise(
 
     Créer est un geste de PROGRAMMATION, donc le mode `coach` — qui inclut le
     kiné de l'athlète (`_MODES`, `authz.py`). L'athlète n'ajoute pas de ligne à
-    sa séance.
+    sa séance. Chacun crée une ligne de SA nature : le kiné une ligne `rehab`,
+    le coach les autres.
+
+    Raises:
+        ErreurMetier: `nature_reservee` (403).
     """
     # ⚠️ Une ligne naît par TROIS chemins : ici, `inserer_ligne` (création
     # d'arbre) et la génération de semaine. Chacun ferme la porte au `''`.
@@ -136,6 +160,10 @@ def add_exercise(
               if k not in _LECTURE_SEULE and k != "id"}
     with get_session() as conn:
         metier.seance(conn, program_id, session_id)
+        refuser_la_nature(access, [
+            fourni.get("kind"),
+            *metier.natures_du_groupe(conn, session_id, fourni.get("groupId")),
+        ])
         eid, existait = metier.ajouter_en_fin_de_seance(conn, session_id, fourni, payload.id)
         if existait:
             # Un rejeu : la ligne est là, avec ce que les patchs suivants lui ont
@@ -150,6 +178,7 @@ def add_exercise(
                 conn, session_id, gid, metier.nature_du_groupe(conn, session_id, gid))
             metier.aligner_un_groupe_chronometre(conn, session_id, gid)
         # Ajouter une ligne est une écriture de séance comme les autres.
+        metier.ranger_les_natures(conn, session_id)
         metier.ranger_les_liens(conn, session_id)
         marquer_modifiee(conn, session_id, access.claims["uid"])
     log_write(uid=access.claims["uid"], resource="training_line",
@@ -176,10 +205,12 @@ def duplicate_exercise(
     entier, et n'en fait pas partie : `group_id` n'est pas un champ de
     prescription.
 
-    Mode `coach`, qui inclut le kiné de l'athlète : c'est de la programmation.
+    Mode `coach`, qui inclut le kiné de l'athlète : c'est de la programmation,
+    et chacun ne duplique que ses lignes (`nature_reservee`, 403).
     """
     with get_session() as conn:
         ligne = metier.exercice(conn, program_id, exercise_id)
+        refuser_la_nature(access, [ligne["kind"]])
         eid = metier.dupliquer_sous_son_groupe(conn, ligne, exercise_id)
         metier.ranger_les_liens(conn, ligne["session_id"])
         marquer_modifiee(conn, ligne["session_id"], access.claims["uid"])
@@ -198,10 +229,13 @@ def delete_exercise(
     """Supprime une ligne, renumérote la séance, et délie le groupe réduit à un membre.
 
     Mode `coach`, qui inclut le kiné de l'athlète : supprimer est de la
-    programmation, et l'athlète ne retire pas une ligne de sa séance.
+    programmation, et l'athlète ne retire pas une ligne de sa séance. Chacun ne
+    supprime que ses lignes (`nature_reservee`, 403).
     """
     with get_session() as conn:
         ligne = metier.exercice(conn, program_id, exercise_id)
+        refuser_la_nature(access, [
+            ligne["kind"], *metier.natures_du_groupe(conn, ligne["session_id"], ligne["group_id"])])
         metier.supprimer_la_ligne(conn, exercise_id)
         orphelins = metier.nettoyer_groupe(conn, ligne["session_id"], ligne["group_id"])
         repositionner(conn, "training_exercises", "session_id", ligne["session_id"])
@@ -227,7 +261,7 @@ def reorder_exercises(
     partiel.
 
     Raises:
-        ErreurMetier: `reordonnancement_incoherent` (422).
+        ErreurMetier: `reordonnancement_incoherent` (422), `nature_reservee` (403).
     """
     with get_session() as conn:
         metier.seance(conn, program_id, session_id)
@@ -235,7 +269,14 @@ def reorder_exercises(
         exiger_la_liste_complete(
             recus, ids_des_enfants(conn, "training_exercises", "session_id", session_id),
             "la liste doit contenir exactement les exercices de la séance, une fois chacun")
+        # ⚠️ L'ORDRE DES LIGNES DE L'AUTRE NE BOUGE PAS : la liste est complète,
+        # donc elle les contient, et les réordonner serait les écrire.
+        figees = metier.lignes_hors_de(conn, session_id, natures_ecrites(access))
+        ids_figes = {i for i, _ in figees}
+        if [str(i) for i in recus if str(i) in ids_figes] != [i for i, _ in figees]:
+            refuser_la_nature(access, [nature for _, nature in figees])
         poser_l_ordre(conn, "training_exercises", recus)
+        metier.ranger_les_natures(conn, session_id)
         # ⚠️ Le réordonnancement AUSSI : le coach relit, réordonne, et sans
         # `modifiee_par` la séance lui reviendrait dans la file.
         metier.ranger_les_liens(conn, session_id)
@@ -262,10 +303,13 @@ def move_exercise(
 
     Raises:
         ErreurMetier: `exercice_introuvable`, `seance_introuvable` (404) ;
-            `seance_d_une_autre_semaine` (409).
+            `nature_reservee` (403) ; `seance_d_une_autre_semaine` (409).
     """
     with get_session() as conn:
         ligne = metier.exercice(conn, program_id, exercise_id)
+        # Le groupe suit la ligne : c'est lui, en entier, qui est déplacé.
+        refuser_la_nature(access, [
+            ligne["kind"], *metier.natures_du_groupe(conn, ligne["session_id"], ligne["group_id"])])
         cible = metier.seance(conn, program_id, payload.sessionId)
         source_id, cible_id = str(ligne["session_id"]), str(cible["id"])
         if not metier.meme_semaine(conn, source_id, cible_id):
@@ -274,6 +318,7 @@ def move_exercise(
         deplaces = metier.deplacer_vers(conn, ligne, cible_id, payload.position) if source_id != cible_id else []
         for sid in (source_id, cible_id):
             repositionner(conn, "training_exercises", "session_id", sid)
+            metier.ranger_les_natures(conn, sid)
             metier.ranger_les_liens(conn, sid)
             marquer_modifiee(conn, sid, access.claims["uid"])
     log_write(uid=access.claims["uid"], resource="training_line",

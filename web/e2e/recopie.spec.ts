@@ -11,15 +11,16 @@ import { expect, test, type Page } from '@playwright/test';
  *    4. au doigt, pas de poignée du tout.
  *
  *  Fixture : Accumulation, semaine 1, séance 1 — MUSCLE UP, PULL UP (RPE réel 7),
- *  ROWING (3×10), FACE PULL (3×15), CHINESE PLANK (3×60 s), puis FENTES BULGARE
- *  (3×12), la seule ligne KINÉ. */
+ *  ROWING (3×10), FACE PULL (3×15), CHINESE PLANK (3×60 s). La ligne KINÉ de la
+ *  séance (FENTES BULGARE) n'est pas dans ce tableau : le coach la lit, repliée
+ *  au-dessus (`lignes-de-l-autre.spec.ts`). */
 
 const ouvrirLaSeance = async (page: Page) => {
   await page.goto('/training');
   await page.getByRole('button', { name: 'Coach', exact: true }).click();
   await page.getByRole('button', { name: 'Accumulation', exact: true }).click();
   await page.getByRole('button', { name: /Semaine 1/ }).click();
-  await expect(ligne(page, 5)).toBeVisible();
+  await expect(ligne(page, 4)).toBeVisible();
 };
 
 /** ⚠️ DANS LA PREMIÈRE SÉANCE : le coach voit toute la semaine depuis FRE-180,
@@ -54,10 +55,10 @@ test('la valeur tapée descend, et ne franchit pas une ligne d’une autre natur
    *  - retirer le `blur()` de `debuterRecopie` → ROWING reçoit 5, pas 8 ;
    *  - `continue` au lieu de `break` sur la nature → CHINESE PLANK reçoit 8.
    *
-   *  ⚠️ LA LIGNE D'UNE AUTRE NATURE EST AU MILIEU, pas en dernier. La ligne KINÉ
-   *  de la fixture ferme la séance : s'arrêter devant elle ou la sauter donnent
-   *  le même écran, et la première version de cette spec passait au vert avec la
-   *  mutation. On passe donc FACE PULL en échauffement, par son bouton. */
+   *  ⚠️ LA LIGNE D'UNE AUTRE NATURE EST AU MILIEU, pas en dernier : s'arrêter
+   *  devant la dernière ligne ou la sauter donnent le même écran, et une spec
+   *  bâtie ainsi passe au vert avec la mutation. On passe donc FACE PULL en
+   *  échauffement, par son bouton. */
   await ouvrirLaSeance(page);
   await ligne(page, 3).getByRole('button', { name: /^Nature de/ }).click();
   await expect(ligne(page, 3).getByRole('button', { name: /Échauffement\./ })).toBeVisible();

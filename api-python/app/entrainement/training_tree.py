@@ -161,7 +161,12 @@ def _exercices(portee: str):
     JOIN training_sessions s ON s.id = e.session_id
     JOIN training_weeks w ON w.id = s.week_id
     {portee}
-    ORDER BY e.position
+    -- ⚠️ LES LIGNES DU KINÉ D'ABORD, dans chaque séance : son bloc se fait avant
+    -- celui du coach, et chacun des deux édite une suite de lignes VOISINES —
+    -- lier deux exercices suppose qu'aucune ligne de l'autre ne s'intercale.
+    -- L'écriture range de même (`ranger_les_natures`) ; l'ordre est tenu ICI
+    -- aussi pour les séances qu'aucune écriture n'a encore rangées.
+    ORDER BY (e.kind IS NOT DISTINCT FROM 'rehab') DESC, e.position
 """)
 
 

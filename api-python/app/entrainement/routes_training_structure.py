@@ -18,7 +18,7 @@ from fastapi import APIRouter, Depends, status
 from app.socle.erreurs import erreurs
 from app.socle.audit import log_write
 from app.socle.authz import ProgramAccess, require_program_access
-from app.socle.perimetre import refuser_hors_perimetre
+from app.socle.perimetre import natures_ecrites, refuser_hors_perimetre, refuser_la_nature
 from app.entrainement.relecture import marquer_semaine_modifiee
 from app.socle.db import get_session
 from app.socle.erreurs import ErreurMetier
@@ -195,19 +195,31 @@ def replace_base(program_id: str, block_id: str, payload: BaseReplace,
     écrite : elle redevient ce que la trame génère, en gardant l'identité de ses
     lignes.
 
+    Chacun n'enregistre qu'une trame faite de SES lignes : tant qu'elle porte une
+    ligne d'une nature qui n'est pas à l'appelant, il la lit et ne l'écrit pas.
+
     Raises:
-        ErreurMetier: `semaine_non_alignable` (409), sous `alignWeek` seulement —
-            et la trame n'est alors pas écrite non plus."""
+        ErreurMetier: `nature_reservee` (403) ; `semaine_non_alignable` (409),
+            sous `alignWeek` seulement — et la trame n'est alors pas écrite non plus."""
     base = payload.base
     with get_session() as conn:
         bloc = metier.verifier(conn, "bloc", program_id, block_id)
+        # ⚠️ CE QUI EST EN BASE ET CE QUI ARRIVE : la trame est remplacée EN
+        # ENTIER, donc l'enregistrer supprime aussi les lignes qu'on n'y a pas
+        # remises. Ne regarder que le corps laisserait le coach effacer les
+        # lignes du kiné en les omettant.
+        refuser_la_nature(access, [
+            *metier.natures_de_la_base(conn, block_id),
+            *(ligne.get("kind") for ligne in [*base.principles, *base.accessories]),
+        ])
         metier.ecrire_la_base(conn, block_id, base)
         # Dans la MÊME transaction : la trame ne diverge jamais du calendrier.
         metier.redater_les_semaines(conn, block_id, payload.weekDates or [])
         if payload.alignWeek:
             # Dans la MÊME transaction aussi : un refus ou un défaut d'alignement
             # emporte l'écriture de la trame, qui ne reste pas seule en avance.
-            aligner_la_semaine_1(conn, program_id, str(bloc["id"]), access.claims["uid"])
+            aligner_la_semaine_1(conn, program_id, str(bloc["id"]), access.claims["uid"],
+                                 natures_ecrites(access))
     log_write(uid=access.claims["uid"], resource="training_base",
               doc_path=f"programs/{program_id}/blocks/{block_id}/base",
               fields=["base"], count=len(base.principles) + len(base.accessories))
@@ -409,7 +421,8 @@ def week_diff(program_id: str, block_id: str, payload: BaseCompare,
         # retouche de la trame, et ne compare que des lignes. La trame, elle,
         # vient du corps de la requête.
         semaines = read_block_weeks(conn, program_id, str(bloc_sql["id"]))
-        alignable = raison_de_ne_pas_aligner(conn, program_id, semaines) is None
+        alignable = raison_de_ne_pas_aligner(
+            conn, program_id, semaines, natures_ecrites(access)) is None
     base = payload.base.model_dump()
     voulues = seances_voulues(base)
     if alignable:

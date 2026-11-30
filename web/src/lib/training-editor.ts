@@ -12,6 +12,7 @@ import { isFirebaseConfigured } from '@/firebase';
 import { appliquerLaFile, useFileHorsLigne, type CibleSupprimable, type Geste } from '@/lib/file-hors-ligne';
 import { createEmptyBlockBase, createEmptyExercise } from '@/lib/exercise';
 import { kindToWrite } from '@/lib/exercise-kind';
+import { rangerLesNatures } from '@/lib/natures';
 import { feltRPEFromSets } from '@/lib/rpe-scale';
 import { moyenneDesSeries, seriesDeLaLigne } from '@/lib/par-serie';
 import { datesEnchainees, useProgramSelection, type ProgramSelection } from '@/lib/program-selection';
@@ -179,7 +180,7 @@ export interface TrainingEditor {
   /** Décocher « par série » : efface les trois tableaux et leurs moyennes. */
   effacerLeDetailParSerie: (si: number, ei: number) => void;
   updateSessionForm: (si: number, value: number | null) => void;
-  addExercise: (si: number) => void;
+  addExercise: (si: number, kind?: ExerciseKind) => void;
   /** Rend l'identité de la copie, ou `null` si rien n'a été copié. */
   duplicateExercise: (si: number, ei: number) => Promise<string | null>;
   removeExercise: (si: number, ei: number) => void;
@@ -527,8 +528,13 @@ export function useTrainingEditor(
   const setExerciseKind = useCallback((si: number, ei: number, kind: ExerciseKind) => {
     let id: string | undefined;
     updateWeek(week => {
-      const ex = week.sessions?.[si]?.exercises[ei];
-      if (ex) { applyKind(ex, kind); id = ex.id; }
+      const lignes = week.sessions?.[si]?.exercises;
+      const ex = lignes?.[ei];
+      if (!lignes || !ex) return;
+      applyKind(ex, kind);
+      id = ex.id;
+      // Une ligne qui devient kiné rejoint la tête de séance, comme côté serveur.
+      rangerLesNatures(lignes);
     });
     // `null` et non l'absence : ici on ÉCRIT le retour à « entraînement », et une
     // colonne se vide avec NULL. C'est l'écriture Firestore qui exigeait de
@@ -682,18 +688,25 @@ export function useTrainingEditor(
 
   /* ----- Gestes STRUCTURELS : immédiats, et l'id vient du serveur ----- */
 
-  const addExercise = useCallback(async (si: number) => {
+  const addExercise = useCallback(async (si: number, kind?: ExerciseKind) => {
     const seance = semaineCourante()?.sessions?.[si];
     if (!seance?.id) return;
     // ⚠️ UNE IDENTITÉ DÈS LA PREMIÈRE MILLISECONDE (FRE-86), et c'est celle que
     // brokkr gardera : la frappe a un endroit où se ranger pendant que le
     // `POST` fait l'aller-retour — ou attend le réseau sur le disque.
     const id = nouvelleIdentite();
+    // ⚠️ LA NATURE DÈS LA NAISSANCE : le kiné ne crée que des lignes `rehab`, et
+    // brokkr refuserait une ligne sans nature — de l'entraînement — venant de lui.
+    const nature = kindToWrite(kind);
     updateWeek(week => {
-      week.sessions?.[si]?.exercises.push({ ...createEmptyExercise(), id });
+      const lignes = week.sessions?.[si]?.exercises;
+      if (!lignes) return;
+      lignes.push({ ...createEmptyExercise(), id, kind: nature ?? null });
+      rangerLesNatures(lignes);
     });
     if (isMock || !programId) return;
-    await ecrireOuRattraper({ genre: 'creation', programId, cible: 'exercises', id, parent: seance.id, corps: { id, name: '' } });
+    await ecrireOuRattraper({ genre: 'creation', programId, cible: 'exercises', id, parent: seance.id,
+                              corps: { id, name: '', ...(nature ? { kind: nature } : {}) } });
   }, [ecrireOuRattraper, programId, updateWeek]);
 
   /** Duplique une ligne JUSTE DESSOUS, prescription comprise (Passe 3, constat 05).

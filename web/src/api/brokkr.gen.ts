@@ -1594,7 +1594,8 @@ export interface paths {
          * @description Supprime une ligne, renumérote la séance, et délie le groupe réduit à un membre.
          *
          *     Mode `coach`, qui inclut le kiné de l'athlète : supprimer est de la
-         *     programmation, et l'athlète ne retire pas une ligne de sa séance.
+         *     programmation, et l'athlète ne retire pas une ligne de sa séance. Chacun ne
+         *     supprime que ses lignes (`nature_reservee`, 403).
          */
         delete: operations["delete_exercise_programs__program_id__exercises__exercise_id__delete"];
         options?: never;
@@ -1607,7 +1608,12 @@ export interface paths {
          *
          *     Le MODE laisse entrer les trois principaux — l'athlète y saisit son RÉALISÉ.
          *     `refuser_prescription` tranche ensuite sur les CHAMPS écrits : le réalisé pour
-         *     tous, la prescription pour le staff seul.
+         *     tous, la prescription pour le staff seul. `refuser_la_nature` tranche sur la
+         *     LIGNE : le staff n'écrit que les siennes, l'athlète rapporte son réalisé sur
+         *     toutes.
+         *
+         *     Raises:
+         *         ErreurMetier: `prescription_reservee_au_staff`, `nature_reservee` (403).
          */
         patch: operations["patch_exercise_programs__program_id__exercises__exercise_id__patch"];
         trace?: never;
@@ -1630,7 +1636,11 @@ export interface paths {
          *
          *     Créer est un geste de PROGRAMMATION, donc le mode `coach` — qui inclut le
          *     kiné de l'athlète (`_MODES`, `authz.py`). L'athlète n'ajoute pas de ligne à
-         *     sa séance.
+         *     sa séance. Chacun crée une ligne de SA nature : le kiné une ligne `rehab`,
+         *     le coach les autres.
+         *
+         *     Raises:
+         *         ErreurMetier: `nature_reservee` (403).
          */
         post: operations["add_exercise_programs__program_id__sessions__session_id__exercises_post"];
         delete?: never;
@@ -1662,7 +1672,8 @@ export interface paths {
          *     entier, et n'en fait pas partie : `group_id` n'est pas un champ de
          *     prescription.
          *
-         *     Mode `coach`, qui inclut le kiné de l'athlète : c'est de la programmation.
+         *     Mode `coach`, qui inclut le kiné de l'athlète : c'est de la programmation,
+         *     et chacun ne duplique que ses lignes (`nature_reservee`, 403).
          */
         post: operations["duplicate_exercise_programs__program_id__exercises__exercise_id__duplicate_post"];
         delete?: never;
@@ -1688,7 +1699,7 @@ export interface paths {
          *     partiel.
          *
          *     Raises:
-         *         ErreurMetier: `reordonnancement_incoherent` (422).
+         *         ErreurMetier: `reordonnancement_incoherent` (422), `nature_reservee` (403).
          */
         put: operations["reorder_exercises_programs__program_id__sessions__session_id__exercises_order_put"];
         post?: never;
@@ -1717,7 +1728,7 @@ export interface paths {
          *
          *     Raises:
          *         ErreurMetier: `exercice_introuvable`, `seance_introuvable` (404) ;
-         *             `seance_d_une_autre_semaine` (409).
+         *             `nature_reservee` (403) ; `seance_d_une_autre_semaine` (409).
          */
         put: operations["move_exercise_programs__program_id__exercises__exercise_id__seance_put"];
         post?: never;
@@ -1866,9 +1877,12 @@ export interface paths {
          *     écrite : elle redevient ce que la trame génère, en gardant l'identité de ses
          *     lignes.
          *
+         *     Chacun n'enregistre qu'une trame faite de SES lignes : tant qu'elle porte une
+         *     ligne d'une nature qui n'est pas à l'appelant, il la lit et ne l'écrit pas.
+         *
          *     Raises:
-         *         ErreurMetier: `semaine_non_alignable` (409), sous `alignWeek` seulement —
-         *             et la trame n'est alors pas écrite non plus.
+         *         ErreurMetier: `nature_reservee` (403) ; `semaine_non_alignable` (409),
+         *             sous `alignWeek` seulement — et la trame n'est alors pas écrite non plus.
          */
         put: operations["replace_base_programs__program_id__blocks__block_id__base_put"];
         post?: never;
@@ -4383,7 +4397,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "erreur_interne" | "route_introuvable" | "methode_non_autorisee" | "token_invalide" | "email_non_verifie" | "reserve_aux_coachs" | "reserve_aux_admins" | "reserve_au_staff" | "reserve_aux_kines" | "reserve_aux_membres" | "athlete_hors_perimetre" | "programme_hors_perimetre" | "champs_reserves_au_staff" | "prescription_reservee_au_staff" | "champs_reserves_au_kine" | "athlete_introuvable" | "programme_introuvable" | "utilisateur_introuvable" | "structure_inconnue" | "profil_introuvable" | "profil_requis_avant_photo" | "competition_introuvable" | "evenement_introuvable" | "bilan_introuvable" | "douleur_introuvable" | "modele_introuvable" | "note_introuvable" | "rubrique_introuvable" | "test_introuvable" | "resultat_introuvable" | "video_introuvable" | "entree_introuvable" | "record_introuvable" | "seance_introuvable" | "signalement_introuvable" | "exercice_introuvable" | "objet_arbre_introuvable" | "identifiant_pris" | "objectif_introuvable" | "coach_encore_reference" | "kine_a_des_athletes" | "bilan_deja_finalise" | "bilan_incomplet" | "mouvement_inconnu" | "proposition_inapplicable" | "test_non_bilateral" | "test_sans_mesure" | "cote_sans_gene_ni_douleur" | "vue_non_demandee" | "video_pas_arrivee" | "modele_vide" | "modele_utilise" | "rubrique_non_vide" | "test_utilise" | "email_fige_par_le_compte" | "email_fige_par_le_dossier_kine" | "slug_deja_pris" | "slug_immuable" | "entree_deja_existante" | "dernier_bloc" | "semaine_deja_remplie" | "semaine_non_alignable" | "base_sans_dates" | "essais_perdus" | "slug_requis" | "pas_un_kine" | "identifiant_invalide" | "pas_un_lift_de_competition" | "jour_hors_competition" | "categorie_exige_le_genre" | "categorie_invalide" | "motif_exige_un_echec" | "verdict_sans_charge" | "annonce_en_baisse" | "categorie_dans_deux_flights" | "flight_en_double" | "fin_avant_debut" | "date_invalide" | "date_future" | "intervalle_inverse" | "competition_hors_exercices" | "reordonnancement_incoherent" | "seance_d_une_autre_semaine" | "objectifs_perimes" | "objectif_en_double" | "competition_perimee" | "coach_inconnu" | "coach_d_une_autre_structure" | "photo_trop_lourde" | "media_trop_lourd" | "media_format_refuse" | "photo_pas_png" | "base_injoignable" | "videotheque_indisponible" | "redacteur_indisponible" | "corps_invalide";
+            code: "erreur_interne" | "route_introuvable" | "methode_non_autorisee" | "token_invalide" | "email_non_verifie" | "reserve_aux_coachs" | "reserve_aux_admins" | "reserve_au_staff" | "reserve_aux_kines" | "reserve_aux_membres" | "athlete_hors_perimetre" | "programme_hors_perimetre" | "champs_reserves_au_staff" | "prescription_reservee_au_staff" | "nature_reservee" | "champs_reserves_au_kine" | "athlete_introuvable" | "programme_introuvable" | "utilisateur_introuvable" | "structure_inconnue" | "profil_introuvable" | "profil_requis_avant_photo" | "competition_introuvable" | "evenement_introuvable" | "bilan_introuvable" | "douleur_introuvable" | "modele_introuvable" | "note_introuvable" | "rubrique_introuvable" | "test_introuvable" | "resultat_introuvable" | "video_introuvable" | "entree_introuvable" | "record_introuvable" | "seance_introuvable" | "signalement_introuvable" | "exercice_introuvable" | "objet_arbre_introuvable" | "identifiant_pris" | "objectif_introuvable" | "coach_encore_reference" | "kine_a_des_athletes" | "bilan_deja_finalise" | "bilan_incomplet" | "mouvement_inconnu" | "proposition_inapplicable" | "test_non_bilateral" | "test_sans_mesure" | "cote_sans_gene_ni_douleur" | "vue_non_demandee" | "video_pas_arrivee" | "modele_vide" | "modele_utilise" | "rubrique_non_vide" | "test_utilise" | "email_fige_par_le_compte" | "email_fige_par_le_dossier_kine" | "slug_deja_pris" | "slug_immuable" | "entree_deja_existante" | "dernier_bloc" | "semaine_deja_remplie" | "semaine_non_alignable" | "base_sans_dates" | "essais_perdus" | "slug_requis" | "pas_un_kine" | "identifiant_invalide" | "pas_un_lift_de_competition" | "jour_hors_competition" | "categorie_exige_le_genre" | "categorie_invalide" | "motif_exige_un_echec" | "verdict_sans_charge" | "annonce_en_baisse" | "categorie_dans_deux_flights" | "flight_en_double" | "fin_avant_debut" | "date_invalide" | "date_future" | "intervalle_inverse" | "competition_hors_exercices" | "reordonnancement_incoherent" | "seance_d_une_autre_semaine" | "objectifs_perimes" | "objectif_en_double" | "competition_perimee" | "coach_inconnu" | "coach_d_une_autre_structure" | "photo_trop_lourde" | "media_trop_lourd" | "media_format_refuse" | "photo_pas_png" | "base_injoignable" | "videotheque_indisponible" | "redacteur_indisponible" | "corps_invalide";
             /** Detail */
             detail: string;
             /** Status */

@@ -88,10 +88,11 @@ def test_le_kind_d_une_ligne_de_base_survit_a_l_enregistrement(monde):
     répondait 200, la nature disparaissait au resync — et toutes les semaines
     générées ensuite la perdaient. FRE-10 cassé sur son chemin principal.
 
-    ⚠️ `rehab` PASSE COMME `warmup`, et c'est le sens de la décision du
-    2026-08-18 : la nature est une ÉTIQUETTE et ne porte aucun droit. Ce test a
-    porté un temps l'inverse — la ligne rehab écartée, un compte dans la réponse —
-    au titre d'un domaine réservé au kiné qui n'existe plus."""
+    ⚠️ LES DEUX NATURES QUI NE SONT PAS LE DÉFAUT, `warmup` et `rehab` : la
+    colonne garde ce qu'on lui donne. `rehab` s'écrit par le kiné ASSIGNÉ — ici
+    le coach l'est aussi, et porte donc les trois natures."""
+    monde.execute(text("INSERT INTO kines (uid) VALUES ('coach-1')"))
+    monde.execute(text("UPDATE athletes SET kine_uid = 'coach-1'"))
     c = _client()
     bloc = _bloc(monde)
     r = c.put(f"/programs/p1/blocks/{bloc}/base", headers=_AUTH, json={"base": {

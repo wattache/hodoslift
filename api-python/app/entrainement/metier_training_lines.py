@@ -275,6 +275,29 @@ def ranger_les_liens(conn, session_id) -> None:
     )
 
 
+def ranger_les_natures(conn, session_id) -> None:
+    """Remet les lignes du kiné EN TÊTE de la séance, sans changer l'ordre de
+    chacune des deux suites.
+
+    Le rang que le front envoie (déplacement, ordre) se compte dans la séance
+    telle qu'il la lit — kiné d'abord (`training_tree._exercices`). La base tient
+    le même ordre, sinon « entre la 1re et la 2e ligne du coach » ne désigne pas
+    le même endroit des deux côtés.
+
+    ⚠️ S'appelle après chaque geste qui PLACE une ligne : créer, déplacer,
+    réordonner, changer de nature. L'unicité de (séance, position) est
+    DEFERRABLE : les rangs se croisent le temps de l'instruction.
+    """
+    conn.execute(
+        text("UPDATE training_exercises e SET position = t.rang "
+             "FROM (SELECT id, row_number() OVER ("
+             "          ORDER BY (kind IS NOT DISTINCT FROM 'rehab') DESC, position) - 1 AS rang "
+             "      FROM training_exercises WHERE session_id = CAST(:sid AS uuid)) t "
+             "WHERE e.id = t.id AND e.position <> t.rang"),
+        {"sid": str(session_id)},
+    )
+
+
 # --------------------------------------------------------------------------- #
 # Lectures et écritures de LIGNE — ce que les gestionnaires appellent
 # --------------------------------------------------------------------------- #
@@ -286,6 +309,31 @@ def nature_du_groupe(conn, session_id, group_id: str) -> str | None:
              "WHERE session_id = :sid AND group_id = :gid"),
         {"sid": session_id, "gid": group_id},
     ).scalar()
+
+
+def natures_du_groupe(conn, session_id, group_id: str | None) -> list[str | None]:
+    """La nature (`kind`) de chaque membre du groupe — vide sans groupe.
+
+    Un groupe se touche EN ENTIER (séries partagées, nature commune, déplacement
+    d'un bloc) : celui qui écrit un membre écrit les autres, et la règle des
+    natures (`perimetre.refuser_la_nature`) les regarde donc tous."""
+    gid = (group_id or "").strip()
+    if not gid:
+        return []
+    return [r[0] for r in conn.execute(
+        text("SELECT kind FROM training_exercises WHERE session_id = :sid AND group_id = :gid"),
+        {"sid": session_id, "gid": gid}).all()]
+
+
+def lignes_hors_de(conn, session_id, natures: frozenset[str]) -> list[tuple[str, str]]:
+    """Les lignes de la séance dont la nature n'est PAS dans `natures` : (id,
+    nature), dans l'ordre de la séance. Ce qu'un réordonnancement doit laisser
+    dans cet ordre-là quand l'appelant n'écrit que `natures`."""
+    return [(str(r[0]), r[1]) for r in conn.execute(
+        text("SELECT id, coalesce(kind, 'training') FROM training_exercises "
+             "WHERE session_id = CAST(:sid AS uuid) "
+             "AND NOT (coalesce(kind, 'training') = ANY(:natures)) ORDER BY position"),
+        {"sid": session_id, "natures": sorted(natures)}).all()]
 
 
 def ecrire_la_ligne(conn, exercise_id: str, fourni: dict, derivees: list[str]) -> None:

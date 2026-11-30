@@ -46,6 +46,10 @@ export function TrainingView() {
   const { data: objectifs = [] } = useObjectifsTechniques(sel.selectedId);
   const objectifsOuverts = useMemo(() => parMouvementOuverts(objectifs), [objectifs]);
   const canUseCoachMode = sel.canManage;
+  /* ⚠️ LA TRAME EST AU COACH. Elle s'enregistre EN ENTIER, et brokkr la refuse à
+     qui n'écrit pas toutes ses lignes (`nature_reservee`) : le kiné seul lit les
+     semaines, il n'ouvre pas un éditeur dont le bouton d'enregistrement échouerait. */
+  const ecritLaTrame = canUseCoachMode && sel.naturesEcrites.has('training');
   /* ⚠️ LE MODE SE GARDE COMME LA SÉLECTION D'ATHLÈTE (FRE-178). C'était un état
    * local de cette vue : aller voir un 1RM ou la bibliothèque la démontait, et le
    * retour la remontait en mode athlète — un clic de plus à chaque détour, et les
@@ -92,7 +96,7 @@ export function TrainingView() {
     // masquées, comme la barre le fait déjà pour les pastilles. Sans ça, le
     // coach voyait « SEMAINE 1 » et ses cinq séances dans l'aperçu de l'athlète
     // qu'il venait justement de masquer.
-    { arbreComplet: showBase && canUseCoachMode, ignorerLesMasquees: mode !== 'coach' },
+    { arbreComplet: showBase && ecritLaTrame, ignorerLesMasquees: mode !== 'coach' },
   );
   const coachLib = useCoachLib();
 
@@ -170,8 +174,8 @@ export function TrainingView() {
   }, [weekParam, editor.macros, editor.selection]);
 
   useEffect(() => {
-    if (!canUseCoachMode) setShowBase(false);
-  }, [canUseCoachMode]);
+    if (!ecritLaTrame) setShowBase(false);
+  }, [ecritLaTrame]);
 
   // Les blocs PRÉCÉDENTS, avec leur contenu : ils viennent de l'arbre entier,
   // pas de `macros` — qui ne porte plus que le bloc courant.
@@ -182,7 +186,7 @@ export function TrainingView() {
    *  dépendent : l'en-tête du programme (qui ne porte l'en-tête de semaine que
    *  si la semaine est affichée) et le groupe d'objectifs (1b, 13/09). Hors
    *  ligne, contenu en pause : ni l'un ni l'autre. */
-  const brancheBase = !(editor.contenuEnPause && !showBase) && showBase && canUseCoachMode && mode === 'coach' && !!block;
+  const brancheBase = !(editor.contenuEnPause && !showBase) && showBase && ecritLaTrame && mode === 'coach' && !!block;
   const brancheSemaine = !editor.contenuEnPause && !brancheBase && !!week;
   /** ⚠️ LES QUATRE, PAS SEULEMENT LES SÉANCES. Une semaine « sauvegardée » sans
    *  `me` ne s'ouvre pas (le gate arrête l'athlète avant) et sans l'annuaire il
@@ -385,10 +389,12 @@ export function TrainingView() {
                           aria-label={t("training.voirLaSemaine")} className={segment(!showBase)}>
                     {t('training.semaine')}
                   </button>
+                  {ecritLaTrame && (
                   <button type="button" onClick={() => setShowBase(true)} aria-pressed={showBase}
                           aria-label={t('misc.editBlockBase')} className={segment(showBase)}>
                     <Layers className="h-3.5 w-3.5" /> {t('training.baseDuBloc')}
                   </button>
+                  )}
                 </div>
                 {/* LE CYCLE DE VIE EN FIL D'ARIANE : chaque maillon ouvre son menu
                     (renommer, supprimer). Il dit aussi où l'on est. */}
@@ -561,6 +567,7 @@ export function TrainingView() {
                   state interne `draft` reste sur l'ancien bloc. */}
               <BlockBaseEditor
                 key={block.id}
+                naturesEcrites={sel.naturesEcrites}
                 blockLabel={block.name || t("training.blocN", { n: block.blockNumber })}
                 programId={athlete.programId}
                 blockId={block.id}
@@ -587,6 +594,7 @@ export function TrainingView() {
                 mode={mode}
                 allowCoachMode={canUseCoachMode}
                 canEditSelectedAthlete={sel.isSelf}
+                naturesEcrites={sel.naturesEcrites}
                 storageScopeKey={storageScopeKey}
                 athleteId={sel.selectedId ?? undefined}
                 blockWeeks={block?.weeks}
@@ -641,9 +649,9 @@ export function TrainingView() {
                   const si = sessionIndexOf(id);
                   if (si >= 0) editor.setSessionKind(si, kind);
                 }}
-                onAddExercise={id => {
+                onAddExercise={(id, kind) => {
                   const si = sessionIndexOf(id);
-                  if (si >= 0) editor.addExercise(si);
+                  if (si >= 0) editor.addExercise(si, kind);
                 }}
                 onRemoveExercise={(id, ei) => {
                   const si = sessionIndexOf(id);

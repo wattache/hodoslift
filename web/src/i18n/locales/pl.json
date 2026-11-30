@@ -1681,6 +1681,10 @@
         "title": "Szablon nie ma dat",
         "hint": "Ustaw początek i koniec tygodnia 1 w szablonie przed generowaniem: kolejne tygodnie biorą z nich swoje daty."
       },
+      "nature_reservee": {
+        "title": "Ta linia nie należy do Ciebie",
+        "hint": "Ćwiczenia fizjoterapeuty zapisuje przypisany fizjoterapeuta, ćwiczenia treningu — trener."
+      },
       "semaine_non_alignable": {
         "title": "Tydzień 1 nie może już podążać za szablonem",
         "hint": "Został już przetrenowany albo blok ma kolejny tydzień. Szablon nie został zmieniony."
@@ -2224,6 +2228,9 @@
   "week": {
     "ajouterUnExercice": "Dodaj ćwiczenie",
     "apercuDe": "Przegląd: {{nom}}",
+    "blocDuKine": "Fizjoterapeuta",
+    "enLecture": "tylko do odczytu",
+    "seanceDuCoach": "Trening trenera",
     "aujourdHui": "Dziś",
     "descendreLaSeance": "Przesuń sesję w dół",
     "exercicesPartentAvecElle": "Jej ćwiczenia i zapisane obciążenia znikną razem z nią.",

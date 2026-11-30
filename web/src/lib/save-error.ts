@@ -37,6 +37,9 @@ export const CODES_TRADUITS = [
   // Le report de la trame sur la semaine 1, et la rédaction assistée : trois
   // refus dont le remède est le même — retoucher la trame à la main.
   'semaine_non_alignable', 'redacteur_indisponible', 'proposition_inapplicable',
+  // Le coach sur une ligne du kiné, ou l'inverse : l'écran n'y offre aucun champ,
+  // le refus ne se lit donc que d'un onglet ouvert avant le changement de lien.
+  'nature_reservee',
   // FRE-188 : déplacer une ligne reste dans la semaine ; le code se lit dès le geste.
   'seance_d_une_autre_semaine',
   // FRE-204 : une annonce ne baisse pas — l'écran grise la charge, le serveur la refuse.

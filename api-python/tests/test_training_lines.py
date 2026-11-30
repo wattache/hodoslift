@@ -256,7 +256,12 @@ def test_reordonner(monde):
     apres = [str(r[0]) for r in monde.execute(text(
         "SELECT id FROM training_exercises WHERE session_id = CAST(:s AS uuid) ORDER BY position"),
         {"s": sid}).all()]
-    assert apres == inverse
+    # L'ordre demandé — à ceci près que la ligne du kiné reste en tête de séance
+    # (`ranger_les_natures`) : le coach ordonne SES lignes.
+    kine = [str(r[0]) for r in monde.execute(text(
+        "SELECT id FROM training_exercises WHERE session_id = CAST(:s AS uuid) AND kind = 'rehab'"),
+        {"s": sid}).all()]
+    assert apres == kine + [i for i in inverse if i not in kine]
 
 
 def test_reordonner_refuse_une_liste_partielle(monde):

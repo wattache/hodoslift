@@ -327,6 +327,18 @@ def blocs_du_macro(conn, macro_id) -> int:
         {"m": macro_id}).scalar()
 
 
+def natures_de_la_base(conn, block_id: str) -> list[str | None]:
+    """La nature (`kind`) de chaque ligne de la trame, principes et accessoires.
+
+    ⚠️ LES DEUX TABLES : une règle posée sur les lignes de séance et oubliée sur
+    la BASE se contourne par la génération, qui en fait des lignes de séance."""
+    return [r[0] for r in conn.execute(text(
+        "SELECT kind FROM training_base_principles WHERE block_id = CAST(:b AS uuid) "
+        "UNION ALL "
+        "SELECT kind FROM training_base_accessories WHERE block_id = CAST(:b AS uuid)"),
+        {"b": block_id}).all()]
+
+
 def ecrire_la_base(conn, block_id: str, base) -> None:
     """Remplace INTÉGRALEMENT la trame : la méta du bloc, puis ses deux tables de lignes."""
     conn.execute(text(

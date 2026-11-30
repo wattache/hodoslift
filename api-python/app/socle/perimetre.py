@@ -1,13 +1,15 @@
 """Qui écrit QUOI : le périmètre d'écriture de chaque rôle, en un seul endroit.
 
-Deux structures, deux questions :
+Trois structures, trois questions :
 
   * `CHAMPS_PAR_ROLE` — quels CHAMPS, à quel NIVEAU de structure ;
   * `CHAMPS_REALISE` — quels champs d'une LIGNE sont du réalisé, le complément
-    étant de la prescription.
+    étant de la prescription ;
+  * `NATURES_PAR_ROLE` — quelles LIGNES : celles du coach, celles du kiné.
 
-⚠️ La NATURE d'une ligne ne porte aucun droit : `rehab` est une étiquette, comme
-`warmup`. Le kiné programme comme le coach sur l'athlète qu'il suit.
+⚠️ La NATURE d'une ligne dit à qui elle appartient : `rehab` au kiné ASSIGNÉ à
+l'athlète (`athletes.kine_uid`), le reste à son coach. Chacun lit les lignes de
+l'autre et n'y écrit rien.
 
 ⚠️ La règle vient TOUJOURS de `access.roles`, jamais d'une comparaison d'uid.
 `require_program_access` (`app/socle/authz.py`) est le seul endroit qui sache
@@ -23,9 +25,9 @@ from app.socle.erreurs import ErreurMetier
 # GRAIN 1 — les CHAMPS, par niveau de structure
 # --------------------------------------------------------------------------- #
 
-# QUI PROGRAMME : le coach de l'athlète et son kiné, à égalité — le staff
-# s'organise entre humains, le logiciel n'arbitre pas. Nommé une fois ici plutôt
-# que répété à chaque garde : l'ensemble s'élargit d'un seul endroit.
+# QUI PROGRAMME : le coach de l'athlète et son kiné. Nommé une fois ici plutôt que
+# répété à chaque garde : l'ensemble s'élargit d'un seul endroit. Ce que chacun
+# programme se lit plus bas, dans `NATURES_PAR_ROLE`.
 PROGRAMMEURS = frozenset({"coach", "kine"})
 
 # Ce que chaque rôle NON-PROGRAMMEUR écrit, par niveau. Le staff n'y figure pas :
@@ -101,3 +103,49 @@ def refuser_prescription(access: ProgramAccess, fourni: dict) -> None:
             status.HTTP_403_FORBIDDEN,
             detail=f"champs de prescription réservés au staff : "
                    f"{', '.join(sorted(prescription))}")
+
+
+# --------------------------------------------------------------------------- #
+# GRAIN 3 — les LIGNES : à qui appartient une nature
+# --------------------------------------------------------------------------- #
+
+# Une ligne sans `kind` est de l'entraînement : le pendant du `coalesce` des
+# requêtes de suivi.
+NATURE_PAR_DEFAUT = "training"
+
+# ⚠️ C'EST LE LIEN QUI DONNE LA NATURE, pas le métier : `kine` est ici le rôle
+# SUR CE PROGRAMME (`athletes.kine_uid`). Un athlète sans kiné assigné n'a donc
+# personne pour écrire une ligne `rehab` — et un coach assigné AUSSI comme kiné
+# porte les deux rôles, donc les trois natures.
+NATURES_PAR_ROLE: dict[str, frozenset[str]] = {
+    "coach": frozenset({"training", "warmup"}),
+    "kine": frozenset({"rehab"}),
+}
+
+
+def natures_ecrites(access: ProgramAccess) -> frozenset[str]:
+    """Les natures de ligne que l'appelant écrit sur ce programme — l'UNION de ses rôles."""
+    return frozenset().union(*(NATURES_PAR_ROLE.get(role, frozenset()) for role in access.roles))
+
+
+def refuser_la_nature(access: ProgramAccess, natures, fourni: dict | None = None) -> None:
+    """403 si l'une des lignes TOUCHÉES est d'une nature qui n'est pas à l'appelant.
+
+    `natures` : la nature de chaque ligne que le geste écrit — la ligne visée,
+    celles de son groupe, et la nature d'ARRIVÉE quand le geste la change. Un
+    coach ne fait pas d'une ligne d'échauffement une ligne kiné, pas plus qu'il
+    ne sort une ligne kiné de son domaine.
+
+    `fourni` : les champs d'un PATCH. ⚠️ LE RÉALISÉ DE L'ATHLÈTE N'A PAS DE
+    NATURE : il rapporte sa séance entière, exercices du kiné compris. Sans
+    cette exception, il ne pourrait plus noter ce que son kiné lui prescrit.
+
+    Raises:
+        ErreurMetier: `nature_reservee` (403).
+    """
+    if fourni is not None and "athlete" in access.roles and set(fourni) <= CHAMPS_REALISE:
+        return
+    etrangeres = {nature or NATURE_PAR_DEFAUT for nature in natures} - natures_ecrites(access)
+    if etrangeres:
+        raise ErreurMetier("nature_reservee", status.HTTP_403_FORBIDDEN,
+                           detail=f"lignes réservées à un autre rôle : {', '.join(sorted(etrangeres))}")

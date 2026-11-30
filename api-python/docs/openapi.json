@@ -5508,7 +5508,7 @@
           "training"
         ],
         "summary": "Patch Exercise",
-        "description": "Modifie une ligne. Seuls les champs FOURNIS sont écrits.\n\nUn refus de validation ne coûte que cette ligne, jamais la semaine.\n\nLe MODE laisse entrer les trois principaux — l'athlète y saisit son RÉALISÉ.\n`refuser_prescription` tranche ensuite sur les CHAMPS écrits : le réalisé pour\ntous, la prescription pour le staff seul.",
+        "description": "Modifie une ligne. Seuls les champs FOURNIS sont écrits.\n\nUn refus de validation ne coûte que cette ligne, jamais la semaine.\n\nLe MODE laisse entrer les trois principaux — l'athlète y saisit son RÉALISÉ.\n`refuser_prescription` tranche ensuite sur les CHAMPS écrits : le réalisé pour\ntous, la prescription pour le staff seul. `refuser_la_nature` tranche sur la\nLIGNE : le staff n'écrit que les siennes, l'athlète rapporte son réalisé sur\ntoutes.\n\nRaises:\n    ErreurMetier: `prescription_reservee_au_staff`, `nature_reservee` (403).",
         "operationId": "patch_exercise_programs__program_id__exercises__exercise_id__patch",
         "security": [
           {
@@ -5603,7 +5603,7 @@
           "training"
         ],
         "summary": "Delete Exercise",
-        "description": "Supprime une ligne, renumérote la séance, et délie le groupe réduit à un membre.\n\nMode `coach`, qui inclut le kiné de l'athlète : supprimer est de la\nprogrammation, et l'athlète ne retire pas une ligne de sa séance.",
+        "description": "Supprime une ligne, renumérote la séance, et délie le groupe réduit à un membre.\n\nMode `coach`, qui inclut le kiné de l'athlète : supprimer est de la\nprogrammation, et l'athlète ne retire pas une ligne de sa séance. Chacun ne\nsupprime que ses lignes (`nature_reservee`, 403).",
         "operationId": "delete_exercise_programs__program_id__exercises__exercise_id__delete",
         "security": [
           {
@@ -5690,7 +5690,7 @@
           "training"
         ],
         "summary": "Add Exercise",
-        "description": "Ajoute une ligne EN FIN de séance.\n\nLa position est calculée par le serveur : la laisser au client permettrait\ndes collisions.\n\nCréer est un geste de PROGRAMMATION, donc le mode `coach` — qui inclut le\nkiné de l'athlète (`_MODES`, `authz.py`). L'athlète n'ajoute pas de ligne à\nsa séance.",
+        "description": "Ajoute une ligne EN FIN de séance.\n\nLa position est calculée par le serveur : la laisser au client permettrait\ndes collisions.\n\nCréer est un geste de PROGRAMMATION, donc le mode `coach` — qui inclut le\nkiné de l'athlète (`_MODES`, `authz.py`). L'athlète n'ajoute pas de ligne à\nsa séance. Chacun crée une ligne de SA nature : le kiné une ligne `rehab`,\nle coach les autres.\n\nRaises:\n    ErreurMetier: `nature_reservee` (403).",
         "operationId": "add_exercise_programs__program_id__sessions__session_id__exercises_post",
         "security": [
           {
@@ -5797,7 +5797,7 @@
           "training"
         ],
         "summary": "Duplicate Exercise",
-        "description": "Duplique une ligne JUSTE DESSOUS, prescription comprise.\n\n⚠️ Ce qui se copie est la liste de la GÉNÉRATION (`CHAMPS_COPIES` : la\nprescription et le `kind`) : une seconde liste, tenue par le front, dériverait\nau premier champ ajouté. JAMAIS le réalisé.\n\n⚠️ PAS AU MILIEU D'UN GROUPE. Sous le premier membre d'un bi-set, la copie se\nglisserait ENTRE les deux : des lignes non consécutives, que l'écran et la\ngénération lisent comme deux groupes (FRE-31). Elle se pose sous le GROUPE\nentier, et n'en fait pas partie : `group_id` n'est pas un champ de\nprescription.\n\nMode `coach`, qui inclut le kiné de l'athlète : c'est de la programmation.",
+        "description": "Duplique une ligne JUSTE DESSOUS, prescription comprise.\n\n⚠️ Ce qui se copie est la liste de la GÉNÉRATION (`CHAMPS_COPIES` : la\nprescription et le `kind`) : une seconde liste, tenue par le front, dériverait\nau premier champ ajouté. JAMAIS le réalisé.\n\n⚠️ PAS AU MILIEU D'UN GROUPE. Sous le premier membre d'un bi-set, la copie se\nglisserait ENTRE les deux : des lignes non consécutives, que l'écran et la\ngénération lisent comme deux groupes (FRE-31). Elle se pose sous le GROUPE\nentier, et n'en fait pas partie : `group_id` n'est pas un champ de\nprescription.\n\nMode `coach`, qui inclut le kiné de l'athlète : c'est de la programmation,\net chacun ne duplique que ses lignes (`nature_reservee`, 403).",
         "operationId": "duplicate_exercise_programs__program_id__exercises__exercise_id__duplicate_post",
         "security": [
           {
@@ -5884,7 +5884,7 @@
           "training"
         ],
         "summary": "Reorder Exercises",
-        "description": "Réordonne une séance à partir de la liste COMPLÈTE de ses lignes.\n\nL'ensemble reçu doit être EXACTEMENT celui de la séance : ni oubli, ni\nintrus, ni doublon. C'est ce qui distingue un réordonnancement d'un état\npartiel.\n\nRaises:\n    ErreurMetier: `reordonnancement_incoherent` (422).",
+        "description": "Réordonne une séance à partir de la liste COMPLÈTE de ses lignes.\n\nL'ensemble reçu doit être EXACTEMENT celui de la séance : ni oubli, ni\nintrus, ni doublon. C'est ce qui distingue un réordonnancement d'un état\npartiel.\n\nRaises:\n    ErreurMetier: `reordonnancement_incoherent` (422), `nature_reservee` (403).",
         "operationId": "reorder_exercises_programs__program_id__sessions__session_id__exercises_order_put",
         "security": [
           {
@@ -5981,7 +5981,7 @@
           "training"
         ],
         "summary": "Move Exercise",
-        "description": "Déplace une ligne — son groupe entier, s'il y en a un — dans une AUTRE\nséance de la même semaine, et rend le nombre de lignes déplacées (FRE-188).\n\nUne seule transaction, l'`id` inchangé, le réalisé intact. Les deux séances\nsont renumérotées, leurs liens rangés, et remises dans la file de relecture :\nle coach a changé la forme des deux.\n\nRaises:\n    ErreurMetier: `exercice_introuvable`, `seance_introuvable` (404) ;\n        `seance_d_une_autre_semaine` (409).",
+        "description": "Déplace une ligne — son groupe entier, s'il y en a un — dans une AUTRE\nséance de la même semaine, et rend le nombre de lignes déplacées (FRE-188).\n\nUne seule transaction, l'`id` inchangé, le réalisé intact. Les deux séances\nsont renumérotées, leurs liens rangés, et remises dans la file de relecture :\nle coach a changé la forme des deux.\n\nRaises:\n    ErreurMetier: `exercice_introuvable`, `seance_introuvable` (404) ;\n        `nature_reservee` (403) ; `seance_d_une_autre_semaine` (409).",
         "operationId": "move_exercise_programs__program_id__exercises__exercise_id__seance_put",
         "security": [
           {
@@ -6766,7 +6766,7 @@
           "training"
         ],
         "summary": "Replace Base",
-        "description": "Remplace INTÉGRALEMENT la BASE, et redate les semaines du bloc.\n\nLes lignes sont supprimées puis réinsérées : leur identité est leur position,\nelles n'ont pas de clé propre côté client.\n\nAvec `alignWeek`, la semaine 1 est reportée sur la trame qui vient d'être\nécrite : elle redevient ce que la trame génère, en gardant l'identité de ses\nlignes.\n\nRaises:\n    ErreurMetier: `semaine_non_alignable` (409), sous `alignWeek` seulement —\n        et la trame n'est alors pas écrite non plus.",
+        "description": "Remplace INTÉGRALEMENT la BASE, et redate les semaines du bloc.\n\nLes lignes sont supprimées puis réinsérées : leur identité est leur position,\nelles n'ont pas de clé propre côté client.\n\nAvec `alignWeek`, la semaine 1 est reportée sur la trame qui vient d'être\nécrite : elle redevient ce que la trame génère, en gardant l'identité de ses\nlignes.\n\nChacun n'enregistre qu'une trame faite de SES lignes : tant qu'elle porte une\nligne d'une nature qui n'est pas à l'appelant, il la lit et ne l'écrit pas.\n\nRaises:\n    ErreurMetier: `nature_reservee` (403) ; `semaine_non_alignable` (409),\n        sous `alignWeek` seulement — et la trame n'est alors pas écrite non plus.",
         "operationId": "replace_base_programs__program_id__blocks__block_id__base_put",
         "security": [
           {
@@ -15787,6 +15787,7 @@
               "programme_hors_perimetre",
               "champs_reserves_au_staff",
               "prescription_reservee_au_staff",
+              "nature_reservee",
               "champs_reserves_au_kine",
               "athlete_introuvable",
               "programme_introuvable",

@@ -210,6 +210,10 @@ def generer_semaine(
         # sans rien écrire laisse un `''` dans la trame, et une séance sans nom
         # n'est plus désignable à l'écran — la semaine suivante se recopie par ce
         # nom (`semaine_suivante.py`).
+        # Les lignes du kiné d'abord, comme la lecture les rend et comme l'écriture
+        # les range (`metier_training_lines.ranger_les_natures`) : une semaine
+        # générée est déjà dans l'ordre où elle sera relue. Tri STABLE.
+        lignes.sort(key=lambda ligne: ligne.get("kind") != "rehab")
         seances.append({"name": nom_du_jour(jour, len(grille)),
                         "sessionDate": "", "exercises": lignes})
 

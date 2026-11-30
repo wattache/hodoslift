@@ -165,10 +165,9 @@ def require_athlete_access(
 # Les noms énumèrent QUI, et restent longs à dessein : `coach_or_athlete_or_kine`
 # se lit et se grep, là où `lecture` nommerait un USAGE.
 #
-# ⚠️ LE KINÉ PROGRAMME COMME LE COACH sur l'athlète qu'il suit : c'est le staff
-# qui s'organise entre humains, pas le logiciel qui arbitre. D'où `kine` dans
-# TOUS les modes. `rehab` est une NATURE de ligne, une étiquette comme `warmup` :
-# elle ne porte aucun droit.
+# ⚠️ LE KINÉ ENTRE PAR LES MÊMES PORTES QUE LE COACH, d'où `kine` dans TOUS les
+# modes. Le mode est la PORTE ; ce que chacun écrit une fois entré — ses lignes,
+# pas celles de l'autre — se lit dans `perimetre.NATURES_PAR_ROLE`.
 _MODES: dict[str, frozenset[str]] = {
     "coach": frozenset({"coach", "kine"}),
     "coach_or_athlete": frozenset({"coach", "athlete", "kine"}),
@@ -241,9 +240,9 @@ def require_program_access(
         Lecture du programme et PATCH d'une ligne : les trois entrent, et c'est
         le périmètre par champ (`perimetre.py`) qui dit QUOI chacun écrit.
 
-    ⚠️ Le kiné est dans les TROIS modes : il programme comme le coach. Les deux
-    derniers noms restent distincts parce qu'ils disent QUI on a voulu laisser
-    entrer, pas parce qu'ils diffèrent.
+    ⚠️ Le kiné est dans les TROIS modes : il programme, lui aussi — ses lignes
+    (`perimetre.NATURES_PAR_ROLE`). Les deux derniers noms restent distincts parce
+    qu'ils disent QUI on a voulu laisser entrer, pas parce qu'ils diffèrent.
 
     La dépendance lève 404 `programme_introuvable` si le programme n'existe pas,
     puis 403 `programme_hors_perimetre` si l'appelant n'y porte aucun rôle admis.

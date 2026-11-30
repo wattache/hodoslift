@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import type { NatureDeGroupe } from "@/lib/groupe";
 import { Calendar, Check, ChevronDown, ChevronUp, Dumbbell, Pencil, Trash2, Plus, X } from "lucide-react";
-import type { ExerciseKind, ObjectifTechnique, SessionEditing, WeekEditing } from "@/api/types";
+import type { ExerciseEditing, ExerciseKind, ObjectifTechnique, SessionEditing, WeekEditing } from "@/api/types";
 import { formatLong, todayISO } from "@/lib/dates-ui";
 import { sessionTonnage, formatKg } from "@/lib/tonnage";
 import { avancementDeLaSeance, seanceAOuvrir, seanceEstCompletee } from "@/lib/realise";
 import { lireSeanceEnCours, noterSeanceEnCours } from "@/lib/seance-en-cours";
 import { couleurDeLEcart, ecartDeLaSeance, formatAverageRPE, rpeDotColor, sessionAverageRPE } from "@/lib/rpe";
 import { SessionTable } from "./session-table";
+import { LignesDeLAutre } from "./lignes-de-l-autre";
+import { partDuVisiteur, TOUTES_LES_NATURES } from "@/lib/natures";
 import { WeekOverview } from "./week-overview";
 import { cn } from "@/lib/utils";
 import { couleurDuJour, versJourDeCycle } from "@/lib/constants";
@@ -30,6 +32,10 @@ interface Props {
   mode?: "athlete" | "coach";
   allowCoachMode?: boolean;
   canEditSelectedAthlete?: boolean;
+  /** Les natures de ligne que le visiteur ÉCRIT sur cet athlète (`athlete-selection`).
+   *  En mode coach, la séance ne lui donne à éditer que celles-là ; les autres se
+   *  lisent, repliées. Absent ⇒ il écrit tout. */
+  naturesEcrites?: ReadonlySet<ExerciseKind>;
   storageScopeKey?: string;
   onFeltRPEChange?: (id: string, exerciseIndex: number, feltRPE: string) => void;
   onFeltRPEGlobal?: (id: string, exerciseIndex: number, feltRPE: string) => void;
@@ -41,7 +47,8 @@ interface Props {
   onUpdateField?: (id: string, exerciseIndex: number, field: string, value: string | string[] | boolean | number | null) => void;
   onSetExerciseKind?: (id: string, exerciseIndex: number, kind: ExerciseKind) => void;
   onSetSessionKind?: (id: string, kind: ExerciseKind) => void;
-  onAddExercise?: (id: string) => void;
+  /** `kind` : la nature de la ligne créée — `rehab` quand c'est le kiné qui ajoute. */
+  onAddExercise?: (id: string, kind?: ExerciseKind) => void;
   onRemoveExercise?: (id: string, exerciseIndex: number) => void;
   /** Rend l'identité de la copie, où poser le curseur (Passe 3, constat 05). */
   onDuplicateExercise?: (id: string, exerciseIndex: number) => Promise<string | null>;
@@ -70,7 +77,7 @@ interface Props {
   shareBlock?: string;
 }
 
-export function WeekView({ week, sessionInitiale, mode = "athlete", allowCoachMode = false, canEditSelectedAthlete = false, storageScopeKey, athleteName, athleteId, shareContext, shareBlock, onFeltRPEChange, onFeltRPEGlobal, onUpdateSetRPE, onUpdateSetValue, onEffacerLesSeries, onUpdateForm, onUpdateField, onSetExerciseKind, onSetSessionKind, onAddExercise, onRemoveExercise, onDuplicateExercise, onMoveExercise, onMoveExerciseToSession, onToggleGroup, onSetGroupKind, onMoveSession, onRenameSession, onDeleteSession, nameOptions, objectifsParMouvement, variantOptions, assistanceOptions, tempoOptions, blockWeeks }: Props) {
+export function WeekView({ week, sessionInitiale, mode = "athlete", allowCoachMode = false, canEditSelectedAthlete = false, naturesEcrites, storageScopeKey, athleteName, athleteId, shareContext, shareBlock, onFeltRPEChange, onFeltRPEGlobal, onUpdateSetRPE, onUpdateSetValue, onEffacerLesSeries, onUpdateForm, onUpdateField, onSetExerciseKind, onSetSessionKind, onAddExercise, onRemoveExercise, onDuplicateExercise, onMoveExercise, onMoveExerciseToSession, onToggleGroup, onSetGroupKind, onMoveSession, onRenameSession, onDeleteSession, nameOptions, objectifsParMouvement, variantOptions, assistanceOptions, tempoOptions, blockWeeks }: Props) {
   const { t } = useTranslation();
   // Athlète : accordéon (une seule séance ouverte). Coach : tout déplié par
   // défaut pour une vue d'ensemble (comme le legacy), chaque séance restant
@@ -118,6 +125,20 @@ export function WeekView({ week, sessionInitiale, mode = "athlete", allowCoachMo
   const seanceParDefaut = figee ?? calculee;
   const isAthlete = mode === "athlete";
   const effectiveMode = allowCoachMode ? mode : "athlete";
+  /* ⚠️ CHACUN ÉDITE SES LIGNES, ET LIT CELLES DE L'AUTRE. En mode coach, chaque
+     séance est partagée entre ce que le visiteur écrit et le reste : la carte ne
+     reçoit que SES lignes, et chaque rang qu'elle renvoie repasse par
+     `versVrai` avant d'atteindre l'éditeur, qui compte dans la séance entière.
+     L'athlète, lui, voit tout : il rapporte son réalisé sur chaque ligne. */
+  const naturesDuVisiteur = effectiveMode === "coach" && naturesEcrites ? naturesEcrites : TOUTES_LES_NATURES;
+  const parts = new Map((week.sessions ?? []).map(s => [s, partDuVisiteur(s.exercises, naturesDuVisiteur)]));
+  const partDe = (id: string | undefined) => {
+    const seance = (week.sessions ?? []).find(o => o.id === id);
+    return seance ? parts.get(seance) : undefined;
+  };
+  /** La nature d'une ligne AJOUTÉE : `rehab` pour qui n'écrit que celle-là. */
+  const natureDAjout: ExerciseKind | undefined =
+    naturesDuVisiteur.has("training") ? undefined : naturesDuVisiteur.has("rehab") ? "rehab" : undefined;
 
 
   /* ⚠️ UNE SEULE SÉANCE À L'ÉCRAN, DANS LES DEUX MODES (William, 12/09). La
@@ -249,12 +270,16 @@ export function WeekView({ week, sessionInitiale, mode = "athlete", allowCoachMo
         <WeekOverview week={week} />
       ) : (
         <div ref={refSeances} className="flex flex-col gap-2">
-          {seancesAffichees.map(({ seance: s, index: si }) => (
+          {seancesAffichees.map(({ seance: s, index: si }) => {
+            const part = parts.get(s)!;
+            const vrai = (idx: number) => part.versVrai[idx] ?? idx;
+            return (
             /* La marge de défilement : l'en-tête collant de l'app, barre d'état
                comprise — la même que celle du bandeau. */
             <div key={s.id} data-seance-id={s.id ?? ""} className="scroll-mt-[calc(5rem+env(safe-area-inset-top))]">
             <SessionCard
-              session={s}
+              session={part.autres.length ? { ...s, exercises: part.miennes } : s}
+              lignesDeLAutre={part.autres}
               index={si}
               sessionCount={(week.sessions ?? []).length}
               tonnageMax={tonnageMax}
@@ -263,26 +288,32 @@ export function WeekView({ week, sessionInitiale, mode = "athlete", allowCoachMo
               setDragIdx={setDragSessionIdx}
               mode={effectiveMode}
               // Noter, c'est être dans cette séance : on la retient (`seance-en-cours`).
-              onFeltRPEChange={(idx, v) => { noterSeanceEnCours(week.id, s.id ?? ""); onFeltRPEChange?.(s.id ?? "", idx, v); }}
-              onFeltRPEGlobal={(idx, v) => { noterSeanceEnCours(week.id, s.id ?? ""); onFeltRPEGlobal?.(s.id ?? "", idx, v); }}
-              onUpdateSetRPE={onUpdateSetRPE ? (idx, set, v) => { noterSeanceEnCours(week.id, s.id ?? ""); onUpdateSetRPE(s.id ?? "", idx, set, v); } : undefined}
-              onUpdateSetValue={onUpdateSetValue ? (idx, set, champ, v) => { noterSeanceEnCours(week.id, s.id ?? ""); onUpdateSetValue(s.id ?? "", idx, set, champ, v); } : undefined}
-              onEffacerLesSeries={onEffacerLesSeries ? (idx) => onEffacerLesSeries(s.id ?? "", idx) : undefined}
+              onFeltRPEChange={(idx, v) => { noterSeanceEnCours(week.id, s.id ?? ""); onFeltRPEChange?.(s.id ?? "", vrai(idx), v); }}
+              onFeltRPEGlobal={(idx, v) => { noterSeanceEnCours(week.id, s.id ?? ""); onFeltRPEGlobal?.(s.id ?? "", vrai(idx), v); }}
+              onUpdateSetRPE={onUpdateSetRPE ? (idx, set, v) => { noterSeanceEnCours(week.id, s.id ?? ""); onUpdateSetRPE(s.id ?? "", vrai(idx), set, v); } : undefined}
+              onUpdateSetValue={onUpdateSetValue ? (idx, set, champ, v) => { noterSeanceEnCours(week.id, s.id ?? ""); onUpdateSetValue(s.id ?? "", vrai(idx), set, champ, v); } : undefined}
+              onEffacerLesSeries={onEffacerLesSeries ? (idx) => onEffacerLesSeries(s.id ?? "", vrai(idx)) : undefined}
               onUpdateForm={onUpdateForm ? (v) => onUpdateForm(s.id ?? "", v) : undefined}
-              onUpdateField={(idx, field, value) => onUpdateField?.(s.id ?? "", idx, field, value)}
-              onSetExerciseKind={onSetExerciseKind ? (idx, kind) => onSetExerciseKind(s.id ?? "", idx, kind) : undefined}
-              onSetSessionKind={onSetSessionKind ? kind => onSetSessionKind(s.id ?? "", kind) : undefined}
-              onAddExercise={onAddExercise ? () => onAddExercise(s.id ?? "") : undefined}
-              onRemoveExercise={onRemoveExercise ? (idx) => onRemoveExercise(s.id ?? "", idx) : undefined}
-              onDuplicateExercise={onDuplicateExercise ? (idx) => onDuplicateExercise(s.id ?? "", idx) : undefined}
-              onMoveExercise={onMoveExercise ? (from, to) => onMoveExercise(s.id ?? "", from, to) : undefined}
-              onMoveExerciseToSession={onMoveExerciseToSession ? (fromId, fromIdx, toIdx) => onMoveExerciseToSession(fromId, fromIdx, s.id ?? "", toIdx) : undefined}
+              onUpdateField={(idx, field, value) => onUpdateField?.(s.id ?? "", vrai(idx), field, value)}
+              onSetExerciseKind={onSetExerciseKind ? (idx, kind) => onSetExerciseKind(s.id ?? "", vrai(idx), kind) : undefined}
+              // Le geste écrit TOUTES les lignes de la séance, et l'échauffement est au coach.
+              onSetSessionKind={onSetSessionKind && !part.autres.length && naturesDuVisiteur.has("warmup")
+                ? kind => onSetSessionKind(s.id ?? "", kind) : undefined}
+              onAddExercise={onAddExercise ? () => onAddExercise(s.id ?? "", natureDAjout) : undefined}
+              onRemoveExercise={onRemoveExercise ? (idx) => onRemoveExercise(s.id ?? "", vrai(idx)) : undefined}
+              onDuplicateExercise={onDuplicateExercise ? (idx) => onDuplicateExercise(s.id ?? "", vrai(idx)) : undefined}
+              onMoveExercise={onMoveExercise ? (from, to) => onMoveExercise(s.id ?? "", vrai(from), vrai(to)) : undefined}
+              onMoveExerciseToSession={onMoveExerciseToSession ? (fromId, fromIdx, toIdx) => onMoveExerciseToSession(
+                fromId, partDe(fromId)?.versVrai[fromIdx] ?? fromIdx, s.id ?? "", part.rangVrai(toIdx)) : undefined}
               // « Déplacer vers… » au téléphone : la ligne part en FIN de l'autre séance (FRE-188).
               autresSeances={(week.sessions ?? []).filter(o => o.id && o.id !== s.id).map(o => ({ id: o.id!, name: o.name }))}
-              onMoveExerciseTo={onMoveExerciseToSession ? (ei, toId) => onMoveExerciseToSession(
-                s.id ?? "", ei, toId, (week.sessions ?? []).find(o => o.id === toId)?.exercises.length ?? 0) : undefined}
-              onToggleGroup={onToggleGroup ? (idx) => onToggleGroup(s.id ?? "", idx) : undefined}
-              onSetGroupKind={onSetGroupKind ? (idx, nature) => onSetGroupKind(s.id ?? "", idx, nature) : undefined}
+              onMoveExerciseTo={onMoveExerciseToSession ? (ei, toId) => {
+                // « En fin » de l'autre séance : après MA dernière ligne là-bas.
+                const la = partDe(toId);
+                onMoveExerciseToSession(s.id ?? "", vrai(ei), toId, la ? la.rangVrai(la.miennes.length) : 0);
+              } : undefined}
+              onToggleGroup={onToggleGroup ? (idx) => onToggleGroup(s.id ?? "", vrai(idx)) : undefined}
+              onSetGroupKind={onSetGroupKind ? (idx, nature) => onSetGroupKind(s.id ?? "", vrai(idx), nature) : undefined}
               onRename={onRenameSession ? (name) => onRenameSession(s.id ?? "", name) : undefined}
               onDelete={onDeleteSession ? () => onDeleteSession(s.id ?? "") : undefined}
               nameOptions={nameOptions}
@@ -297,9 +328,11 @@ export function WeekView({ week, sessionInitiale, mode = "athlete", allowCoachMo
               athleteName={athleteName}
               shareContext={shareContext}
               shareBlock={shareBlock}
+              naturesEcrites={naturesDuVisiteur}
             />
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>
@@ -452,8 +485,13 @@ function SessionCard({
   athleteId,
   shareContext,
   shareBlock,
+  lignesDeLAutre = [],
+  naturesEcrites,
 }: {
   session: SessionEditing;
+  /** Ce que l'AUTRE a programmé dans cette séance : lu, replié, jamais édité. */
+  lignesDeLAutre?: ExerciseEditing[];
+  naturesEcrites?: ReadonlySet<ExerciseKind>;
   mode: "athlete" | "coach";
   onFeltRPEChange: (idx: number, v: string) => void;
   onFeltRPEGlobal: (idx: number, v: string) => void;
@@ -536,6 +574,8 @@ function SessionCard({
      noms générés sont « Lundi » ou « J2 ». Un autre nom reste gris. */
   const teinte = couleurDuJour(versJourDeCycle(session.name));
   const coach = mode === "coach";
+  // Les lignes de l'autre sont d'UNE famille : toutes au kiné, ou toutes au coach.
+  const autreEstLeKine = lignesDeLAutre.length > 0 && lignesDeLAutre.every(ex => ex.kind === "rehab");
   return (
     <div
       draggable={movable}
@@ -742,9 +782,13 @@ function SessionCard({
           {onUpdateForm && canEditSelectedAthlete && (
             <FormRating value={session.formOfTheDay} onChange={onUpdateForm} />
           )}
+          {/* Le bloc du kiné se fait AVANT la séance : replié au-dessus pour le
+              coach ; pour le kiné, c'est la séance du coach qui vient après. */}
+          {coach && autreEstLeKine && <div className="mb-2"><LignesDeLAutre exercises={lignesDeLAutre} auteur="kine" /></div>}
           <SessionTable
             session={session}
             mode={mode}
+            naturesEcrites={naturesEcrites}
             storageScopeKey={storageScopeKey}
             athleteId={athleteId}
             canEditSelectedAthlete={canEditSelectedAthlete}
@@ -781,6 +825,7 @@ function SessionCard({
               <Plus className="h-3.5 w-3.5" /> {t("week.ajouterUnExercice")}
             </button>
           )}
+          {coach && !autreEstLeKine && <div className="mt-2"><LignesDeLAutre exercises={lignesDeLAutre} auteur="coach" /></div>}
       </div>
     </div>
   );

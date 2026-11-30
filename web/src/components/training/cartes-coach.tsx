@@ -20,6 +20,7 @@ import { formatBadgeSuffix, formatRest } from "./format";
 import { isFreeRest } from "./rest";
 import type { SessionTableProps } from "./session-table";
 import { DepliDeLaLigne } from "./tableau-coach";
+import { naturesOffertes, TOUTES_LES_NATURES } from "@/lib/natures";
 
 /** LES CARTES DU COACH, TÉLÉPHONE — la saisie complète, pas un dépannage
  *  (brief coach, 27/09).
@@ -43,9 +44,11 @@ const PASTILLE = "flex h-[34px] items-center rounded-full border px-2.5 font-mon
 export function CartesCoach({
   session, onUpdateField, onSetExerciseKind, onRemoveExercise, onDuplicateExercise, onMoveExercise, onToggleGroup,
   onSetGroupKind, nameOptions, variantOptions, assistanceOptions, tempoOptions, blockWeeks, shareBlock,
-  autresSeances, onMoveExerciseTo,
+  autresSeances, onMoveExerciseTo, naturesEcrites = TOUTES_LES_NATURES,
 }: SessionTableProps & { onUpdateField: NonNullable<SessionTableProps['onUpdateField']> }) {
   const { t } = useTranslation();
+  // Une seule nature à donner (le kiné) : rien à choisir, donc pas de liste.
+  const natures = naturesOffertes(naturesEcrites);
   const enLigne = useEnLigne();
   const confirm = useConfirm();
   const [edition, setEdition] = useState<{ i: number; champ: ChampEdite } | null>(null);
@@ -226,7 +229,8 @@ export function CartesCoach({
             {details[i] && (
               <DepliDeLaLigne
                 session={session} i={i} suiteDuGroupe={suiteDuGroupe} natureDuGroupe={natureDuGroupe} linked={linked}
-                onUpdateField={onUpdateField} onSetExerciseKind={onSetExerciseKind}
+                onUpdateField={onUpdateField} onSetExerciseKind={natures.length > 1 ? onSetExerciseKind : undefined}
+                natures={natures}
                 recopiable={(_champ, _i, cellule) => cellule} ecrire={ecrire}
                 variantOptions={variantOptions} assistanceOptions={assistanceOptions} tempoOptions={tempoOptions}
                 blockWeeks={blockWeeks} shareBlock={shareBlock}

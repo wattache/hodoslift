@@ -1,17 +1,14 @@
 import { expect, test } from '@playwright/test';
 import { KINE, arbre, jeton, nettoyer, poserUnMacro, seConnecter, BROKKR, PROGRAMME } from './aides';
 
-/** LE KINÉ PROGRAMME COMME LE COACH (2026-08-18), sur l'athlète qu'il suit.
+/** LE KINÉ PROGRAMME SES LIGNES, sur l'athlète qu'il suit — et lit celles du coach.
  *
  *  Le troisième rôle traverse pour de vrai : compte émulateur `e2e-kine`,
  *  déclaré dans `kines` et lié à l'athlète de test par `athletes.kine_uid` —
- *  c'est le LIEN qui ouvre, pas le rôle. Le kiné d'un AUTRE athlète n'aurait
- *  rien, et c'est la seule frontière qui reste (corollaire FRE-64).
+ *  c'est le LIEN qui ouvre, pas le rôle. Le kiné d'un AUTRE athlète n'aurait rien.
  *
- *  ⚠️ CETTE SPEC AFFIRMAIT L'INVERSE — « il entre, il voit, il n'écrit pas », avec
- *  403 sur chaque écriture. C'était la position de FRE-52/65, prudente parce
- *  qu'aucun droit d'écriture n'avait alors été décidé. Il l'a été depuis : mêmes
- *  droits, mêmes onglets, et on affinera à l'usage plutôt qu'en anticipant.
+ *  Une ligne `rehab` est à lui, les autres au coach (`perimetre.NATURES_PAR_ROLE`,
+ *  brokkr) : il écrit la sienne, le serveur lui refuse celle du coach.
  *
  *  Les deux moitiés se testent différemment, comme pour l'athlète :
  *   - l'ENTRÉE et l'AFFORDANCE passent par l'interface ;
@@ -20,8 +17,13 @@ import { KINE, arbre, jeton, nettoyer, poserUnMacro, seConnecter, BROKKR, PROGRA
  */
 test.afterEach(nettoyer);
 
-test('le kiné entre, voit le programme de son athlète, et l\'écrit', async ({ page }) => {
-  await poserUnMacro([{ name: 'SQUAT', sets: '5', reps: '3', weight: '100' }]);
+test('le kiné entre, voit le programme de son athlète, et y écrit SES lignes', async ({ page }) => {
+  // Une ligne du coach, et une ligne KINÉ — posées par le coach, qui duplique
+  // ou génère des semaines entières sans en changer les natures.
+  await poserUnMacro([
+    { name: 'SQUAT', sets: '5', reps: '3', weight: '100' },
+    { name: 'CURL BICEPS', kind: 'rehab', sets: '3', reps: '12', weight: '5' },
+  ]);
 
   await seConnecter(page, KINE);
 
@@ -55,19 +57,24 @@ test('le kiné entre, voit le programme de son athlète, et l\'écrit', async ({
   const t = await jeton(KINE);
   const { macros } = await arbre();
   const semaine = macros[0].blocks[0].weeks[0];
-  const ligne = semaine.sessions?.[0]?.exercises?.[0] as { id?: string };
+  const lignes = (semaine.sessions?.[0]?.exercises ?? []) as { id?: string; name?: string; kind?: string | null }[];
+  // SA ligne est rendue EN TÊTE de séance : le bloc du kiné se fait avant celui du coach.
+  expect(lignes.map(l => l.name)).toEqual(['CURL BICEPS', 'SQUAT']);
+  const [sienne, duCoach] = lignes;
   const patch = (chemin: string, corps: unknown) =>
     fetch(`${BROKKR}/programs/${PROGRAMME}${chemin}`, {
       method: 'PATCH',
       headers: { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(corps),
     }).then(r => r.status);
-  expect(await patch(`/exercises/${ligne.id}`, { weight: '999' })).toBe(200);
+  expect(await patch(`/exercises/${sienne.id}`, { weight: '999' })).toBe(200);
+  // MUTATION QUI ROUGIT : `refuser_la_nature` retiré de `patch_exercise` — 200.
+  expect(await patch(`/exercises/${duCoach.id}`, { weight: '999' })).toBe(403);
   expect(await patch(`/weeks/${semaine.id}`, { name: 'par le kiné' })).toBe(200);
 
   // L'EFFET, pas seulement le code : un 200 qui n'écrit rien passerait sinon.
   const relu = await arbre();
   const semaineRelue = relu.macros[0].blocks[0].weeks[0];
   expect(semaineRelue.name).toBe('par le kiné');
-  expect(semaineRelue.sessions?.[0]?.exercises?.[0]?.weight).toBe('999');
+  expect(semaineRelue.sessions?.[0]?.exercises?.map(l => l.weight)).toEqual(['999', '100']);
 });

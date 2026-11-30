@@ -70,15 +70,19 @@ def test_un_tiers_est_refuse(monde):
 # --------------------------------------------------------------------------- #
 
 def test_l_ordre_est_garanti_a_tous_les_niveaux(monde):
-    """Contrat front : macros, blocs, semaines par numéro ; séances et exercices
-    par position. Le front ne retrie pas — il affiche dans l'ordre reçu."""
+    """Contrat front : macros, blocs, semaines par numéro ; séances par position ;
+    exercices : ceux du kiné d'abord, puis par position. Le front ne retrie pas —
+    il affiche dans l'ordre reçu.
+
+    MUTATION QUI ROUGIT : `ORDER BY e.position` seul dans `_exercices` — la ligne
+    kiné de la fixture, posée en 9e, resterait au milieu de celles du coach."""
     macros = _arbre()["macros"]
     assert [m["macroNumber"] for m in macros] == [1]
     blocs = macros[0]["blocks"]
     assert [b["blockNumber"] for b in blocs] == [1, 2]
     assert [w["weekNumber"] for w in blocs[0]["weeks"]] == [1, 2]
     exos = blocs[0]["weeks"][0]["sessions"][0]["exercises"]
-    assert [e["name"] for e in exos][:3] == ["SQUAT", "PULL UP", "DIPS"]
+    assert [e["name"] for e in exos][:4] == ["STRAIGHT LEG RAISE", "SQUAT", "PULL UP", "DIPS"]
 
 
 def test_les_IDENTIFIANTS_sont_servis(monde):

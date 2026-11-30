@@ -8,6 +8,7 @@ import { Combobox, ComboboxMultiple } from "@/components/ui/combobox";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { ObjectifsPastille } from "@/components/training/objectifs-pastille";
 import { isTraining, kindSuivant, libelleKind } from "@/lib/exercise-kind";
+import { naturesOffertes, TOUTES_LES_NATURES } from "@/lib/natures";
 import { chaineSansLacher, debutDansLEmom, estChronometre, leReposSeSaisit, lesSeriesSeSaisissent, libelleGroupe, natureDe, tempsDuGroupe } from "@/lib/groupe";
 import { naviguerAuClavier } from "@/lib/navigation-clavier";
 import { seriesDeLaLigne } from "@/lib/par-serie";
@@ -83,9 +84,12 @@ const LIBELLE = "mb-1 block font-display text-[11px] uppercase tracking-[0.14em]
 export function TableauCoach({
   session, onUpdateField, onSetExerciseKind, onRemoveExercise, onDuplicateExercise, onMoveExercise,
   onMoveExerciseFrom, onToggleGroup, onSetGroupKind, nameOptions, objectifsParMouvement, variantOptions,
-  assistanceOptions, tempoOptions, blockWeeks, shareBlock,
+  assistanceOptions, tempoOptions, blockWeeks, shareBlock, naturesEcrites = TOUTES_LES_NATURES,
 }: SessionTableProps & { onUpdateField: NonNullable<SessionTableProps['onUpdateField']> }) {
   const { t } = useTranslation();
+  // Une seule nature à donner (le kiné) : rien à choisir, donc pas de bouton.
+  const cycle = naturesOffertes(naturesEcrites);
+  const changerLaNature = cycle.length > 1 ? onSetExerciseKind : undefined;
   const enLigne = useEnLigne();
   const confirm = useConfirm();
   /** Les lignes DÉPLIÉES. Repliées d'office : la prescription entière est dans
@@ -265,7 +269,7 @@ export function TableauCoach({
             <ObjectifsPastille mouvement={ex.name} objectifs={objectifsDeLaLigne} />
           );
           const natureDeLaLigne = ex.kind && !isTraining(ex) ? ex.kind : "training";
-          const suivantKind = kindSuivant(ex.kind);
+          const suivantKind = kindSuivant(ex.kind, cycle);
           const verrouille = !!ex.weightLocked;
           const resumeDuTour = enGroupe && isGroupStart ? [
             lesSeriesSeSaisissent(natureDuGroupe) && ex.sets?.trim() ? t("session.toursDuGroupe", { n: ex.sets.trim() }) : null,
@@ -372,7 +376,7 @@ export function TableauCoach({
                 <div className="flex min-w-0 items-center gap-2">
                   {/* NATURE de la ligne (FRE-10) — une tuile qui CYCLE : l'absence
                       vaut entraînement, et 96 % des lignes n'ont rien d'autre. */}
-                  {onSetExerciseKind ? (
+                  {changerLaNature ? (
                     <button
                       type="button"
                       aria-label={t("session.natureDeLExercice", {
@@ -384,7 +388,7 @@ export function TableauCoach({
                         actuelle: libelleKind(natureDeLaLigne, t),
                         suivante: libelleKind(suivantKind, t).toLocaleLowerCase(),
                       })}
-                      onClick={() => onSetExerciseKind(i, suivantKind)}
+                      onClick={() => changerLaNature(i, suivantKind)}
                       className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md outline-none hover:bg-accent"
                     >
                       <span className={cn("h-1.5 w-1.5 rounded-full", POINT_DE_NATURE[natureDeLaLigne])} />
@@ -572,7 +576,7 @@ export function TableauCoach({
                 <DepliDeLaLigne
                   sansPrescription
                   session={session} i={i} suiteDuGroupe={suiteDuGroupe} natureDuGroupe={natureDuGroupe} linked={linked}
-                  onUpdateField={onUpdateField} onSetExerciseKind={onSetExerciseKind} recopiable={recopiable} ecrire={ecrire}
+                  onUpdateField={onUpdateField} onSetExerciseKind={changerLaNature} natures={cycle} recopiable={recopiable} ecrire={ecrire}
                   variantOptions={variantOptions} assistanceOptions={assistanceOptions} tempoOptions={tempoOptions}
                   blockWeeks={blockWeeks} shareBlock={shareBlock}
                   actions={
@@ -705,7 +709,10 @@ function BoutonDAction({ children, ...props }: React.ButtonHTMLAttributes<HTMLBu
 export function DepliDeLaLigne({
   session, i, suiteDuGroupe, natureDuGroupe, linked, onUpdateField, onSetExerciseKind, recopiable, ecrire,
   variantOptions, assistanceOptions, tempoOptions, blockWeeks, shareBlock, actions, sansPrescription = false,
+  natures = ["training", "warmup", "rehab"],
 }: {
+  /** Les natures que le visiteur peut donner à la ligne (`naturesOffertes`). */
+  natures?: readonly ExerciseKind[];
   /** La rangée porte déjà format, tempo, repos, assistance et variantes (grand
    *  écran) : le dépli ne les répète pas. Au téléphone, il reste leur seule place. */
   sansPrescription?: boolean;
@@ -766,7 +773,7 @@ export function DepliDeLaLigne({
             <select value={ex.kind && !isTraining(ex) ? ex.kind : "training"} aria-label={t("session.nature")}
                     onChange={(e) => onSetExerciseKind(i, e.target.value as ExerciseKind)}
                     className={cn("h-8 w-full cursor-pointer appearance-none rounded-lg bg-transparent px-1 text-xs outline-none ring-inset hover:ring-1 hover:ring-border/80 focus:ring-1 focus:ring-gold/70", ex.format ? "font-semibold text-foreground" : "text-muted-foreground")}>
-              {(["training", "warmup", "rehab"] as const).map((k) => <option key={k} value={k}>{libelleKind(k, t)}</option>)}
+              {natures.map((k) => <option key={k} value={k}>{libelleKind(k, t)}</option>)}
             </select>
           ) : <span className="text-muted-foreground">{libelleKind(ex.kind && !isTraining(ex) ? ex.kind : "training", t)}</span>}
         </div>

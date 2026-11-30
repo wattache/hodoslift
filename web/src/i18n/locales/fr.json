@@ -1566,6 +1566,10 @@
         "title": "La trame n’a pas ses dates",
         "hint": "Pose le début et la fin de la semaine 1 dans la trame avant de générer : c’est d’elles que les semaines suivantes tirent les leurs."
       },
+      "nature_reservee": {
+        "title": "Cette ligne n’est pas à vous",
+        "hint": "Les exercices du kiné s’écrivent par le kiné assigné à l’athlète, ceux de la séance par son coach."
+      },
       "semaine_non_alignable": {
         "title": "La semaine 1 ne peut plus suivre la trame",
         "hint": "Elle a été entraînée, ou le bloc a déjà une semaine suivante. La trame n’a pas été modifiée."
@@ -2067,6 +2071,9 @@
   "week": {
     "ajouterUnExercice": "Ajouter un exercice",
     "apercuDe": "Aperçu {{nom}}",
+    "blocDuKine": "Kiné",
+    "enLecture": "en lecture",
+    "seanceDuCoach": "Séance du coach",
     "aujourdHui": "Aujourd'hui",
     "descendreLaSeance": "Descendre la séance",
     "exercicesPartentAvecElle": "Ses exercices et les charges saisies partent avec elle.",
