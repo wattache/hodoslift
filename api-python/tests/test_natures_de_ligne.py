@@ -667,6 +667,200 @@ def test_le_second_ne_genere_plus_sur_une_semaine_entrainee(monde):
     assert [n for n, _, _ in _lignes_de(monde, j1)] == ["SQUAT", "CURL"]
 
 
+# --------------------------------------------------------------------------- #
+# LA VIE COMMUNE DE LA SEMAINE — ce que la génération par nature ne doit pas casser
+# --------------------------------------------------------------------------- #
+
+def _groupes_de(monde, seance: str) -> dict[str, str | None]:
+    return {nom: groupe for nom, groupe in monde["pg"].execute(text(
+        "SELECT name, group_id FROM training_exercises WHERE session_id = CAST(:s AS uuid)"), {"s": seance}).all()}
+
+
+def _semaines(monde) -> int:
+    return monde["pg"].execute(text(
+        "SELECT count(*) FROM training_weeks WHERE block_id = CAST(:b AS uuid)"), {"b": monde["bloc"]}).scalar()
+
+
+def test_le_coach_sans_kine_genere_comme_avant_meme_si_sa_trame_porte_une_ligne_kine(monde):
+    """L'ATHLÈTE SANS KINÉ, et un appel SANS corps — celui d'un front resté en
+    cache. Le coach génère ses lignes ; une ligne `rehab` héritée dans la trame
+    n'est à personne : elle n'est pas générée, elle ne bloque rien, et l'aperçu
+    du coach ne la réclame pas à chaque visite.
+
+    MUTATION QUI ROUGIT : l'écart du coach calculé sur la trame entière."""
+    base = _trame()
+    assert _ecrire(monde, _COACH, base).status_code == 200
+    monde["pg"].execute(text(
+        "INSERT INTO training_base_accessories (block_id, position, day, name, kind) "
+        "VALUES (CAST(:b AS uuid), 99, 'J1', 'LEG CURL', 'rehab')"), {"b": monde["bloc"]})
+
+    assert _generer_par(monde, _COACH).status_code == 201
+    j1 = _seances(monde)["J1"]
+    assert [(n, k) for n, k, _ in _lignes_de(monde, j1)] == [("SQUAT", "training"), ("CURL", "training")]
+    assert ("LEG CURL", "rehab") in _accessoires(monde)
+
+    lue = client_de(_COACH).get("/programs/p1/training", headers=AUTH).json()
+    trame_lue = next(b for m in lue["macros"] for b in m["blocks"] if b["id"] == monde["bloc"])["base"]
+    apercu = _apercu(monde, _COACH, trame_lue)
+    assert apercu["alignable"] is True
+    assert apercu["diff"]["changed"] is False
+
+
+def test_les_marques_du_coach_tombent_sur_SES_lignes_quand_le_kine_est_dans_la_trame(monde):
+    """La ligne du kiné est EN TÊTE de la séance de l'aperçu. L'écran lit la marque
+    d'une ligne par son rang : une liste réduite aux lignes du coach poserait
+    « repos modifié » sur le SQUAT au lieu du CURL.
+
+    MUTATION QUI ROUGIT : l'écart rendu sur les seules lignes de la portée."""
+    _les_deux_trames(monde)
+    assert _generer_par(monde, _COACH).status_code == 201
+    assert _generer_par(monde, _KINE).status_code == 201
+
+    retouchee = _trame()
+    retouchee["accessories"] = [_accessoire("LEG CURL", "J1", kind="rehab"), _accessoire("CURL", "J1", rest="90")]
+    apercu = _apercu(monde, _COACH, retouchee)
+    assert [l["name"] for l in apercu["week"]["sessions"][0]["exercises"]] == ["LEG CURL", "SQUAT", "CURL"]
+    assert [l["fields"] for l in apercu["diff"]["sessions"][0]["lines"]] == [[], [], ["rest"]]
+
+
+def test_l_ecart_entre_deux_trames_est_aligne_sur_l_apercu_lui_aussi(monde):
+    """Sans semaine 1, l'aperçu compare la trame retouchée à celle d'avant
+    (`reference`) : même forme, même alignement sur la semaine entière.
+
+    MUTATION QUI ROUGIT : l'écart rendu sur les seules lignes de la portée."""
+    _les_deux_trames(monde)
+    avant = _trame()
+    avant["accessories"] = [_accessoire("LEG CURL", "J1", kind="rehab"), _accessoire("CURL", "J1")]
+    apres = _trame()
+    apres["accessories"] = [_accessoire("LEG CURL", "J1", kind="rehab"), _accessoire("CURL", "J1", rest="90")]
+
+    apercu = _apercu(monde, _COACH, apres, reference=avant)
+    assert apercu["alignable"] is False
+    assert [l["fields"] for l in apercu["diff"]["sessions"][0]["lines"]] == [[], [], ["rest"]]
+    # Et la retouche que le kiné ferait à SA ligne n'est pas un écart pour le coach.
+    apres["accessories"][0]["rest"] = "45"
+    assert [l["fields"] for l in _apercu(monde, _COACH, apres, reference=avant)["diff"]["sessions"][0]["lines"]] == [
+        [], [], ["rest"]]
+
+
+def test_le_kine_genere_le_premier_sur_deux_jours_et_le_coach_remplit_les_memes_seances(monde):
+    """La semaine que le kiné fait naître porte TOUTES les séances de la trame —
+    la répartition des jours du coach —, même celle où il n'a rien. Le coach
+    remplit ensuite ces séances-là : aucune n'est recréée.
+
+    MUTATION QUI ROUGIT : seules les séances qui portent une ligne de l'appelant
+    créées à la première génération."""
+    _assigner(monde, _KINE)
+    assert _ecrire(monde, _COACH, _jours(1, 2)).status_code == 200
+    assert _ecrire(monde, _KINE, _trame_du_kine(("LEG CURL", "J1"))).status_code == 200
+
+    assert _generer_par(monde, _KINE).status_code == 201
+    nees = _seances(monde)
+    assert list(nees) == ["J1", "J2"]
+    assert _lignes_de(monde, nees["J2"]) == []
+
+    assert _generer_par(monde, _COACH).status_code == 201
+    assert _seances(monde) == nees
+    assert [n for n, _, _ in _lignes_de(monde, nees["J1"])] == ["LEG CURL", "SQUAT", "CURL"]
+    assert [n for n, _, _ in _lignes_de(monde, nees["J2"])] == ["SQUAT"]
+
+
+def test_la_semaine_suivante_recopie_les_deux_et_la_trame_ne_se_reporte_plus(monde):
+    """La semaine 2 recopie la semaine 1 — les lignes des deux —, pas la trame.
+    Dès lors ni l'un ni l'autre ne reporte : le refus emporte l'écriture de la
+    trame, qui ne reste pas seule en avance sur des semaines qu'elle ne suit plus.
+
+    MUTATION QUI ROUGIT : la condition « une seule semaine » retirée de
+    `raison_de_ne_pas_aligner`."""
+    _les_deux_trames(monde)
+    assert _generer_par(monde, _COACH).status_code == 201
+    assert _generer_par(monde, _KINE).status_code == 201
+    r = client_de(_COACH).post(f"/programs/p1/blocks/{monde['bloc']}/next-week", headers=AUTH)
+    assert r.status_code == 201, r.text[:300]
+    assert [l["name"] for l in r.json()["sessions"][0]["exercises"]] == ["LEG CURL", "SQUAT", "CURL"]
+
+    j1 = _seances(monde)["J1"]
+    avant = _lignes_de(monde, j1)
+    r = _ecrire(monde, _KINE, _trame_du_kine(("ROWING", "J1")), alignWeek=True)
+    assert r.status_code == 409, r.text[:300]
+    assert r.json()["code"] == "semaine_non_alignable"
+    assert _accessoires(monde) == [("LEG CURL", "rehab"), ("CURL", "training")]
+    assert _lignes_de(monde, j1) == avant
+    assert _apercu(monde, _KINE, _trame_du_kine(("ROWING", "J1")))["alignable"] is False
+
+
+def test_un_bi_set_reste_lie_quand_ses_lignes_rejoignent_la_semaine_de_l_autre(monde):
+    """Les deux lignes d'un bi-set posées par la SECONDE génération gardent leur
+    lien, et n'en prêtent pas aux lignes de l'autre. Dans les deux ordres.
+
+    MUTATION QUI ROUGIT : l'étiquette de groupe effacée des lignes créées par le report."""
+    _assigner(monde, _KINE)
+    du_coach = _trame()
+    du_coach["accessories"] = [_accessoire("CURL", "J1", groupId="c"), _accessoire("ROWING", "J1", groupId="c")]
+    du_kine = _base(accessories=[_accessoire("LEG CURL", "J1", kind="rehab", groupId="k"),
+                                 _accessoire("STRAIGHT LEG RAISE", "J1", kind="rehab", groupId="k")])
+    assert _ecrire(monde, _COACH, du_coach).status_code == 200
+    assert _ecrire(monde, _KINE, du_kine).status_code == 200
+
+    assert _generer_par(monde, _COACH).status_code == 201
+    assert _generer_par(monde, _KINE).status_code == 201
+    groupes = _groupes_de(monde, _seances(monde)["J1"])
+    assert groupes["LEG CURL"] and groupes["LEG CURL"] == groupes["STRAIGHT LEG RAISE"]
+    assert groupes["CURL"] and groupes["CURL"] == groupes["ROWING"]
+    assert groupes["LEG CURL"] != groupes["CURL"]
+    assert groupes["SQUAT"] is None
+
+
+def test_sans_les_dates_du_coach_le_kine_ne_genere_pas(monde):
+    """Les dates de la semaine 1 sont au coach. Tant qu'il ne les a pas posées, le
+    kiné ne fait pas naître une semaine sans dates.
+
+    MUTATION QUI ROUGIT : `exiger_les_dates_de_s1` retiré de `generate_week`."""
+    _assigner(monde, _KINE)
+    assert _ecrire(monde, _COACH, _trame(s1StartDate="", s1EndDate="")).status_code == 200
+    assert _ecrire(monde, _KINE, _trame_du_kine(("LEG CURL", "J1"))).status_code == 200
+    r = _generer_par(monde, _KINE)
+    assert r.status_code == 409, r.text[:300]
+    assert r.json()["code"] == "base_sans_dates"
+    assert _semaines(monde) == 0
+
+
+def test_le_report_du_kine_laisse_sa_ligne_dans_une_seance_que_la_trame_ne_connait_pas(monde):
+    """Son report ne porte que sur les séances que la trame et la semaine ont en
+    commun. La ligne qu'il a posée à la main dans une séance ajoutée par le coach
+    — hors de toute trame — n'est ni retirée, ni déplacée vers un jour de la trame.
+
+    MUTATION QUI ROUGIT : toutes les séances de la semaine comparées à la trame."""
+    assert _ecrire(monde, _COACH, _trame()).status_code == 200
+    assert _generer(monde).status_code == 201
+    _assigner(monde, _KINE)
+    semaine = str(monde["pg"].execute(text(
+        "SELECT id FROM training_weeks WHERE block_id = CAST(:b AS uuid)"), {"b": monde["bloc"]}).scalar())
+    bonus = client_de(_COACH).post(f"/programs/p1/weeks/{semaine}/sessions", headers=AUTH,
+                                   json={"name": "BONUS"}).json()["id"]
+    _le_kine_pose(monde, bonus)
+
+    r = _ecrire(monde, _KINE, _trame_du_kine(("LEG CURL", "J1")), alignWeek=True)
+    assert r.status_code == 200, r.text[:300]
+    assert [(n, k) for n, k, _ in _lignes_de(monde, bonus)] == [("LEG CURL", "rehab")]
+    assert [n for n, _, _ in _lignes_de(monde, _seances(monde)["J1"])] == ["LEG CURL", "SQUAT", "CURL"]
+
+
+def test_seuls_le_coach_et_le_kine_de_l_athlete_generent(monde):
+    """L'athlète lui-même, et le kiné d'un AUTRE athlète, ne génèrent rien.
+
+    MUTATION QUI ROUGIT : `athlete` ajouté au mode `coach` (`authz._MODES`)."""
+    _les_deux_trames(monde)
+    pg = monde["pg"]
+    pg.execute(text("INSERT INTO users (uid, email) VALUES ('ath-1','a1@x.fr'), ('kine-2','k2@x.fr')"))
+    pg.execute(text("INSERT INTO kines (uid) VALUES ('kine-2')"))
+    pg.execute(text("UPDATE athletes SET user_uid = 'ath-1'"))
+    for uid in ("ath-1", "kine-2"):
+        r = _generer_par(monde, uid)
+        assert r.status_code == 403, (uid, r.text[:200])
+    assert _semaines(monde) == 0
+
+
 def _natures_dans_l_ordre(conn, seance: str) -> list[str]:
     return [n for (n,) in conn.execute(text(
         "SELECT coalesce(kind, 'training') FROM training_exercises "

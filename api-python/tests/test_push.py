@@ -100,6 +100,30 @@ def test_generer_une_semaine_previent_l_athlete_du_programme(monde, vapid):
     assert "semaine 1" in vapid[0]["data"]
 
 
+def test_la_semaine_ne_s_annonce_qu_une_fois_quand_le_coach_et_le_kine_la_generent(monde, vapid):
+    """Chacun génère ses lignes dans la semaine 1 ; elle ne NAÎT qu'une fois, à la
+    première génération. La seconde y ajoute des lignes sans réveiller l'athlète.
+
+    MUTATION QUI ROUGIT : `notifier_nouvelle_semaine` appelé à chaque génération."""
+    pg = monde["pg"]
+    _lier_un_compte(pg, "laura")
+    pg.execute(text("INSERT INTO users (uid, email) VALUES ('kine-1','k@x.fr')"))
+    pg.execute(text("INSERT INTO kines (uid) VALUES ('kine-1')"))
+    pg.execute(text("UPDATE athletes SET kine_uid = 'kine-1'"))
+    _client("laura").post("/users/me/push", json=_ABONNEMENT, headers=_AUTH)
+    _poser_la_base(monde, _base(daySplit=[{"day": "J1", "tiers": {"SQUAT": 1}}], selectedPrincipaux=["SQUAT"],
+                                principles=[_principe("SQUAT", 1)]))
+    # ⚠️ `_client` pose l'identité pour TOUS les clients : on le rappelle avant chaque appel.
+    assert _client("kine-1").put(f"/programs/p1/blocks/{monde['bloc']}/base", headers=_AUTH, json={"base": _base(
+        accessories=[{**_principe("LEG CURL", 1), "day": "J1", "groupId": "", "kind": "rehab"}])}).status_code == 200
+
+    assert _generer(monde).status_code == 201
+    assert _client("kine-1").post(f"/programs/p1/blocks/{monde['bloc']}/generate-week",
+                                  headers=_AUTH).status_code == 201
+    assert pg.execute(text("SELECT count(*) FROM training_exercises")).scalar() == 2
+    assert len(vapid) == 1
+
+
 def test_l_athlete_est_prevenu_dans_sa_langue(monde, vapid):
     """FRE-228 : la langue choisie dans l'app (`preferences.langue`) est celle du
     push. MUTATION QUI ROUGIT : envoyer le français à tout le monde."""
