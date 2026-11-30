@@ -235,6 +235,11 @@ class BaseCompare(BaseModel):
 
     base: BaseContent
     reference: BaseContent | None = None
+    # Les natures de ligne que ce corps REMPLACE (`perimetre.natures_visees`).
+    # Absent : toutes celles de l'appelant. Les lignes d'une autre nature — dans
+    # le corps comme en base — ne sont ni écrites ni effacées.
+    natures: list[Literal["training", "warmup", "rehab"]] | None = Field(
+        default=None, min_length=1, max_length=3)
 
 
 #: La longueur d'un message de l'échange, du coach comme du rédacteur.
@@ -271,7 +276,7 @@ class BaseProposal(BaseModel):
 
 
 class BaseReplace(BaseModel):
-    """Remplacement INTÉGRAL de la BASE, ET re-datation des semaines du bloc.
+    """Remplacement de la BASE — des lignes de `natures` — ET re-datation des semaines du bloc.
 
     Remplacement et non patch : l'éditeur tient un brouillon complet et
     l'enregistre d'un bloc. Un patch partiel obligerait à distinguer « champ
@@ -285,6 +290,11 @@ class BaseReplace(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     base: BaseContent
+    # Les natures de ligne que ce corps REMPLACE (`perimetre.natures_visees`).
+    # Absent : toutes celles de l'appelant. Les lignes d'une autre nature — dans
+    # le corps comme en base — ne sont ni écrites ni effacées.
+    natures: list[Literal["training", "warmup", "rehab"]] | None = Field(
+        default=None, min_length=1, max_length=3)
     weekDates: list[WeekDate] | None = Field(default=None, max_length=60)
     # ⚠️ ABSENT = FAUX, et c'est ce qui le tient hors de la file hors ligne : une
     # trame rejouée plus tard ne réécrit pas une semaine qu'on a peut-être

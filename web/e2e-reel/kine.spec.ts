@@ -49,9 +49,10 @@ test('le kiné entre, voit le programme de son athlète, et y écrit SES lignes'
   await expect(page.getByText(/^Lundi/).first()).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText('SQUAT').first()).toBeVisible({ timeout: 10_000 });
 
-  // L'AFFORDANCE D'ÉCRITURE EST LÀ : le mode Coach lui est offert. C'est le
-  // pendant exact de l'ancienne assertion `toHaveCount(0)`.
-  await expect(page.getByRole('button', { name: 'Coach', exact: true })).toBeVisible();
+  // L'AFFORDANCE D'ÉCRITURE EST LÀ, et c'est la SIENNE : le mode Kiné lui est
+  // offert, pas le mode Coach — il ne coache pas cet athlète.
+  await expect(page.getByRole('button', { name: 'Kiné', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Coach', exact: true })).toHaveCount(0);
 
   // …et le serveur suit. Deux grains : la LIGNE et la STRUCTURE.
   const t = await jeton(KINE);

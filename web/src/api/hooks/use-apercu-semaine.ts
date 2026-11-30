@@ -35,11 +35,17 @@ const isMock = !isFirebaseConfigured;
 export function useApercuSemaine(
   base: BlockBase, blockId: string, programId: string | null | undefined,
   reference?: BlockBase | null, relire = 0,
+  /** Les natures de ligne dont on veut l'ÉCART : celles du domaine où l'on
+   *  travaille. La semaine rendue, elle, est entière. */
+  natures?: BaseCompare['natures'],
 ) {
   // ⚠️ `pour` : la trame dont cet aperçu parle. Tant que ce n'est pas celle qui
   // est à l'écran (une frappe plus récente, une réponse en vol), l'éditeur ne
   // laisse rien valider — le résumé décrirait une trame qu'on n'écrit pas.
   const [apercu, setApercu] = useState<(WeekCompared & { pour: BlockBase }) | null>(null);
+  // Une CHAÎNE dans les dépendances : la liste est refaite à chaque rendu, et
+  // relancerait l'aperçu à chaque fois.
+  const portee = (natures ?? []).join(',');
 
   useEffect(() => {
     // En maquette il n'y a personne à qui demander, et on ne resimule pas : ce
@@ -52,7 +58,8 @@ export function useApercuSemaine(
     const timer = setTimeout(() => {
       api.post<WeekCompared, BaseCompare>(
         `/programs/${programId}/blocks/${blockId}/base/week-diff`,
-        { base, ...(reference ? { reference } : {}) })
+        { base, ...(reference ? { reference } : {}),
+          ...(portee ? { natures: portee.split(',') as NonNullable<BaseCompare['natures']> } : {}) })
         .then(res => { if (!perime) setApercu({ ...res, pour: base }); })
         // ⚠️ SILENCIEUX, ET C'EST LE SEUL ENDROIT OÙ JE L'ACCEPTE : un aperçu
         // est une aide à la composition, pas une écriture. Un toast à chaque
@@ -61,7 +68,7 @@ export function useApercuSemaine(
     }, 400);
 
     return () => { perime = true; clearTimeout(timer); };
-  }, [base, blockId, programId, reference, relire]);
+  }, [base, blockId, programId, reference, relire, portee]);
 
   return apercu;
 }

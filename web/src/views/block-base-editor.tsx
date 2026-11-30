@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createContext, useContext } from 'react';
-import { naturesOffertes, TOUTES_LES_NATURES } from '@/lib/natures';
+import { natureDeLigne, naturesOffertes, TOUTES_LES_NATURES } from '@/lib/natures';
 import * as PopoverPrimitive from '@radix-ui/react-popover';
 import { CalendarDays, ChevronUp, ChevronDown, Dumbbell, EllipsisVertical, Flame, HeartPulse, TrendingUp, Link2, Lock, LockOpen, ListChecks, MessageSquare, Minus, Plus, RotateCw, Settings2, Sparkles, Target, TriangleAlert, Trash2, Wand2, Copy } from 'lucide-react';
 import type {
@@ -69,8 +69,14 @@ export interface CoachLib {
 const NaturesDeLaTrame = createContext<ReadonlySet<ExerciseKind>>(TOUTES_LES_NATURES);
 
 interface Props {
-  /** Ce que le visiteur écrit sur cet athlète (`athlete-selection`). Absent ⇒ tout. */
+  /** Les natures de ligne du DOMAINE où l'on travaille. Absent ⇒ tout. */
   naturesEcrites?: ReadonlySet<ExerciseKind>;
+  /** ⚠️ LA TRAME A DEUX AUTEURS. Le coach y règle tout : les jours, les principes,
+   *  ses accessoires. Le kiné n'y pose que SES exercices, jour par jour — la
+   *  répartition, les dates et la génération ne sont pas à lui, et brokkr ne les
+   *  écrirait pas (`ecrire_la_base`). Chacun lit ce que l'autre a posé dans
+   *  l'aperçu de la semaine, qui est généré depuis la trame ENTIÈRE. */
+  domaine?: 'coach' | 'kine';
   blockLabel: string;
   /** Identités nécessaires à l'APERÇU, qui est calculé par le serveur. */
   programId: string | null | undefined;
@@ -221,7 +227,7 @@ function dureeDuCycle(split: DayTiers[]): number {
   return joursDuCycle(Math.max(split.length, dernier)).length;
 }
 
-export function BlockBaseEditor({ naturesEcrites = TOUTES_LES_NATURES, blockLabel, programId, blockId, base, lib, canGenerate, onChange, onGenerate, onReporter, hasPendingWrites, pastBlocks = [], onAjouterObjectif, objectifs = [], onModifierObjectif, disques = [] }: Props) {
+export function BlockBaseEditor({ naturesEcrites = TOUTES_LES_NATURES, domaine = 'coach', blockLabel, programId, blockId, base, lib, canGenerate, onChange, onGenerate, onReporter, hasPendingWrites, pastBlocks = [], onAjouterObjectif, objectifs = [], onModifierObjectif, disques = [] }: Props) {
   /* `index` : l'objectif existant que la ligne rouvre ; `null`, un nouveau. */
   const [objectifDepuis, setObjectifDepuisEtat] = useState<{
     o: BlockObjective; index: number | null; ligne?: Principle | BaseAccessory;
@@ -370,8 +376,10 @@ export function BlockBaseEditor({ naturesEcrites = TOUTES_LES_NATURES, blockLabe
    *  Le prix est une latence : l'aperçu suit la frappe à 400 ms au lieu d'être
    *  instantané. `null` tant qu'il n'a pas répondu — au premier montage, et en
    *  maquette où personne ne répond. */
+  const enKine = domaine === 'kine';
   const apercu = useApercuSemaine(proposition?.base ?? draft, blockId, programId,
-                                  proposition ? draft : null, reports);
+                                  proposition ? draft : null, reports,
+                                  naturesEcrites === TOUTES_LES_NATURES ? undefined : naturesOffertes(naturesEcrites));
   const previewWeek = apercu?.week ?? null;
   // L'aperçu parle-t-il de la trame qui est à l'écran ? Une frappe plus récente
   // que sa réponse, et ce qu'il annonce n'est plus ce qui s'écrirait.
@@ -663,7 +671,7 @@ export function BlockBaseEditor({ naturesEcrites = TOUTES_LES_NATURES, blockLabe
   const addAccessory = () => setBrouillonAcc((deja) => deja ?? {
     // Voir `addPrinciple` pour `id: ''`. `groupId` vide = pas de groupe (FRE-31),
     // donc pas de nature : elle se pose au liage, jamais avant (FRE-36).
-    id: '', kind: null, groupId: '', groupKind: null, unbroken: false,
+    id: '', kind: enKine ? 'rehab' : null, groupId: '', groupKind: null, unbroken: false,
     day: (dernierJourAcc && joursDuCycle(cycle).includes(dernierJourAcc) ? dernierJourAcc : null) ?? joursDuCycle(cycle)[0],
     name: '', variant: [], format: '', clusterMode: '', clusterRest: '', tempo: '', sets: '', reps: '', repsUnit: 'count',
     weight: '', weightLocked: false, assistanceResiste: false, rest: '', aimedRPE: '', assistance: '', coachNote: '', increment: '', incrementUnit: 'kg',
@@ -862,8 +870,14 @@ export function BlockBaseEditor({ naturesEcrites = TOUTES_LES_NATURES, blockLabe
   };
   // Affichage trié par jour de cycle (J1 → Jn), index original conservé pour
   // les callbacks (update/remove/reorder opèrent sur le tableau `accessories`).
+  //
+  // ⚠️ CEUX DU DOMAINE SEULEMENT. Les accessoires de l'autre restent dans le
+  // brouillon — il part entier, et brokkr n'en écrit que la part de l'appelant —
+  // mais ils ne s'éditent pas ici : monter, descendre ou lier une ligne se fait
+  // entre voisines de la même main.
   const sortedAccessoryRows = accessories
     .map((a, i) => ({ a, i }))
+    .filter(({ a }) => naturesEcrites.has(natureDeLigne(a)))
     .sort((x, y) => (rangDeCycle(x.a.day) - rangDeCycle(y.a.day)) || (x.i - y.i));
 
   const hasAnyTier = daySplit.some(d => Object.keys(d.tiers).length > 0);
@@ -933,6 +947,7 @@ export function BlockBaseEditor({ naturesEcrites = TOUTES_LES_NATURES, blockLabe
             </div>
           </div>
           {/* LE GESTE QUI CONCLUT LA TRAME, en tête de la carte. */}
+          {!enKine && (
           <button
             type="button"
             disabled={!!raisonDeNePasGenerer}
@@ -943,7 +958,9 @@ export function BlockBaseEditor({ naturesEcrites = TOUTES_LES_NATURES, blockLabe
           >
             <Wand2 className="h-3.5 w-3.5" /> {t("base.genererLaSemaine1")}
           </button>
+          )}
         </div>
+        {!enKine && (<>
         <div aria-hidden className="mx-5 h-px bg-gradient-to-r from-gold/50 via-gold/[0.12] to-transparent" />
         {/* Les réglages du bloc sur une rangée : ses dates, son nombre de semaines
             (FRE-267, il ne date rien) et les objectifs que la trame tient à jour. */}
@@ -1007,9 +1024,11 @@ export function BlockBaseEditor({ naturesEcrites = TOUTES_LES_NATURES, blockLabe
             </div>
           </div>
         )}
+        </>)}
       </div>
 
-      {/* Répartition du cycle */}
+      {/* Répartition du cycle, puis principes : la charpente de la semaine, au coach. */}
+      {!enKine && (<>
       <SectionShell
         icon={<RotateCw className="h-3.5 w-3.5" />}
         title={t("base.repartitionDuCycle")}
@@ -1258,12 +1277,13 @@ export function BlockBaseEditor({ naturesEcrites = TOUTES_LES_NATURES, blockLabe
           );
         })}
       </SectionShell>
+      </>)}
 
-      {/* Renforcement (accessoires) */}
+      {/* Renforcement (accessoires) — ou, pour le kiné, SES exercices du bloc. */}
       <SectionShell
         icon={<Settings2 className="h-3.5 w-3.5" />}
-        title={t("library.accessory")}
-        meta={t("base.accessoiresCount", { count: accessories.length })}
+        title={enKine ? t("base.exercicesDuKine") : t("library.accessory")}
+        meta={t("base.accessoiresCount", { count: sortedAccessoryRows.length })}
         tone="green"
         action={
           <button type="button" onClick={addAccessory}
@@ -1462,7 +1482,7 @@ export function BlockBaseEditor({ naturesEcrites = TOUTES_LES_NATURES, blockLabe
         meta={previewSessionCount ? t("base.seancesCount", { count: previewSessionCount }) : t("base.nonConfigure")}
         tone="orange"
       >
-        {(apercu?.canPropose || proposition) && (
+        {!enKine && (apercu?.canPropose || proposition) && (
           <DescriptionDeTrame
             proposition={proposition}
             echange={echange}

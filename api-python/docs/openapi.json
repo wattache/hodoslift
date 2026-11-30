@@ -6766,7 +6766,7 @@
           "training"
         ],
         "summary": "Replace Base",
-        "description": "Remplace INTÉGRALEMENT la BASE, et redate les semaines du bloc.\n\nLes lignes sont supprimées puis réinsérées : leur identité est leur position,\nelles n'ont pas de clé propre côté client.\n\nAvec `alignWeek`, la semaine 1 est reportée sur la trame qui vient d'être\nécrite : elle redevient ce que la trame génère, en gardant l'identité de ses\nlignes.\n\nChacun n'enregistre qu'une trame faite de SES lignes : tant qu'elle porte une\nligne d'une nature qui n'est pas à l'appelant, il la lit et ne l'écrit pas.\n\nRaises:\n    ErreurMetier: `nature_reservee` (403) ; `semaine_non_alignable` (409),\n        sous `alignWeek` seulement — et la trame n'est alors pas écrite non plus.",
+        "description": "Remplace, dans la BASE, les lignes de l'appelant — et redate les semaines du bloc.\n\nLes lignes sont supprimées puis réinsérées : leur identité est leur position,\nelles n'ont pas de clé propre côté client. Celles d'une autre nature que les\nsiennes (`natures`, `perimetre.natures_visees`) ne sont ni écrites ni effacées.\n\nAvec `alignWeek`, la semaine 1 est reportée sur la trame qui vient d'être\nécrite : elle redevient ce que la trame génère, en gardant l'identité de ses\nlignes.\n\nRaises:\n    ErreurMetier: `nature_reservee` (403) ; `semaine_non_alignable` (409),\n        sous `alignWeek` seulement — et la trame n'est alors pas écrite non plus.",
         "operationId": "replace_base_programs__program_id__blocks__block_id__base_put",
         "security": [
           {
@@ -13061,6 +13061,27 @@
                 "type": "null"
               }
             ]
+          },
+          "natures": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "training",
+                    "warmup",
+                    "rehab"
+                  ]
+                },
+                "type": "array",
+                "maxItems": 3,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Natures"
           }
         },
         "additionalProperties": false,
@@ -13336,6 +13357,27 @@
           "base": {
             "$ref": "#/components/schemas/BaseContent"
           },
+          "natures": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "training",
+                    "warmup",
+                    "rehab"
+                  ]
+                },
+                "type": "array",
+                "maxItems": 3,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Natures"
+          },
           "weekDates": {
             "anyOf": [
               {
@@ -13370,7 +13412,7 @@
           "base"
         ],
         "title": "BaseReplace",
-        "description": "Remplacement INTÉGRAL de la BASE, ET re-datation des semaines du bloc.\n\nRemplacement et non patch : l'éditeur tient un brouillon complet et\nl'enregistre d'un bloc. Un patch partiel obligerait à distinguer « champ\nabsent » de « champ vidé » sur une structure imbriquée.\n\n⚠️ `weekDates` n'est pas décoratif : régler la date de début de S1 décale\nTOUTES les semaines du bloc, et l'éditeur envoie les deux dans la même requête\npour que la trame et le calendrier ne puissent pas diverger."
+        "description": "Remplacement de la BASE — des lignes de `natures` — ET re-datation des semaines du bloc.\n\nRemplacement et non patch : l'éditeur tient un brouillon complet et\nl'enregistre d'un bloc. Un patch partiel obligerait à distinguer « champ\nabsent » de « champ vidé » sur une structure imbriquée.\n\n⚠️ `weekDates` n'est pas décoratif : régler la date de début de S1 décale\nTOUTES les semaines du bloc, et l'éditeur envoie les deux dans la même requête\npour que la trame et le calendrier ne puissent pas diverger."
       },
       "BibliothequeLue": {
         "properties": {

@@ -4,7 +4,11 @@ import { defineConfig, devices } from '@playwright/test';
 // VITE_FIREBASE_API_KEY (les vars d'env priment sur .env.local) →
 // isFirebaseConfigured=false → fixtures déterministes ET bypass du login.
 // Aucune modif de l'app : c'est exactement le mode dev-mock manuel.
-const PORT = 5199;
+//
+// ⚠️ RÉGLABLE (`E2E_PORT`) : `reuseExistingServer` prend ce qu'il trouve sur le
+// port, et un `make dev` qui s'y est posé sert l'app RÉELLE — les specs
+// tombent alors sur l'écran de connexion.
+const PORT = Number(process.env.E2E_PORT ?? 5199);
 
 export default defineConfig({
   testDir: './e2e',

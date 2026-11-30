@@ -198,6 +198,7 @@
     "dureeDuCycle": "Cycle length",
     "echauffementCourt": "Warm-up",
     "entrainementCourt": "Train.",
+    "exercicesDuKine": "Physio exercises",
     "format": "Format",
     "decrire": {
       "titre": "Describe the changes",
@@ -1399,7 +1400,8 @@
   },
   "role": {
     "athlete": "Athlete",
-    "coach": "Coach"
+    "coach": "Coach",
+    "kine": "Physio"
   },
   "saveError": {
     "offline": "Server unreachable",

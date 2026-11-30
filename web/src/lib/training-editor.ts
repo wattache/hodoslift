@@ -221,9 +221,11 @@ export interface TrainingEditor {
   moveObjective: (from: number, to: number) => void;
 
   /* BASE du bloc */
-  updateBlockBase: (blockIndex: number, base: BlockBase) => Promise<void>;
+  /** `natures` : les natures de ligne que cette écriture remplace — le domaine
+   *  (coach ou kiné) où l'on travaille. Absent : toutes celles de l'appelant. */
+  updateBlockBase: (blockIndex: number, base: BlockBase, natures?: ExerciseKind[]) => Promise<void>;
   generateWeekOneFromBase: (blockIndex: number) => Promise<void>;
-  reporterLaTrame: (blockIndex: number, base: BlockBase) => Promise<boolean>;
+  reporterLaTrame: (blockIndex: number, base: BlockBase, natures?: ExerciseKind[]) => Promise<boolean>;
 
   /** L'arbre ENTIER — vide tant que `arbreComplet` n'est pas demandé.
    *
@@ -1241,7 +1243,7 @@ export function useTrainingEditor(
 
   /* ----- BASE ----- */
 
-  const updateBlockBase = useCallback(async (blockIndex: number, base: BlockBase) => {
+  const updateBlockBase = useCallback(async (blockIndex: number, base: BlockBase, natures?: ExerciseKind[]) => {
     const { macroIndex } = selectionRef.current;
     const macro = macrosRef.current[macroIndex];
     const block = macro?.blocks[blockIndex];
@@ -1299,7 +1301,7 @@ export function useTrainingEditor(
     // version d'avant au retour du réseau (Aubin, 25/09).
     const acceptee = await ecrire({
       genre: 'base', programId, id: block.id,
-      corps: { base, ...(weekDates?.length ? { weekDates } : {}) },
+      corps: { base, ...(natures ? { natures } : {}), ...(weekDates?.length ? { weekDates } : {}) },
     });
     if (!acceptee) {
       // RESYNCHRONISER SUR REFUS — la règle qu'`appelStructurel` porte déjà :
@@ -1373,14 +1375,14 @@ export function useTrainingEditor(
    *  rejoué plus tard, il porterait sur une semaine que l'athlète a peut-être
    *  entraînée entre-temps. brokkr le refuserait — mais le coach l'apprendrait
    *  après coup, sur une trame qu'il croyait reportée. */
-  const reporterLaTrame = useCallback(async (blockIndex: number, base: BlockBase): Promise<boolean> => {
+  const reporterLaTrame = useCallback(async (blockIndex: number, base: BlockBase, natures?: ExerciseKind[]): Promise<boolean> => {
     const { macroIndex } = selectionRef.current;
     const macro = macrosRef.current[macroIndex];
     const block = macro?.blocks[blockIndex];
     if (!macro || !block) return false;
 
     const res = await appelStructurel(() => api.put<unknown, BaseReplace>(
-      `/programs/${programId}/blocks/${block.id}/base`, { base, alignWeek: true }));
+      `/programs/${programId}/blocks/${block.id}/base`, { base, alignWeek: true, ...(natures ? { natures } : {}) }));
     if (res === null) return false;
     // Les lignes que le report retire emportent leurs frappes en attente.
     if (block.weeks[0]) oublierPatchs(idsDuSousArbre(block.weeks[0]));

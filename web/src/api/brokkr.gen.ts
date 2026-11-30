@@ -1868,17 +1868,15 @@ export interface paths {
         get?: never;
         /**
          * Replace Base
-         * @description Remplace INTÉGRALEMENT la BASE, et redate les semaines du bloc.
+         * @description Remplace, dans la BASE, les lignes de l'appelant — et redate les semaines du bloc.
          *
          *     Les lignes sont supprimées puis réinsérées : leur identité est leur position,
-         *     elles n'ont pas de clé propre côté client.
+         *     elles n'ont pas de clé propre côté client. Celles d'une autre nature que les
+         *     siennes (`natures`, `perimetre.natures_visees`) ne sont ni écrites ni effacées.
          *
          *     Avec `alignWeek`, la semaine 1 est reportée sur la trame qui vient d'être
          *     écrite : elle redevient ce que la trame génère, en gardant l'identité de ses
          *     lignes.
-         *
-         *     Chacun n'enregistre qu'une trame faite de SES lignes : tant qu'elle porte une
-         *     ligne d'une nature qui n'est pas à l'appelant, il la lit et ne l'écrit pas.
          *
          *     Raises:
          *         ErreurMetier: `nature_reservee` (403) ; `semaine_non_alignable` (409),
@@ -3318,6 +3316,8 @@ export interface components {
         BaseCompare: {
             base: components["schemas"]["BaseContent"];
             reference?: components["schemas"]["BaseContent"] | null;
+            /** Natures */
+            natures?: ("training" | "warmup" | "rehab")[] | null;
         };
         /**
          * BaseContent
@@ -3407,7 +3407,7 @@ export interface components {
         };
         /**
          * BaseReplace
-         * @description Remplacement INTÉGRAL de la BASE, ET re-datation des semaines du bloc.
+         * @description Remplacement de la BASE — des lignes de `natures` — ET re-datation des semaines du bloc.
          *
          *     Remplacement et non patch : l'éditeur tient un brouillon complet et
          *     l'enregistre d'un bloc. Un patch partiel obligerait à distinguer « champ
@@ -3419,6 +3419,8 @@ export interface components {
          */
         BaseReplace: {
             base: components["schemas"]["BaseContent"];
+            /** Natures */
+            natures?: ("training" | "warmup" | "rehab")[] | null;
             /** Weekdates */
             weekDates?: components["schemas"]["WeekDate"][] | null;
             /**

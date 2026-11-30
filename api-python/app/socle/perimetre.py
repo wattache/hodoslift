@@ -149,3 +149,19 @@ def refuser_la_nature(access: ProgramAccess, natures, fourni: dict | None = None
     if etrangeres:
         raise ErreurMetier("nature_reservee", status.HTTP_403_FORBIDDEN,
                            detail=f"lignes réservées à un autre rôle : {', '.join(sorted(etrangeres))}")
+
+
+def natures_visees(access: ProgramAccess, demandees=None) -> frozenset[str]:
+    """Les natures qu'une écriture EN BLOC remplace : celles que l'appelant
+    annonce, ou à défaut toutes les siennes.
+
+    La trame se remplace par NATURE : chacun y réécrit ses lignes, celles de
+    l'autre restent. Celui qui porte les deux rôles annonce le domaine où il
+    travaille — sans quoi enregistrer ses lignes kiné effacerait celles du coach.
+
+    Raises:
+        ErreurMetier: `nature_reservee` (403), s'il annonce une nature qui n'est pas à lui.
+    """
+    visees = frozenset(demandees) if demandees else natures_ecrites(access)
+    refuser_la_nature(access, visees)
+    return visees

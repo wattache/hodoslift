@@ -18,7 +18,7 @@ from fastapi import APIRouter, Depends, status
 from app.socle.erreurs import erreurs
 from app.socle.audit import log_write
 from app.socle.authz import ProgramAccess, require_program_access
-from app.socle.perimetre import natures_ecrites, refuser_hors_perimetre, refuser_la_nature
+from app.socle.perimetre import natures_visees, refuser_hors_perimetre
 from app.entrainement.relecture import marquer_semaine_modifiee
 from app.socle.db import get_session
 from app.socle.erreurs import ErreurMetier
@@ -42,7 +42,7 @@ from app.entrainement.schemas_training_lecture import PropositionDeTrame, Semain
 from app.entrainement import redacteur
 from app.bibliotheque.vocabulaire import vocabulaire_du_programme
 from app.entrainement.alignement_semaine import (
-    aligner_la_semaine_1, raison_de_ne_pas_aligner, seances_voulues,
+    aligner_la_semaine_1, dans_la_portee, raison_de_ne_pas_aligner, seances_voulues,
 )
 from app.entrainement.ecart_semaine import ecart
 from app.entrainement import metier_training_structure as metier
@@ -186,17 +186,15 @@ def delete_block(program_id: str, block_id: str,
 @router.put("/blocks/{block_id}/base", response_model=Confirmation, responses=erreurs(401, 403, 404, 409))
 def replace_base(program_id: str, block_id: str, payload: BaseReplace,
                  access: ProgramAccess = Depends(_coach)) -> dict:
-    """Remplace INTÉGRALEMENT la BASE, et redate les semaines du bloc.
+    """Remplace, dans la BASE, les lignes de l'appelant — et redate les semaines du bloc.
 
     Les lignes sont supprimées puis réinsérées : leur identité est leur position,
-    elles n'ont pas de clé propre côté client.
+    elles n'ont pas de clé propre côté client. Celles d'une autre nature que les
+    siennes (`natures`, `perimetre.natures_visees`) ne sont ni écrites ni effacées.
 
     Avec `alignWeek`, la semaine 1 est reportée sur la trame qui vient d'être
     écrite : elle redevient ce que la trame génère, en gardant l'identité de ses
     lignes.
-
-    Chacun n'enregistre qu'une trame faite de SES lignes : tant qu'elle porte une
-    ligne d'une nature qui n'est pas à l'appelant, il la lit et ne l'écrit pas.
 
     Raises:
         ErreurMetier: `nature_reservee` (403) ; `semaine_non_alignable` (409),
@@ -204,22 +202,16 @@ def replace_base(program_id: str, block_id: str, payload: BaseReplace,
     base = payload.base
     with get_session() as conn:
         bloc = metier.verifier(conn, "bloc", program_id, block_id)
-        # ⚠️ CE QUI EST EN BASE ET CE QUI ARRIVE : la trame est remplacée EN
-        # ENTIER, donc l'enregistrer supprime aussi les lignes qu'on n'y a pas
-        # remises. Ne regarder que le corps laisserait le coach effacer les
-        # lignes du kiné en les omettant.
-        refuser_la_nature(access, [
-            *metier.natures_de_la_base(conn, block_id),
-            *(ligne.get("kind") for ligne in [*base.principles, *base.accessories]),
-        ])
-        metier.ecrire_la_base(conn, block_id, base)
+        natures = natures_visees(access, payload.natures)
+        metier.ecrire_la_base(conn, block_id, base, natures)
         # Dans la MÊME transaction : la trame ne diverge jamais du calendrier.
-        metier.redater_les_semaines(conn, block_id, payload.weekDates or [])
+        # Le calendrier est au coach, comme la méta de la trame.
+        if "training" in natures:
+            metier.redater_les_semaines(conn, block_id, payload.weekDates or [])
         if payload.alignWeek:
             # Dans la MÊME transaction aussi : un refus ou un défaut d'alignement
             # emporte l'écriture de la trame, qui ne reste pas seule en avance.
-            aligner_la_semaine_1(conn, program_id, str(bloc["id"]), access.claims["uid"],
-                                 natures_ecrites(access))
+            aligner_la_semaine_1(conn, program_id, str(bloc["id"]), access.claims["uid"], natures)
     log_write(uid=access.claims["uid"], resource="training_base",
               doc_path=f"programs/{program_id}/blocks/{block_id}/base",
               fields=["base"], count=len(base.principles) + len(base.accessories))
@@ -421,23 +413,26 @@ def week_diff(program_id: str, block_id: str, payload: BaseCompare,
         # retouche de la trame, et ne compare que des lignes. La trame, elle,
         # vient du corps de la requête.
         semaines = read_block_weeks(conn, program_id, str(bloc_sql["id"]))
-        alignable = raison_de_ne_pas_aligner(
-            conn, program_id, semaines, natures_ecrites(access)) is None
+        natures = natures_visees(access, payload.natures)
+        alignable = raison_de_ne_pas_aligner(conn, program_id, semaines, natures) is None
     base = payload.base.model_dump()
-    voulues = seances_voulues(base)
+    # ⚠️ L'ÉCART NE PORTE QUE SUR LES LIGNES DE L'APPELANT, comme l'écriture : la
+    # semaine RENDUE, elle, est entière — il y lit ce que l'autre a programmé.
+    voulues = dans_la_portee(seances_voulues(base), natures)
     if alignable:
-        reference = semaines[0]["sessions"]
+        reference = dans_la_portee(semaines[0]["sessions"], natures)
     elif payload.reference is not None:
         # Habillée au contrat de lecture : l'écart rend les lignes retirées telles
         # qu'une lecture les rendrait.
         trame = payload.reference.model_dump()
-        reference = metier.en_semaine_lue(
+        reference = dans_la_portee(metier.en_semaine_lue(
             {**generer_semaine(trame), "sessions": seances_voulues(trame)},
-            identifiant="reference")["sessions"]
+            identifiant="reference")["sessions"], natures)
     else:
         # Rien à quoi comparer : la semaine se compare à elle-même.
-        reference = metier.en_semaine_lue(
-            {**generer_semaine(base), "sessions": voulues}, identifiant="reference")["sessions"]
+        reference = dans_la_portee(metier.en_semaine_lue(
+            {**generer_semaine(base), "sessions": seances_voulues(base)},
+            identifiant="reference")["sessions"], natures)
     return {
         "week": metier.en_semaine_lue(generer_semaine(base, graine_id="apercu"), identifiant="apercu"),
         "diff": ecart(reference, voulues),

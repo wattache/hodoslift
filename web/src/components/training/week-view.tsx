@@ -752,6 +752,9 @@ function SessionCard({
                 </button>
               </>
             )}
+            {/* Sans le geste, pas de bouton : le kiné programme ses lignes, il ne
+                renomme ni ne supprime la séance du coach. */}
+            {onRename && (
             <button
               type="button"
               title={t("week.renommerLaSeance")}
@@ -760,6 +763,8 @@ function SessionCard({
             >
               <Pencil className="h-3.5 w-3.5" />
             </button>
+            )}
+            {onDelete && (
             <button
               type="button"
               title={t("week.supprimerLaSeance")}
@@ -773,6 +778,7 @@ function SessionCard({
             >
               <Trash2 className="h-3.5 w-3.5" />
             </button>
+            )}
           </>
         )}
           </>

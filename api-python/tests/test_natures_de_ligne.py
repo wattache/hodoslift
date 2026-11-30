@@ -9,7 +9,8 @@ Ce que ces specs gardent, par ordre d'importance :
      réordonner, supprimer. Une règle posée sur le seul PATCH laisse le coach
      retirer la ligne qu'il ne peut pas modifier.
   3. LES TROIS TABLES : la trame génère des lignes de séance, donc elle porte la
-     même règle — y compris par OMISSION, puisqu'elle se remplace en entier.
+     même règle. Elle se remplace PAR NATURE : chacun y réécrit ses lignes, et
+     celles de l'autre restent — même omises du corps, même retouchées dedans.
   4. L'ATHLÈTE rapporte son réalisé sur toutes ses lignes, celles du kiné comprises.
 
 La grille par rôle (modifier, supprimer) vit dans `test_role_kine.py`.
@@ -272,7 +273,7 @@ def test_le_coach_ne_lie_pas_sa_ligne_au_groupe_du_kine(arbre):
 
 
 # --------------------------------------------------------------------------- #
-# LA TRAME — la même règle, sur les deux tables de BASE
+# LA TRAME — elle se remplace PAR NATURE : chacun ses lignes, celles de l'autre restent
 # --------------------------------------------------------------------------- #
 
 def _trame(**over) -> dict:
@@ -301,71 +302,184 @@ def _assigner(monde, uid: str) -> None:
     pg.execute(text("UPDATE athletes SET kine_uid = :u"), {"u": uid})
 
 
-def test_le_coach_ne_pose_pas_de_ligne_kine_dans_la_trame(monde):
-    """MUTATION QUI ROUGIT : `replace_base` sans `refuser_la_nature` — la ligne
-    entrerait par la trame, et la génération en ferait une ligne de séance."""
-    assert _ecrire(monde, _COACH, _trame()).status_code == 200
-    base = _trame()
-    base["accessories"].append(_accessoire("LEG CURL", "J1", kind="rehab"))
-    _refuse(_ecrire(monde, _COACH, base))
-    assert _accessoires(monde) == [("CURL", "training")]
+def test_la_ligne_kine_que_le_corps_du_coach_porte_n_est_pas_ecrite(monde):
+    """La trame se lit ENTIÈRE et se renvoie telle quelle : une ligne kiné dans le
+    corps d'un coach n'est pas une faute, mais elle n'est pas à lui — rien ne
+    s'écrit.
 
-
-def test_le_coach_n_efface_pas_la_ligne_kine_de_la_trame_en_l_omettant(monde):
-    """⚠️ LA TRAME SE REMPLACE EN ENTIER : le corps du coach est irréprochable —
-    aucune ligne kiné — et c'est justement ce qui effacerait celle qui est en base.
-
-    MUTATION QUI ROUGIT : la garde qui ne regarde que le CORPS reçu."""
-    _assigner(monde, _COACH)
+    MUTATION QUI ROUGIT : `ecrire_la_base` qui insère toutes les lignes reçues."""
     base = _trame()
     base["accessories"].append(_accessoire("LEG CURL", "J1", kind="rehab"))
     assert _ecrire(monde, _COACH, base).status_code == 200
-    avec = _accessoires(monde)
-    assert ("LEG CURL", "rehab") in avec
-
-    _assigner(monde, _KINE)                     # le coach n'est plus que coach
-    _refuse(_ecrire(monde, _COACH, _trame()))
-    assert _accessoires(monde) == avec
-
-
-def test_le_kine_n_ecrit_pas_la_trame_du_coach(monde):
-    """Le miroir, par omission aussi : sa trame vide effacerait celle du coach."""
-    assert _ecrire(monde, _COACH, _trame()).status_code == 200
-    _assigner(monde, _KINE)
-    _refuse(_ecrire(monde, _KINE, _base(accessories=[_accessoire("LEG CURL", "J1", kind="rehab")])))
     assert _accessoires(monde) == [("CURL", "training")]
 
 
-def test_reporter_la_trame_ne_retire_pas_la_ligne_que_le_kine_a_posee(monde):
-    """Reporter rend la semaine 1 ÉGALE à ce que la trame génère : la ligne que le
-    kiné y a ajoutée à la main partirait par le geste du coach. L'aperçu l'annonce
-    (`alignable`), l'écriture le refuse — et la trame avec, dans la même transaction.
+def test_le_coach_reecrit_SA_trame_et_la_ligne_du_kine_reste(monde):
+    """⚠️ LE CORPS DU COACH NE PORTE AUCUNE LIGNE KINÉ, et c'est justement ce qui
+    l'effacerait si la trame se remplaçait en entier. Elle reste, EN TÊTE.
 
-    MUTATION QUI ROUGIT : la condition des natures retirée de `raison_de_ne_pas_aligner`."""
+    MUTATION QUI ROUGIT : le `DELETE` de `ecrire_la_base` sans le filtre des natures."""
+    _assigner(monde, _KINE)
+    assert _ecrire(monde, _COACH, _trame()).status_code == 200
+    assert _ecrire(monde, _KINE, _base(accessories=[
+        _accessoire("LEG CURL", "J1", kind="rehab")])).status_code == 200
+    assert _accessoires(monde) == [("LEG CURL", "rehab"), ("CURL", "training")]
+
+    retouchee = _trame()
+    retouchee["accessories"] = [_accessoire("ROWING", "J1"), _accessoire("CURL", "J1")]
+    assert _ecrire(monde, _COACH, retouchee).status_code == 200
+    assert _accessoires(monde) == [("LEG CURL", "rehab"), ("ROWING", "training"), ("CURL", "training")]
+
+
+def _meta(monde) -> tuple:
+    return tuple(monde["pg"].execute(text(
+        "SELECT day_split::text, s1_start_date::text FROM training_blocks WHERE id = CAST(:b AS uuid)"),
+        {"b": monde["bloc"]}).one())
+
+
+def test_le_kine_ecrit_SES_lignes_de_trame_et_rien_d_autre(monde):
+    """Son corps peut tout porter — il renvoie ce qu'il a lu — : seules ses lignes
+    `rehab` s'écrivent. Ni la ligne du coach qu'il aurait retouchée, ni la
+    répartition des jours, ni les dates.
+
+    MUTATIONS QUI ROUGISSENT : la méta écrite sans regarder la portée ;
+    `ecrire_la_base` qui insère toutes les lignes reçues."""
+    assert _ecrire(monde, _COACH, _trame()).status_code == 200
+    _assigner(monde, _KINE)
+    meta = _meta(monde)
+
+    corps = _trame()
+    corps.update(daySplit=[], s1StartDate="2030-01-07", s1EndDate="2030-01-13")
+    corps["accessories"][0]["rest"] = "999"                    # la ligne du COACH, retouchée
+    corps["accessories"].append(_accessoire("LEG CURL", "J1", kind="rehab"))
+    corps["principles"] = []                                   # et ses principes, omis
+    assert _ecrire(monde, _KINE, corps).status_code == 200
+
+    assert _accessoires(monde) == [("LEG CURL", "rehab"), ("CURL", "training")]
+    pg = monde["pg"]
+    assert pg.execute(text("SELECT rest FROM training_base_accessories WHERE name = 'CURL'")).scalar() != "999"
+    assert pg.execute(text("SELECT count(*) FROM training_base_principles")).scalar() == 1
+    assert _meta(monde) == meta
+
+
+def test_qui_porte_les_deux_roles_annonce_le_domaine_ou_il_travaille(monde):
+    """LE RÔLE COMBINÉ. Il a droit aux trois natures : sans `natures`, enregistrer
+    ses seules lignes kiné effacerait sa propre trame de coach.
+
+    MUTATION QUI ROUGIT : `natures_visees` qui ignore ce que le corps annonce."""
+    _assigner(monde, _COACH)
+    assert _ecrire(monde, _COACH, _trame()).status_code == 200
+    r = _ecrire(monde, _COACH, _base(accessories=[_accessoire("LEG CURL", "J1", kind="rehab")]),
+                natures=["rehab"])
+    assert r.status_code == 200, r.text[:300]
+    assert _accessoires(monde) == [("LEG CURL", "rehab"), ("CURL", "training")]
+    assert monde["pg"].execute(text("SELECT count(*) FROM training_base_principles")).scalar() == 1
+
+
+def test_on_n_annonce_pas_une_nature_qui_n_est_pas_a_soi(monde):
+    """MUTATION QUI ROUGIT : `natures_visees` sans `refuser_la_nature`."""
+    assert _ecrire(monde, _COACH, _trame()).status_code == 200
+    _assigner(monde, _KINE)
+    assert _ecrire(monde, _KINE, _base(accessories=[
+        _accessoire("LEG CURL", "J1", kind="rehab")])).status_code == 200
+    _refuse(_ecrire(monde, _COACH, _base(), natures=["rehab"]))
+    assert _accessoires(monde) == [("LEG CURL", "rehab"), ("CURL", "training")]
+
+
+# --------------------------------------------------------------------------- #
+# REPORTER LA TRAME SUR LA SEMAINE 1 — un geste du coach, sur SES lignes
+# --------------------------------------------------------------------------- #
+
+def _seances(monde) -> dict[str, str]:
+    """nom → id des séances de la semaine 1."""
+    return {nom: str(sid) for nom, sid in monde["pg"].execute(text(
+        "SELECT s.name, s.id FROM training_sessions s JOIN training_weeks w ON w.id = s.week_id "
+        "WHERE w.block_id = CAST(:b AS uuid) ORDER BY s.position"), {"b": monde["bloc"]}).all()}
+
+
+def _lignes_de(monde, seance: str) -> list[tuple]:
+    return [tuple(r) for r in monde["pg"].execute(text(
+        "SELECT name, coalesce(kind, 'training'), rest FROM training_exercises "
+        "WHERE session_id = CAST(:s AS uuid) ORDER BY position"), {"s": seance}).all()]
+
+
+def _le_kine_pose(monde, seance: str, nom: str = "LEG CURL") -> None:
+    r = client_de(_KINE).post(f"/programs/p1/sessions/{seance}/exercises", headers=AUTH,
+                              json={"name": nom, "kind": "rehab"})
+    assert r.status_code == 201, r.text[:300]
+
+
+def test_reporter_la_trame_reecrit_les_lignes_du_coach_et_laisse_celle_du_kine(monde):
+    """Reporter rend la semaine 1 égale à ce que la trame génère. La ligne que le
+    kiné y a posée n'est PAS dans la trame : sans la portée, le report la
+    retirerait — et son aperçu l'annoncerait « retirée ».
+
+    MUTATIONS QUI ROUGISSENT : `dans_la_portee` retiré de l'appariement
+    (`aligner_la_semaine_1`) ; retiré de la référence de `week_diff`."""
     assert _ecrire(monde, _COACH, _trame()).status_code == 200
     assert _generer(monde).status_code == 201
     _assigner(monde, _KINE)
-    pg = monde["pg"]
-    seance = str(pg.execute(text(
-        "SELECT s.id FROM training_sessions s JOIN training_weeks w ON w.id = s.week_id "
-        "WHERE w.block_id = CAST(:b AS uuid) ORDER BY s.position LIMIT 1"),
-        {"b": monde["bloc"]}).scalar())
-    posee = client_de(_KINE).post(f"/programs/p1/sessions/{seance}/exercises", headers=AUTH,
-                                  json={"name": "LEG CURL", "kind": "rehab"})
-    assert posee.status_code == 201, posee.text[:300]
+    j1 = _seances(monde)["J1"]
+    _le_kine_pose(monde, j1)
 
     retouchee = _trame()
     retouchee["accessories"][0]["rest"] = "90"
     apercu = client_de(_COACH).post(f"/programs/p1/blocks/{monde['bloc']}/base/week-diff",
                                     headers=AUTH, json={"base": retouchee})
     assert apercu.status_code == 200, apercu.text[:300]
-    assert apercu.json()["alignable"] is False
+    assert apercu.json()["alignable"] is True
+    # L'écart ne parle que des lignes du coach : rien de retiré, une réécrite.
+    assert [s["removed"] for s in apercu.json()["diff"]["sessions"]] == [[]]
 
     r = _ecrire(monde, _COACH, retouchee, alignWeek=True)
+    assert r.status_code == 200, r.text[:300]
+    assert _lignes_de(monde, j1) == [("LEG CURL", "rehab", None), ("SQUAT", "training", None),
+                                     ("CURL", "training", "90")]
+
+
+def test_une_seance_que_la_trame_ne_genere_plus_reste_tant_qu_elle_porte_une_ligne_du_kine(monde):
+    """Le coach retire un jour de sa répartition : ses lignes partent, la séance
+    reste avec ce que le kiné y a programmé.
+
+    MUTATION QUI ROUGIT : toutes les séances en trop supprimées, sans regarder
+    ce qu'elles portent hors de la portée."""
+    deux_jours = _base(
+        daySplit=[{"day": "J1", "tiers": {"SQUAT": 1}}, {"day": "J2", "tiers": {"SQUAT": 2}}],
+        selectedPrincipaux=["SQUAT"],
+        principles=[_principe("SQUAT", 1, weight="100"), _principe("SQUAT", 2, weight="80")],
+        accessories=[_accessoire("CURL", "J2")])
+    assert _ecrire(monde, _COACH, deux_jours).status_code == 200
+    assert _generer(monde).status_code == 201
+    _assigner(monde, _KINE)
+    j2 = _seances(monde)["J2"]
+    _le_kine_pose(monde, j2)
+
+    un_jour = _base(daySplit=[{"day": "J1", "tiers": {"SQUAT": 1}}], selectedPrincipaux=["SQUAT"],
+                    principles=[_principe("SQUAT", 1, weight="100")], accessories=[])
+    r = _ecrire(monde, _COACH, un_jour, alignWeek=True)
+    assert r.status_code == 200, r.text[:300]
+    assert _seances(monde).get("J2") == j2
+    assert _lignes_de(monde, j2) == [("LEG CURL", "rehab", None)]
+
+
+def test_le_kine_ne_reporte_pas_la_trame(monde):
+    """Reporter crée et retire des séances : c'est la répartition des jours, donc
+    le coach. L'aperçu le dit (`alignable`), l'écriture le refuse — trame comprise.
+
+    MUTATION QUI ROUGIT : la condition `training` retirée de `raison_de_ne_pas_aligner`."""
+    assert _ecrire(monde, _COACH, _trame()).status_code == 200
+    assert _generer(monde).status_code == 201
+    _assigner(monde, _KINE)
+    sienne = _base(accessories=[_accessoire("LEG CURL", "J1", kind="rehab")])
+    apercu = client_de(_KINE).post(f"/programs/p1/blocks/{monde['bloc']}/base/week-diff",
+                                   headers=AUTH, json={"base": sienne})
+    assert apercu.status_code == 200, apercu.text[:300]
+    assert apercu.json()["alignable"] is False
+
+    r = _ecrire(monde, _KINE, sienne, alignWeek=True)
     assert r.status_code == 409, r.text[:300]
     assert r.json()["code"] == "semaine_non_alignable"
-    assert pg.execute(text(
-        "SELECT count(*) FROM training_exercises WHERE name = 'LEG CURL'")).scalar() == 1
+    assert _accessoires(monde) == [("CURL", "training")]
 
 
 def _natures_dans_l_ordre(conn, seance: str) -> list[str]:
@@ -431,3 +545,22 @@ def test_la_semaine_generee_range_la_ligne_kine_en_tete_et_se_reporte(monde):
     r = _ecrire(monde, _COACH, base, alignWeek=True)
     assert r.status_code == 200, r.text[:300]
     assert _natures_dans_l_ordre(monde["pg"], seance) == ["rehab", "training", "training"]
+
+
+def test_le_kine_ne_redate_pas_les_semaines(monde):
+    """Le calendrier du bloc suit la trame du COACH, dans la même requête : un
+    corps du kiné qui porterait des dates ne décale rien.
+
+    MUTATION QUI ROUGIT : `redater_les_semaines` appelé sans regarder la portée."""
+    assert _ecrire(monde, _COACH, _trame()).status_code == 200
+    assert _generer(monde).status_code == 201
+    _assigner(monde, _KINE)
+    pg = monde["pg"]
+    semaine, debut = pg.execute(text(
+        "SELECT id::text, start_date::text FROM training_weeks WHERE block_id = CAST(:b AS uuid)"),
+        {"b": monde["bloc"]}).one()
+    r = _ecrire(monde, _KINE, _base(accessories=[_accessoire("LEG CURL", "J1", kind="rehab")]),
+                weekDates=[{"weekId": semaine, "startDate": "2030-01-07", "endDate": "2030-01-13"}])
+    assert r.status_code == 200, r.text[:300]
+    assert pg.execute(text("SELECT start_date::text FROM training_weeks WHERE id = CAST(:w AS uuid)"),
+                      {"w": semaine}).scalar() == debut

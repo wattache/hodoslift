@@ -55,7 +55,7 @@ export interface BaseEnAttente {
   id: string;
   /** La trame telle que l'éditeur la tient — le type de LECTURE, plus strict
    *  que le contrat d'écriture, parce que la surcouche la repose sur le bloc. */
-  corps: { base: BlockBase; weekDates?: BaseReplace['weekDates'] };
+  corps: { base: BlockBase; natures?: BaseReplace['natures']; weekDates?: BaseReplace['weekDates'] };
 }
 
 export type CibleSupprimable = 'macros' | 'blocks' | 'weeks' | 'sessions' | 'exercises';

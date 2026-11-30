@@ -327,43 +327,57 @@ def blocs_du_macro(conn, macro_id) -> int:
         {"m": macro_id}).scalar()
 
 
-def natures_de_la_base(conn, block_id: str) -> list[str | None]:
-    """La nature (`kind`) de chaque ligne de la trame, principes et accessoires.
+def ecrire_la_base(conn, block_id: str, base, natures: frozenset[str]) -> None:
+    """Remplace, dans la trame, les lignes des `natures` — et sa méta si l'entraînement en est.
 
-    ⚠️ LES DEUX TABLES : une règle posée sur les lignes de séance et oubliée sur
-    la BASE se contourne par la génération, qui en fait des lignes de séance."""
-    return [r[0] for r in conn.execute(text(
-        "SELECT kind FROM training_base_principles WHERE block_id = CAST(:b AS uuid) "
-        "UNION ALL "
-        "SELECT kind FROM training_base_accessories WHERE block_id = CAST(:b AS uuid)"),
-        {"b": block_id}).all()]
+    ⚠️ PAR NATURE, PAS EN ENTIER : la trame porte les lignes du coach et celles du
+    kiné, et chacun n'y réécrit que les siennes. Une ligne d'une autre nature est
+    laissée où elle est, qu'elle figure ou non dans le corps reçu — ce que la
+    lecture rend peut être renvoyé tel quel.
 
-
-def ecrire_la_base(conn, block_id: str, base) -> None:
-    """Remplace INTÉGRALEMENT la trame : la méta du bloc, puis ses deux tables de lignes."""
-    conn.execute(text(
-        "UPDATE training_blocks SET day_split = CAST(:ds AS jsonb), "
-        "selected_principals = :sp, granularity = CAST(:g AS jsonb), "
-        "s1_start_date = :s1, s1_end_date = :s2 WHERE id = CAST(:id AS uuid)"),
-        {"ds": json_ou_none(base.daySplit), "sp": base.selectedPrincipaux,
-         "g": json_ou_none(base.granularity), "s1": base.s1StartDate,
-         "s2": base.s1EndDate, "id": block_id})
-    # Fournis seulement : un client qui ne les connaît pas ne les efface pas.
-    if "weeksPlanned" in base.model_fields_set:
-        conn.execute(text("UPDATE training_blocks SET semaines_prevues = :n WHERE id = CAST(:id AS uuid)"),
-                     {"n": base.weeksPlanned, "id": block_id})
-    if base.autoObjectives is not None:
-        conn.execute(text("UPDATE training_blocks SET objectifs_auto = :a WHERE id = CAST(:id AS uuid)"),
-                     {"a": base.autoObjectives, "id": block_id})
+    ⚠️ LA MÉTA EST AU COACH : la répartition des jours et les dates décident des
+    séances. Elle ne s'écrit que si `training` est dans la portée.
+    """
+    if "training" in natures:
+        conn.execute(text(
+            "UPDATE training_blocks SET day_split = CAST(:ds AS jsonb), "
+            "selected_principals = :sp, granularity = CAST(:g AS jsonb), "
+            "s1_start_date = :s1, s1_end_date = :s2 WHERE id = CAST(:id AS uuid)"),
+            {"ds": json_ou_none(base.daySplit), "sp": base.selectedPrincipaux,
+             "g": json_ou_none(base.granularity), "s1": base.s1StartDate,
+             "s2": base.s1EndDate, "id": block_id})
+        # Fournis seulement : un client qui ne les connaît pas ne les efface pas.
+        if "weeksPlanned" in base.model_fields_set:
+            conn.execute(text("UPDATE training_blocks SET semaines_prevues = :n WHERE id = CAST(:id AS uuid)"),
+                         {"n": base.weeksPlanned, "id": block_id})
+        if base.autoObjectives is not None:
+            conn.execute(text("UPDATE training_blocks SET objectifs_auto = :a WHERE id = CAST(:id AS uuid)"),
+                         {"a": base.autoObjectives, "id": block_id})
     # ⚠️ Une nature par groupe (FRE-36) : la BASE arrive en dictionnaires LIBRES,
     # où deux accessoires liés peuvent annoncer deux natures.
     normaliser_groupes(base.accessories)
     for table, lignes in (("training_base_principles", base.principles),
                           ("training_base_accessories", base.accessories)):
-        conn.execute(text(f"DELETE FROM {table} WHERE block_id = CAST(:b AS uuid)"),
-                     {"b": block_id})
-        for position, ligne in enumerate(lignes):
-            inserer_ligne(conn, table, "block_id", block_id, position, ligne)
+        conn.execute(text(
+            f"DELETE FROM {table} WHERE block_id = CAST(:b AS uuid) "
+            "AND coalesce(kind, 'training') = ANY(:natures)"),
+            {"b": block_id, "natures": sorted(natures)})
+        ecrites = [ligne for ligne in lignes if (ligne.get("kind") or "training") in natures]
+        # Derrière les lignes restées : l'ordre définitif est posé juste après.
+        for position, ligne in enumerate(ecrites):
+            inserer_ligne(conn, table, "block_id", block_id, _DERRIERE + position, ligne)
+        # Les lignes du kiné d'abord, comme dans une séance (`ranger_les_natures`) ;
+        # chaque suite garde son ordre. L'unicité de (bloc, position) est différée.
+        conn.execute(text(
+            f"UPDATE {table} x SET position = t.rang FROM ("
+            "  SELECT id, row_number() OVER ("
+            "      ORDER BY (kind IS NOT DISTINCT FROM 'rehab') DESC, position) - 1 AS rang "
+            f"  FROM {table} WHERE block_id = CAST(:b AS uuid)) t "
+            "WHERE x.id = t.id AND x.position <> t.rang"), {"b": block_id})
+
+
+#: Le rang provisoire des lignes insérées : au-delà de toute trame réelle (100 lignes au plus).
+_DERRIERE = 10_000
 
 
 def redater_les_semaines(conn, block_id: str, dates: list) -> None:

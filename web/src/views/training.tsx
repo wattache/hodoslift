@@ -6,7 +6,7 @@ import { useSearchParams } from 'react-router-dom';
 import * as PopoverPrimitive from '@radix-ui/react-popover';
 
 import { api } from '@/api/client';
-import type { ContenuRealise } from '@/api/types';
+import type { ExerciseKind, ContenuRealise } from '@/api/types';
 import { EnteteDuProgramme } from '@/components/training/entete-du-programme';
 import { WeekView } from '@/components/training/week-view';
 import { VignetteEnregistrement } from '@/components/training/vignette-enregistrement';
@@ -31,7 +31,8 @@ import { cn } from '@/lib/utils';
  *  athlète/coach, panneau GÉRER (cycle de vie), éditeur de BASE. */
 /** Valide ce que le stockage rend : une valeur d'une autre version ne devient
  *  pas un mode. */
-const estUnMode = (v: unknown): v is 'athlete' | 'coach' => v === 'athlete' || v === 'coach';
+type ModeChoisi = 'athlete' | 'coach' | 'kine';
+const estUnMode = (v: unknown): v is ModeChoisi => v === 'athlete' || v === 'coach' || v === 'kine';
 
 export function TrainingView() {
   const { t } = useTranslation();
@@ -46,10 +47,6 @@ export function TrainingView() {
   const { data: objectifs = [] } = useObjectifsTechniques(sel.selectedId);
   const objectifsOuverts = useMemo(() => parMouvementOuverts(objectifs), [objectifs]);
   const canUseCoachMode = sel.canManage;
-  /* ⚠️ LA TRAME EST AU COACH. Elle s'enregistre EN ENTIER, et brokkr la refuse à
-     qui n'écrit pas toutes ses lignes (`nature_reservee`) : le kiné seul lit les
-     semaines, il n'ouvre pas un éditeur dont le bouton d'enregistrement échouerait. */
-  const ecritLaTrame = canUseCoachMode && sel.naturesEcrites.has('training');
   /* ⚠️ LE MODE SE GARDE COMME LA SÉLECTION D'ATHLÈTE (FRE-178). C'était un état
    * local de cette vue : aller voir un 1RM ou la bibliothèque la démontait, et le
    * retour la remontait en mode athlète — un clic de plus à chaque détour, et les
@@ -59,9 +56,26 @@ export function TrainingView() {
    * ⚠️ LA PRÉFÉRENCE N'EST PAS LE MODE. Sur un athlète qu'on ne gère pas, l'écran
    * est en mode athlète SANS effacer la préférence : revenir sur un athlète géré
    * retrouve le mode coach. Et sans aucun clic, c'est le mode athlète. */
-  const [preferenceDeMode, setMode] = useLocalStorageState<'athlete' | 'coach'>(
+  const [preferenceDeMode, setMode] = useLocalStorageState<ModeChoisi>(
     `eitri-mode-entrainement:${sel.me?.uid ?? 'anonymous'}`, 'athlete', estUnMode);
-  const mode = canUseCoachMode && preferenceDeMode === 'coach' ? 'coach' : 'athlete';
+  /* ⚠️ DEUX DOMAINES DE PROGRAMMATION, UN PAR LIEN. Le coach de l'athlète écrit
+   * l'entraînement et l'échauffement, son kiné ASSIGNÉ les lignes kiné
+   * (`sel.naturesEcrites`, comme brokkr). Qui porte les deux liens choisit le
+   * domaine où il travaille ; qui n'en porte qu'un n'a qu'un bouton.
+   *
+   * Une préférence sans objet sur CET athlète retombe sur l'autre domaine : le
+   * kiné qui avait gardé « Coach » d'avant ce partage arrive dans le sien. */
+  const peutCoach = canUseCoachMode && sel.naturesEcrites.has('training');
+  const peutKine = canUseCoachMode && sel.naturesEcrites.has('rehab');
+  const domaine: 'coach' | 'kine' | null = !canUseCoachMode || preferenceDeMode === 'athlete' ? null
+    : preferenceDeMode === 'kine' ? (peutKine ? 'kine' : 'coach')
+    : (peutCoach ? 'coach' : 'kine');
+  /** La VUE : celle de qui s'entraîne, ou celle de qui programme — quel que soit
+   *  son domaine. Ce que le domaine change est dit par `naturesDuDomaine`. */
+  const mode = domaine ? 'coach' : 'athlete';
+  const naturesDuDomaine = useMemo<ExerciseKind[]>(
+    () => domaine === 'kine' ? ['rehab'] : domaine === 'coach' ? ['training', 'warmup'] : [], [domaine]);
+  const naturesEcrites = useMemo(() => new Set(naturesDuDomaine), [naturesDuDomaine]);
   /* ⚠️ LE TABLEAU DU BLOC N'A PLUS DE BASCULE ICI (FRE-114). Il en a eu une, à
    * côté d'« Éditer la BASE » — mais elle vivait derrière le mode coach, alors
    * que l'onglet « Programme » ouvre le même écran à l'athlète, au coach et au
@@ -96,7 +110,7 @@ export function TrainingView() {
     // masquées, comme la barre le fait déjà pour les pastilles. Sans ça, le
     // coach voyait « SEMAINE 1 » et ses cinq séances dans l'aperçu de l'athlète
     // qu'il venait justement de masquer.
-    { arbreComplet: showBase && ecritLaTrame, ignorerLesMasquees: mode !== 'coach' },
+    { arbreComplet: showBase && canUseCoachMode, ignorerLesMasquees: mode !== 'coach' },
   );
   const coachLib = useCoachLib();
 
@@ -174,8 +188,8 @@ export function TrainingView() {
   }, [weekParam, editor.macros, editor.selection]);
 
   useEffect(() => {
-    if (!ecritLaTrame) setShowBase(false);
-  }, [ecritLaTrame]);
+    if (!canUseCoachMode) setShowBase(false);
+  }, [canUseCoachMode]);
 
   // Les blocs PRÉCÉDENTS, avec leur contenu : ils viennent de l'arbre entier,
   // pas de `macros` — qui ne porte plus que le bloc courant.
@@ -186,7 +200,7 @@ export function TrainingView() {
    *  dépendent : l'en-tête du programme (qui ne porte l'en-tête de semaine que
    *  si la semaine est affichée) et le groupe d'objectifs (1b, 13/09). Hors
    *  ligne, contenu en pause : ni l'un ni l'autre. */
-  const brancheBase = !(editor.contenuEnPause && !showBase) && showBase && ecritLaTrame && mode === 'coach' && !!block;
+  const brancheBase = !(editor.contenuEnPause && !showBase) && showBase && canUseCoachMode && mode === 'coach' && !!block;
   const brancheSemaine = !editor.contenuEnPause && !brancheBase && !!week;
   /** ⚠️ LES QUATRE, PAS SEULEMENT LES SÉANCES. Une semaine « sauvegardée » sans
    *  `me` ne s'ouvre pas (le gate arrête l'athlète avant) et sans l'annuaire il
@@ -327,14 +341,26 @@ export function TrainingView() {
             >
               {t('role.athlete')}
             </Button>
+            {peutCoach && (
             <Button
               size="sm"
               variant="ghost"
-              className={cn('h-7 px-3 text-xs', mode === 'coach' ? 'bg-gold text-gold-foreground shadow hover:bg-gold/90' : 'text-muted-foreground hover:text-foreground')}
+              className={cn('h-7 px-3 text-xs', domaine === 'coach' ? 'bg-gold text-gold-foreground shadow hover:bg-gold/90' : 'text-muted-foreground hover:text-foreground')}
               onClick={() => setMode('coach')}
             >
               {t('role.coach')}
             </Button>
+            )}
+            {peutKine && (
+            <Button
+              size="sm"
+              variant="ghost"
+              className={cn('h-7 px-3 text-xs', domaine === 'kine' ? 'bg-gold text-gold-foreground shadow hover:bg-gold/90' : 'text-muted-foreground hover:text-foreground')}
+              onClick={() => setMode('kine')}
+            >
+              {t('role.kine')}
+            </Button>
+            )}
           </div>
         )}
       </div>
@@ -389,15 +415,17 @@ export function TrainingView() {
                           aria-label={t("training.voirLaSemaine")} className={segment(!showBase)}>
                     {t('training.semaine')}
                   </button>
-                  {ecritLaTrame && (
                   <button type="button" onClick={() => setShowBase(true)} aria-pressed={showBase}
                           aria-label={t('misc.editBlockBase')} className={segment(showBase)}>
                     <Layers className="h-3.5 w-3.5" /> {t('training.baseDuBloc')}
                   </button>
-                  )}
                 </div>
                 {/* LE CYCLE DE VIE EN FIL D'ARIANE : chaque maillon ouvre son menu
                     (renommer, supprimer). Il dit aussi où l'on est. */}
+                {/* ⚠️ LA CHARPENTE EST AU COACH : macro, bloc, semaine et séance se
+                    créent, se renomment et se suppriment dans SON domaine. Le kiné
+                    garde la bascule ci-dessus — sa semaine, ou sa trame. */}
+                {domaine === 'coach' && (
                 <nav aria-label={t('training.gerer')} className="flex flex-wrap items-center gap-0.5 text-xs">
                   {macro && macroIndex >= 0 && (
                     <Maillon nom={macro.name || t("training.macroN", { n: macro.macroNumber })} niveau={t("training.macro")}>
@@ -434,6 +462,7 @@ export function TrainingView() {
                     </Maillon>
                   </>}
                 </nav>
+                )}
 
               {/* ⚠️ LES AJOUTS RESTENT VISIBLES, et dix specs du harnais réel
                   l'ont établi d'un coup en ne trouvant plus « + Semaine ».
@@ -441,6 +470,7 @@ export function TrainingView() {
                   aurait mis un clic devant le rythme normal du coach. Seuls
                   renommer et supprimer — quelques fois par mois — passent
                   dans le menu de leur maillon. */}
+              {domaine === 'coach' && (
               <div className="ml-auto flex flex-wrap items-center gap-1">
                 <AjouterAvecMenu
                   label={t("training.macro")}
@@ -470,6 +500,7 @@ export function TrainingView() {
                 <ProgBtn label={t('training.seance')} onClick={() => editor.addSession(t('misc.newSession'))}
                          disabled={!week?.id} />
               </div>
+              )}
               </div>
               {/* ⚠️ LA RAISON S'AFFICHE, ELLE NE SE SURVOLE PAS — la leçon du 09/09 sur
                   « Générer » (« le bouton est grisé et rien ne dit pourquoi »). Et
@@ -523,7 +554,7 @@ export function TrainingView() {
               par défaut : la pastille sur la ligne est le chemin courant, ceci
               est celui de la revue. */}
           <div className="mb-4 overflow-hidden rounded-lg border border-border/70 bg-card/55 [&>*+*]:border-t [&>*+*]:border-border/60">
-            {(brancheBase || brancheSemaine) && block && (mode === 'coach' ? (
+            {(brancheBase || brancheSemaine) && block && (domaine === 'coach' ? (
               <BlockObjectivesEditor
                 objectives={block.objectives ?? []}
                 blockLabel={block.name || t("training.blocN", { n: block.blockNumber })}
@@ -547,7 +578,7 @@ export function TrainingView() {
               athleteId={sel.selectedId}
               objectifs={objectifs}
               mouvements={[...new Set([...coachLib.principaux, ...coachLib.renforcement])]}
-              peutEcrire={mode === 'coach' && sel.canManage}
+              peutEcrire={domaine === 'coach' && sel.canManage}
             />
           </div>
 
@@ -567,7 +598,8 @@ export function TrainingView() {
                   state interne `draft` reste sur l'ancien bloc. */}
               <BlockBaseEditor
                 key={block.id}
-                naturesEcrites={sel.naturesEcrites}
+                naturesEcrites={naturesEcrites}
+                domaine={domaine === 'kine' ? 'kine' : 'coach'}
                 blockLabel={block.name || t("training.blocN", { n: block.blockNumber })}
                 programId={athlete.programId}
                 blockId={block.id}
@@ -577,9 +609,12 @@ export function TrainingView() {
                 canGenerate={canGenerate}
                 hasPendingWrites={editor.hasPendingWrites}
                 pastBlocks={pastBlocksForBase}
-                onChange={base => { if (blockIndex >= 0) void editor.updateBlockBase(blockIndex, base); }}
+                onChange={base => { if (blockIndex >= 0) void editor.updateBlockBase(blockIndex, base, naturesDuDomaine); }}
                 onGenerate={() => { if (blockIndex >= 0) { void editor.generateWeekOneFromBase(blockIndex); setShowBase(false); } }}
-                onReporter={base => blockIndex >= 0 ? editor.reporterLaTrame(blockIndex, base) : Promise.resolve(false)}
+                // Reporter la trame sur la semaine 1 est un geste du coach (brokkr le refuse au kiné).
+                onReporter={domaine === 'coach'
+                  ? base => blockIndex >= 0 ? editor.reporterLaTrame(blockIndex, base, naturesDuDomaine) : Promise.resolve(false)
+                  : undefined}
                 onAjouterObjectif={o => editor.addObjective(o)}
                 objectifs={block.objectives ?? []}
                 onModifierObjectif={(i, o) => editor.replaceObjective(i, o)}
@@ -594,7 +629,7 @@ export function TrainingView() {
                 mode={mode}
                 allowCoachMode={canUseCoachMode}
                 canEditSelectedAthlete={sel.isSelf}
-                naturesEcrites={sel.naturesEcrites}
+                naturesEcrites={naturesEcrites}
                 storageScopeKey={storageScopeKey}
                 athleteId={sel.selectedId ?? undefined}
                 blockWeeks={block?.weeks}
@@ -661,15 +696,17 @@ export function TrainingView() {
                   const si = sessionIndexOf(id);
                   return si >= 0 ? editor.duplicateExercise(si, ei) : null;
                 }}
-                onRenameSession={(id, name) => {
+                /* La séance elle-même — son nom, sa place, son existence — est de la
+                   charpente : au coach. Absents, ces gestes ne s'affichent pas. */
+                onRenameSession={domaine === 'coach' ? (id, name) => {
                   const si = sessionIndexOf(id);
                   if (si >= 0) editor.renameSession(si, name);
-                }}
-                onDeleteSession={id => {
+                } : undefined}
+                onDeleteSession={domaine === 'coach' ? id => {
                   const si = sessionIndexOf(id);
                   if (si >= 0) editor.removeSession(si);
-                }}
-                onMoveSession={(from, to) => editor.moveSession(from, to)}
+                } : undefined}
+                onMoveSession={domaine === 'coach' ? (from, to) => editor.moveSession(from, to) : undefined}
                 onMoveExercise={(id, from, to) => {
                   const si = sessionIndexOf(id);
                   if (si >= 0) editor.moveExercise(si, from, to);

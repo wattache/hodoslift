@@ -198,6 +198,7 @@
     "dureeDuCycle": "Durée du cycle",
     "echauffementCourt": "Échauf.",
     "entrainementCourt": "Entr.",
+    "exercicesDuKine": "Exercices du kiné",
     "format": "Format",
     "decrire": {
       "titre": "Décrire les changements",
@@ -1399,7 +1400,8 @@
   },
   "role": {
     "athlete": "Athlète",
-    "coach": "Coach"
+    "coach": "Coach",
+    "kine": "Kiné"
   },
   "saveError": {
     "offline": "Serveur injoignable",

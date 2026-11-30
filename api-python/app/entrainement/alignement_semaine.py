@@ -53,9 +53,11 @@ def raison_de_ne_pas_aligner(conn, program_id: str, semaines: list[dict[str, Any
     `weeks` de `bloc_de_l_arbre`). L'aperçu et l'écriture posent la question par
     cette seule fonction.
 
-    `natures` : celles que l'appelant écrit (`perimetre.natures_ecrites`).
-    ⚠️ Aligner RETIRE de la semaine 1 ce que la trame ne génère pas : une ligne
-    que le kiné y a posée à la main partirait par le geste du coach."""
+    `natures` : la portée de l'écriture (`perimetre.natures_visees`).
+    ⚠️ REPORTER EST UN GESTE DU COACH : il crée et retire des séances, qui suivent
+    la répartition des jours. Sans l'entraînement dans la portée, il n'a pas lieu."""
+    if "training" not in natures:
+        return "reporter la trame est un geste du coach"
     if not semaines:
         return "le bloc n'a pas de semaine 1"
     if len(semaines) > 1:
@@ -65,17 +67,29 @@ def raison_de_ne_pas_aligner(conn, program_id: str, semaines: list[dict[str, Any
     realise = metier.contenu_realise(conn, "semaine", program_id, semaines[0]["id"])
     if realise["lignes"] or any(s.get("formOfTheDay") for s in semaines[0]["sessions"]):
         return "la semaine 1 porte déjà du réalisé"
-    if any((ligne.get("kind") or NATURE_PAR_DEFAUT) not in natures
-           for seance in semaines[0]["sessions"] for ligne in seance["exercises"]):
-        return "la semaine 1 porte des lignes qui ne sont pas à l'appelant"
     return None
+
+
+def dans_la_portee(seances: list[dict[str, Any]], natures: frozenset[str]) -> list[dict[str, Any]]:
+    """Les mêmes séances, réduites aux lignes des `natures`.
+
+    Le report et son aperçu ne comparent QUE ces lignes : celles de l'autre ne
+    sont ni annoncées comme un écart, ni touchées."""
+    return [{**seance, "exercises": [ligne for ligne in seance["exercises"]
+                                     if (ligne.get("kind") or NATURE_PAR_DEFAUT) in natures]}
+            for seance in seances]
 
 
 def aligner_la_semaine_1(conn, program_id: str, block_id: str, uid: str,
                          natures: frozenset[str]) -> dict[str, int]:
-    """Rend la semaine 1 égale à ce que la trame ENREGISTRÉE génère, et le compte de ses gestes.
+    """Rend la semaine 1 égale à ce que la trame ENREGISTRÉE génère — sur les lignes
+    des `natures` — et le compte de ses gestes.
 
     S'appelle dans la transaction qui vient d'écrire la trame.
+
+    ⚠️ LES LIGNES D'UNE AUTRE NATURE NE BOUGENT PAS : ni retirées quand la trame ne
+    les génère pas, ni réécrites, ni comptées dans l'égalité finale. Une séance
+    que la trame ne génère plus reste tant qu'elle en porte une.
 
     Raises:
         ErreurMetier: `semaine_non_alignable` (409).
@@ -87,8 +101,13 @@ def aligner_la_semaine_1(conn, program_id: str, block_id: str, uid: str,
     if raison is not None:
         raise ErreurMetier("semaine_non_alignable", status.HTTP_409_CONFLICT, raison)
     semaine = bloc["weeks"][0]
-    voulues = seances_voulues(bloc["base"])
-    appariement = apparier(semaine["sessions"], voulues)
+    voulues = dans_la_portee(seances_voulues(bloc["base"]), natures)
+    appariement = apparier(dans_la_portee(semaine["sessions"], natures), voulues)
+    # Ce que chaque séance porte HORS de la portée : laissé en place, en tête.
+    hors_portee = {
+        seance["id"]: [ligne["id"] for ligne in seance["exercises"]
+                       if (ligne.get("kind") or NATURE_PAR_DEFAUT) not in natures]
+        for seance in semaine["sessions"]}
 
     # Les séances d'abord : une ligne ne se déplace que vers une séance qui existe.
     ids_des_seances = []
@@ -124,18 +143,28 @@ def aligner_la_semaine_1(conn, program_id: str, block_id: str, uid: str,
             if ecrits:
                 lignes_metier.ecrire_la_ligne(conn, ligne.actuelle["id"], ecrits, [])
                 compte["reecrites"] += 1
-        poser_l_ordre(conn, "training_exercises", ordre)
+        # La liste COMPLÈTE de la séance : les lignes hors portée gardent leur
+        # rang entre elles, puis `ranger_les_natures` remet celles du kiné en tête.
+        poser_l_ordre(conn, "training_exercises", [*hors_portee.get(session_id, []), *ordre])
+        lignes_metier.ranger_les_natures(conn, session_id)
 
-    # Vidées par les déplacements et les retraits ci-dessus.
+    # Vidées par les déplacements et les retraits ci-dessus — sauf celles qui
+    # portent encore une ligne hors portée.
+    gardees = []
     for seance in appariement.seances_en_trop:
-        metier.supprimer_l_objet(conn, "seance", seance["id"])
-    poser_l_ordre(conn, "training_sessions", ids_des_seances)
+        if hors_portee.get(seance["id"]):
+            gardees.append(seance["id"])
+        else:
+            metier.supprimer_l_objet(conn, "seance", seance["id"])
+    poser_l_ordre(conn, "training_sessions", [*ids_des_seances, *gardees])
 
     for session_id in ids_des_seances:
         lignes_metier.ranger_les_liens(conn, session_id)
         marquer_modifiee(conn, session_id, uid)
 
-    _exiger_l_egalite(metier.relire_semaine(conn, program_id, semaine["id"])["sessions"], voulues)
+    relues = [seance for seance in metier.relire_semaine(conn, program_id, semaine["id"])["sessions"]
+              if seance["id"] not in gardees]
+    _exiger_l_egalite(dans_la_portee(relues, natures), voulues)
     return compte
 
 

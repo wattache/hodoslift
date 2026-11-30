@@ -213,6 +213,7 @@
     "dureeDuCycle": "Długość cyklu",
     "echauffementCourt": "Rozgrzewka",
     "entrainementCourt": "Tren.",
+    "exercicesDuKine": "Ćwiczenia fizjoterapeuty",
     "format": "Format",
     "decrire": {
       "titre": "Opisz zmiany",
@@ -1514,7 +1515,8 @@
   },
   "role": {
     "athlete": "Zawodnik",
-    "coach": "Trener"
+    "coach": "Trener",
+    "kine": "Fizjoterapeuta"
   },
   "saveError": {
     "offline": "Serwer nieosiągalny",
