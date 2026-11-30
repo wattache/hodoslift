@@ -281,6 +281,7 @@
       "ordreSeul": "Zmienia się kolejność wierszy."
     },
     "genererLaSemaine1": "Wygeneruj tydzień 1",
+    "semaine1NeSeReportePlus": "Tydzień 1 został już wykonany albo blok ma kolejny tydzień: dodaj swoje ćwiczenia ręcznie w tygodniu.",
     "historique": "Historia",
     "incrAbrege": "Przyrost",
     "jour": "Dzień",
@@ -1207,7 +1208,7 @@
     "linkedAccount": "Powiązane konto",
     "notConnected": "Jeszcze niezalogowany",
     "noDay": "— bez dnia",
-    "week1HasSessions": "Tydzień 1 ma już sesje",
+    "week1HasSessions": "Tydzień 1 zawiera już twoje ćwiczenia",
     "generateWeek1": "Wygeneruj tydzień 1",
     "trainOk": "Trening OK",
     "noTrainingShort": "Bez treningu",

@@ -7838,7 +7838,7 @@
           "training"
         ],
         "summary": "Generate Week",
-        "description": "Génère la SEMAINE 1 du bloc depuis sa BASE ENREGISTRÉE, et la rend.\n\nUn ordre, une transaction : la réponse est la semaine telle qu'elle EXISTE,\nrelue par le chemin de lecture.\n\n⚠️ La garde de FRE-84 s'applique : on ne génère que sur une semaine VIDE\n(cf. `replace_week_content`).\n\nRaises:\n    ErreurMetier: `semaine_deja_remplie` (409) ; `base_sans_dates` (409) par\n        `metier.exiger_les_dates_de_s1`.",
+        "description": "Pose dans la SEMAINE 1 les lignes de l'appelant que la BASE ENREGISTRÉE\ngénère, et rend la semaine.\n\nUn ordre, une transaction : la réponse est la semaine telle qu'elle EXISTE,\nrelue par le chemin de lecture.\n\n⚠️ CHACUN GÉNÈRE SES LIGNES (`perimetre.natures_visees`), dans l'ordre qu'il\nveut. Le premier crée la semaine et TOUTES les séances de la trame ; le\nsecond y pose les siennes par le report (`aligner_la_semaine_1`), qui ne\ntouche pas à celles de l'autre.\n\n⚠️ La garde de FRE-84 s'applique à ce que l'appelant écrit : on ne génère pas\nsur une semaine qui porte déjà une ligne de ses natures (cf. `replace_week_content`).\n\nRaises:\n    ErreurMetier: `nature_reservee` (403) ; `semaine_deja_remplie` (409) ;\n        `semaine_non_alignable` (409), quand la semaine tient déjà les séances\n        de l'autre et ne se reporte plus ; `base_sans_dates` (409) par\n        `metier.exiger_les_dates_de_s1`.",
         "operationId": "generate_week_programs__program_id__blocks__block_id__generate_week_post",
         "security": [
           {
@@ -7865,6 +7865,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/WeekGenerate"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "description": "Successful Response",
@@ -24277,6 +24294,35 @@
         ],
         "title": "WeekDate",
         "description": "Nouvelles dates d'une semaine du bloc."
+      },
+      "WeekGenerate": {
+        "properties": {
+          "natures": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "training",
+                    "warmup",
+                    "rehab"
+                  ]
+                },
+                "type": "array",
+                "maxItems": 3,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Natures"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "WeekGenerate",
+        "description": "Générer la semaine 1 : les lignes de `natures` que la trame enregistrée produit."
       },
       "WeekPatch": {
         "properties": {

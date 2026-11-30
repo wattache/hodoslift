@@ -6,7 +6,7 @@ import { clesDeLArbre } from '@/api/cles';
 import { cleContenuDeBloc, contenuDeBloc, useBlockContent } from '@/api/hooks/use-block-content';
 import { useProgramStructure } from '@/api/hooks/use-structure';
 import { useTraining } from '@/api/hooks/use-training';
-import type { BaseReplace, BlockBase, BlockObjective, ContenuDeBloc, Exercise, ExerciseEditing, ExerciseKind, MacroDeStructure, MacrocycleEditing, OneRepMax, Week, WeekEditing } from '@/api/types';
+import type { BaseReplace, BlockBase, BlockObjective, ContenuDeBloc, Exercise, ExerciseEditing, ExerciseKind, MacroDeStructure, MacrocycleEditing, OneRepMax, Week, WeekEditing, WeekGenerate } from '@/api/types';
 import { objectifsSynchronises, semainesDuBloc } from '@/lib/objectif-de-base';
 import { isFirebaseConfigured } from '@/firebase';
 import { appliquerLaFile, useFileHorsLigne, type CibleSupprimable, type Geste } from '@/lib/file-hors-ligne';
@@ -224,7 +224,7 @@ export interface TrainingEditor {
   /** `natures` : les natures de ligne que cette écriture remplace — le domaine
    *  (coach ou kiné) où l'on travaille. Absent : toutes celles de l'appelant. */
   updateBlockBase: (blockIndex: number, base: BlockBase, natures?: ExerciseKind[]) => Promise<void>;
-  generateWeekOneFromBase: (blockIndex: number) => Promise<void>;
+  generateWeekOneFromBase: (blockIndex: number, natures?: ExerciseKind[]) => Promise<void>;
   reporterLaTrame: (blockIndex: number, base: BlockBase, natures?: ExerciseKind[]) => Promise<boolean>;
 
   /** L'arbre ENTIER — vide tant que `arbreComplet` n'est pas demandé.
@@ -1339,7 +1339,7 @@ export function useTrainingEditor(
    *  en attente qui partait sur une ligne que le `PUT` venait de détruire)
    *  disparaît avec le chemin qui le portait. Les anciennes lignes ne
    *  transitent plus par ici. */
-  const generateWeekOneFromBase = useCallback(async (blockIndex: number) => {
+  const generateWeekOneFromBase = useCallback(async (blockIndex: number, natures?: ExerciseKind[]) => {
     const { macroIndex } = selectionRef.current;
     const macro = macrosRef.current[macroIndex];
     const block = macro?.blocks[blockIndex];
@@ -1352,12 +1352,17 @@ export function useTrainingEditor(
       return;
     }
 
-    // Les patchs en attente sur la semaine remplacée meurent avec elle.
     const remplacee = block.weeks[0];
-    // Même contrat que `next-week` : semaine enregistrée en réponse, pas de corps.
-    const res = await appelStructurel(() => api.post<Week>(
-      `/programs/${programId}/blocks/${block.id}/generate-week`));
+    // CHACUN GÉNÈRE SES LIGNES (`natures`) : brokkr crée la semaine si elle
+    // manque, ou pose ces lignes dans celle que l'autre a déjà générée. La
+    // réponse est la semaine ENTIÈRE, telle qu'elle existe.
+    const chemin = `/programs/${programId}/blocks/${block.id}/generate-week`;
+    const res = await appelStructurel(() => natures
+      ? api.post<Week, WeekGenerate>(chemin, { natures })
+      : api.post<Week>(chemin));
     if (!res) return;
+    // Les patchs en attente sur la semaine remplacée meurent avec elle : la
+    // réponse la remplace en entier, et le report a pu y retirer une séance.
     if (remplacee) oublierPatchs(idsDuSousArbre(remplacee));
 
     const next = deepClone(macrosRef.current);

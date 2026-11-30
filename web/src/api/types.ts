@@ -382,6 +382,7 @@ export type ExerciseMove = components['schemas']['ExerciseMove'];
 /** Le corps du `PUT /blocks/{id}/base` — la trame ET la re-datation des
  *  semaines, en UNE écriture atomique. */
 export type BaseReplace = components['schemas']['BaseReplace'];
+export type WeekGenerate = components['schemas']['WeekGenerate'];
 
 /** Le corps du `POST /blocks/{id}/base/week-diff` : la trame en brouillon, et
  *  celle à laquelle la comparer quand la semaine 1 ne peut pas servir de repère. */

@@ -25,7 +25,7 @@ from app.socle.erreurs import ErreurMetier
 from app.entrainement.schemas_block_objectives import ObjectivesReplace
 from app.entrainement.schemas_training_structure import (
     BaseCompare, BasePreview, BaseProposal, BaseReplace, BlockCreate, BlockPatch, MacroCreate, MacroPatch, Order,
-    SessionCreate, SessionPatch, WeekContentReplace, WeekCreate, WeekPatch,
+    SessionCreate, SessionPatch, WeekContentReplace, WeekCreate, WeekGenerate, WeekPatch,
 )
 from app.socle.schemas_ecriture import (ArbreCree, ChampsEcrits, Confirmation, ContenuRealise,
                                Denombrement, ObjectifsRemplaces, ObjetCree)
@@ -42,9 +42,9 @@ from app.entrainement.schemas_training_lecture import PropositionDeTrame, Semain
 from app.entrainement import redacteur
 from app.bibliotheque.vocabulaire import vocabulaire_du_programme
 from app.entrainement.alignement_semaine import (
-    aligner_la_semaine_1, dans_la_portee, raison_de_ne_pas_aligner, seances_voulues,
+    aligner_la_semaine_1, dans_la_portee, ecart_de_l_apercu, raison_de_ne_pas_aligner,
+    seances_voulues,
 )
-from app.entrainement.ecart_semaine import ecart
 from app.entrainement import metier_training_structure as metier
 from app.notifications.metier_push import notifier_nouvelle_semaine
 
@@ -419,28 +419,23 @@ def week_diff(program_id: str, block_id: str, payload: BaseCompare,
         # vient du corps de la requête.
         semaines = read_block_weeks(conn, program_id, str(bloc_sql["id"]))
         natures = natures_visees(access, payload.natures)
-        alignable = raison_de_ne_pas_aligner(conn, program_id, semaines, natures) is None
+        alignable = raison_de_ne_pas_aligner(conn, program_id, semaines) is None
     base = payload.base.model_dump()
-    # ⚠️ L'ÉCART NE PORTE QUE SUR LES LIGNES DE L'APPELANT, comme l'écriture : la
-    # semaine RENDUE, elle, est entière — il y lit ce que l'autre a programmé.
-    voulues = dans_la_portee(seances_voulues(base), natures)
     if alignable:
-        reference = dans_la_portee(semaines[0]["sessions"], natures)
-    elif payload.reference is not None:
-        # Habillée au contrat de lecture : l'écart rend les lignes retirées telles
-        # qu'une lecture les rendrait.
-        trame = payload.reference.model_dump()
-        reference = dans_la_portee(metier.en_semaine_lue(
-            {**generer_semaine(trame), "sessions": seances_voulues(trame)},
-            identifiant="reference")["sessions"], natures)
+        reference = semaines[0]["sessions"]
     else:
-        # Rien à quoi comparer : la semaine se compare à elle-même.
-        reference = dans_la_portee(metier.en_semaine_lue(
-            {**generer_semaine(base), "sessions": seances_voulues(base)},
-            identifiant="reference")["sessions"], natures)
+        # Habillée au contrat de lecture : l'écart rend les lignes retirées telles
+        # qu'une lecture les rendrait. Sans trame de référence, rien à quoi
+        # comparer : la semaine se compare à elle-même.
+        trame = payload.reference.model_dump() if payload.reference is not None else base
+        reference = metier.en_semaine_lue(
+            {**generer_semaine(trame), "sessions": seances_voulues(trame)},
+            identifiant="reference")["sessions"]
     return {
         "week": metier.en_semaine_lue(generer_semaine(base, graine_id="apercu"), identifiant="apercu"),
-        "diff": ecart(reference, voulues),
+        # ⚠️ L'ÉCART NE PORTE QUE SUR LES LIGNES DE L'APPELANT, comme l'écriture : la
+        # semaine RENDUE, elle, est entière — il y lit ce que l'autre a programmé.
+        "diff": ecart_de_l_apercu(base, reference, natures, sur_la_semaine_1=alignable),
         "alignable": alignable,
         "canPropose": redacteur.configure(),
     }
@@ -476,21 +471,30 @@ def propose_base(program_id: str, block_id: str, payload: BaseProposal,
 
 @router.post("/blocks/{block_id}/generate-week", status_code=status.HTTP_201_CREATED,
              response_model=SemaineLue, responses=erreurs(401, 403, 404, 409))
-def generate_week(program_id: str, block_id: str,
+def generate_week(program_id: str, block_id: str, payload: WeekGenerate | None = None,
                   access: ProgramAccess = Depends(_coach)) -> dict:
-    """Génère la SEMAINE 1 du bloc depuis sa BASE ENREGISTRÉE, et la rend.
+    """Pose dans la SEMAINE 1 les lignes de l'appelant que la BASE ENREGISTRÉE
+    génère, et rend la semaine.
 
     Un ordre, une transaction : la réponse est la semaine telle qu'elle EXISTE,
     relue par le chemin de lecture.
 
-    ⚠️ La garde de FRE-84 s'applique : on ne génère que sur une semaine VIDE
-    (cf. `replace_week_content`).
+    ⚠️ CHACUN GÉNÈRE SES LIGNES (`perimetre.natures_visees`), dans l'ordre qu'il
+    veut. Le premier crée la semaine et TOUTES les séances de la trame ; le
+    second y pose les siennes par le report (`aligner_la_semaine_1`), qui ne
+    touche pas à celles de l'autre.
+
+    ⚠️ La garde de FRE-84 s'applique à ce que l'appelant écrit : on ne génère pas
+    sur une semaine qui porte déjà une ligne de ses natures (cf. `replace_week_content`).
 
     Raises:
-        ErreurMetier: `semaine_deja_remplie` (409) ; `base_sans_dates` (409) par
+        ErreurMetier: `nature_reservee` (403) ; `semaine_deja_remplie` (409) ;
+            `semaine_non_alignable` (409), quand la semaine tient déjà les séances
+            de l'autre et ne se reporte plus ; `base_sans_dates` (409) par
             `metier.exiger_les_dates_de_s1`."""
     with get_session() as conn:
         bloc_sql = metier.verifier(conn, "bloc", program_id, block_id)
+        natures = natures_visees(access, payload.natures if payload else None)
         # La trame et les semaines par `bloc_de_l_arbre`, comme `next-week` : une
         # seule lecture du bloc, celle du contrat (FRE-231).
         bloc = metier.bloc_de_l_arbre(conn, program_id, str(bloc_sql["id"]))
@@ -499,27 +503,33 @@ def generate_week(program_id: str, block_id: str,
         semaine = generer_semaine(base)
 
         existante = bloc["weeks"][0] if bloc["weeks"] else None
+        nouvelle = existante is None or not existante["sessions"]
 
-        if existante is None:
-            week_id = metier.inserer_la_semaine(conn, str(bloc_sql["id"]), semaine)
+        if nouvelle:
+            if existante is None:
+                week_id = metier.inserer_la_semaine(conn, str(bloc_sql["id"]), semaine)
+            else:
+                week_id = existante["id"]
+                metier.dater_la_semaine(conn, week_id, semaine)
+            creer_seances(conn, week_id, dans_la_portee(semaine["sessions"], natures))
         else:
-            deja = len(existante["sessions"])
+            deja = sum(len(seance["exercises"])
+                       for seance in dans_la_portee(existante["sessions"], natures))
             if deja:
                 raise ErreurMetier(
                     "semaine_deja_remplie", status.HTTP_409_CONFLICT,
-                    f"la semaine porte déjà {deja} séance(s) — la supprimer pour la régénérer",
+                    f"la semaine porte déjà {deja} de ces lignes — reporter la trame pour les mettre à jour",
                 )
             week_id = existante["id"]
-            metier.dater_la_semaine(conn, week_id, semaine)
-
-        creer_seances(conn, week_id, semaine["sessions"])
+            aligner_la_semaine_1(conn, program_id, str(bloc_sql["id"]), access.claims["uid"], natures)
         lue = metier.relire_semaine(conn, program_id, str(week_id))
 
     log_write(uid=access.claims["uid"], resource="training_week",
               doc_path=f"programs/{program_id}/weeks/{week_id}", fields=["generate"],
               count=len(semaine["sessions"]))
-    # APRÈS le commit : l'athlète apprend une semaine qui existe. Jamais avant.
-    notifier_nouvelle_semaine(program_id=program_id, numero=1, auteur_uid=access.claims["uid"])
+    if nouvelle:
+        # APRÈS le commit : l'athlète apprend une semaine qui existe. Jamais avant.
+        notifier_nouvelle_semaine(program_id=program_id, numero=1, auteur_uid=access.claims["uid"])
     return lue
 
 

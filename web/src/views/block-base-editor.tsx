@@ -89,7 +89,11 @@ interface Props {
    *  que cet écran a cessé d'en avoir besoin ; il est simplement ignoré. */
   oneRM: OneRepMax;
   lib: CoachLib;
+  /** La semaine 1 ne porte encore aucune ligne du domaine : elle se génère. */
   canGenerate: boolean;
+  /** La semaine 1 a déjà des séances — celles que l'autre a générées. Y poser
+   *  ses lignes passe alors par le report, donc par ses conditions (`alignable`). */
+  s1ASesSeances?: boolean;
   onChange: (base: BlockBase) => void;
   onGenerate: () => void;
   /** Écrit la trame ET la reporte sur la semaine 1, en une écriture (`alignWeek`).
@@ -228,7 +232,7 @@ function dureeDuCycle(split: DayTiers[]): number {
   return joursDuCycle(Math.max(split.length, dernier)).length;
 }
 
-export function BlockBaseEditor({ naturesEcrites = TOUTES_LES_NATURES, domaine = 'coach', blockLabel, programId, blockId, base, lib, canGenerate, onChange, onGenerate, onReporter, hasPendingWrites, pastBlocks = [], onAjouterObjectif, objectifs = [], onModifierObjectif, disques = [] }: Props) {
+export function BlockBaseEditor({ naturesEcrites = TOUTES_LES_NATURES, domaine = 'coach', blockLabel, programId, blockId, base, lib, canGenerate, s1ASesSeances = false, onChange, onGenerate, onReporter, hasPendingWrites, pastBlocks = [], onAjouterObjectif, objectifs = [], onModifierObjectif, disques = [] }: Props) {
   /* `index` : l'objectif existant que la ligne rouvre ; `null`, un nouveau. */
   const [objectifDepuis, setObjectifDepuisEtat] = useState<{
     o: BlockObjective; index: number | null; ligne?: Principle | BaseAccessory;
@@ -920,6 +924,9 @@ export function BlockBaseEditor({ naturesEcrites = TOUTES_LES_NATURES, domaine =
   const raisonDeNePasGenerer =
     !enLigne ? t("training.disponibleAuRetourDuReseau")
     : !canGenerate ? t("misc.week1HasSessions")
+    // ⚠️ LE BOUTON N'EXISTE QUE LÀ OÙ BROKKR ACCEPTE : dans la semaine de l'autre,
+    // la génération est un report, refusé une fois la semaine entraînée ou suivie.
+    : s1ASesSeances && apercu && !apercu.alignable ? t("base.semaine1NeSeReportePlus")
     : !hasContentToGenerate ? t("base.configureAuMoinsUn")
     : !aSesDates ? t("base.poseLaDateDeS1")
     : null;
@@ -948,7 +955,7 @@ export function BlockBaseEditor({ naturesEcrites = TOUTES_LES_NATURES, domaine =
             </div>
           </div>
           {/* LE GESTE QUI CONCLUT LA TRAME, en tête de la carte — offert au kiné
-              aussi : la semaine 1 naît de la trame ENTIÈRE, la sienne comprise. */}
+              aussi : chacun pose dans la semaine 1 les lignes de SON domaine. */}
           <button
             type="button"
             disabled={!!raisonDeNePasGenerer}
@@ -1501,7 +1508,9 @@ export function BlockBaseEditor({ naturesEcrites = TOUTES_LES_NATURES, domaine =
         {/* LA SEMAINE 1 NE SUIT PLUS LA TRAME : une retouche faite après la
             génération. Le report la réaligne sans la supprimer — proposé
             seulement là où brokkr l'accepte (`alignable`). */}
-        {!proposition && apercuAJour && apercu?.alignable && apercu.diff.changed && onReporter && (
+        {/* Pas tant que le domaine n'a rien généré : ses lignes se posent alors
+            par « Générer la semaine 1 », et la semaine ne s'est écartée de rien. */}
+        {!proposition && !canGenerate && apercuAJour && apercu?.alignable && apercu.diff.changed && onReporter && (
           <div role="status"
                className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gold/25 bg-gold/5 px-3 py-2 text-xs text-muted-foreground">
             <span>{t("base.reporter.explication")}</span>

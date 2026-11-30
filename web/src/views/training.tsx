@@ -20,6 +20,7 @@ import { useConfirm } from '@/components/ui/confirm-dialog';
 import { parMouvementOuverts, useObjectifsTechniques } from '@/api/hooks/use-objectifs-techniques';
 import { ObjectifsTechniquesPanel } from '@/components/training/objectifs-techniques-panel';
 import { useAthleteSelection } from '@/lib/athlete-selection';
+import { porteUneLigneDe } from '@/lib/natures';
 import { CLE_MON_ATHLETE } from '@/api/hooks/use-athletes';
 import { useDisponibleHorsLigne } from '@/lib/disponible-hors-ligne';
 import { useTrainingEditor } from '@/lib/training-editor';
@@ -195,7 +196,11 @@ export function TrainingView() {
   // pas de `macros` — qui ne porte plus que le bloc courant.
   const macroComplet = editor.arbreComplet.find(m => m.id === macro?.id);
   const pastBlocksForBase = blockIndex > 0 ? (macroComplet?.blocks.slice(0, blockIndex) ?? []) : [];
-  const canGenerate = !(block?.weeks?.[0]?.sessions?.length);
+  /** La semaine 1 se génère tant qu'elle ne porte AUCUNE LIGNE DU DOMAINE : le
+   *  coach et le kiné y posent chacun les leurs, dans l'ordre qu'ils veulent
+   *  (brokkr, `generate-week`). */
+  const seancesDeS1 = block?.weeks?.[0]?.sessions ?? [];
+  const canGenerate = !porteUneLigneDe(seancesDeS1, naturesEcrites);
   /** CE QUE LA SECTION MONTRE — nommé une fois, parce que DEUX endroits en
    *  dépendent : l'en-tête du programme (qui ne porte l'en-tête de semaine que
    *  si la semaine est affichée) et le groupe d'objectifs (1b, 13/09). Hors
@@ -613,14 +618,13 @@ export function TrainingView() {
                 oneRM={athlete.currentOneRM}
                 lib={coachLib}
                 canGenerate={canGenerate}
+                s1ASesSeances={seancesDeS1.length > 0}
                 hasPendingWrites={editor.hasPendingWrites}
                 pastBlocks={pastBlocksForBase}
                 onChange={base => { if (blockIndex >= 0) void editor.updateBlockBase(blockIndex, base, naturesDuDomaine); }}
-                onGenerate={() => { if (blockIndex >= 0) { void editor.generateWeekOneFromBase(blockIndex); setShowBase(false); } }}
-                // Reporter la trame sur la semaine 1 est un geste du coach (brokkr le refuse au kiné).
-                onReporter={domaine === 'coach'
-                  ? base => blockIndex >= 0 ? editor.reporterLaTrame(blockIndex, base, naturesDuDomaine) : Promise.resolve(false)
-                  : undefined}
+                onGenerate={() => { if (blockIndex >= 0) { void editor.generateWeekOneFromBase(blockIndex, naturesDuDomaine); setShowBase(false); } }}
+                // Chacun reporte SES lignes sur la semaine 1 : le report du kiné ne touche à aucune séance.
+                onReporter={base => blockIndex >= 0 ? editor.reporterLaTrame(blockIndex, base, naturesDuDomaine) : Promise.resolve(false)}
                 onAjouterObjectif={o => editor.addObjective(o)}
                 objectifs={block.objectives ?? []}
                 onModifierObjectif={(i, o) => editor.replaceObjective(i, o)}

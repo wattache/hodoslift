@@ -275,6 +275,17 @@ class BaseProposal(BaseModel):
     previous: list[TourPrecedent] = Field(default_factory=list, max_length=10)
 
 
+class WeekGenerate(BaseModel):
+    """Générer la semaine 1 : les lignes de `natures` que la trame enregistrée produit."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # Absent : toutes les natures de l'appelant (`perimetre.natures_visees`). Qui
+    # porte les deux rôles annonce le domaine où il travaille.
+    natures: list[Literal["training", "warmup", "rehab"]] | None = Field(
+        default=None, min_length=1, max_length=3)
+
+
 class BaseReplace(BaseModel):
     """Remplacement de la BASE — des lignes de `natures` — ET re-datation des semaines du bloc.
 

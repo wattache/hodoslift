@@ -11,7 +11,7 @@ grille a montré est ce qui s'écrit.
 from __future__ import annotations
 
 import copy
-from typing import Any
+from typing import Any, NamedTuple
 
 from fastapi import status
 from sqlalchemy import text
@@ -19,7 +19,7 @@ from sqlalchemy import text
 from app.entrainement import metier_training_lines as lignes_metier
 from app.entrainement import metier_training_structure as metier
 from app.entrainement.arbre_creation import inserer_ligne, poser_l_ordre
-from app.entrainement.ecart_semaine import CHAMPS_COMPARES, _vide, apparier
+from app.entrainement.ecart_semaine import CHAMPS_COMPARES, _vide, apparier, ecart
 from app.entrainement.generation_semaine import generer_semaine
 from app.entrainement.prescription import normaliser_groupes, valeur_ligne
 from app.entrainement.relecture import marquer_modifiee
@@ -45,19 +45,13 @@ def seances_voulues(base: dict[str, Any]) -> list[dict[str, Any]]:
     return seances
 
 
-def raison_de_ne_pas_aligner(conn, program_id: str, semaines: list[dict[str, Any]],
-                             natures: frozenset[str]) -> str | None:
+def raison_de_ne_pas_aligner(conn, program_id: str, semaines: list[dict[str, Any]]) -> str | None:
     """Pourquoi la trame ne peut pas se reporter sur ce bloc — `None` si elle le peut.
 
     `semaines` : celles du bloc, avec leurs séances lues (`read_block_weeks`, ou
     `weeks` de `bloc_de_l_arbre`). L'aperçu et l'écriture posent la question par
-    cette seule fonction.
-
-    `natures` : la portée de l'écriture (`perimetre.natures_visees`).
-    ⚠️ REPORTER EST UN GESTE DU COACH : il crée et retire des séances, qui suivent
-    la répartition des jours. Sans l'entraînement dans la portée, il n'a pas lieu."""
-    if "training" not in natures:
-        return "reporter la trame est un geste du coach"
+    cette seule fonction. La réponse ne dépend pas de qui reporte : le coach et
+    le kiné reportent chacun leurs lignes, sous les mêmes conditions."""
     if not semaines:
         return "le bloc n'a pas de semaine 1"
     if len(semaines) > 1:
@@ -80,6 +74,91 @@ def dans_la_portee(seances: list[dict[str, Any]], natures: frozenset[str]) -> li
             for seance in seances]
 
 
+class _Report(NamedTuple):
+    actuelles: list[dict[str, Any]]   # les séances de la semaine, réduites à la portée
+    voulues: list[dict[str, Any]]     # ce que la trame y veut, séance pour séance à écrire
+    rangs: list[int]                  # le rang, dans la trame, de chaque séance voulue
+
+
+def porte_les_seances(natures: frozenset[str]) -> bool:
+    """Cette portée crée, retire et range-t-elle des séances ? Celle du coach, oui."""
+    return "training" in natures
+
+
+def _report(base: dict[str, Any], existantes: list[dict[str, Any]],
+            natures: frozenset[str]) -> _Report:
+    """Ce que le report compare et écrit dans la semaine 1, pour ces `natures`.
+    L'aperçu et l'écriture le demandent ici.
+
+    ⚠️ LES SÉANCES SONT AU COACH : elles suivent sa répartition des jours. Sans
+    l'entraînement dans la portée, le report ne porte que sur les séances que la
+    trame et la semaine ont EN COMMUN, dans l'ordre de la semaine. Il n'en crée,
+    n'en retire et n'en déplace aucune : une ligne que la trame pose dans une
+    séance que la semaine n'a pas attend le report du coach."""
+    voulues = dans_la_portee(seances_voulues(base), natures)
+    actuelles = dans_la_portee(existantes, natures)
+    if porte_les_seances(natures):
+        return _Report(actuelles, voulues, list(range(len(voulues))))
+    libres = list(enumerate(voulues))
+    communes = _Report([], [], [])
+    for actuelle in actuelles:
+        trouvee = next((couple for couple in libres if couple[1].get("name") == actuelle.get("name")), None)
+        if trouvee is None:
+            continue
+        libres.remove(trouvee)
+        communes.actuelles.append(actuelle)
+        communes.voulues.append(trouvee[1])
+        communes.rangs.append(trouvee[0])
+    return communes
+
+
+#: Une ligne de l'aperçu que l'écart ne concerne pas.
+_SANS_MARQUE: dict[str, Any] = {"added": False, "movedFrom": None, "fields": [], "changes": []}
+
+
+def ecart_de_l_apercu(base: dict[str, Any], reference: list[dict[str, Any]],
+                      natures: frozenset[str], *, sur_la_semaine_1: bool) -> dict[str, Any]:
+    """L'écart entre `reference` et ce que la trame `base` génère, sur les lignes
+    des `natures`, dans la forme du contrat (`EcartDeSemaine`).
+
+    `sur_la_semaine_1` : `reference` est la semaine 1 réelle, et l'écart est celui
+    que le report écrirait (`_report`). Sinon, deux trames se comparent.
+
+    ⚠️ ALIGNÉ SUR LA SEMAINE ENTIÈRE DE L'APERÇU : une entrée par séance et par
+    ligne que la trame génère, celles de l'autre comprises — sans marque. L'écran
+    lit les marques par le RANG de la ligne affichée : une liste réduite à la
+    portée décalerait chaque marque sur la ligne voisine."""
+    entieres = seances_voulues(base)
+    if sur_la_semaine_1:
+        report = _report(base, reference, natures)
+    else:
+        report = _Report(dans_la_portee(reference, natures), dans_la_portee(entieres, natures),
+                         list(range(len(entieres))))
+    brut = ecart(report.actuelles, report.voulues)
+    marques_par_rang = dict(zip(report.rangs, brut["sessions"]))
+    # Le rang d'une ligne retirée se dit dans la séance ENTIÈRE qu'elle quitte.
+    rang_entier = {ligne["id"]: rang for seance in reference
+                   for rang, ligne in enumerate(seance["exercises"]) if ligne.get("id")}
+
+    def retirees(lignes: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        return [{"at": rang_entier.get(r["line"].get("id"), r["at"]), "line": r["line"]} for r in lignes]
+
+    seances = []
+    for rang, entiere in enumerate(entieres):
+        marque = marques_par_rang.get(rang)
+        marques = iter(marque["lines"]) if marque else iter(())
+        seances.append({
+            "added": bool(marque and marque["added"]),
+            "lines": [next(marques) if marque and (ligne.get("kind") or NATURE_PAR_DEFAUT) in natures
+                      else dict(_SANS_MARQUE) for ligne in entiere["exercises"]],
+            "removed": retirees(marque["removed"]) if marque else [],
+        })
+    return {"sessions": seances,
+            "removedSessions": [{**seance, "removed": retirees(seance["removed"])}
+                                for seance in brut["removedSessions"]],
+            "changed": brut["changed"]}
+
+
 def aligner_la_semaine_1(conn, program_id: str, block_id: str, uid: str,
                          natures: frozenset[str]) -> dict[str, int]:
     """Rend la semaine 1 égale à ce que la trame ENREGISTRÉE génère — sur les lignes
@@ -91,18 +170,22 @@ def aligner_la_semaine_1(conn, program_id: str, block_id: str, uid: str,
     les génère pas, ni réécrites, ni comptées dans l'égalité finale. Une séance
     que la trame ne génère plus reste tant qu'elle en porte une.
 
+    ⚠️ SANS L'ENTRAÎNEMENT DANS LA PORTÉE, AUCUNE SÉANCE NE BOUGE : ni créée, ni
+    retirée, ni changée de rang (`_report`).
+
     Raises:
         ErreurMetier: `semaine_non_alignable` (409).
         RuntimeError: la semaine relue n'est pas celle que la trame génère — un
             défaut de ce module, qui annule la transaction.
     """
     bloc = metier.bloc_de_l_arbre(conn, program_id, block_id)
-    raison = raison_de_ne_pas_aligner(conn, program_id, bloc["weeks"], natures)
+    raison = raison_de_ne_pas_aligner(conn, program_id, bloc["weeks"])
     if raison is not None:
         raise ErreurMetier("semaine_non_alignable", status.HTTP_409_CONFLICT, raison)
     semaine = bloc["weeks"][0]
-    voulues = dans_la_portee(seances_voulues(bloc["base"]), natures)
-    appariement = apparier(dans_la_portee(semaine["sessions"], natures), voulues)
+    report = _report(bloc["base"], semaine["sessions"], natures)
+    voulues = report.voulues
+    appariement = apparier(report.actuelles, voulues)
     # Ce que chaque séance porte HORS de la portée : laissé en place, en tête.
     hors_portee = {
         seance["id"]: [ligne["id"] for ligne in seance["exercises"]
@@ -156,15 +239,20 @@ def aligner_la_semaine_1(conn, program_id: str, block_id: str, uid: str,
             gardees.append(seance["id"])
         else:
             metier.supprimer_l_objet(conn, "seance", seance["id"])
-    poser_l_ordre(conn, "training_sessions", [*ids_des_seances, *gardees])
+    # La liste est COMPLÈTE pour qui porte les séances, et pour lui seul.
+    if porte_les_seances(natures):
+        poser_l_ordre(conn, "training_sessions", [*ids_des_seances, *gardees])
 
-    for session_id in ids_des_seances:
+    # Les gardées aussi : une ligne retirée a pu y défaire un groupe.
+    for session_id in [*ids_des_seances, *gardees]:
         lignes_metier.ranger_les_liens(conn, session_id)
         marquer_modifiee(conn, session_id, uid)
 
-    relues = [seance for seance in metier.relire_semaine(conn, program_id, semaine["id"])["sessions"]
-              if seance["id"] not in gardees]
-    _exiger_l_egalite(dans_la_portee(relues, natures), voulues)
+    # Par IDENTITÉ, pas par rang : sans l'entraînement dans la portée, les
+    # séances gardent l'ordre de la semaine, qui n'est pas forcément celui de la trame.
+    relues = {seance["id"]: seance
+              for seance in metier.relire_semaine(conn, program_id, semaine["id"])["sessions"]}
+    _exiger_l_egalite(dans_la_portee([relues[str(i)] for i in ids_des_seances], natures), voulues)
     return compte
 
 

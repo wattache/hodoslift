@@ -2110,16 +2110,24 @@ export interface paths {
         put?: never;
         /**
          * Generate Week
-         * @description Génère la SEMAINE 1 du bloc depuis sa BASE ENREGISTRÉE, et la rend.
+         * @description Pose dans la SEMAINE 1 les lignes de l'appelant que la BASE ENREGISTRÉE
+         *     génère, et rend la semaine.
          *
          *     Un ordre, une transaction : la réponse est la semaine telle qu'elle EXISTE,
          *     relue par le chemin de lecture.
          *
-         *     ⚠️ La garde de FRE-84 s'applique : on ne génère que sur une semaine VIDE
-         *     (cf. `replace_week_content`).
+         *     ⚠️ CHACUN GÉNÈRE SES LIGNES (`perimetre.natures_visees`), dans l'ordre qu'il
+         *     veut. Le premier crée la semaine et TOUTES les séances de la trame ; le
+         *     second y pose les siennes par le report (`aligner_la_semaine_1`), qui ne
+         *     touche pas à celles de l'autre.
+         *
+         *     ⚠️ La garde de FRE-84 s'applique à ce que l'appelant écrit : on ne génère pas
+         *     sur une semaine qui porte déjà une ligne de ses natures (cf. `replace_week_content`).
          *
          *     Raises:
-         *         ErreurMetier: `semaine_deja_remplie` (409) ; `base_sans_dates` (409) par
+         *         ErreurMetier: `nature_reservee` (403) ; `semaine_deja_remplie` (409) ;
+         *             `semaine_non_alignable` (409), quand la semaine tient déjà les séances
+         *             de l'autre et ne se reporte plus ; `base_sans_dates` (409) par
          *             `metier.exiger_les_dates_de_s1`.
          */
         post: operations["generate_week_programs__program_id__blocks__block_id__generate_week_post"];
@@ -7103,6 +7111,14 @@ export interface components {
             startDate?: string | null;
             /** Enddate */
             endDate?: string | null;
+        };
+        /**
+         * WeekGenerate
+         * @description Générer la semaine 1 : les lignes de `natures` que la trame enregistrée produit.
+         */
+        WeekGenerate: {
+            /** Natures */
+            natures?: ("training" | "warmup" | "rehab")[] | null;
         };
         /** WeekPatch */
         WeekPatch: {
@@ -12554,7 +12570,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["WeekGenerate"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             201: {

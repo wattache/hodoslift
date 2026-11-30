@@ -360,9 +360,19 @@ describe('FRE-86 — les pertes silencieuses', () => {
     // La génération a bien eu lieu, mais aucun PATCH ne suit sur une ligne que
     // le serveur vient d'effacer.
     expect(api.post).toHaveBeenCalledWith(
-      // Sans second argument : la route ne déclare aucun corps (FRE-144).
+      // Sans second argument quand aucun domaine n'est annoncé (FRE-144).
       expect.stringContaining('/blocks/bloc-1/generate-week'));
     expect(api.patch.mock.calls.filter(([url]) => url.includes('/exercises/'))).toEqual([]);
+  });
+
+  it('générer la semaine 1 annonce le domaine où l’on travaille', async () => {
+    // Qui porte les deux rôles a droit aux trois natures : sans le domaine,
+    // brokkr poserait aussi les lignes de l'autre mode.
+    // MUTATION QUI ROUGIT : `natures` reçu et non transmis.
+    const { result } = monter();
+    await act(async () => { await result.current.generateWeekOneFromBase(0, ['rehab']); });
+    expect(api.post).toHaveBeenCalledWith(
+      expect.stringContaining('/blocks/bloc-1/generate-week'), { natures: ['rehab'] });
   });
 
   it('fermer l’onglet tente l’envoi ET retient le geste', async () => {

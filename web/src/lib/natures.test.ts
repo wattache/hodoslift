@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ExerciseKind } from '@/api/types';
-import { naturesOffertes, partDuVisiteur, rangerLesNatures, TOUTES_LES_NATURES } from './natures';
+import { naturesOffertes, partDuVisiteur, porteUneLigneDe, rangerLesNatures, TOUTES_LES_NATURES } from './natures';
 
 const COACH: ReadonlySet<ExerciseKind> = new Set(['training', 'warmup']);
 const KINE: ReadonlySet<ExerciseKind> = new Set(['rehab']);
@@ -63,6 +63,27 @@ describe('rangerLesNatures', () => {
                     { nom: 'K2', kind: 'rehab' as const }];
     rangerLesNatures(lignes);
     expect(noms(lignes)).toEqual(['K1', 'K2', 'C1', 'C2']);
+  });
+});
+
+describe('porteUneLigneDe', () => {
+  // La semaine que le coach a générée seul : ses lignes, aucune du kiné.
+  const duCoach = [{ exercises: [{ nom: 'C1' }, { nom: 'C2', kind: 'warmup' as const }] }, { exercises: [] }];
+
+  it('la semaine générée par le coach ne porte rien du kiné : il peut y générer', () => {
+    // MUTATION QUI ROUGIT : « la semaine a des séances » pris pour « elle porte mes lignes ».
+    expect(porteUneLigneDe(duCoach, KINE)).toBe(false);
+    expect(porteUneLigneDe(duCoach, COACH)).toBe(true);
+  });
+
+  it('une seule ligne kiné suffit, où qu’elle soit', () => {
+    const avecLeKine = [...duCoach, { exercises: [{ nom: 'K1', kind: 'rehab' as const }] }];
+    expect(porteUneLigneDe(avecLeKine, KINE)).toBe(true);
+  });
+
+  it('sans semaine ni séance, personne n’y a rien', () => {
+    expect(porteUneLigneDe([], COACH)).toBe(false);
+    expect(porteUneLigneDe([{}], KINE)).toBe(false);
   });
 });
 

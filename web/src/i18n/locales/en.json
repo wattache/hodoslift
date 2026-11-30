@@ -266,6 +266,7 @@
       "ordreSeul": "The order of the lines changes."
     },
     "genererLaSemaine1": "Generate week 1",
+    "semaine1NeSeReportePlus": "Week 1 has already been trained, or the block has a following week: add your exercises by hand in the week.",
     "historique": "History",
     "incrAbrege": "Incr.",
     "jour": "Day",
@@ -1124,7 +1125,7 @@
     "linkedAccount": "Linked account",
     "notConnected": "Not signed in yet",
     "noDay": "— no day",
-    "week1HasSessions": "Week 1 already has sessions",
+    "week1HasSessions": "Week 1 already holds your exercises",
     "generateWeek1": "Generate week 1",
     "trainOk": "Training OK",
     "noTrainingShort": "No training",

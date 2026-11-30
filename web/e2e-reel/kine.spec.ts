@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { KINE, arbre, jeton, nettoyer, poserUnMacro, seConnecter, BROKKR, PROGRAMME } from './aides';
+import { KINE, arbre, jeton, nettoyer, poserUnMacro, poserUneBase, seConnecter, BROKKR, PROGRAMME } from './aides';
 
 /** LE KINÉ PROGRAMME SES LIGNES, sur l'athlète qu'il suit — et lit celles du coach.
  *
@@ -87,4 +87,51 @@ test('le kiné entre, voit le programme de son athlète, et y écrit SES lignes'
   const semaineRelue = relu.macros[0].blocks[0].weeks[0];
   expect(semaineRelue.name).not.toBe('par le kiné');
   expect(semaineRelue.sessions?.[0]?.exercises?.map(l => l.weight)).toEqual(['999', '100']);
+});
+
+test('le kiné génère SES lignes dans la semaine que le coach a déjà générée', async ({ page }) => {
+  /** CHACUN GÉNÈRE SES LIGNES, dans l'ordre qu'il veut (brokkr, `generate-week`).
+   *
+   *  Le décor passe par l'API ; le GESTE du kiné — son bouton « Générer la
+   *  semaine 1 », en mode Kiné — par l'interface, et la preuve par `GET /training`.
+   *
+   *  MUTATIONS QUI ROUGISSENT : la génération refusée dès que la semaine porte
+   *  une séance (brokkr) ; le bouton grisé pour la même raison (`canGenerate`). */
+  await poserUnMacro([], { sansSemaine: true });
+  const bloc = (await arbre()).macros[0].blocks[0];
+  const duCoach = {
+    daySplit: [{ day: 'J1', tiers: { SQUAT: 1 } }],
+    selectedPrincipaux: ['SQUAT'],
+    principles: [{ name: 'SQUAT', tier: 1, variant: [], sets: '5', reps: '5', repsUnit: 'count', weight: '100' }],
+    accessories: [],
+    s1StartDate: '2026-09-07',
+    s1EndDate: '2026-09-13',
+  };
+  await poserUneBase(bloc.id, duCoach);
+  const appeler = async (compte: { sub: string; email?: string } | undefined, methode: string, chemin: string, corps?: unknown) =>
+    fetch(`${BROKKR}/programs/${PROGRAMME}/blocks/${bloc.id}${chemin}`, {
+      method: methode,
+      headers: { Authorization: `Bearer ${await jeton(compte)}`, 'Content-Type': 'application/json' },
+      ...(corps === undefined ? {} : { body: JSON.stringify(corps) }),
+    }).then(r => r.status);
+  // Le kiné pose SA ligne dans la trame : le reste du corps n'est pas à lui, et ne s'écrit pas.
+  expect(await appeler(KINE, 'PUT', '/base', { base: { ...duCoach, accessories: [
+    { name: 'CURL BICEPS', kind: 'rehab', day: 'J1', variant: [], sets: '3', reps: '12' }] } })).toBe(200);
+
+  const lignesDeS1 = async () => {
+    const seances = (await arbre()).macros[0]?.blocks[0]?.weeks[0]?.sessions ?? [];
+    return seances.map(s => ({ nom: s.name, lignes: s.exercises.map(e => e.name) }));
+  };
+  // Le coach génère le premier : sa ligne, SANS celle du kiné que la trame porte.
+  expect(await appeler(undefined, 'POST', '/generate-week')).toBe(201);
+  expect(await lignesDeS1()).toEqual([{ nom: 'J1', lignes: ['SQUAT'] }]);
+
+  await seConnecter(page, KINE);
+  await page.goto('/training');
+  await page.getByRole('button', { name: 'Kiné', exact: true }).click();
+  await page.getByRole('button', { name: /Éditer la BASE|Edit the block template/ }).click();
+  await page.getByRole('button', { name: 'Générer la semaine 1' }).click();
+
+  // Sa ligne a rejoint la séance du coach, en tête ; celle du coach n'a pas bougé.
+  await expect.poll(lignesDeS1, { timeout: 10_000 }).toEqual([{ nom: 'J1', lignes: ['CURL BICEPS', 'SQUAT'] }]);
 });

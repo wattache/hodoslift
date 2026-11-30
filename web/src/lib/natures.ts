@@ -16,6 +16,13 @@ type Ligne = { kind?: ExerciseKind | null };
 /** Une ligne sans `kind` est de l'entraînement — comme partout (`exercise-kind`). */
 export const natureDeLigne = (ligne: Ligne): ExerciseKind => ligne.kind || 'training';
 
+/** La semaine porte-t-elle déjà une ligne de ces natures ? Tant que non, celui
+ *  qui les écrit peut y GÉNÉRER les siennes — même si l'autre a déjà généré
+ *  (brokkr, `generate-week`). */
+export const porteUneLigneDe = (
+  seances: readonly { exercises?: readonly Ligne[] }[], natures: ReadonlySet<ExerciseKind>,
+): boolean => seances.some(seance => (seance.exercises ?? []).some(ligne => natures.has(natureDeLigne(ligne))));
+
 export interface PartDuVisiteur<L> {
   /** Les lignes qu'il écrit, dans l'ordre de la séance. */
   miennes: L[];

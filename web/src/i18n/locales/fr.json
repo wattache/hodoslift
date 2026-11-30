@@ -266,6 +266,7 @@
       "ordreSeul": "L’ordre des lignes change."
     },
     "genererLaSemaine1": "Générer la semaine 1",
+    "semaine1NeSeReportePlus": "La semaine 1 est déjà entraînée, ou le bloc a une semaine suivante : ajoute tes exercices à la main dans la semaine.",
     "historique": "Historique",
     "incrAbrege": "Incr.",
     "jour": "Jour",
@@ -1124,7 +1125,7 @@
     "linkedAccount": "Compte lié",
     "notConnected": "Pas encore connecté",
     "noDay": "— sans jour",
-    "week1HasSessions": "La semaine 1 contient déjà des séances",
+    "week1HasSessions": "La semaine 1 porte déjà tes exercices",
     "generateWeek1": "Générer la semaine 1",
     "trainOk": "Entraînement OK",
     "noTrainingShort": "Sans entraînement",
