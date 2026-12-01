@@ -497,10 +497,10 @@ export function TrainingView() {
                     i === undefined ? undefined : { duplicateFrom: baseSource(i) })}
                 />
                 </>)}
-                {/* ⚠️ LA SEMAINE SUIVANTE EST AUSSI AU KINÉ : brokkr la tire de la
-                    précédente et la date depuis la trame — elle suit donc la
-                    répartition du coach, ce qu'une création libre ne garantit pas. */}
-                <ProgBtn label={t("training.semaine")} onClick={() => void editor.addWeek()}
+                {/* ⚠️ LA SEMAINE SUIVANTE EST AUSSI AU KINÉ, et chacun ne prolonge que
+                    SES lignes (`naturesDuDomaine`) : brokkr crée la semaine ou y
+                    ajoute, dans les séances et aux dates du coach. */}
+                <ProgBtn label={t("training.semaine")} onClick={() => void editor.addWeek(naturesDuDomaine)}
                          disabled={!!raisonPasDeSemaine || !!raisonReseau} />
                 {/* ⚠️ UNE SÉANCE VIT DANS UNE SEMAINE : sur un bloc qui n'en a pas
                     encore (un bloc neuf, cf. « bloc sans semaine »), le bouton
@@ -621,13 +621,12 @@ export function TrainingView() {
                 oneRM={athlete.currentOneRM}
                 lib={coachLib}
                 canGenerate={canGenerate}
-                s1ASesSeances={seancesDeS1.length > 0}
                 hasPendingWrites={editor.hasPendingWrites}
                 pastBlocks={pastBlocksForBase}
                 onChange={base => { if (blockIndex >= 0) void editor.updateBlockBase(blockIndex, base, naturesDuDomaine); }}
                 onGenerate={() => { if (blockIndex >= 0) { void editor.generateWeekOneFromBase(blockIndex, naturesDuDomaine); setShowBase(false); } }}
                 // Chacun reporte SES lignes sur la semaine 1 : le report du kiné ne touche à aucune séance.
-                onReporter={base => blockIndex >= 0 ? editor.reporterLaTrame(blockIndex, base, naturesDuDomaine) : Promise.resolve(false)}
+                onReporter={(base, numero) => blockIndex >= 0 ? editor.reporterLaTrame(blockIndex, base, numero, naturesDuDomaine) : Promise.resolve(false)}
                 onAjouterObjectif={o => editor.addObjective(o)}
                 objectifs={block.objectives ?? []}
                 onModifierObjectif={(i, o) => editor.replaceObjective(i, o)}

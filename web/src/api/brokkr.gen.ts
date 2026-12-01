@@ -1874,9 +1874,9 @@ export interface paths {
          *     elles n'ont pas de clé propre côté client. Celles d'une autre nature que les
          *     siennes (`natures`, `perimetre.natures_visees`) ne sont ni écrites ni effacées.
          *
-         *     Avec `alignWeek`, la semaine 1 est reportée sur la trame qui vient d'être
-         *     écrite : elle redevient ce que la trame génère, en gardant l'identité de ses
-         *     lignes.
+         *     Avec `alignWeek`, la semaine 1 du domaine (`semaine_du_domaine`) est reportée
+         *     sur la trame qui vient d'être écrite : elle redevient ce que la trame génère,
+         *     en gardant l'identité de ses lignes.
          *
          *     Raises:
          *         ErreurMetier: `nature_reservee` (403) ; `semaine_non_alignable` (409),
@@ -2110,25 +2110,26 @@ export interface paths {
         put?: never;
         /**
          * Generate Week
-         * @description Pose dans la SEMAINE 1 les lignes de l'appelant que la BASE ENREGISTRÉE
-         *     génère, et rend la semaine.
+         * @description Pose dans la semaine 1 de l'appelant les lignes que la BASE ENREGISTRÉE
+         *     génère pour lui, et rend cette semaine.
          *
          *     Un ordre, une transaction : la réponse est la semaine telle qu'elle EXISTE,
          *     relue par le chemin de lecture.
          *
-         *     ⚠️ CHACUN GÉNÈRE SES LIGNES (`perimetre.natures_visees`), dans l'ordre qu'il
-         *     veut. Le premier crée la semaine et TOUTES les séances de la trame ; le
-         *     second y pose les siennes par le report (`aligner_la_semaine_1`), qui ne
-         *     touche pas à celles de l'autre.
+         *     ⚠️ CHACUN GÉNÈRE SES LIGNES (`perimetre.natures_visees`), dans SA semaine 1
+         *     (`semaine_du_domaine`) : la semaine 1 du bloc pour le coach, la première que
+         *     l'athlète n'a pas commencée pour le kiné. Le premier à l'atteindre la crée —
+         *     aux dates du bloc, avec les séances de la précédente ; l'autre y pose les
+         *     siennes par le report, sans toucher à celles du premier.
          *
          *     ⚠️ La garde de FRE-84 s'applique à ce que l'appelant écrit : on ne génère pas
          *     sur une semaine qui porte déjà une ligne de ses natures (cf. `replace_week_content`).
          *
          *     Raises:
          *         ErreurMetier: `nature_reservee` (403) ; `semaine_deja_remplie` (409) ;
-         *             `semaine_non_alignable` (409), quand la semaine tient déjà les séances
-         *             de l'autre et ne se reporte plus ; `base_sans_dates` (409) par
-         *             `metier.exiger_les_dates_de_s1`.
+         *             `semaine_non_alignable` (409), quand l'athlète a commencé la semaine 1
+         *             du coach, ou qu'une semaine plus loin porte déjà ces lignes ;
+         *             `base_sans_dates` (409) par `metier.exiger_les_dates_de_s1`.
          */
         post: operations["generate_week_programs__program_id__blocks__block_id__generate_week_post"];
         delete?: never;
@@ -2148,10 +2149,16 @@ export interface paths {
         put?: never;
         /**
          * Create Next Week
-         * @description Ajoute au bloc la semaine qui SUIT la dernière, et la rend.
+         * @description Prolonge d'une semaine les lignes de l'appelant, et rend la semaine qui les reçoit.
          *
          *     Réalisé vidé, incréments appliqués, charges effacées là où rien ne les fait
          *     progresser : le calcul vit dans `semaine_suivante.py`. Aucun 1RM n'est lu.
+         *
+         *     ⚠️ CHACUN PROLONGE SES LIGNES (`perimetre.natures_visees`) : la semaine qui
+         *     suit la dernière où il en a. Le premier à l'atteindre la crée, avec les
+         *     séances de la précédente ; l'autre y AJOUTE les siennes au lieu d'en créer
+         *     une de plus. Le coach ne recopie donc plus les exercices du kiné : un kiné
+         *     qui ne prolonge pas les siens les arrête là.
          */
         post: operations["create_next_week_programs__program_id__blocks__block_id__next_week_post"];
         delete?: never;
@@ -6385,8 +6392,8 @@ export interface components {
          * SemaineComparee
          * @description L'aperçu d'une trame, et son écart avec la semaine de référence.
          *
-         *     La référence est la semaine 1 quand elle est ALIGNABLE — c'est elle que
-         *     l'écriture retoucherait. Sinon, la semaine que génère la trame `reference`
+         *     La référence est la semaine 1 du domaine quand elle est ALIGNABLE — c'est
+         *     elle que l'écriture retoucherait. Sinon, la semaine que génère la trame `reference`
          *     envoyée par l'appelant ; sans elle, l'écart est vide.
          */
         SemaineComparee: {
@@ -6394,9 +6401,19 @@ export interface components {
             diff: components["schemas"]["EcartDeSemaine"];
             /**
              * Alignable
-             * @description La trame peut se reporter sur la semaine 1 (`alignWeek` de `PUT /base`) : une seule semaine dans le bloc, sans réalisé.
+             * @description La trame peut se reporter sur la semaine 1 du domaine (`alignWeek` de `PUT /base`) : elle existe, l'athlète ne l'a pas commencée, et aucune semaine plus loin ne porte les lignes du domaine.
              */
             alignable: boolean;
+            /**
+             * Generable
+             * @description `generate-week` posera les lignes du domaine : sa semaine 1 n'en porte pas encore, et aucune semaine plus loin non plus.
+             */
+            generable: boolean;
+            /**
+             * Targetweek
+             * @description Le numéro, dans le bloc, de la semaine 1 du domaine — celle que la génération et le report visent. Elle peut rester à créer.
+             */
+            targetWeek: number;
             /**
              * Canpropose
              * @description La rédaction assistée est allumée : `POST /base/proposal` répondra.
@@ -7114,7 +7131,7 @@ export interface components {
         };
         /**
          * WeekGenerate
-         * @description Générer la semaine 1 : les lignes de `natures` que la trame enregistrée produit.
+         * @description Générer sa semaine 1, ou prolonger d'une semaine : les lignes de `natures`.
          */
         WeekGenerate: {
             /** Natures */
@@ -12642,7 +12659,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["WeekGenerate"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             201: {

@@ -4,6 +4,10 @@ La semaine 1 vaut ce que la trame génère. Quand la trame change après coup, l
 lignes existantes sont déplacées, réécrites, créées ou retirées jusqu'à ce que
 ce soit de nouveau vrai. Une ligne gardée garde son identité.
 
+⚠️ CHAQUE DOMAINE A SA SEMAINE 1 (`semaine_du_domaine`). Celle du coach est la
+semaine 1 du bloc ; celle du kiné, la première que l'athlète n'a pas commencée —
+aux dates et dans les séances du coach.
+
 ⚠️ L'appariement est celui de l'aperçu (`ecart_semaine.apparier`) : ce que la
 grille a montré est ce qui s'écrit.
 """
@@ -22,6 +26,7 @@ from app.entrainement.arbre_creation import inserer_ligne, poser_l_ordre
 from app.entrainement.ecart_semaine import CHAMPS_COMPARES, _vide, apparier, ecart
 from app.entrainement.generation_semaine import generer_semaine
 from app.entrainement.prescription import normaliser_groupes, valeur_ligne
+from app.entrainement.records import TRACE_ARBRE, travail_note_sans_ressenti
 from app.entrainement.relecture import marquer_modifiee
 from app.entrainement.schemas_training_structure import SessionCreate
 from app.socle.erreurs import ErreurMetier
@@ -45,21 +50,84 @@ def seances_voulues(base: dict[str, Any]) -> list[dict[str, Any]]:
     return seances
 
 
-def raison_de_ne_pas_aligner(conn, program_id: str, semaines: list[dict[str, Any]]) -> str | None:
-    """Pourquoi la trame ne peut pas se reporter sur ce bloc — `None` si elle le peut.
+class SemaineDuDomaine(NamedTuple):
+    """La semaine 1 d'un domaine, dans le bloc."""
+    rang: int                # son index ; `len(semaines)` quand elle reste à créer
+    porte_ses_lignes: bool   # elle tient déjà des lignes du domaine
+    suivie: bool             # une semaine plus loin tient déjà des lignes du domaine
+    commencee: bool          # l'athlète y a déjà noté quelque chose
 
-    `semaines` : celles du bloc, avec leurs séances lues (`read_block_weeks`, ou
-    `weeks` de `bloc_de_l_arbre`). L'aperçu et l'écriture posent la question par
-    cette seule fonction. La réponse ne dépend pas de qui reporte : le coach et
-    le kiné reportent chacun leurs lignes, sous les mêmes conditions."""
-    if not semaines:
-        return "le bloc n'a pas de semaine 1"
-    if len(semaines) > 1:
-        return "le bloc a déjà une semaine suivante, qui recopie la semaine 1 et non la trame"
-    if not semaines[0]["sessions"]:
-        return "la semaine 1 est vide : elle se génère"
-    realise = metier.contenu_realise(conn, "semaine", program_id, semaines[0]["id"])
-    if realise["lignes"] or any(s.get("formOfTheDay") for s in semaines[0]["sessions"]):
+
+def porte_une_ligne(semaine: dict[str, Any], natures: frozenset[str]) -> bool:
+    return any(seance["exercises"] for seance in dans_la_portee(semaine["sessions"], natures))
+
+
+#: L'athlète a noté QUELQUE CHOSE sur une ligne de la semaine : un ressenti (la
+#: trace), ou des répétitions et une charge sans ressenti. ⚠️ Plus large que la
+#: trace seule, et c'est voulu : des répétitions notées sans RPE disent une
+#: semaine ouverte, où un kiné qui arrive n'a plus à poser ses lignes.
+_COMMENCEE_SQL = text(f"""
+    SELECT EXISTS (
+      SELECT 1 FROM training_exercises x
+        JOIN training_sessions s ON s.id = x.session_id
+       WHERE s.week_id = CAST(:w AS uuid)
+         AND ({TRACE_ARBRE} OR {travail_note_sans_ressenti("x")}))
+""")
+
+
+def _commencee(conn, semaine: dict[str, Any]) -> bool:
+    """L'athlète y a-t-il noté quelque chose — sur la ligne de n'importe qui ?"""
+    if any(seance.get("formOfTheDay") for seance in semaine["sessions"]):
+        return True
+    return bool(conn.execute(_COMMENCEE_SQL, {"w": semaine["id"]}).scalar())
+
+
+def semaine_du_domaine(conn, semaines: list[dict[str, Any]],
+                       natures: frozenset[str]) -> SemaineDuDomaine:
+    """La semaine 1 des `natures` : celle que leur trame génère et que le report retouche.
+
+    ⚠️ LES SEMAINES SONT COMMUNES, LES PROGRAMMATIONS NON. Le coach et le kiné
+    génèrent et prolongent chacun leurs lignes ; seules les dates et les séances
+    sont partagées.
+
+    Celle du coach est la semaine 1 du BLOC : c'est sa trame qui la date et qui
+    en fixe les séances. Celle du kiné suit la dernière semaine que l'athlète a
+    commencée : un kiné qui arrive quand la semaine 3 est entamée commence en
+    semaine 4 — jamais dans une semaine que l'athlète a déjà ouverte.
+
+    `semaines` : celles du bloc, avec leurs séances lues."""
+    if porte_les_seances(natures):
+        rang = 0
+        commencee = bool(semaines) and _commencee(conn, semaines[0])
+    else:
+        rang = 0
+        for index in range(len(semaines) - 1, -1, -1):
+            if _commencee(conn, semaines[index]):
+                rang = index + 1
+                break
+        commencee = False
+    porte = rang < len(semaines) and porte_une_ligne(semaines[rang], natures)
+    suivie = any(porte_une_ligne(semaine, natures) for semaine in semaines[rang + 1:])
+    return SemaineDuDomaine(rang, porte, suivie, commencee)
+
+
+def generable(cible: SemaineDuDomaine) -> bool:
+    """La trame peut-elle POSER les lignes du domaine dans sa semaine 1 (`generate-week`) ?"""
+    return not (cible.porte_ses_lignes or cible.suivie or cible.commencee)
+
+
+def raison_de_ne_pas_aligner(cible: SemaineDuDomaine, semaines: list[dict[str, Any]]) -> str | None:
+    """Pourquoi la trame ne peut pas se reporter sur la semaine 1 du domaine — `None` si elle le peut.
+
+    L'aperçu et l'écriture posent la question par cette seule fonction."""
+    if cible.rang == len(semaines):
+        return ("le bloc n'a pas de semaine 1" if not semaines
+                else "toutes les semaines du bloc sont commencées")
+    if cible.suivie:
+        return "une semaine suivante recopie déjà ces lignes, et non la trame"
+    if not semaines[cible.rang]["sessions"]:
+        return "la semaine est vide : elle se génère"
+    if cible.commencee:
         return "la semaine 1 porte déjà du réalisé"
     return None
 
@@ -121,8 +189,9 @@ def ecart_de_l_apercu(base: dict[str, Any], reference: list[dict[str, Any]],
     """L'écart entre `reference` et ce que la trame `base` génère, sur les lignes
     des `natures`, dans la forme du contrat (`EcartDeSemaine`).
 
-    `sur_la_semaine_1` : `reference` est la semaine 1 réelle, et l'écart est celui
-    que le report écrirait (`_report`). Sinon, deux trames se comparent.
+    `sur_la_semaine_1` : `reference` est la semaine 1 réelle du domaine, et
+    l'écart est celui que le report écrirait (`_report`). Sinon, deux trames se
+    comparent.
 
     ⚠️ ALIGNÉ SUR LA SEMAINE ENTIÈRE DE L'APERÇU : une entrée par séance et par
     ligne que la trame génère, celles de l'autre comprises — sans marque. L'écran
@@ -161,8 +230,8 @@ def ecart_de_l_apercu(base: dict[str, Any], reference: list[dict[str, Any]],
 
 def aligner_la_semaine_1(conn, program_id: str, block_id: str, uid: str,
                          natures: frozenset[str]) -> dict[str, int]:
-    """Rend la semaine 1 égale à ce que la trame ENREGISTRÉE génère — sur les lignes
-    des `natures` — et le compte de ses gestes.
+    """Rend la semaine 1 du domaine (`semaine_du_domaine`) égale à ce que la trame
+    ENREGISTRÉE génère — sur les lignes des `natures` — et le compte de ses gestes.
 
     S'appelle dans la transaction qui vient d'écrire la trame.
 
@@ -179,10 +248,11 @@ def aligner_la_semaine_1(conn, program_id: str, block_id: str, uid: str,
             défaut de ce module, qui annule la transaction.
     """
     bloc = metier.bloc_de_l_arbre(conn, program_id, block_id)
-    raison = raison_de_ne_pas_aligner(conn, program_id, bloc["weeks"])
+    cible = semaine_du_domaine(conn, bloc["weeks"], natures)
+    raison = raison_de_ne_pas_aligner(cible, bloc["weeks"])
     if raison is not None:
         raise ErreurMetier("semaine_non_alignable", status.HTTP_409_CONFLICT, raison)
-    semaine = bloc["weeks"][0]
+    semaine = bloc["weeks"][cible.rang]
     report = _report(bloc["base"], semaine["sessions"], natures)
     voulues = report.voulues
     appariement = apparier(report.actuelles, voulues)
@@ -269,3 +339,34 @@ def _exiger_l_egalite(relues: list[dict[str, Any]], voulues: list[dict[str, Any]
             if differents:
                 raise RuntimeError(
                     f"alignement : {relue['name']}[{rang}] diffère de la trame sur {differents}")
+
+
+def poser_ses_lignes(conn, semaine: dict[str, Any], seances: list[dict[str, Any]],
+                     natures: frozenset[str], uid: str) -> None:
+    """Ajoute les lignes de `seances` dans la `semaine` qui existe déjà — celle que
+    l'autre a créée le premier.
+
+    Une séance se retrouve par son NOM, dans l'ordre de la semaine, comme au
+    report. Sans l'entraînement dans la portée, aucune séance ne naît : une ligne
+    dont la séance n'existe pas attend le coach."""
+    libres = list(semaine["sessions"])
+    for seance in seances:
+        lignes = [ligne for ligne in seance["exercises"] if (ligne.get("name") or "").strip()]
+        if not lignes:
+            continue
+        trouvee = next((s for s in libres if s.get("name") == seance.get("name")), None)
+        if trouvee is not None:
+            libres.remove(trouvee)
+            session_id, existantes = trouvee["id"], [ligne["id"] for ligne in trouvee["exercises"]]
+        elif porte_les_seances(natures):
+            session_id, existantes = metier.ajouter_une_seance(
+                conn, semaine["id"], SessionCreate(name=seance.get("name") or "Séance")), []
+        else:
+            continue
+        normaliser_groupes(lignes)
+        nouvelles = [inserer_ligne(conn, "training_exercises", "session_id", session_id, 1000 + rang, ligne)
+                     for rang, ligne in enumerate(lignes)]
+        poser_l_ordre(conn, "training_exercises", [*existantes, *[i for i in nouvelles if i]])
+        lignes_metier.ranger_les_natures(conn, session_id)
+        lignes_metier.ranger_les_liens(conn, session_id)
+        marquer_modifiee(conn, session_id, uid)

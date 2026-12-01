@@ -18,7 +18,7 @@ from fastapi import APIRouter, Depends, status
 from app.socle.erreurs import erreurs
 from app.socle.audit import log_write
 from app.socle.authz import ProgramAccess, require_program_access
-from app.socle.perimetre import natures_visees, refuser_hors_perimetre
+from app.socle.perimetre import NATURE_PAR_DEFAUT, natures_visees, refuser_hors_perimetre
 from app.entrainement.relecture import marquer_semaine_modifiee
 from app.socle.db import get_session
 from app.socle.erreurs import ErreurMetier
@@ -42,8 +42,8 @@ from app.entrainement.schemas_training_lecture import PropositionDeTrame, Semain
 from app.entrainement import redacteur
 from app.bibliotheque.vocabulaire import vocabulaire_du_programme
 from app.entrainement.alignement_semaine import (
-    aligner_la_semaine_1, dans_la_portee, ecart_de_l_apercu, raison_de_ne_pas_aligner,
-    seances_voulues,
+    aligner_la_semaine_1, dans_la_portee, ecart_de_l_apercu, generable, porte_une_ligne,
+    poser_ses_lignes, raison_de_ne_pas_aligner, seances_voulues, semaine_du_domaine,
 )
 from app.entrainement import metier_training_structure as metier
 from app.notifications.metier_push import notifier_nouvelle_semaine
@@ -197,9 +197,9 @@ def replace_base(program_id: str, block_id: str, payload: BaseReplace,
     elles n'ont pas de clé propre côté client. Celles d'une autre nature que les
     siennes (`natures`, `perimetre.natures_visees`) ne sont ni écrites ni effacées.
 
-    Avec `alignWeek`, la semaine 1 est reportée sur la trame qui vient d'être
-    écrite : elle redevient ce que la trame génère, en gardant l'identité de ses
-    lignes.
+    Avec `alignWeek`, la semaine 1 du domaine (`semaine_du_domaine`) est reportée
+    sur la trame qui vient d'être écrite : elle redevient ce que la trame génère,
+    en gardant l'identité de ses lignes.
 
     Raises:
         ErreurMetier: `nature_reservee` (403) ; `semaine_non_alignable` (409),
@@ -419,10 +419,11 @@ def week_diff(program_id: str, block_id: str, payload: BaseCompare,
         # vient du corps de la requête.
         semaines = read_block_weeks(conn, program_id, str(bloc_sql["id"]))
         natures = natures_visees(access, payload.natures)
-        alignable = raison_de_ne_pas_aligner(conn, program_id, semaines) is None
+        cible = semaine_du_domaine(conn, semaines, natures)
+        alignable = raison_de_ne_pas_aligner(cible, semaines) is None
     base = payload.base.model_dump()
     if alignable:
-        reference = semaines[0]["sessions"]
+        reference = semaines[cible.rang]["sessions"]
     else:
         # Habillée au contrat de lecture : l'écart rend les lignes retirées telles
         # qu'une lecture les rendrait. Sans trame de référence, rien à quoi
@@ -437,6 +438,8 @@ def week_diff(program_id: str, block_id: str, payload: BaseCompare,
         # semaine RENDUE, elle, est entière — il y lit ce que l'autre a programmé.
         "diff": ecart_de_l_apercu(base, reference, natures, sur_la_semaine_1=alignable),
         "alignable": alignable,
+        "generable": generable(cible),
+        "targetWeek": cible.rang + 1,
         "canPropose": redacteur.configure(),
     }
 
@@ -473,25 +476,26 @@ def propose_base(program_id: str, block_id: str, payload: BaseProposal,
              response_model=SemaineLue, responses=erreurs(401, 403, 404, 409))
 def generate_week(program_id: str, block_id: str, payload: WeekGenerate | None = None,
                   access: ProgramAccess = Depends(_coach)) -> dict:
-    """Pose dans la SEMAINE 1 les lignes de l'appelant que la BASE ENREGISTRÉE
-    génère, et rend la semaine.
+    """Pose dans la semaine 1 de l'appelant les lignes que la BASE ENREGISTRÉE
+    génère pour lui, et rend cette semaine.
 
     Un ordre, une transaction : la réponse est la semaine telle qu'elle EXISTE,
     relue par le chemin de lecture.
 
-    ⚠️ CHACUN GÉNÈRE SES LIGNES (`perimetre.natures_visees`), dans l'ordre qu'il
-    veut. Le premier crée la semaine et TOUTES les séances de la trame ; le
-    second y pose les siennes par le report (`aligner_la_semaine_1`), qui ne
-    touche pas à celles de l'autre.
+    ⚠️ CHACUN GÉNÈRE SES LIGNES (`perimetre.natures_visees`), dans SA semaine 1
+    (`semaine_du_domaine`) : la semaine 1 du bloc pour le coach, la première que
+    l'athlète n'a pas commencée pour le kiné. Le premier à l'atteindre la crée —
+    aux dates du bloc, avec les séances de la précédente ; l'autre y pose les
+    siennes par le report, sans toucher à celles du premier.
 
     ⚠️ La garde de FRE-84 s'applique à ce que l'appelant écrit : on ne génère pas
     sur une semaine qui porte déjà une ligne de ses natures (cf. `replace_week_content`).
 
     Raises:
         ErreurMetier: `nature_reservee` (403) ; `semaine_deja_remplie` (409) ;
-            `semaine_non_alignable` (409), quand la semaine tient déjà les séances
-            de l'autre et ne se reporte plus ; `base_sans_dates` (409) par
-            `metier.exiger_les_dates_de_s1`."""
+            `semaine_non_alignable` (409), quand l'athlète a commencé la semaine 1
+            du coach, ou qu'une semaine plus loin porte déjà ces lignes ;
+            `base_sans_dates` (409) par `metier.exiger_les_dates_de_s1`."""
     with get_session() as conn:
         bloc_sql = metier.verifier(conn, "bloc", program_id, block_id)
         natures = natures_visees(access, payload.natures if payload else None)
@@ -500,69 +504,112 @@ def generate_week(program_id: str, block_id: str, payload: WeekGenerate | None =
         bloc = metier.bloc_de_l_arbre(conn, program_id, str(bloc_sql["id"]))
         base = bloc["base"]
         metier.exiger_les_dates_de_s1(base)
-        semaine = generer_semaine(base)
+        semaines = bloc["weeks"]
+        cible = semaine_du_domaine(conn, semaines, natures)
+        if cible.porte_ses_lignes:
+            deja = sum(len(seance["exercises"])
+                       for seance in dans_la_portee(semaines[cible.rang]["sessions"], natures))
+            raise ErreurMetier(
+                "semaine_deja_remplie", status.HTTP_409_CONFLICT,
+                f"la semaine porte déjà {deja} de ces lignes — reporter la trame pour les mettre à jour",
+            )
+        if cible.suivie or cible.commencee:
+            raise ErreurMetier("semaine_non_alignable", status.HTTP_409_CONFLICT,
+                               raison_de_ne_pas_aligner(cible, semaines))
 
-        existante = bloc["weeks"][0] if bloc["weeks"] else None
-        nouvelle = existante is None or not existante["sessions"]
-
-        if nouvelle:
-            if existante is None:
-                week_id = metier.inserer_la_semaine(conn, str(bloc_sql["id"]), semaine)
-            else:
-                week_id = existante["id"]
+        creee = cible.rang == len(semaines)
+        if not semaines or (cible.rang == 0 and not semaines[0]["sessions"]):
+            # La semaine 1 du BLOC naît de la trame : ses dates, ses séances.
+            semaine = generer_semaine(base)
+            if semaines:
+                week_id = semaines[0]["id"]
                 metier.dater_la_semaine(conn, week_id, semaine)
+            else:
+                week_id = metier.inserer_la_semaine(conn, str(bloc_sql["id"]), semaine)
             creer_seances(conn, week_id, dans_la_portee(semaine["sessions"], natures))
         else:
-            deja = sum(len(seance["exercises"])
-                       for seance in dans_la_portee(existante["sessions"], natures))
-            if deja:
-                raise ErreurMetier(
-                    "semaine_deja_remplie", status.HTTP_409_CONFLICT,
-                    f"la semaine porte déjà {deja} de ces lignes — reporter la trame pour les mettre à jour",
-                )
-            week_id = existante["id"]
+            if creee:
+                # Plus loin dans le bloc, la semaine suit la précédente : ses dates,
+                # ses séances — VIDES. Les lignes viennent ensuite, par le report.
+                vide = semaine_suivante({**bloc, "weeks": [
+                    {**s, "sessions": dans_la_portee(s["sessions"], frozenset())} for s in semaines]})
+                week_id = metier.inserer_la_semaine(conn, str(bloc_sql["id"]), vide)
+                creer_seances(conn, week_id, vide["sessions"])
+            else:
+                week_id = semaines[cible.rang]["id"]
             aligner_la_semaine_1(conn, program_id, str(bloc_sql["id"]), access.claims["uid"], natures)
         lue = metier.relire_semaine(conn, program_id, str(week_id))
 
     log_write(uid=access.claims["uid"], resource="training_week",
               doc_path=f"programs/{program_id}/weeks/{week_id}", fields=["generate"],
-              count=len(semaine["sessions"]))
-    if nouvelle:
+              count=len(lue["sessions"]))
+    if creee:
         # APRÈS le commit : l'athlète apprend une semaine qui existe. Jamais avant.
-        notifier_nouvelle_semaine(program_id=program_id, numero=1, auteur_uid=access.claims["uid"])
+        notifier_nouvelle_semaine(program_id=program_id, numero=lue["weekNumber"],
+                                  auteur_uid=access.claims["uid"])
     return lue
 
 
 @router.post("/blocks/{block_id}/next-week", status_code=status.HTTP_201_CREATED,
              response_model=SemaineLue, responses=erreurs(401, 403, 404, 409))
-def create_next_week(program_id: str, block_id: str,
+def create_next_week(program_id: str, block_id: str, payload: WeekGenerate | None = None,
                      access: ProgramAccess = Depends(_coach)) -> dict:
-    """Ajoute au bloc la semaine qui SUIT la dernière, et la rend.
+    """Prolonge d'une semaine les lignes de l'appelant, et rend la semaine qui les reçoit.
 
     Réalisé vidé, incréments appliqués, charges effacées là où rien ne les fait
-    progresser : le calcul vit dans `semaine_suivante.py`. Aucun 1RM n'est lu."""
+    progresser : le calcul vit dans `semaine_suivante.py`. Aucun 1RM n'est lu.
+
+    ⚠️ CHACUN PROLONGE SES LIGNES (`perimetre.natures_visees`) : la semaine qui
+    suit la dernière où il en a. Le premier à l'atteindre la crée, avec les
+    séances de la précédente ; l'autre y AJOUTE les siennes au lieu d'en créer
+    une de plus. Le coach ne recopie donc plus les exercices du kiné : un kiné
+    qui ne prolonge pas les siens les arrête là."""
     with get_session() as conn:
         bloc_sql = metier.verifier(conn, "bloc", program_id, block_id)
+        natures = natures_visees(access, payload.natures if payload else None)
         bloc = metier.bloc_de_l_arbre(conn, program_id, str(bloc_sql["id"]))
         # AVANT toute écriture : un refus rendu après coup laisserait une semaine.
         metier.exiger_les_dates_de_s1(bloc.get("base") or {})
-        semaine = semaine_suivante(bloc, metier.disques_de_l_athlete(conn, program_id))
+        semaines = bloc.get("weeks") or []
+        siennes = [rang for rang, s in enumerate(semaines) if porte_une_ligne(s, natures)]
+        source = siennes[-1] if siennes else len(semaines) - 1
+        # La semaine source et celles d'avant, réduites aux lignes de l'appelant :
+        # le calcul ne voit que ce qu'il prolonge.
+        reduit = {**bloc, "weeks": [{**s, "sessions": dans_la_portee(s["sessions"], natures)}
+                                    for s in semaines[:source + 1]]}
+        semaine = semaine_suivante(reduit, metier.disques_de_l_athlete(conn, program_id))
 
-        week_id = metier.inserer_la_semaine(conn, str(bloc_sql["id"]), semaine)
-        creees = creer_seances(conn, week_id, semaine["sessions"])
-
-        # ⚠️ UN BLOC SANS SEMAINE DONNE UNE SÉANCE AVEC UNE LIGNE VIDE, insérée À
-        # PART : le chargement en masse ÉCARTE les lignes sans nom (résidus
-        # d'édition), et une séance neuve ressortirait sans ligne où taper.
-        if not bloc.get("weeks") and creees:
-            metier.poser_une_ligne_vide(conn, creees[0]["id"])
+        # La semaine qui suit ne REÇOIT que si l'autre l'a créée : elle porte ses
+        # lignes. Vide, ou faite à la main, elle ne se remplit pas en silence.
+        suivante = semaines[source + 1] if source + 1 < len(semaines) else None
+        creee = suivante is None or not any(
+            (ligne.get("kind") or NATURE_PAR_DEFAUT) not in natures
+            for seance in suivante["sessions"] for ligne in seance["exercises"])
+        if creee:
+            if semaines:
+                # Créée, elle se range EN FIN de bloc : ses dates suivent la dernière
+                # semaine, pas forcément celle d'où viennent les lignes.
+                apres = semaine_suivante({**bloc, "weeks": [{**semaines[-1], "sessions": []}]})
+                semaine = {**semaine, "startDate": apres["startDate"], "endDate": apres["endDate"]}
+            week_id = metier.inserer_la_semaine(conn, str(bloc_sql["id"]), semaine)
+            seances = creer_seances(conn, week_id, semaine["sessions"])
+            # ⚠️ UN BLOC SANS SEMAINE DONNE UNE SÉANCE AVEC UNE LIGNE VIDE, insérée À
+            # PART : le chargement en masse ÉCARTE les lignes sans nom (résidus
+            # d'édition), et une séance neuve ressortirait sans ligne où taper.
+            if not semaines and seances:
+                metier.poser_une_ligne_vide(conn, seances[0]["id"])
+        else:
+            week_id = suivante["id"]
+            poser_ses_lignes(conn, suivante, semaine["sessions"], natures, access.claims["uid"])
 
         lue = metier.relire_semaine(conn, program_id, str(week_id))
 
     log_write(uid=access.claims["uid"], resource="training_week",
               doc_path=f"programs/{program_id}/weeks/{week_id}", fields=["next-week"],
               count=len(semaine["sessions"]))
-    notifier_nouvelle_semaine(program_id=program_id, numero=lue["weekNumber"], auteur_uid=access.claims["uid"])
+    if creee:
+        notifier_nouvelle_semaine(program_id=program_id, numero=lue["weekNumber"],
+                                  auteur_uid=access.claims["uid"])
     return lue
 
 

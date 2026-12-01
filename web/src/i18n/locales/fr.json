@@ -226,8 +226,8 @@
       "remplacerPar": "Remplacer par {{nom}}"
     },
     "reporter": {
-      "bouton": "Reporter sur la semaine 1",
-      "explication": "La semaine 1 ne suit plus la trame. En vert et en rouge : ce que le report y changera."
+      "bouton": "Reporter sur la semaine {{n}}",
+      "explication": "La semaine {{n}} ne suit plus la trame. En vert et en rouge : ce que le report y changera."
     },
     "ecart": {
       "ajoute": "ajouté",
@@ -266,8 +266,8 @@
       "seanceRetiree": "− séance {{seance}}",
       "ordreSeul": "L’ordre des lignes change."
     },
-    "genererLaSemaine1": "Générer la semaine 1",
-    "semaine1NeSeReportePlus": "La semaine 1 est déjà entraînée, ou le bloc a une semaine suivante : ajoute tes exercices à la main dans la semaine.",
+    "genererLaSemaine1": "Générer la semaine {{n}}",
+    "semaine1NeSeReportePlus": "La semaine {{n}} est déjà entraînée, ou tes exercices continuent dans une semaine suivante : ajoute-les à la main dans la semaine.",
     "historique": "Historique",
     "incrAbrege": "Incr.",
     "jour": "Jour",
@@ -1126,8 +1126,8 @@
     "linkedAccount": "Compte lié",
     "notConnected": "Pas encore connecté",
     "noDay": "— sans jour",
-    "week1HasSessions": "La semaine 1 porte déjà tes exercices",
-    "generateWeek1": "Générer la semaine 1",
+    "week1HasSessions": "La semaine {{n}} porte déjà tes exercices",
+    "generateWeek1": "Générer la semaine {{n}}",
     "trainOk": "Entraînement OK",
     "noTrainingShort": "Sans entraînement",
     "create": "Créer",

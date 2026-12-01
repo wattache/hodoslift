@@ -352,6 +352,8 @@ describe('FRE-86 — les pertes silencieuses', () => {
     // REMPLACEMENT de la semaine, pas ce que la génération y met —
     // `generate-from-base` a ses propres tests.
     const { result } = monter();
+    // brokkr rend la semaine qu'il a retouchée : la MÊME, sous son id.
+    api.post.mockImplementationOnce(async () => ({ id: 'sem-1', weekNumber: 1, sessions: [] }));
 
     act(() => { result.current.updateExercise(0, 0, 'weight', '80'); });
     await act(async () => { await result.current.generateWeekOneFromBase(0); });
@@ -363,6 +365,23 @@ describe('FRE-86 — les pertes silencieuses', () => {
       // Sans second argument quand aucun domaine n'est annoncé (FRE-144).
       expect.stringContaining('/blocks/bloc-1/generate-week'));
     expect(api.patch.mock.calls.filter(([url]) => url.includes('/exercises/'))).toEqual([]);
+  });
+
+  it('« + Semaine » annonce le domaine, et range la semaine rendue à sa place', async () => {
+    /** CHACUN PROLONGE SES LIGNES : brokkr crée la semaine, ou ajoute dans celle
+     *  que l'autre a créée le premier. Rendue sous un id CONNU, elle REMPLACE
+     *  la semaine de l'écran ; sous un id neuf, elle s'ajoute en fin de bloc.
+     *  MUTATIONS QUI ROUGISSENT : `natures` non transmis ; la semaine rendue
+     *  toujours poussée (une semaine en double à l'écran). */
+    const { result } = monter();
+    api.post.mockImplementationOnce(async () => ({ id: 'sem-1', weekNumber: 1, sessions: [] }));
+    await act(async () => { await result.current.addWeek(['rehab']); });
+    expect(api.post).toHaveBeenCalledWith(
+      expect.stringContaining('/blocks/bloc-1/next-week'), { natures: ['rehab'] });
+    expect(result.current.macros[0].blocks[0].weeks.map(w => w.id)).toEqual(['sem-1']);
+
+    await act(async () => { await result.current.addWeek(['rehab']); });
+    expect(result.current.macros[0].blocks[0].weeks.map(w => w.id)).toEqual(['sem-1', 'srv-neuf']);
   });
 
   it('générer la semaine 1 annonce le domaine où l’on travaille', async () => {

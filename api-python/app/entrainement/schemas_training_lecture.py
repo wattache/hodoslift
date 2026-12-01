@@ -511,8 +511,8 @@ class EcartDeSemaine(BaseModel):
 class SemaineComparee(BaseModel):
     """L'aperçu d'une trame, et son écart avec la semaine de référence.
 
-    La référence est la semaine 1 quand elle est ALIGNABLE — c'est elle que
-    l'écriture retoucherait. Sinon, la semaine que génère la trame `reference`
+    La référence est la semaine 1 du domaine quand elle est ALIGNABLE — c'est
+    elle que l'écriture retoucherait. Sinon, la semaine que génère la trame `reference`
     envoyée par l'appelant ; sans elle, l'écart est vide."""
 
     model_config = ConfigDict(extra="forbid")
@@ -520,8 +520,15 @@ class SemaineComparee(BaseModel):
     week: SemaineLue
     diff: EcartDeSemaine
     alignable: bool = Field(
-        description="La trame peut se reporter sur la semaine 1 (`alignWeek` de "
-                    "`PUT /base`) : une seule semaine dans le bloc, sans réalisé.")
+        description="La trame peut se reporter sur la semaine 1 du domaine (`alignWeek` "
+                    "de `PUT /base`) : elle existe, l'athlète ne l'a pas commencée, et "
+                    "aucune semaine plus loin ne porte les lignes du domaine.")
+    generable: bool = Field(
+        description="`generate-week` posera les lignes du domaine : sa semaine 1 n'en "
+                    "porte pas encore, et aucune semaine plus loin non plus.")
+    targetWeek: int = Field(
+        ge=1, description="Le numéro, dans le bloc, de la semaine 1 du domaine — celle "
+                          "que la génération et le report visent. Elle peut rester à créer.")
     canPropose: bool = Field(
         description="La rédaction assistée est allumée : `POST /base/proposal` répondra.")
 

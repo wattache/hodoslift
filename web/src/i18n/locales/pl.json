@@ -241,8 +241,8 @@
       "remplacerPar": "Zastąp przez {{nom}}"
     },
     "reporter": {
-      "bouton": "Przenieś na tydzień 1",
-      "explication": "Tydzień 1 nie odpowiada już szablonowi. Na zielono i czerwono: co zmieni przeniesienie."
+      "bouton": "Przenieś na tydzień {{n}}",
+      "explication": "Tydzień {{n}} nie odpowiada już szablonowi. Na zielono i czerwono: co zmieni przeniesienie."
     },
     "ecart": {
       "ajoute": "dodane",
@@ -281,8 +281,8 @@
       "seanceRetiree": "− sesja {{seance}}",
       "ordreSeul": "Zmienia się kolejność wierszy."
     },
-    "genererLaSemaine1": "Wygeneruj tydzień 1",
-    "semaine1NeSeReportePlus": "Tydzień 1 został już wykonany albo blok ma kolejny tydzień: dodaj swoje ćwiczenia ręcznie w tygodniu.",
+    "genererLaSemaine1": "Wygeneruj tydzień {{n}}",
+    "semaine1NeSeReportePlus": "Tydzień {{n}} został już wykonany albo twoje ćwiczenia ciągną się w kolejnym tygodniu: dodaj je ręcznie w tygodniu.",
     "historique": "Historia",
     "incrAbrege": "Przyrost",
     "jour": "Dzień",
@@ -1209,8 +1209,8 @@
     "linkedAccount": "Powiązane konto",
     "notConnected": "Jeszcze niezalogowany",
     "noDay": "— bez dnia",
-    "week1HasSessions": "Tydzień 1 zawiera już twoje ćwiczenia",
-    "generateWeek1": "Wygeneruj tydzień 1",
+    "week1HasSessions": "Tydzień {{n}} zawiera już twoje ćwiczenia",
+    "generateWeek1": "Wygeneruj tydzień {{n}}",
     "trainOk": "Trening OK",
     "noTrainingShort": "Bez treningu",
     "create": "Utwórz",

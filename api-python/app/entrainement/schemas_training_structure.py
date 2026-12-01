@@ -276,7 +276,7 @@ class BaseProposal(BaseModel):
 
 
 class WeekGenerate(BaseModel):
-    """Générer la semaine 1 : les lignes de `natures` que la trame enregistrée produit."""
+    """Générer sa semaine 1, ou prolonger d'une semaine : les lignes de `natures`."""
 
     model_config = ConfigDict(extra="forbid")
 

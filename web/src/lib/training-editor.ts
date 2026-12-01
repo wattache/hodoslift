@@ -75,6 +75,17 @@ function idsDuSousArbre(semaine: WeekEditing): string[] {
   ].filter((id): id is string => !!id);
 }
 
+/** Range la semaine que brokkr rend à SA place : elle remplace celle de même id
+ *  — la semaine que l'autre avait créée, où l'on vient d'ajouter ses lignes —
+ *  ou s'ajoute en fin de bloc. Les patchs en attente sur la remplacée meurent
+ *  avec elle : la réponse la remplace en entier. */
+function remplacerOuAjouter(semaines: WeekEditing[], recue: Week, oublier: (ids: string[]) => void): void {
+  const rang = semaines.findIndex(s => s.id === recue.id);
+  if (rang < 0) { semaines.push(recue); return; }
+  oublier(idsDuSousArbre(semaines[rang]));
+  semaines[rang] = recue;
+}
+
 /** Recharge TOUT ce que l'écran d'entraînement lit — et il lit désormais à trois
  *  endroits (FRE-119).
  *
@@ -199,7 +210,7 @@ export interface TrainingEditor {
    *  serveur la trame de ce bloc-là, au moment du clic. */
   addMacro: (options?: { duplicateFrom?: string }) => Promise<void>;
   addBlock: (options?: { duplicateFrom?: string }) => Promise<void>;
-  addWeek: () => Promise<void>;
+  addWeek: (natures?: ExerciseKind[]) => Promise<void>;
   removeMacro: (index: number) => Promise<void>;
   removeBlock: (index: number) => Promise<void>;
   removeWeek: (index: number) => Promise<void>;
@@ -225,7 +236,7 @@ export interface TrainingEditor {
    *  (coach ou kiné) où l'on travaille. Absent : toutes celles de l'appelant. */
   updateBlockBase: (blockIndex: number, base: BlockBase, natures?: ExerciseKind[]) => Promise<void>;
   generateWeekOneFromBase: (blockIndex: number, natures?: ExerciseKind[]) => Promise<void>;
-  reporterLaTrame: (blockIndex: number, base: BlockBase, natures?: ExerciseKind[]) => Promise<boolean>;
+  reporterLaTrame: (blockIndex: number, base: BlockBase, numero: number, natures?: ExerciseKind[]) => Promise<boolean>;
 
   /** L'arbre ENTIER — vide tant que `arbreComplet` n'est pas demandé.
    *
@@ -994,7 +1005,7 @@ export function useTrainingEditor(
    *
    *  ⚠️ ET LE 1RM N'EST PLUS TRANSMIS, il est LU. C'est ce qui fait enfin
    *  fonctionner l'incrément en pourcentage : il porte sur la Table RM du jour. */
-  const addWeek = useCallback(async () => {
+  const addWeek = useCallback(async (natures?: ExerciseKind[]) => {
     const { macroIndex, blockIndex } = selectionRef.current;
     const macro = macrosRef.current[macroIndex];
     const block = macro?.blocks[blockIndex];
@@ -1007,18 +1018,20 @@ export function useTrainingEditor(
     // facultatif, et le `select({ weekId: res.id })` deux lignes plus bas
     // recevait un `string | undefined` — c'est-à-dire la possibilité de
     // sélectionner « aucune semaine » juste après en avoir créé une.
-    // ⚠️ ET PLUS DE `{}` : la route ne déclare AUCUN corps. En envoyer un
-    // n'avait aucun effet, mais faisait croire à un contrat qui n'existe pas.
-    const res = await appelStructurel(() => api.post<Week>(
-      `/programs/${programId}/blocks/${block.id}/next-week`));
+    // CHACUN PROLONGE SES LIGNES (`natures`) : brokkr crée la semaine, ou les
+    // ajoute dans celle que l'autre a créée le premier — la réponse la rend.
+    const chemin = `/programs/${programId}/blocks/${block.id}/next-week`;
+    const res = await appelStructurel(() => natures
+      ? api.post<Week, WeekGenerate>(chemin, { natures })
+      : api.post<Week>(chemin));
     if (!res) return;
 
     const next = deepClone(macrosRef.current);
-    next[macroIndex].blocks[blockIndex].weeks.push(res);
+    remplacerOuAjouter(next[macroIndex].blocks[blockIndex].weeks, res, oublierPatchs);
     commit(next);
     selectionRef.current.select({ macroId: macro.id, blockId: block.id, weekId: res.id });
     invalidate();
-  }, [appelStructurel, commit, invalidate, programId]);
+  }, [appelStructurel, commit, invalidate, oublierPatchs, programId]);
 
   const removeMacro = useCallback(async (index: number) => {
     const macro = macrosRef.current[index];
@@ -1352,9 +1365,8 @@ export function useTrainingEditor(
       return;
     }
 
-    const remplacee = block.weeks[0];
-    // CHACUN GÉNÈRE SES LIGNES (`natures`) : brokkr crée la semaine si elle
-    // manque, ou pose ces lignes dans celle que l'autre a déjà générée. La
+    // CHACUN GÉNÈRE SES LIGNES (`natures`), dans SA semaine 1 : brokkr la crée
+    // si elle manque, ou pose ces lignes dans celle que l'autre a déjà créée. La
     // réponse est la semaine ENTIÈRE, telle qu'elle existe.
     const chemin = `/programs/${programId}/blocks/${block.id}/generate-week`;
     const res = await appelStructurel(() => natures
@@ -1363,11 +1375,8 @@ export function useTrainingEditor(
     if (!res) return;
     // Les patchs en attente sur la semaine remplacée meurent avec elle : la
     // réponse la remplace en entier, et le report a pu y retirer une séance.
-    if (remplacee) oublierPatchs(idsDuSousArbre(remplacee));
-
     const next = deepClone(macrosRef.current);
-    const semaines = next[macroIndex].blocks[blockIndex].weeks;
-    if (remplacee) semaines[0] = res; else semaines.unshift(res);
+    remplacerOuAjouter(next[macroIndex].blocks[blockIndex].weeks, res, oublierPatchs);
     commit(next);
     selectionRef.current.select({ macroId: macro.id, blockId: block.id, weekId: res.id });
     invalidate();
@@ -1380,7 +1389,7 @@ export function useTrainingEditor(
    *  rejoué plus tard, il porterait sur une semaine que l'athlète a peut-être
    *  entraînée entre-temps. brokkr le refuserait — mais le coach l'apprendrait
    *  après coup, sur une trame qu'il croyait reportée. */
-  const reporterLaTrame = useCallback(async (blockIndex: number, base: BlockBase, natures?: ExerciseKind[]): Promise<boolean> => {
+  const reporterLaTrame = useCallback(async (blockIndex: number, base: BlockBase, numero: number, natures?: ExerciseKind[]): Promise<boolean> => {
     const { macroIndex } = selectionRef.current;
     const macro = macrosRef.current[macroIndex];
     const block = macro?.blocks[blockIndex];
@@ -1390,7 +1399,8 @@ export function useTrainingEditor(
       `/programs/${programId}/blocks/${block.id}/base`, { base, alignWeek: true, ...(natures ? { natures } : {}) }));
     if (res === null) return false;
     // Les lignes que le report retire emportent leurs frappes en attente.
-    if (block.weeks[0]) oublierPatchs(idsDuSousArbre(block.weeks[0]));
+    const visee = block.weeks.find(w => w.weekNumber === numero);
+    if (visee) oublierPatchs(idsDuSousArbre(visee));
     const next = deepClone(macrosRef.current);
     const b = next[macroIndex]?.blocks[blockIndex];
     if (b) b.base = base;

@@ -649,22 +649,147 @@ def test_on_ne_genere_pas_les_lignes_d_un_autre(monde):
     assert _seances(monde) == {}
 
 
-def test_le_second_ne_genere_plus_sur_une_semaine_entrainee(monde):
-    """Poser ses lignes dans la semaine de l'autre passe par le report, donc par
-    ses conditions : une fois la semaine entraînée, il les ajoute à la main.
+def _semaine_de(monde, numero: int) -> dict[str, str]:
+    """nom → id des séances de la semaine `numero` du bloc."""
+    return {nom: str(sid) for nom, sid in monde["pg"].execute(text(
+        "SELECT s.name, s.id FROM training_sessions s JOIN training_weeks w ON w.id = s.week_id "
+        "WHERE w.block_id = CAST(:b AS uuid) AND w.number = :n ORDER BY s.position"),
+        {"b": monde["bloc"], "n": numero}).all()}
 
-    MUTATION QUI ROUGIT : `raison_de_ne_pas_aligner` contournée par la génération."""
+
+def _entamer(monde, seance: str, nom: str) -> None:
+    """L'athlète note un ressenti : la semaine est commencée."""
+    monde["pg"].execute(text(
+        "UPDATE training_exercises SET felt_rpe = '8' WHERE session_id = CAST(:s AS uuid) AND name = :n"),
+        {"s": seance, "n": nom})
+
+
+def test_le_kine_qui_arrive_apres_une_semaine_entamee_commence_a_la_suivante(monde):
+    """LA SEMAINE 1 DU KINÉ suit la dernière que l'athlète a commencée. Il la
+    crée s'il est le premier : aux dates qui suivent, dans les séances du coach,
+    avec ses seules lignes. La semaine entamée ne bouge pas.
+
+    MUTATIONS QUI ROUGISSENT : la semaine 1 du kiné prise au rang 0 comme celle
+    du coach (409, ou ses lignes posées dans la semaine entamée) ; la semaine
+    créée avec les lignes du coach recopiées."""
     _les_deux_trames(monde)
     assert _generer_par(monde, _COACH).status_code == 201
-    j1 = _seances(monde)["J1"]
-    monde["pg"].execute(text(
-        "UPDATE training_exercises SET felt_rpe = '8' WHERE session_id = CAST(:s AS uuid) AND name = 'SQUAT'"),
-        {"s": j1})
+    s1 = _semaine_de(monde, 1)["J1"]
+    _entamer(monde, s1, "SQUAT")
+    avant = _lignes_de(monde, s1)
 
     r = _generer_par(monde, _KINE)
+    assert r.status_code == 201, r.text[:300]
+    assert (r.json()["weekNumber"], r.json()["startDate"], r.json()["endDate"]) == (2, "2026-09-14", "2026-09-20")
+    assert _lignes_de(monde, s1) == avant
+    assert [(n, k) for n, k, _ in _lignes_de(monde, _semaine_de(monde, 2)["J1"])] == [("LEG CURL", "rehab")]
+
+
+
+def test_des_repetitions_notees_sans_ressenti_ouvrent_la_semaine(monde):
+    """Commencée dès que l'athlète a noté QUELQUE CHOSE : des répétitions sans RPE
+    suffisent, même si la trace du suivi ne les voit pas.
+
+    MUTATION QUI ROUGIT : `_commencee` réduite à la trace (le kiné vise la semaine 1)."""
+    _les_deux_trames(monde)
+    assert _generer_par(monde, _COACH).status_code == 201
+    monde["pg"].execute(text(
+        "UPDATE training_exercises SET reps_done = '5' WHERE session_id = CAST(:s AS uuid) AND name = 'SQUAT'"),
+        {"s": _semaine_de(monde, 1)["J1"]})
+    apercu = _apercu(monde, _KINE, _trame_du_kine(("LEG CURL", "J1")))
+    assert (apercu["targetWeek"], apercu["generable"]) == (2, True)
+
+
+def test_le_coach_garde_la_semaine_1_du_bloc_meme_entamee(monde):
+    """La semaine 1 du COACH est celle du bloc : sa trame la date et en fixe les
+    séances. Le kiné l'a créée, l'athlète l'a entamée : le coach n'y génère plus,
+    et ne glisse pas en semaine 2 pour autant.
+
+    MUTATION QUI ROUGIT : la règle du kiné appliquée au coach (201, une semaine 2)."""
+    _les_deux_trames(monde)
+    assert _generer_par(monde, _KINE).status_code == 201
+    _entamer(monde, _semaine_de(monde, 1)["J1"], "LEG CURL")
+
+    refus = _generer_par(monde, _COACH)
+    assert refus.status_code == 409, refus.text[:300]
+    assert refus.json()["code"] == "semaine_non_alignable"
+    assert _semaines(monde) == 1
+    apercu = _apercu(monde, _COACH, _trame())
+    assert (apercu["targetWeek"], apercu["generable"], apercu["alignable"]) == (1, False, False)
+
+
+def test_le_kine_pose_ses_lignes_dans_la_semaine_que_le_coach_a_deja_creee(monde):
+    """La semaine qui suit l'entamée existe déjà : le kiné y AJOUTE ses lignes, en
+    tête, au lieu d'en créer une de plus. Puis il reporte sa trame sur ELLE.
+
+    MUTATION QUI ROUGIT : `aligner_la_semaine_1` qui vise toujours la semaine 1 du bloc."""
+    _les_deux_trames(monde)
+    assert _generer_par(monde, _COACH).status_code == 201
+    _entamer(monde, _semaine_de(monde, 1)["J1"], "SQUAT")
+    assert client_de(_COACH).post(f"/programs/p1/blocks/{monde['bloc']}/next-week", headers=AUTH).status_code == 201
+
+    apercu = _apercu(monde, _KINE, _trame_du_kine(("LEG CURL", "J1")))
+    assert (apercu["targetWeek"], apercu["generable"]) == (2, True)
+    assert _generer_par(monde, _KINE).status_code == 201
+    assert _semaines(monde) == 2
+    s2 = _semaine_de(monde, 2)["J1"]
+    assert [n for n, _, _ in _lignes_de(monde, s2)] == ["LEG CURL", "SQUAT", "CURL"]
+
+    apercu = _apercu(monde, _KINE, _trame_du_kine(("ROWING", "J1")))
+    assert (apercu["targetWeek"], apercu["generable"], apercu["alignable"]) == (2, False, True)
+    assert _ecrire(monde, _KINE, _trame_du_kine(("ROWING", "J1")), alignWeek=True).status_code == 200
+    assert [n for n, _, _ in _lignes_de(monde, s2)] == ["ROWING", "SQUAT", "CURL"]
+    assert [n for n, _, _ in _lignes_de(monde, _semaine_de(monde, 1)["J1"])] == ["SQUAT", "CURL"]
+
+
+def test_plus_semaine_ne_prolonge_que_les_lignes_de_celui_qui_appuie(monde):
+    """DEUX PROGRAMMATIONS INDÉPENDANTES dans des semaines communes. Le premier à
+    appuyer sur « + Semaine » la crée avec SES lignes ; l'autre y ajoute les
+    siennes au lieu d'en créer une de plus. Le coach ne recopie plus le kiné.
+
+    MUTATIONS QUI ROUGISSENT : `semaine_suivante` sur le bloc entier (le coach
+    recopie le kiné) ; la semaine suivante toujours créée (une semaine 3 de trop)."""
+    _les_deux_trames(monde)
+    assert _generer_par(monde, _COACH).status_code == 201
+    assert _generer_par(monde, _KINE).status_code == 201
+
+    def plus_semaine(uid: str):
+        r = client_de(uid).post(f"/programs/p1/blocks/{monde['bloc']}/next-week", headers=AUTH)
+        assert r.status_code == 201, r.text[:300]
+        return r.json()
+
+    assert [l["name"] for l in plus_semaine(_COACH)["sessions"][0]["exercises"]] == ["SQUAT", "CURL"]
+    lue = plus_semaine(_KINE)
+    assert lue["weekNumber"] == 2 and _semaines(monde) == 2
+    assert [l["name"] for l in lue["sessions"][0]["exercises"]] == ["LEG CURL", "SQUAT", "CURL"]
+
+    # Dans l'autre ordre : le kiné crée, le coach ajoute.
+    assert [l["name"] for l in plus_semaine(_KINE)["sessions"][0]["exercises"]] == ["LEG CURL"]
+    assert [l["name"] for l in plus_semaine(_COACH)["sessions"][0]["exercises"]] == ["LEG CURL", "SQUAT", "CURL"]
+    assert _semaines(monde) == 3
+
+    # La semaine 1 de chacun est suivie de ses lignes : la trame ne s'y reporte plus.
+    j1 = _semaine_de(monde, 1)["J1"]
+    avant = _lignes_de(monde, j1)
+    r = _ecrire(monde, _KINE, _trame_du_kine(("ROWING", "J1")), alignWeek=True)
     assert r.status_code == 409, r.text[:300]
     assert r.json()["code"] == "semaine_non_alignable"
-    assert [n for n, _, _ in _lignes_de(monde, j1)] == ["SQUAT", "CURL"]
+    assert _lignes_de(monde, j1) == avant
+
+
+def test_le_kine_qui_ne_prolonge_pas_arrete_ses_exercices(monde):
+    """Le coach prolonge seul : la semaine 2 n'a que ses lignes, et le kiné garde
+    sa semaine 1 — sa trame s'y reporte encore.
+
+    MUTATION QUI ROUGIT : « suivie » comptée sur les lignes de tout le monde."""
+    _les_deux_trames(monde)
+    assert _generer_par(monde, _COACH).status_code == 201
+    assert _generer_par(monde, _KINE).status_code == 201
+    assert client_de(_COACH).post(f"/programs/p1/blocks/{monde['bloc']}/next-week", headers=AUTH).status_code == 201
+    assert [n for n, _, _ in _lignes_de(monde, _semaine_de(monde, 2)["J1"])] == ["SQUAT", "CURL"]
+
+    assert _ecrire(monde, _KINE, _trame_du_kine(("ROWING", "J1")), alignWeek=True).status_code == 200
+    assert [n for n, _, _ in _lignes_de(monde, _semaine_de(monde, 1)["J1"])] == ["ROWING", "SQUAT", "CURL"]
 
 
 # --------------------------------------------------------------------------- #
@@ -763,30 +888,6 @@ def test_le_kine_genere_le_premier_sur_deux_jours_et_le_coach_remplit_les_memes_
     assert _seances(monde) == nees
     assert [n for n, _, _ in _lignes_de(monde, nees["J1"])] == ["LEG CURL", "SQUAT", "CURL"]
     assert [n for n, _, _ in _lignes_de(monde, nees["J2"])] == ["SQUAT"]
-
-
-def test_la_semaine_suivante_recopie_les_deux_et_la_trame_ne_se_reporte_plus(monde):
-    """La semaine 2 recopie la semaine 1 — les lignes des deux —, pas la trame.
-    Dès lors ni l'un ni l'autre ne reporte : le refus emporte l'écriture de la
-    trame, qui ne reste pas seule en avance sur des semaines qu'elle ne suit plus.
-
-    MUTATION QUI ROUGIT : la condition « une seule semaine » retirée de
-    `raison_de_ne_pas_aligner`."""
-    _les_deux_trames(monde)
-    assert _generer_par(monde, _COACH).status_code == 201
-    assert _generer_par(monde, _KINE).status_code == 201
-    r = client_de(_COACH).post(f"/programs/p1/blocks/{monde['bloc']}/next-week", headers=AUTH)
-    assert r.status_code == 201, r.text[:300]
-    assert [l["name"] for l in r.json()["sessions"][0]["exercises"]] == ["LEG CURL", "SQUAT", "CURL"]
-
-    j1 = _seances(monde)["J1"]
-    avant = _lignes_de(monde, j1)
-    r = _ecrire(monde, _KINE, _trame_du_kine(("ROWING", "J1")), alignWeek=True)
-    assert r.status_code == 409, r.text[:300]
-    assert r.json()["code"] == "semaine_non_alignable"
-    assert _accessoires(monde) == [("LEG CURL", "rehab"), ("CURL", "training")]
-    assert _lignes_de(monde, j1) == avant
-    assert _apercu(monde, _KINE, _trame_du_kine(("ROWING", "J1")))["alignable"] is False
 
 
 def test_un_bi_set_reste_lie_quand_ses_lignes_rejoignent_la_semaine_de_l_autre(monde):

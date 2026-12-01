@@ -6766,7 +6766,7 @@
           "training"
         ],
         "summary": "Replace Base",
-        "description": "Remplace, dans la BASE, les lignes de l'appelant — et redate les semaines du bloc.\n\nLes lignes sont supprimées puis réinsérées : leur identité est leur position,\nelles n'ont pas de clé propre côté client. Celles d'une autre nature que les\nsiennes (`natures`, `perimetre.natures_visees`) ne sont ni écrites ni effacées.\n\nAvec `alignWeek`, la semaine 1 est reportée sur la trame qui vient d'être\nécrite : elle redevient ce que la trame génère, en gardant l'identité de ses\nlignes.\n\nRaises:\n    ErreurMetier: `nature_reservee` (403) ; `semaine_non_alignable` (409),\n        sous `alignWeek` seulement — et la trame n'est alors pas écrite non plus.",
+        "description": "Remplace, dans la BASE, les lignes de l'appelant — et redate les semaines du bloc.\n\nLes lignes sont supprimées puis réinsérées : leur identité est leur position,\nelles n'ont pas de clé propre côté client. Celles d'une autre nature que les\nsiennes (`natures`, `perimetre.natures_visees`) ne sont ni écrites ni effacées.\n\nAvec `alignWeek`, la semaine 1 du domaine (`semaine_du_domaine`) est reportée\nsur la trame qui vient d'être écrite : elle redevient ce que la trame génère,\nen gardant l'identité de ses lignes.\n\nRaises:\n    ErreurMetier: `nature_reservee` (403) ; `semaine_non_alignable` (409),\n        sous `alignWeek` seulement — et la trame n'est alors pas écrite non plus.",
         "operationId": "replace_base_programs__program_id__blocks__block_id__base_put",
         "security": [
           {
@@ -7838,7 +7838,7 @@
           "training"
         ],
         "summary": "Generate Week",
-        "description": "Pose dans la SEMAINE 1 les lignes de l'appelant que la BASE ENREGISTRÉE\ngénère, et rend la semaine.\n\nUn ordre, une transaction : la réponse est la semaine telle qu'elle EXISTE,\nrelue par le chemin de lecture.\n\n⚠️ CHACUN GÉNÈRE SES LIGNES (`perimetre.natures_visees`), dans l'ordre qu'il\nveut. Le premier crée la semaine et TOUTES les séances de la trame ; le\nsecond y pose les siennes par le report (`aligner_la_semaine_1`), qui ne\ntouche pas à celles de l'autre.\n\n⚠️ La garde de FRE-84 s'applique à ce que l'appelant écrit : on ne génère pas\nsur une semaine qui porte déjà une ligne de ses natures (cf. `replace_week_content`).\n\nRaises:\n    ErreurMetier: `nature_reservee` (403) ; `semaine_deja_remplie` (409) ;\n        `semaine_non_alignable` (409), quand la semaine tient déjà les séances\n        de l'autre et ne se reporte plus ; `base_sans_dates` (409) par\n        `metier.exiger_les_dates_de_s1`.",
+        "description": "Pose dans la semaine 1 de l'appelant les lignes que la BASE ENREGISTRÉE\ngénère pour lui, et rend cette semaine.\n\nUn ordre, une transaction : la réponse est la semaine telle qu'elle EXISTE,\nrelue par le chemin de lecture.\n\n⚠️ CHACUN GÉNÈRE SES LIGNES (`perimetre.natures_visees`), dans SA semaine 1\n(`semaine_du_domaine`) : la semaine 1 du bloc pour le coach, la première que\nl'athlète n'a pas commencée pour le kiné. Le premier à l'atteindre la crée —\naux dates du bloc, avec les séances de la précédente ; l'autre y pose les\nsiennes par le report, sans toucher à celles du premier.\n\n⚠️ La garde de FRE-84 s'applique à ce que l'appelant écrit : on ne génère pas\nsur une semaine qui porte déjà une ligne de ses natures (cf. `replace_week_content`).\n\nRaises:\n    ErreurMetier: `nature_reservee` (403) ; `semaine_deja_remplie` (409) ;\n        `semaine_non_alignable` (409), quand l'athlète a commencé la semaine 1\n        du coach, ou qu'une semaine plus loin porte déjà ces lignes ;\n        `base_sans_dates` (409) par `metier.exiger_les_dates_de_s1`.",
         "operationId": "generate_week_programs__program_id__blocks__block_id__generate_week_post",
         "security": [
           {
@@ -7952,7 +7952,7 @@
           "training"
         ],
         "summary": "Create Next Week",
-        "description": "Ajoute au bloc la semaine qui SUIT la dernière, et la rend.\n\nRéalisé vidé, incréments appliqués, charges effacées là où rien ne les fait\nprogresser : le calcul vit dans `semaine_suivante.py`. Aucun 1RM n'est lu.",
+        "description": "Prolonge d'une semaine les lignes de l'appelant, et rend la semaine qui les reçoit.\n\nRéalisé vidé, incréments appliqués, charges effacées là où rien ne les fait\nprogresser : le calcul vit dans `semaine_suivante.py`. Aucun 1RM n'est lu.\n\n⚠️ CHACUN PROLONGE SES LIGNES (`perimetre.natures_visees`) : la semaine qui\nsuit la dernière où il en a. Le premier à l'atteindre la crée, avec les\nséances de la précédente ; l'autre y AJOUTE les siennes au lieu d'en créer\nune de plus. Le coach ne recopie donc plus les exercices du kiné : un kiné\nqui ne prolonge pas les siens les arrête là.",
         "operationId": "create_next_week_programs__program_id__blocks__block_id__next_week_post",
         "security": [
           {
@@ -7979,6 +7979,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/WeekGenerate"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "description": "Successful Response",
@@ -22217,7 +22234,18 @@
           "alignable": {
             "type": "boolean",
             "title": "Alignable",
-            "description": "La trame peut se reporter sur la semaine 1 (`alignWeek` de `PUT /base`) : une seule semaine dans le bloc, sans réalisé."
+            "description": "La trame peut se reporter sur la semaine 1 du domaine (`alignWeek` de `PUT /base`) : elle existe, l'athlète ne l'a pas commencée, et aucune semaine plus loin ne porte les lignes du domaine."
+          },
+          "generable": {
+            "type": "boolean",
+            "title": "Generable",
+            "description": "`generate-week` posera les lignes du domaine : sa semaine 1 n'en porte pas encore, et aucune semaine plus loin non plus."
+          },
+          "targetWeek": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Targetweek",
+            "description": "Le numéro, dans le bloc, de la semaine 1 du domaine — celle que la génération et le report visent. Elle peut rester à créer."
           },
           "canPropose": {
             "type": "boolean",
@@ -22231,10 +22259,12 @@
           "week",
           "diff",
           "alignable",
+          "generable",
+          "targetWeek",
           "canPropose"
         ],
         "title": "SemaineComparee",
-        "description": "L'aperçu d'une trame, et son écart avec la semaine de référence.\n\nLa référence est la semaine 1 quand elle est ALIGNABLE — c'est elle que\nl'écriture retoucherait. Sinon, la semaine que génère la trame `reference`\nenvoyée par l'appelant ; sans elle, l'écart est vide."
+        "description": "L'aperçu d'une trame, et son écart avec la semaine de référence.\n\nLa référence est la semaine 1 du domaine quand elle est ALIGNABLE — c'est\nelle que l'écriture retoucherait. Sinon, la semaine que génère la trame `reference`\nenvoyée par l'appelant ; sans elle, l'écart est vide."
       },
       "SemaineDObjectif": {
         "properties": {
@@ -24322,7 +24352,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "WeekGenerate",
-        "description": "Générer la semaine 1 : les lignes de `natures` que la trame enregistrée produit."
+        "description": "Générer sa semaine 1, ou prolonger d'une semaine : les lignes de `natures`."
       },
       "WeekPatch": {
         "properties": {
