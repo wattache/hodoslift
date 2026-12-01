@@ -777,6 +777,35 @@ def test_plus_semaine_ne_prolonge_que_les_lignes_de_celui_qui_appuie(monde):
     assert _lignes_de(monde, j1) == avant
 
 
+def test_qui_porte_les_deux_roles_prolonge_le_domaine_qu_il_annonce(monde):
+    """LE RÔLE COMBINÉ (William) : « + Semaine » en mode Coach ne prolonge que
+    l'entraînement, en mode Kiné que le rehab — chacun dans la même semaine 2.
+    Et un kiné n'annonce pas l'entraînement.
+
+    MUTATION QUI ROUGIT : `create_next_week` qui ignore `natures` (le mode Coach
+    recopie aussi la ligne kiné)."""
+    _assigner(monde, _COACH)
+    base = _trame()
+    base["accessories"].append(_accessoire("LEG CURL", "J1", kind="rehab"))
+    assert _ecrire(monde, _COACH, base).status_code == 200
+    assert _generer_par(monde, _COACH).status_code == 201
+
+    def plus_semaine(uid: str, natures: list[str]):
+        return client_de(uid).post(f"/programs/p1/blocks/{monde['bloc']}/next-week", headers=AUTH,
+                                   json={"natures": natures})
+
+    r = plus_semaine(_COACH, ["training", "warmup"])
+    assert r.status_code == 201, r.text[:300]
+    assert [n for n, _, _ in _lignes_de(monde, _semaine_de(monde, 2)["J1"])] == ["SQUAT", "CURL"]
+    assert plus_semaine(_COACH, ["rehab"]).status_code == 201
+    assert _semaines(monde) == 2
+    assert [n for n, _, _ in _lignes_de(monde, _semaine_de(monde, 2)["J1"])] == ["LEG CURL", "SQUAT", "CURL"]
+
+    _assigner(monde, _KINE)
+    _refuse(plus_semaine(_KINE, ["training"]))
+    assert _semaines(monde) == 2
+
+
 def test_le_kine_qui_ne_prolonge_pas_arrete_ses_exercices(monde):
     """Le coach prolonge seul : la semaine 2 n'a que ses lignes, et le kiné garde
     sa semaine 1 — sa trame s'y reporte encore.
