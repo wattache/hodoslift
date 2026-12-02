@@ -415,7 +415,14 @@ def ecrire_la_base(conn, block_id: str, base, natures: frozenset[str]) -> None:
 
     ⚠️ LA MÉTA EST AU COACH : la répartition des jours et les dates décident des
     séances. Elle ne s'écrit que si `training` est dans la portée.
+
+    ⚠️ UNE ÉCRITURE DE TRAME À LA FOIS, PAR BLOC. Le remplacement est un DELETE
+    puis des INSERT : deux écritures simultanées ne voient pas les lignes l'une
+    de l'autre, et la seconde réinsère les siennes À CÔTÉ de celles de la
+    première — la trame en double. Le verrou sur le bloc les met en file.
     """
+    conn.execute(text("SELECT 1 FROM training_blocks WHERE id = CAST(:id AS uuid) "
+                      "FOR NO KEY UPDATE"), {"id": block_id})
     if "training" in natures:
         conn.execute(text(
             "UPDATE training_blocks SET day_split = CAST(:ds AS jsonb), "
