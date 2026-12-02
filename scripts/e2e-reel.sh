@@ -43,6 +43,27 @@ mkdir -p "$LOGS"
 
 ecoute() { lsof -t -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1; }
 
+# ── LE VERROU SE LIT ICI, AVANT TOUT ─────────────────────────────────────────
+#
+# ⚠️ UNE CAMPAGNE EN COURS NE SE DÉRANGE PAS. Ce script ressème les comptes et le
+#    terrain de jeu, et redémarre brokkr-e2e s'il le juge périmé : tout cela
+#    tombe sur le bac à sable PARTAGÉ. Playwright pose bien un verrou
+#    (`web/e2e-reel/verrou.ts`), mais seulement à son démarrage — après ces
+#    étapes. Un second lancement était donc refusé trop tard, une fois les
+#    données de la campagne en cours rejouées sous ses pieds. `--arret` passe
+#    par la même porte : couper l'émulateur et brokkr-e2e d'une campagne qui
+#    tourne la fait tomber tout autant.
+VERROU="${LOGS}/verrou"
+campagne_en_cours() {
+  [ -f "${VERROU}" ] || return 1
+  pid_campagne=$(cat "${VERROU}" 2>/dev/null || true)
+  [ -n "${pid_campagne}" ] && kill -0 "${pid_campagne}" 2>/dev/null
+}
+if campagne_en_cours; then
+  echo "⛔ un harnais réel tourne déjà (pid ${pid_campagne}) : rien n'est touché. Attendre qu'il finisse."
+  exit 1
+fi
+
 if [ "${1:-}" = "--arret" ]; then
   for port in 9099 "$PORT_BROKKR"; do
     pid=$(lsof -t -iTCP:"$port" -sTCP:LISTEN 2>/dev/null || true)

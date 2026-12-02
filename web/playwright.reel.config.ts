@@ -38,7 +38,13 @@ export default defineConfig({
   // navigator.language, et Chromium parle en-US par défaut. Sans ça, les specs
   // ne tiennent que sur les libellés codés en dur en français — ceux qui
   // passent par i18n (« Rép. réelles ») deviennent introuvables.
-  use: { baseURL: 'http://localhost:5200', locale: 'fr-FR', trace: 'retain-on-failure' },
+  use: {
+    baseURL: 'http://localhost:5200', locale: 'fr-FR', trace: 'retain-on-failure',
+    // ⚠️ HERMÉTIQUE PAR CONSTRUCTION : le navigateur ne résout pas l'hôte de
+    // Google Identity Services. Un test qui dépendrait du vrai Google échoue
+    // tout de suite, au lieu de passer selon le réseau du jour.
+    launchOptions: { args: ['--host-resolver-rules=MAP accounts.google.com ~NOTFOUND'] },
+  },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
     // Une config Firebase COMPLÈTE (donc pas de mode mock) mais pointée sur
@@ -53,16 +59,17 @@ export default defineConfig({
       VITE_FIREBASE_PROJECT_ID: 'french-forge-600',
       VITE_AUTH_EMULATOR_HOST: EMULATEUR,
       VITE_BROKKR_URL: BROKKR,
-      // ⚠️ PAS DE BOUTON GIS DANS LE HARNAIS. `VITE_GOOGLE_CLIENT_ID` vit dans
-      // `.env.local` et fait rendre le bouton Google Identity Services — qui
-      // parle au VRAI Google, dans un test censé être hermétique. Deux dégâts :
-      // l'écran cesse d'être déterministe (le libellé du bouton de repli change
-      // selon que le script GIS a rendu ou non), et un chemin de connexion
-      // inutilisable en test s'ajoute à côté de celui qu'on veut éprouver.
+      // ⚠️ LA VOIE PRINCIPALE DU PRODUIT, SANS LE VRAI GOOGLE. Un identifiant
+      // client fait monter le bouton Google Identity Services, donc la chaîne
+      // que la production emprunte : script de Google → `loginWithIdToken` →
+      // `signInWithCredential`. Le script, lui, n'est jamais celui de Google :
+      // `seConnecter` (aides.ts) sert un double à sa place, et le navigateur ne
+      // sait pas joindre `accounts.google.com` (`launchOptions` plus haut). Un
+      // écran de connexion ouvert sans le double reste donc déterministe : le
+      // script échoue, il n'offre que le bouton de secours.
       //
-      // Vide, donc `gisRendu` reste faux et l'écran n'offre que la popup — le
-      // chemin que ces specs traversent réellement.
-      VITE_GOOGLE_CLIENT_ID: '',
+      // La valeur est factice : elle ne sert qu'à dire « le bouton existe ».
+      VITE_GOOGLE_CLIENT_ID: 'harnais-pas-un-vrai-client',
     },
   },
 });

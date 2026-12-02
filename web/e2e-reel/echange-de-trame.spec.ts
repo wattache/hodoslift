@@ -43,8 +43,8 @@ test('le deuxième message retouche la proposition, et « Abandonner » referme 
   await poserUneBase(bloc.id, TRAME);
 
   await seConnecter(page);
-  // ⚠️ Les interceptions se posent APRÈS la connexion : une route sur la page
-  // en change le chargement, et la popup de l'émulateur y est sensible.
+  // ⚠️ Les interceptions se posent APRÈS la connexion : elles ne doivent
+  // couvrir que ce que la spec observe.
   await page.route('**/base/week-diff', async route => {
     const reponse = await route.fetch();
     await route.fulfill({ response: reponse, json: { ...(await reponse.json()), canPropose: true } });

@@ -98,10 +98,9 @@ test('une édition NON ACQUITTÉE n’est jamais écrasée par le resync', async
   await modeCoach(page);
   await page.getByRole('button', { name: /Éditer la BASE|Edit the block template/ }).click();
 
-  // ⚠️ L'INTERCEPTION SE POSE ICI, pas avant `seConnecter` : installée dès
-  // l'ouverture, elle perturbait la popup d'authentification de l'émulateur et
-  // le test échouait avant d'avoir rien éprouvé. La retenue ne doit couvrir que
-  // l'instant qu'on veut observer.
+  // ⚠️ L'INTERCEPTION SE POSE ICI, pas avant `seConnecter` : la retenue ne doit
+  // couvrir que l'instant qu'on veut observer, pas la connexion ni l'ouverture
+  // de l'éditeur.
   await page.route('**/blocks/*/base', async route => {
     await new Promise(r => setTimeout(r, 2000));
     await route.continue();

@@ -68,8 +68,13 @@ le lancement de tous les jours.
   sont codés en dur en français ;
 - le reporter est `list` : le rapport HTML par défaut **sert le rapport après un
   échec et bloque** le terminal — mortel pour un script ou une CI ;
-- la popup de connexion peut ne jamais venir si le clic part avant l'init du SDK
-  Firebase : `seConnecter` re-clique au lieu d'attendre 30 s un événement mort.
+- la connexion passe par la voie PRINCIPALE du produit, pas par la popup de
+  secours : `seConnecter` sert un double du script de Google, qui rend à l'app un
+  jeton que l'émulateur accepte ; `loginWithIdToken` fait le reste. La popup de
+  l'émulateur dépendait d'un script chargé chez Google et restait parfois
+  bloquée — le navigateur du harnais ne sait plus joindre Google du tout ;
+- le script lit le verrou AVANT de ressemer : lancé pendant une campagne, il
+  refuse sans rien toucher, `--arret` compris.
 ```
 (l'ancien lancement en quatre terminaux reste possible, cf. l'historique git)
 ```

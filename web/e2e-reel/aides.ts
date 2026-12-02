@@ -183,54 +183,73 @@ function ecrireLaSession(page: Page, records: EnregistrementSession[]): Promise<
 
 /** ⚠️ UNE SEULE VRAIE CONNEXION PAR COMPTE, POUR TOUTE LA CAMPAGNE (FRE-164).
  *
- *  Le geste de connexion était le seul point instable du harnais : 10 specs sur
- *  71 rouges le 09/09, toutes sur la popup de l'émulateur, aucune sur une
- *  assertion métier. Rejouées en isolé, elles repassaient au vert — ce n'est
- *  pas un sous-ensemble de specs fragiles, c'est le geste lui-même, répété
- *  soixante-douze fois.
- *
- *  ⚠️ ET CE QU'ON RÉPÉTAIT N'EST PAS DU PRODUIT. La popup de l'émulateur est un
- *  écran de choix de compte qui remplace celui de Google : la cliquer éprouve
- *  l'UI d'un DOUBLE de test. Ce que le produit fait, lui — `signInWithPopup`,
- *  le jeton qui revient, `onAuthStateChanged`, l'en-tête `Authorization` —
- *  reste traversé À CHAQUE PREMIÈRE connexion de chaque compte.
- *
- *  Le cache ne remplace donc pas la voie réelle, il arrête de la répéter : 4
- *  connexions au lieu de 72. Une connexion cassée reste rouge, une seule fois
- *  et bruyamment, au lieu de rougir au hasard dans dix specs sans rapport. */
+ *  La première connexion d'un compte traverse le produit ; les suivantes
+ *  rejouent sa session. Le cache ne remplace pas la voie réelle, il arrête de la
+ *  répéter : 4 connexions au lieu d'une par spec. Une connexion cassée reste
+ *  rouge, une seule fois et bruyamment, au lieu de rougir au hasard dans dix
+ *  specs sans rapport. */
 const SESSIONS = new Map<string, EnregistrementSession[]>();
 
-/** Connexion réelle : l'app appelle `signInWithPopup`, l'émulateur sert son
- *  écran de choix de compte, on clique le compte de test.
+/** LE DOUBLE DU SCRIPT DE GOOGLE (`accounts.google.com/gsi/client`).
  *
- *  On passe par la popup et non par une session injectée : c'est le chemin que
- *  l'app emprunte vraiment — `signInWithPopup` → `currentUser.getIdToken()` →
- *  en-tête `Authorization` → `verify_id_token`. Injecter une session testerait
- *  notre injection, pas le produit. */
-export async function seConnecter(page: Page, compte: { email: string } = COACH): Promise<void> {
+ *  En production, la voie principale de connexion est le bouton Google Identity
+ *  Services : le script de Google rend à la page un jeton d'identité, que l'app
+ *  passe à `loginWithIdToken` → `signInWithCredential`. Ce double tient la place
+ *  du script, et de lui SEUL : il garde la fonction de rappel que l'app lui
+ *  confie, et le harnais l'appelle avec un jeton que l'émulateur accepte.
+ *
+ *  ⚠️ TOUT CE QUI SUIT LE RAPPEL EST LE PRODUIT : `loginWithIdToken`,
+ *  `signInWithCredential`, `onAuthStateChanged`, `getIdToken()`, l'en-tête
+ *  `Authorization`, `verify_id_token`.
+ *
+ *  ⚠️ PLUS DE POPUP. Le harnais passait par la voie de SECOURS (`signInWithPopup`)
+ *  et cliquait l'écran de choix de compte de l'émulateur — un double, lui aussi,
+ *  mais qui dépend d'un script chargé chez Google (`apis.google.com/js/api.js`)
+ *  par une iframe relais : elle restait parfois bloquée, le compte était choisi
+ *  et personne ne l'écoutait. C'était le seul point instable du harnais, et il
+ *  tenait à un réseau que ces tests n'ont pas à toucher. */
+const SCRIPT_GOOGLE = 'https://accounts.google.com/gsi/client';
+const DOUBLE_GOOGLE = `
+  window.google = { accounts: { id: {
+    initialize: function (reglage) { window.__rappelGoogle = reglage.callback; },
+    renderButton: function (conteneur) { conteneur.textContent = 'Google (double du harnais)'; },
+  } } };
+`;
+
+async function poserLeDoubleDeGoogle(page: Page): Promise<void> {
+  await page.route(SCRIPT_GOOGLE, route =>
+    route.fulfill({ contentType: 'text/javascript', body: DOUBLE_GOOGLE }));
+}
+
+/** Connexion réelle, par la voie principale du produit : le « script de Google »
+ *  rend un jeton d'identité, l'app en fait une session.
+ *
+ *  On ne passe pas par une session fabriquée à la main : ce serait éprouver
+ *  notre fabrication, pas le produit. Le jeton est celui que `jeton()` donne déjà
+ *  à l'émulateur pour les appels directs — même compte, même identité. */
+export async function seConnecter(
+  page: Page, compte: { sub: string; email: string } = COACH,
+): Promise<void> {
+  // ⚠️ LE DOUBLE SE POSE AVANT TOUT CHARGEMENT, rejeu compris : sans lui l'écran
+  // de connexion irait chercher le vrai script, que le harnais rend injoignable
+  // (`playwright.reel.config.ts`) — l'écran resterait lisible, mais sans rappel.
+  await poserLeDoubleDeGoogle(page);
+
   const enCache = SESSIONS.get(compte.email);
   if (enCache?.length && await rejouerLaSession(page, compte, enCache)) return;
 
   await page.goto('/');
-  let p = await choisirLeCompte(page, compte);
+  // Le rappel n'existe qu'une fois l'écran de connexion monté et le « script »
+  // chargé : c'est LE signal que l'app est prête à recevoir un jeton.
+  await page.waitForFunction(
+    () => typeof (window as unknown as { __rappelGoogle?: unknown }).__rappelGoogle === 'function',
+    null, { timeout: 15_000 });
+  await page.evaluate(
+    jetonGoogle => (window as unknown as { __rappelGoogle: (r: { credential: string }) => void })
+      .__rappelGoogle({ credential: jetonGoogle }),
+    JSON.stringify({ sub: compte.sub, email: compte.email }));
 
-  // ⚠️ UNE REPRISE, SUR UNE PAGE NEUVE. La popup rend le compte choisi par
-  // l'iframe relais de l'émulateur (`/emulator/auth/iframe`), dans la page de
-  // l'app. Dans le Chromium de Playwright, cette iframe reste parfois bloquée
-  // en `readyState: loading`, sans `gapi`, alors que le net-log montre sa
-  // requête `api.js` servie en 200 : le compte est choisi, personne ne
-  // l'écoute, et la popup ne se ferme jamais. Environ une campagne sur deux
-  // trébuchait ainsi, surtout à froid, en tête de campagne, où deux essais de
-  // suite pouvaient échouer. Recharger crée une iframe neuve ; le chemin du
-  // produit reste le même.
-  for (let reprise = 0; reprise < 2 && !p.isClosed(); reprise++) {
-    test.info().setTimeout(test.info().timeout + 15_000);
-    await p.close();
-    await page.goto('/');
-    p = await choisirLeCompte(page, compte);
-  }
-
-  await attendreLApp(page, compte, p);
+  await attendreLApp(page, compte);
 
   // ⚠️ ON NE GARDE QUE CE QUI A MARCHÉ. La lecture vient APRÈS l'attente : une
   // session capturée avant que l'app ne confirme serait un cache empoisonné,
@@ -238,63 +257,8 @@ export async function seConnecter(page: Page, compte: { email: string } = COACH)
   SESSIONS.set(compte.email, await lireLaSession(page));
 }
 
-/** Ouvre la popup de l'émulateur et y choisit le compte. Rend la popup : fermée
- *  si l'émulateur a rendu son jeton, encore ouverte sinon. */
-async function choisirLeCompte(page: Page, compte: { email: string }): Promise<Page> {
-  // Le clic peut partir AVANT que le SDK Firebase n'ait fini de s'initialiser :
-  // `signInWithPopup` n'est alors pas appelé et aucune popup ne vient. On
-  // re-clique tant qu'elle n'apparaît pas, plutôt que d'attendre 30 s un
-  // événement qui ne viendra jamais.
-  //
-  // ⚠️ LE CLIC D'ESSAI D'ABORD. L'animation d'ouverture (`#open`, `index.html`)
-  // couvre le bouton plusieurs secondes : un clic réel attendait sa fin et
-  // partait APRÈS l'expiration de l'attente de popup. Le harnais recliquait,
-  // deux `signInWithPopup` partaient, et la popup gardée était orpheline — le
-  // compte s'y cliquait sans que rien ne revienne. Le clic d'essai attend que le
-  // bouton reçoive le pointeur ; l'attente de popup ne court qu'ensuite.
-  const bouton = page.getByRole('button', { name: /connexion|connecter|sign in|google/i }).first();
-  let p: Page | null = null;
-  for (let essai = 0; essai < 4 && !p; essai++) {
-    await bouton.click({ trial: true });
-    const popup = page.waitForEvent('popup', { timeout: 4000 }).catch(() => null);
-    await bouton.click();
-    p = await popup;
-  }
-  if (!p) throw new Error('la popup de connexion n’est jamais venue (4 essais)');
-  await p.waitForLoadState();
-
-  // ⚠️ LE CLIC PEUT TOMBER DANS LE VIDE, et c'était LA cause du flaky (FRE-61).
-  // `waitForLoadState()` attend les ressources, pas que le script de l'émulateur
-  // ait attaché ses gestionnaires : la ligne du compte est visible et cliquable,
-  // Playwright rend la main, et rien ne se passe.
-  //
-  // Le signal fiable n'est pas « j'ai cliqué » mais « la popup s'est FERMÉE » :
-  // c'est ce que fait l'émulateur quand il a rendu son jeton. On reclique tant
-  // qu'elle est ouverte — un clic de trop sur une popup déjà partie est sans
-  // effet, un clic manquant coûte la campagne.
-  //
-  // ⚠️ LE BUDGET DE CETTE BOUCLE EST SERRÉ, ET C'EST DÉLIBÉRÉ. La première version
-  // laissait 5 tentatives à 5 s : 25 s ici, plus 15 s d'attente ensuite, soit 40 s
-  // pour un test qui expire à 30. Elle transformait donc un flaky en DÉPASSEMENT —
-  // un échec plus lent, et qui ne dit plus rien puisque la page est déjà morte
-  // quand le diagnostic s'exécute. 4 × 2 s laissent 22 s au total, sous la limite.
-  //
-  // ⚠️ LA LIGNE DU COMPTE, PAS SON TEXTE. Une fois la liste stylée, la ligne
-  // (`li.js-reuse-account`) intercepte le pointeur au-dessus de l'adresse : un
-  // clic sur le texte est refusé par Playwright jusqu'à l'expiration. Et
-  // l'adresse EXACTE : « e2e@french-forge.test » est aussi la fin de
-  // « athlete-e2e@… » et « kine-e2e@… ».
-  const ligne = p.locator('li.js-reuse-account').filter({ has: p.getByText(compte.email, { exact: true }) });
-  for (let essai = 0; essai < 4 && !p.isClosed(); essai++) {
-    await ligne.click({ timeout: 1500 }).catch(() => {});
-    if (p.isClosed()) break;
-    await p.waitForEvent('close', { timeout: 500 }).catch(() => null);
-  }
-  return p;
-}
-
 /** Rejoue une session capturée. Rend `false` si elle n'a pas pris — l'appelant
- *  repart alors sur la vraie popup.
+ *  repart alors sur la vraie connexion.
  *
  *  ⚠️ ON ATTEND L'ÉCRAN DE CONNEXION AVANT D'ÉCRIRE, et c'est tout le correctif.
  *  Au chargement, Firebase lit IndexedDB, ne trouve personne, et EFFACE la clé
@@ -323,7 +287,7 @@ async function rejouerLaSession(
     return true;
   } catch {
     // Le rejeu a raté — on efface le cache pour ce compte plutôt que de le
-    // rejouer en boucle, et l'appelant repart sur la popup.
+    // rejouer en boucle, et l'appelant repart sur la vraie connexion.
     SESSIONS.delete(compte.email);
     return false;
   }
@@ -349,23 +313,16 @@ const entree = (page: Page) => page.getByRole('button', { name: /Déconnexion|Lo
  *  clés `authUser` de `localStorage` ; la session vit dans IndexedDB (mesuré le
  *  10/09). Elle rendait donc « NON » sur une connexion PARFAITEMENT réussie, et
  *  ce faux négatif est cité tel quel dans FRE-164 comme s'il était une preuve. */
-async function attendreLApp(page: Page, compte: { email: string }, popup: Page | null): Promise<void> {
+async function attendreLApp(page: Page, compte: { email: string }): Promise<void> {
   try {
     await expect(entree(page)).toBeVisible({ timeout: 15_000 });
   } catch (e) {
     const session = (await lireLaSession(page).catch(() => [])).length;
     const affiche = (await page.locator('body').innerText().catch(() => '?'))
       .replace(/\s+/g, ' ').slice(0, 200);
-    // ⚠️ ET LE CONTENU DE LA POPUP, pas seulement son URL. Deux enquêtes ont
-    // tourné court faute de savoir ce qu'elle montrait.
-    const popupTexte = !popup ? '(pas de popup — session rejouée depuis le cache)'
-      : popup.isClosed() ? '(fermée)'
-      : (await popup.locator('body').innerText().catch(() => '?')).replace(/\s+/g, ' ').slice(0, 220);
     throw new Error(
       `connexion (${compte.email}) : le bouton Déconnexion n'est jamais apparu.\n`
       + `  session Firebase (IndexedDB) : ${session > 0 ? `OUI (${session} enregistrement(s))` : 'NON'}\n`
-      + `  popup : ${!popup ? 'sans objet' : popup.isClosed() ? 'fermée' : `encore ouverte sur ${popup.url().slice(0, 80)}`}\n`
-      + `  popup affiche : "${popupTexte}"\n`
       + `  écran : "${affiche}"\n`
       + `  (cause d'origine : ${(e as Error).message.split('\n')[0]})`,
     );

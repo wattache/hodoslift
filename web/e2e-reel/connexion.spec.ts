@@ -3,7 +3,8 @@ import { arbre, seConnecter } from './aides';
 
 /** Le test de fumée du harnais : si celui-ci tombe, aucun autre ne veut rien dire.
  *
- *  Il éprouve la chaîne ENTIÈRE — popup de l'émulateur → `signInWithPopup` →
+ *  Il éprouve la chaîne ENTIÈRE — jeton rendu par le « script de Google » (un
+ *  double, cf. `seConnecter`) → `loginWithIdToken` → `signInWithCredential` →
  *  `currentUser.getIdToken()` → en-tête `Authorization` → `verify_id_token` →
  *  autorisation Postgres — c'est-à-dire tout ce que les 77 specs du dev-mock ne
  *  touchent jamais. */
