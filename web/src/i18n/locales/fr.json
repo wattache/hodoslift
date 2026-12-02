@@ -225,8 +225,8 @@
       "remplacerPar": "Remplacer par {{nom}}"
     },
     "reporter": {
-      "bouton": "Reporter sur la semaine {{n}}",
-      "explication": "La semaine {{n}} ne suit plus la trame. En vert et en rouge : ce que le report y changera."
+      "bouton": "Régénérer la semaine {{n}}",
+      "explication": "La semaine {{n}} ne suit plus la trame. En vert et en rouge : ce que la régénérer y changera."
     },
     "ecart": {
       "ajoute": "ajouté",

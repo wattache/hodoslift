@@ -112,7 +112,7 @@ test('le kiné reporte sa trame sur SA semaine 1 — la 2 du bloc —, et la sem
   await page.goto('/training');
   await page.getByRole('button', { name: 'Kiné', exact: true }).click();
   await page.getByRole('button', { name: /Éditer la BASE|Edit the block template/ }).click();
-  await page.getByRole('button', { name: 'Reporter sur la semaine 1' }).click();
+  await page.getByRole('button', { name: 'Régénérer la semaine 1' }).click();
   await page.getByRole('dialog').getByRole('button', { name: /^Appliquer$|^Apply$/ }).click();
 
   await expect.poll(() => lignesParSemaine(bloc.id), { timeout: 10_000 })

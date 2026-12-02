@@ -10,7 +10,7 @@ import {
  *   1. L'ANNONCE. L'aperçu de l'éditeur dit ce que la retouche change à la
  *      semaine qui existe — une ligne « venue » d'une autre séance, une ligne
  *      retirée — et c'est brokkr qui le calcule (`week-diff`).
- *   2. LE REPORT. « Reporter sur la semaine 1 » écrit la trame ET réaligne la
+ *   2. LE REPORT. « Régénérer la semaine 1 » écrit la trame ET réaligne la
  *      semaine dans la même requête. La ligne déplacée est la MÊME ligne : son
  *      identité est lue en base, pas dans la réponse de l'API.
  *
@@ -75,7 +75,7 @@ test('la grille annonce le report, puis « Reporter » réaligne la semaine 1 sa
   await expect(apercu).toContainText(/retiré|removed/);
   await apercu.screenshot({ path: 'test-results/ecart-de-trame.png' });
 
-  const reporter = page.getByRole('button', { name: /Reporter sur la semaine 1|Carry over to week 1/ });
+  const reporter = page.getByRole('button', { name: /Régénérer la semaine 1|Regenerate week 1/ });
 
   // RIEN NE S'ÉCRIT SANS UN OUI SUR LE RÉSUMÉ. Le dialogue dit chaque changement ;
   // « Annuler » laisse la semaine telle qu'elle était.

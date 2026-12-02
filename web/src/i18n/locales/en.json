@@ -225,8 +225,8 @@
       "remplacerPar": "Replace with {{nom}}"
     },
     "reporter": {
-      "bouton": "Carry over to week {{n}}",
-      "explication": "Week {{n}} no longer follows the template. In green and red: what carrying it over will change."
+      "bouton": "Regenerate week {{n}}",
+      "explication": "Week {{n}} no longer follows the template. In green and red: what regenerating it will change."
     },
     "ecart": {
       "ajoute": "added",

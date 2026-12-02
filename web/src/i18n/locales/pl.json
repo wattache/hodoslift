@@ -240,8 +240,8 @@
       "remplacerPar": "Zastąp przez {{nom}}"
     },
     "reporter": {
-      "bouton": "Przenieś na tydzień {{n}}",
-      "explication": "Tydzień {{n}} nie odpowiada już szablonowi. Na zielono i czerwono: co zmieni przeniesienie."
+      "bouton": "Wygeneruj ponownie tydzień {{n}}",
+      "explication": "Tydzień {{n}} nie odpowiada już szablonowi. Na zielono i czerwono: co zmieni ponowne wygenerowanie."
     },
     "ecart": {
       "ajoute": "dodane",
