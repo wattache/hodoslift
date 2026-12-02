@@ -1022,7 +1022,7 @@
           "library"
         ],
         "summary": "Get Library",
-        "description": "Toute la bibliothèque, groupée par catégorie.\n\n`competition` n'est rendu que sur les exercices, `supports` que s'il y en a.\n\n⚠️ Réservé aux MEMBRES, comme l'annuaire (FRE-78) : `verify_token` seul\nlaisserait n'importe quel compte Google la lire — Firebase n'impose aucun\ndomaine.",
+        "description": "Toute la bibliothèque, groupée par catégorie.\n\n`competition` et `domaine` ne sont rendus que sur les exercices, `supports`\nque s'il y en a.\n\n⚠️ Réservé aux MEMBRES, comme l'annuaire (FRE-78) : `verify_token` seul\nlaisserait n'importe quel compte Google la lire — Firebase n'impose aucun\ndomaine.",
         "operationId": "get_library_library_get",
         "security": [
           {
@@ -1208,7 +1208,7 @@
           "library"
         ],
         "summary": "Patch Entry",
-        "description": "Renomme une entrée, change son drapeau `competition` ou ses `supports`.\n\nLecture puis écriture : le refus de `competition` hors `exercices` dépend de\nla catégorie EXISTANTE, qui ne se patche pas.\n\nRaises:\n    ErreurMetier: `entree_introuvable` (404), `competition_hors_exercices`\n        (422), `entree_deja_existante` (409).",
+        "description": "Renomme une entrée, change son drapeau `competition`, ses `supports` ou son `domaine`.\n\nLecture puis écriture : le refus de `competition` et de `domaine` hors\n`exercices` dépend de la catégorie EXISTANTE, qui ne se patche pas.\n\nRaises:\n    ErreurMetier: `entree_introuvable` (404), `competition_hors_exercices`,\n        `domaine_hors_exercices` (422), `entree_deja_existante` (409).",
         "operationId": "patch_entry_library_entries__entry_id__patch",
         "security": [
           {
@@ -15824,6 +15824,15 @@
             },
             "type": "array",
             "title": "Supports"
+          },
+          "domaine": {
+            "type": "string",
+            "enum": [
+              "coach",
+              "kine",
+              "les_deux"
+            ],
+            "title": "Domaine"
           }
         },
         "additionalProperties": false,
@@ -15942,6 +15951,7 @@
               "date_future",
               "intervalle_inverse",
               "competition_hors_exercices",
+              "domaine_hors_exercices",
               "reordonnancement_incoherent",
               "seance_d_une_autre_semaine",
               "objectifs_perimes",
@@ -17903,6 +17913,22 @@
               }
             ],
             "title": "Supports"
+          },
+          "domaine": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "coach",
+                  "kine",
+                  "les_deux"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domaine"
           }
         },
         "additionalProperties": false,
@@ -17953,6 +17979,22 @@
               }
             ],
             "title": "Supports"
+          },
+          "domaine": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "coach",
+                  "kine",
+                  "les_deux"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domaine"
           }
         },
         "additionalProperties": false,

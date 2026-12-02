@@ -12,6 +12,10 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 LibraryCategory = Literal["exercices", "variantes", "assistances", "tempos", "formats"]
 
+#: À qui sert un exercice : au coach, au kiné seul, ou aux deux
+#: (`library_entries.domaine`). Ne se dit que d'un exercice.
+Domaine = Literal["coach", "kine", "les_deux"]
+
 # Groupes principaux qu'un renforcement peut soutenir (cf. PARENT_GROUPS front).
 _PRINCIPAL_GROUPS = {"MU", "PU", "DIP", "SQ"}
 
@@ -61,6 +65,8 @@ class LibraryEntryCreate(BaseModel):
     competition: bool = False
     # Groupes principaux soutenus (renforcements). Facultatif.
     supports: list[str] | None = Field(default=None, max_length=8)
+    # Absent : `coach`. `| None` pour que le contrat le dise FACULTATIF.
+    domaine: Domaine | None = None
 
     @field_validator("name")
     @classmethod
@@ -79,6 +85,8 @@ class LibraryEntryCreate(BaseModel):
     def _competition_only_for_exercices(self) -> "LibraryEntryCreate":
         if self.competition and self.category != "exercices":
             raise ValueError("competition réservé à la catégorie 'exercices'")
+        if self.domaine not in (None, "coach") and self.category != "exercices":
+            raise ValueError("domaine réservé à la catégorie 'exercices'")
         return self
 
 
@@ -88,6 +96,7 @@ class LibraryEntryPatch(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=200)
     competition: bool | None = None
     supports: list[str] | None = Field(default=None, max_length=8)
+    domaine: Domaine | None = None
 
     @field_validator("name")
     @classmethod
@@ -118,9 +127,9 @@ class LibraryEntryPatch(BaseModel):
         (non patchable) : elle est vérifiée dans le routeur (RMW), pas ici.
         """
         if not self.model_fields_set:
-            raise ValueError("patch vide : au moins un champ (name, competition ou supports)")
+            raise ValueError("patch vide : au moins un champ (name, competition, supports ou domaine)")
         # ⚠️ `null` N'EST UNE VALEUR QUE POUR `supports`, et l'asymétrie est le
-        # sujet : `name` et `competition` sont NOT NULL en base — les vider
+        # sujet : `name`, `competition` et `domaine` sont NOT NULL en base — les vider
         # n'existe pas —, tandis que « cette entrée ne soutient rien » est un
         # état légitime, que `[]` et `null` disent tous les deux.
         # Sans ce refus, `{"name": null}` gardait l'ancien nom et répondait 200 :
@@ -169,6 +178,9 @@ class EntreeDeBibliotheque(BaseModel):
     # Les mouvements principaux qu'une entrée de renforcement soutient. Absent
     # quand il n'y en a pas.
     supports: list[str] = Field(default_factory=list)
+    # À qui sert l'exercice. Comme `competition` : rendu sur les exercices
+    # seulement, OMIS ailleurs — d'où `default_factory`.
+    domaine: Domaine = Field(default_factory=lambda: "coach")
 
 
 class BibliothequeLue(BaseModel):

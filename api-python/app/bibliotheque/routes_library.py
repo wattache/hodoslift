@@ -3,7 +3,8 @@
 Unique par (structure, category, name) : on ne recrée jamais une entrée
 existante (409). Tout y est partagé dans la structure — pas de scope privé, pas
 de DELETE. `competition` marque les lifts suivis en 1RM et n'a de sens que pour
-`exercices` ; `supports` dit les groupes principaux qu'un renforcement soutient.
+`exercices` ; `supports` dit les groupes principaux qu'un renforcement soutient ;
+`domaine` dit à qui sert un exercice — au coach, au kiné seul, ou aux deux.
 
 La LECTURE est ouverte à tout MEMBRE (FRE-78) — les athlètes la voient dans
 leurs listes ; l'ÉCRITURE est au coach, dans SA structure.
@@ -32,20 +33,20 @@ _CATEGORIES = ("exercices", "variantes", "assistances", "tempos", "formats")
 # SIENNE, et un renommage ne se propage qu'aux lignes de sa structure : la clé
 # étrangère porte `structure` (`…_une_bibliotheque_par_structure.sql`).
 _GET_ALL_SQL = text(
-    "SELECT id, category, name, competition, supports FROM library_entries "
+    "SELECT id, category, name, competition, supports, domaine FROM library_entries "
     "WHERE structure = :structure ORDER BY category, name"
 )
 # Insert atomique : conflit (structure, category, name) → aucune ligne → 409.
 _INSERT_SQL = text(
     """
-    INSERT INTO library_entries (structure, category, name, competition, supports, created_by)
-    VALUES (:structure, :category, :name, :competition, :supports, :created_by)
+    INSERT INTO library_entries (structure, category, name, competition, supports, domaine, created_by)
+    VALUES (:structure, :category, :name, :competition, :supports, :domaine, :created_by)
     ON CONFLICT (structure, category, name) DO NOTHING
     RETURNING id
     """
 )
 _SELECT_BY_ID_SQL = text(
-    "SELECT structure, category, name, competition, supports FROM library_entries "
+    "SELECT structure, category, name, competition, supports, domaine FROM library_entries "
     "WHERE CAST(id AS text) = :id"
 )
 _CLASH_SQL = text(
@@ -76,8 +77,8 @@ def _structure_lue(uid: str, demandee: str | None) -> str:
                            "pas une structure de ce compte")
     return demandee
 _UPDATE_SQL = text(
-    "UPDATE library_entries SET name = :name, competition = :competition, supports = :supports "
-    "WHERE CAST(id AS text) = :id"
+    "UPDATE library_entries SET name = :name, competition = :competition, supports = :supports, "
+    "domaine = :domaine WHERE CAST(id AS text) = :id"
 )
 
 
@@ -86,7 +87,8 @@ _UPDATE_SQL = text(
 def get_library(claims: dict = Depends(require_membre), structure: str | None = _STRUCTURE_QUERY) -> dict:
     """Toute la bibliothèque, groupée par catégorie.
 
-    `competition` n'est rendu que sur les exercices, `supports` que s'il y en a.
+    `competition` et `domaine` ne sont rendus que sur les exercices, `supports`
+    que s'il y en a.
 
     ⚠️ Réservé aux MEMBRES, comme l'annuaire (FRE-78) : `verify_token` seul
     laisserait n'importe quel compte Google la lire — Firebase n'impose aucun
@@ -96,10 +98,11 @@ def get_library(claims: dict = Depends(require_membre), structure: str | None = 
         rows = session.execute(_GET_ALL_SQL, {"structure": _structure_lue(claims["uid"], structure)}).all()
 
     out: dict[str, list] = {category: [] for category in _CATEGORIES}
-    for entry_id, category, name, competition, supports in rows:
+    for entry_id, category, name, competition, supports, domaine in rows:
         entry = {"id": str(entry_id), "name": name}
         if category == "exercices":
             entry["competition"] = bool(competition)
+            entry["domaine"] = domaine
         # ⚠️ `if supports:` est juste parce que le VIDE n'existe pas (FRE-157). En
         # Python un tableau vide est FAUX : cette ligne confondrait `[]` et NULL
         # si la base ne refusait pas `[]` (`…_un_support_vide_n_existe_pas.sql`).
@@ -134,6 +137,7 @@ def create_entry(
                 "name": payload.name,
                 "competition": payload.competition,
                 "supports": payload.supports,
+                "domaine": payload.domaine or "coach",
                 "created_by": uid,
             },
         ).first()
@@ -147,7 +151,7 @@ def create_entry(
         uid=uid,
         resource="library_entry",
         doc_path=f"library/entries/{new_id}",
-        fields=["category", "name", "competition"],
+        fields=["category", "name", "competition", "domaine"],
     )
     return {"id": str(new_id)}
 
@@ -158,14 +162,14 @@ def patch_entry(
     payload: LibraryEntryPatch,
     claims: dict = Depends(require_staff),
 ) -> dict:
-    """Renomme une entrée, change son drapeau `competition` ou ses `supports`.
+    """Renomme une entrée, change son drapeau `competition`, ses `supports` ou son `domaine`.
 
-    Lecture puis écriture : le refus de `competition` hors `exercices` dépend de
-    la catégorie EXISTANTE, qui ne se patche pas.
+    Lecture puis écriture : le refus de `competition` et de `domaine` hors
+    `exercices` dépend de la catégorie EXISTANTE, qui ne se patche pas.
 
     Raises:
-        ErreurMetier: `entree_introuvable` (404), `competition_hors_exercices`
-            (422), `entree_deja_existante` (409).
+        ErreurMetier: `entree_introuvable` (404), `competition_hors_exercices`,
+            `domaine_hors_exercices` (422), `entree_deja_existante` (409).
     """
     with get_session() as session:
         existing = session.execute(_SELECT_BY_ID_SQL, {"id": entry_id}).mappings().first()
@@ -184,11 +188,17 @@ def patch_entry(
         # donc `payload.supports is not None` confondrait « vider » et « ne pas
         # toucher », et le vidage deviendrait un no-op SILENCIEUX.
         new_supports = payload.supports if "supports" in champs else existing["supports"]
+        new_domaine = payload.domaine if "domaine" in champs else existing["domaine"]
 
         if new_competition and existing["category"] != "exercices":
             raise ErreurMetier("competition_hors_exercices", 
                 status.HTTP_422_UNPROCESSABLE_CONTENT,
                 "competition réservé à la catégorie 'exercices'",
+            )
+        if new_domaine != "coach" and existing["category"] != "exercices":
+            raise ErreurMetier("domaine_hors_exercices",
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                "domaine réservé à la catégorie 'exercices'",
             )
 
         if new_name != existing["name"]:
@@ -203,7 +213,8 @@ def patch_entry(
 
         session.execute(
             _UPDATE_SQL,
-            {"name": new_name, "competition": new_competition, "supports": new_supports, "id": entry_id},
+            {"name": new_name, "competition": new_competition, "supports": new_supports,
+             "domaine": new_domaine, "id": entry_id},
         )
 
     log_write(

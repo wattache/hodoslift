@@ -660,7 +660,8 @@ export const mockLibrary: Library = {
     { id: 'lib-sq', name: 'SQUAT', competition: true },
     { id: 'lib-row', name: 'ROWING', competition: false, supports: ['PULL UP'] },
     { id: 'lib-curl', name: 'CURL', competition: false, supports: ['CHIN UP'] },
-    { id: 'lib-plank', name: 'PLANK', competition: false },
+    { id: 'lib-plank', name: 'PLANK', competition: false, domaine: 'les_deux' },
+    { id: 'lib-pouce', name: 'ABDUCTION POUCE', competition: false, domaine: 'kine' },
   ],
   variantes: [
     { id: 'lib-v1', name: 'Strict' },

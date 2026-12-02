@@ -11,15 +11,22 @@ import { cn } from '@/lib/utils';
 import { toastSaveError } from '@/lib/save-error';
 
 /** Bibliothèque — modèle unifié brokkr : une entrée par (catégorie, nom), tout
- *  partagé. Les « exercices » se répartissent en deux onglets par le flag
- *  `competition` (lifts de compét vs renforcement) ; `supports` relie un
- *  renforcement aux mouvements principaux qu'il sert. */
+ *  partagé. Les « exercices » se répartissent en trois onglets : les lifts de
+ *  compétition (`competition`), le renforcement du coach, et les exercices du
+ *  kiné. `supports` relie un renforcement aux mouvements principaux qu'il sert.
+ *
+ *  ⚠️ UN EXERCICE DIT À QUI IL SERT (`domaine`, brokkr) : au coach, au kiné seul,
+ *  ou aux deux. « Renforcement » montre ceux du coach et les partagés ; « Kiné »,
+ *  ceux du kiné et les partagés. Un exercice partagé est donc dans les deux
+ *  onglets, et un exercice très spécifique du kiné n'est que dans le sien. */
 
-type TabId = 'competition' | 'renforcement' | 'variantes' | 'tempos' | 'formats' | 'assistances';
+type TabId = 'competition' | 'renforcement' | 'kine' | 'variantes' | 'tempos' | 'formats' | 'assistances';
+type Domaine = NonNullable<LibraryEntry['domaine']>;
 
 const TABS: { id: TabId; labelKey: string; category: LibraryCategory }[] = [
   { id: 'competition', labelKey: 'library.competition', category: 'exercices' },
   { id: 'renforcement', labelKey: 'library.accessory', category: 'exercices' },
+  { id: 'kine', labelKey: 'library.kine', category: 'exercices' },
   { id: 'variantes', labelKey: 'library.variants', category: 'variantes' },
   { id: 'tempos', labelKey: 'library.tempos', category: 'tempos' },
   { id: 'formats', labelKey: 'library.formats', category: 'formats' },
@@ -28,7 +35,8 @@ const TABS: { id: TabId; labelKey: string; category: LibraryCategory }[] = [
 
 function entriesOf(tab: TabId, lib: Partial<Record<LibraryCategory, LibraryEntry[]>>): LibraryEntry[] {
   if (tab === 'competition') return (lib.exercices ?? []).filter(e => e.competition);
-  if (tab === 'renforcement') return (lib.exercices ?? []).filter(e => !e.competition);
+  if (tab === 'renforcement') return (lib.exercices ?? []).filter(e => !e.competition && e.domaine !== 'kine');
+  if (tab === 'kine') return (lib.exercices ?? []).filter(e => !e.competition && (e.domaine === 'kine' || e.domaine === 'les_deux'));
   const cat = TABS.find(t => t.id === tab)!.category;
   return lib[cat] ?? [];
 }
@@ -40,7 +48,9 @@ export function LibraryView() {
   const createEntry = useCreateLibraryEntry();
   const patchEntry = usePatchLibraryEntry();
 
-  const [tab, setTab] = useState<TabId>('competition');
+  // Qui n'est QUE kiné arrive sur ses exercices ; les autres, sur les lifts.
+  const [ongletChoisi, setTab] = useState<TabId | null>(null);
+  const tab: TabId = ongletChoisi ?? (me?.isKine && !me?.isCoach ? 'kine' : 'competition');
   const [q, setQ] = useState('');
   const [draft, setDraft] = useState<{ name: string; supports: string[] } | null>(null);
 
@@ -61,6 +71,8 @@ export function LibraryView() {
         name: draft.name.trim(),
         ...(meta.category === 'exercices' ? { competition: tab === 'competition' } : {}),
         ...(tab === 'renforcement' && draft.supports.length ? { supports: draft.supports } : {}),
+        // Créé dans l'onglet du kiné, il est au kiné ; il se partage ensuite d'un clic.
+        ...(tab === 'kine' ? { domaine: 'kine' as const } : {}),
       },
       { onError },
     );
@@ -150,9 +162,11 @@ export function LibraryView() {
             key={e.id}
             entry={e}
             showSupports={tab === 'renforcement'}
+            showDomaine={tab === 'renforcement' || tab === 'kine'}
             lifts={compLifts}
             canWrite={canWrite}
             onRename={name => patchEntry.mutate({ id: e.id, patch: { name } }, { onError })}
+            onDomaine={domaine => patchEntry.mutate({ id: e.id, patch: { domaine } }, { onError })}
             onSupports={supports => patchEntry.mutate({ id: e.id, patch: { supports } }, { onError })}
           />
         ))}
@@ -161,13 +175,15 @@ export function LibraryView() {
   );
 }
 
-function EntryCard({ entry, showSupports, lifts, canWrite, onRename, onSupports }: {
+function EntryCard({ entry, showSupports, showDomaine, lifts, canWrite, onRename, onSupports, onDomaine }: {
   entry: LibraryEntry;
   showSupports: boolean;
+  showDomaine: boolean;
   lifts: string[];
   canWrite: boolean;
   onRename: (name: string) => void;
   onSupports: (supports: string[]) => void;
+  onDomaine: (domaine: Domaine) => void;
 }) {
   const { t } = useTranslation();
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -216,6 +232,9 @@ function EntryCard({ entry, showSupports, lifts, canWrite, onRename, onSupports 
           </>
         )}
       </div>
+      {showDomaine && (
+        <DomaineSelector domaine={entry.domaine ?? 'coach'} onChange={canWrite ? onDomaine : undefined} />
+      )}
       {showSupports && (
         <SupportsSelector
           lifts={lifts}
@@ -223,6 +242,49 @@ function EntryCard({ entry, showSupports, lifts, canWrite, onRename, onSupports 
           onChange={canWrite ? onSupports : undefined}
         />
       )}
+    </div>
+  );
+}
+
+/** À QUI SERT L'EXERCICE : deux pastilles, « Renfo » et « Kiné ». Les deux
+ *  allumées, il est partagé ; une seule, il n'est que dans cette liste-là.
+ *  ⚠️ Il en reste toujours une : éteindre la dernière ne fait rien — un exercice
+ *  qui ne sert à personne n'est pas un état de la bibliothèque. */
+export function domaineApresBascule(domaine: Domaine, pastille: 'coach' | 'kine'): Domaine {
+  const allumees = new Set<'coach' | 'kine'>(domaine === 'les_deux' ? ['coach', 'kine'] : [domaine]);
+  if (allumees.has(pastille)) allumees.delete(pastille); else allumees.add(pastille);
+  if (allumees.size === 0) return domaine;
+  return allumees.size === 2 ? 'les_deux' : [...allumees][0];
+}
+
+function DomaineSelector({ domaine, onChange }: { domaine: Domaine; onChange?: (domaine: Domaine) => void }) {
+  const { t } = useTranslation();
+  return (
+    <div className="mb-1 flex flex-wrap items-center gap-1" title={t('library.domaine.aide')}>
+      {(['coach', 'kine'] as const).map(pastille => {
+        const active = domaine === pastille || domaine === 'les_deux';
+        return (
+          <button
+            key={pastille}
+            type="button"
+            aria-pressed={active}
+            disabled={!onChange}
+            onClick={() => {
+              const suivant = domaineApresBascule(domaine, pastille);
+              if (onChange && suivant !== domaine) onChange(suivant);
+            }}
+            className={cn(
+              'rounded-md border px-1.5 py-0.5 text-[11px] font-semibold transition-colors',
+              active
+                ? 'border-gold/35 bg-gold/15 text-gold'
+                : 'border-border/80 bg-muted/20 text-muted-foreground',
+              onChange && !active && 'hover:border-gold/25 hover:text-foreground',
+            )}
+          >
+            {t(`library.domaine.${pastille}`)}
+          </button>
+        );
+      })}
     </div>
   );
 }

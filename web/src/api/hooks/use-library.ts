@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api/client';
 import { mockLibrary, mockResolve } from '@/api/mock';
-import type { Library, LibraryCategory, LibraryEntryPatch } from '@/api/types';
+import type { Library, LibraryCategory, LibraryEntry, LibraryEntryPatch } from '@/api/types';
 import { isFirebaseConfigured } from '@/firebase';
 import { useSlugCourant } from '@/api/hooks/use-structure-choisie';
 
@@ -40,7 +40,8 @@ export function useCreateLibraryEntry() {
   // d'une structure où l'on ne coache pas.
   const { slug } = useSlugCourant();
   return useMutation({
-    mutationFn: (input: { category: LibraryCategory; name: string; competition?: boolean; supports?: string[] }) =>
+    mutationFn: (input: { category: LibraryCategory; name: string; competition?: boolean; supports?: string[];
+                          domaine?: LibraryEntry['domaine'] }) =>
       isMock ? mockResolve({ id: 'mock-entry' })
              : api.post<{ id: string }, typeof input>(`/library/entries${dans(slug)}`, input),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['library'] }),

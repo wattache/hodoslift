@@ -63,10 +63,10 @@ def test_get_groupe_par_categorie(auth_as, sql):
     r = client.get("/library", headers=_AUTH)
     assert r.status_code == 200
     body = r.json()
-    # groupé, ordonné par name ; competition SEULEMENT pour les exercices
+    # groupé, ordonné par name ; competition et domaine SEULEMENT pour les exercices
     assert body["exercices"] == [
-        {"id": body["exercices"][0]["id"], "name": "ROWING", "competition": False},
-        {"id": body["exercices"][1]["id"], "name": "SQUAT", "competition": True},
+        {"id": body["exercices"][0]["id"], "name": "ROWING", "competition": False, "domaine": "coach"},
+        {"id": body["exercices"][1]["id"], "name": "SQUAT", "competition": True, "domaine": "coach"},
     ]
     assert body["formats"] == [{"id": body["formats"][0]["id"], "name": "EMOM"}]
     assert body["tempos"] == [{"id": body["tempos"][0]["id"], "name": "3-1-3"}]
@@ -421,7 +421,7 @@ def test_le_modele_couvre_TOUTES_les_categories_du_routeur():
 
 
 def test_une_entree_omet_ce_qui_ne_la_concerne_pas(auth_as, sql):
-    """`competition` n'existe que sur les exercices, `supports` que s'il y en a.
+    """`competition` et `domaine` n'existent que sur les exercices, `supports` que s'il y en a.
 
     ⚠️ Le cas `supports` PEUPLÉ n'est pas vérifiable ici : la colonne du stub est
     du TEXT, pas un tableau (cf. le commentaire du schéma). Il l'est contre les
@@ -431,7 +431,7 @@ def test_une_entree_omet_ce_qui_ne_la_concerne_pas(auth_as, sql):
     _coach(sql)
     body = auth_as(uid="coach-1").get("/library", headers=_AUTH).json()
 
-    assert set(body["exercices"][0]) == {"id", "name", "competition"}
+    assert set(body["exercices"][0]) == {"id", "name", "competition", "domaine"}
     assert set(body["tempos"][0]) == {"id", "name"}
 
 
@@ -548,3 +548,75 @@ def test_hors_du_staff_on_n_ecrit_pas_dans_la_bibliotheque(auth_as, sql):
     r = client.post("/library/entries", json={"category": "exercices", "name": "SQUAT"}, headers=_AUTH)
     assert r.status_code == 403
     assert r.json()["code"] == "reserve_au_staff"
+
+
+# --------------------------------------------------------------------------- #
+# LE DOMAINE D'UN EXERCICE — au coach, au kiné seul, ou aux deux
+# --------------------------------------------------------------------------- #
+
+def _domaine(conn, entry_id) -> str:
+    return conn.execute(text("SELECT domaine FROM library_entries WHERE id = :id"), {"id": entry_id}).scalar()
+
+
+def test_un_exercice_dit_a_qui_il_sert_et_c_est_au_coach_par_defaut(auth_as, sql):
+    """La lecture rend `domaine` sur chaque exercice ; créé sans le dire, il est
+    au coach. Une variante n'en porte pas.
+
+    MUTATIONS QUI ROUGISSENT : `domaine` absent de la lecture ; rendu aussi hors
+    des exercices."""
+    _coach(sql)
+    client = auth_as(uid="coach-1")
+    assert client.post("/library/entries", json={"category": "exercices", "name": "ROWING"},
+                       headers=_AUTH).status_code == 200
+    _seed(sql, "variantes", "PAUSE")
+    lue = client.get("/library", headers=_AUTH).json()
+    assert [(e["name"], e["domaine"]) for e in lue["exercices"]] == [("ROWING", "coach")]
+    assert "domaine" not in lue["variantes"][0]
+
+
+def test_un_exercice_se_cree_et_se_range_au_kine_ou_aux_deux(auth_as, sql):
+    """Le kiné crée son exercice chez lui ; le staff le partage ensuite, d'un
+    geste — et l'inverse.
+
+    MUTATIONS QUI ROUGISSENT : `domaine` ignoré à la création (il naît au
+    coach) ; `domaine` ignoré par le PATCH (il y reste)."""
+    semer_un_membre(sql, "kine-1", role="kines")
+    client = auth_as(uid="kine-1")
+    r = client.post("/library/entries", json={"category": "exercices", "name": "LEG CURL", "domaine": "kine"},
+                    headers=_AUTH)
+    assert r.status_code == 200, r.text
+    eid = r.json()["id"]
+    assert _domaine(sql, eid) == "kine"
+
+    assert client.patch(f"/library/entries/{eid}", json={"domaine": "les_deux"}, headers=_AUTH).status_code == 200
+    assert _domaine(sql, eid) == "les_deux"
+    # Renommer ne touche pas au domaine.
+    assert client.patch(f"/library/entries/{eid}", json={"name": "LEG CURL 2"}, headers=_AUTH).status_code == 200
+    assert _domaine(sql, eid) == "les_deux"
+
+
+def test_le_domaine_ne_se_dit_que_d_un_exercice(auth_as, sql):
+    """Comme `competition` : une variante ou un tempo n'est ni au kiné ni aux deux.
+
+    MUTATION QUI ROUGIT : le refus retiré du PATCH (la base lève alors, en 500)."""
+    _coach(sql)
+    client = auth_as(uid="coach-1")
+    r = client.post("/library/entries", json={"category": "variantes", "name": "PAUSE", "domaine": "kine"},
+                    headers=_AUTH)
+    assert r.status_code == 422
+    variante = _seed(sql, "variantes", "TEMPO")
+    r = client.patch(f"/library/entries/{variante}", json={"domaine": "les_deux"}, headers=_AUTH)
+    assert r.status_code == 422
+    assert r.json()["code"] == "domaine_hors_exercices"
+    assert _domaine(sql, variante) == "coach"
+
+
+def test_un_domaine_inconnu_est_refuse(auth_as, sql):
+    """Le vocabulaire est clos, dans le contrat comme en base."""
+    _coach(sql)
+    eid = _seed(sql, "exercices", "SQUAT")
+    r = auth_as(uid="coach-1").patch(f"/library/entries/{eid}", json={"domaine": "tous"}, headers=_AUTH)
+    assert r.status_code == 422
+    with pytest.raises(Exception):
+        with sql.begin_nested():
+            sql.execute(text("UPDATE library_entries SET domaine = 'tous' WHERE id = :id"), {"id": eid})

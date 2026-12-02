@@ -1084,6 +1084,12 @@
   },
   "library": {
     "accessory": "Renforcement",
+    "kine": "Kiné",
+    "domaine": {
+      "coach": "Renfo",
+      "kine": "Kiné",
+      "aide": "À qui sert cet exercice : il apparaît dans les listes du coach, du kiné, ou des deux."
+    },
     "assistances": "Assistances",
     "aucunElement": "Aucun élément.",
     "competition": "Compétition",

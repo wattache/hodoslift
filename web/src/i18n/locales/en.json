@@ -1084,6 +1084,12 @@
   },
   "library": {
     "accessory": "Accessory",
+    "kine": "Physio",
+    "domaine": {
+      "coach": "Accessory",
+      "kine": "Physio",
+      "aide": "Who this exercise is for: it shows in the coach's lists, the physio's, or both."
+    },
     "assistances": "Assistance",
     "aucunElement": "Nothing here.",
     "competition": "Competition",

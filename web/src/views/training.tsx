@@ -113,7 +113,7 @@ export function TrainingView() {
     // qu'il venait justement de masquer.
     { arbreComplet: showBase && canUseCoachMode, ignorerLesMasquees: mode !== 'coach', duKine: domaine === 'kine' },
   );
-  const coachLib = useCoachLib();
+  const coachLib = useCoachLib(domaine);
 
   // Les outils du coach partent FERMÉS : ce qu'on vient chercher, même en mode
   // coach, c'est la séance — pas le cycle de vie des objets qui la portent.

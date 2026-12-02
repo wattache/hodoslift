@@ -265,9 +265,18 @@ CREATE TABLE library_entries (
     -- CHACUNE. Les lignes la référencent par `(structure, categorie, nom)` —
     -- cf. `ff_pose_la_structure` et les clés de FRE-123 plus bas.
     structure   text NOT NULL DEFAULT 'french-forge' REFERENCES structures(slug),
+    -- À QUI SERT UN EXERCICE : au coach (`coach`, du renforcement), au kiné seul
+    -- (`kine`, un exercice trop spécifique pour les listes du coach), ou aux
+    -- deux (`les_deux`). Les listes de choix s'en servent : le coach n'y lit pas
+    -- ceux du kiné seul, le kiné y lit les siens d'abord.
+    domaine     text NOT NULL DEFAULT 'coach'
+        CONSTRAINT library_entries_domaine CHECK (domaine IN ('coach', 'kine', 'les_deux')),
     UNIQUE (structure, category, name),
     -- Un tempo ou un format n'est jamais un lift de compétition.
-    CHECK (NOT competition OR category = 'exercices')
+    CHECK (NOT competition OR category = 'exercices'),
+    -- Comme `competition` : le domaine ne se dit que d'un exercice.
+    CONSTRAINT library_entries_domaine_des_exercices
+        CHECK (domaine = 'coach' OR category = 'exercices')
 );
 
 

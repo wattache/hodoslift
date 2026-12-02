@@ -1167,6 +1167,12 @@
   },
   "library": {
     "accessory": "Akcesorium",
+    "kine": "Fizjo",
+    "domaine": {
+      "coach": "Akcesorium",
+      "kine": "Fizjo",
+      "aide": "Dla kogo jest to ćwiczenie: pojawia się na listach trenera, fizjoterapeuty lub obu."
+    },
     "assistances": "Asysta",
     "aucunElement": "Nic tu nie ma.",
     "competition": "Zawody",

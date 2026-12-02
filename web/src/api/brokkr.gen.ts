@@ -300,7 +300,8 @@ export interface paths {
          * Get Library
          * @description Toute la bibliothèque, groupée par catégorie.
          *
-         *     `competition` n'est rendu que sur les exercices, `supports` que s'il y en a.
+         *     `competition` et `domaine` ne sont rendus que sur les exercices, `supports`
+         *     que s'il y en a.
          *
          *     ⚠️ Réservé aux MEMBRES, comme l'annuaire (FRE-78) : `verify_token` seul
          *     laisserait n'importe quel compte Google la lire — Firebase n'impose aucun
@@ -355,14 +356,14 @@ export interface paths {
         head?: never;
         /**
          * Patch Entry
-         * @description Renomme une entrée, change son drapeau `competition` ou ses `supports`.
+         * @description Renomme une entrée, change son drapeau `competition`, ses `supports` ou son `domaine`.
          *
-         *     Lecture puis écriture : le refus de `competition` hors `exercices` dépend de
-         *     la catégorie EXISTANTE, qui ne se patche pas.
+         *     Lecture puis écriture : le refus de `competition` et de `domaine` hors
+         *     `exercices` dépend de la catégorie EXISTANTE, qui ne se patche pas.
          *
          *     Raises:
-         *         ErreurMetier: `entree_introuvable` (404), `competition_hors_exercices`
-         *             (422), `entree_deja_existante` (409).
+         *         ErreurMetier: `entree_introuvable` (404), `competition_hors_exercices`,
+         *             `domaine_hors_exercices` (422), `entree_deja_existante` (409).
          */
         patch: operations["patch_entry_library_entries__entry_id__patch"];
         trace?: never;
@@ -4397,6 +4398,11 @@ export interface components {
             competition?: boolean;
             /** Supports */
             supports?: string[];
+            /**
+             * Domaine
+             * @enum {string}
+             */
+            domaine?: "coach" | "kine" | "les_deux";
         };
         /**
          * EnvoiOuvert
@@ -4429,7 +4435,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "erreur_interne" | "route_introuvable" | "methode_non_autorisee" | "token_invalide" | "email_non_verifie" | "reserve_aux_coachs" | "reserve_aux_admins" | "reserve_au_staff" | "reserve_aux_kines" | "reserve_aux_membres" | "athlete_hors_perimetre" | "programme_hors_perimetre" | "champs_reserves_au_staff" | "prescription_reservee_au_staff" | "nature_reservee" | "champs_reserves_au_kine" | "athlete_introuvable" | "programme_introuvable" | "utilisateur_introuvable" | "structure_inconnue" | "profil_introuvable" | "profil_requis_avant_photo" | "competition_introuvable" | "evenement_introuvable" | "bilan_introuvable" | "douleur_introuvable" | "modele_introuvable" | "note_introuvable" | "rubrique_introuvable" | "test_introuvable" | "resultat_introuvable" | "video_introuvable" | "entree_introuvable" | "record_introuvable" | "seance_introuvable" | "signalement_introuvable" | "exercice_introuvable" | "objet_arbre_introuvable" | "identifiant_pris" | "objectif_introuvable" | "coach_encore_reference" | "kine_a_des_athletes" | "bilan_deja_finalise" | "bilan_incomplet" | "mouvement_inconnu" | "proposition_inapplicable" | "test_non_bilateral" | "test_sans_mesure" | "cote_sans_gene_ni_douleur" | "vue_non_demandee" | "video_pas_arrivee" | "modele_vide" | "modele_utilise" | "rubrique_non_vide" | "test_utilise" | "email_fige_par_le_compte" | "email_fige_par_le_dossier_kine" | "slug_deja_pris" | "slug_immuable" | "entree_deja_existante" | "dernier_bloc" | "semaine_deja_remplie" | "semaine_non_alignable" | "bloc_du_kine_non_demarre" | "base_sans_dates" | "essais_perdus" | "slug_requis" | "pas_un_kine" | "identifiant_invalide" | "pas_un_lift_de_competition" | "jour_hors_competition" | "categorie_exige_le_genre" | "categorie_invalide" | "motif_exige_un_echec" | "verdict_sans_charge" | "annonce_en_baisse" | "categorie_dans_deux_flights" | "flight_en_double" | "fin_avant_debut" | "date_invalide" | "date_future" | "intervalle_inverse" | "competition_hors_exercices" | "reordonnancement_incoherent" | "seance_d_une_autre_semaine" | "objectifs_perimes" | "objectif_en_double" | "competition_perimee" | "coach_inconnu" | "coach_d_une_autre_structure" | "photo_trop_lourde" | "media_trop_lourd" | "media_format_refuse" | "photo_pas_png" | "base_injoignable" | "videotheque_indisponible" | "redacteur_indisponible" | "corps_invalide";
+            code: "erreur_interne" | "route_introuvable" | "methode_non_autorisee" | "token_invalide" | "email_non_verifie" | "reserve_aux_coachs" | "reserve_aux_admins" | "reserve_au_staff" | "reserve_aux_kines" | "reserve_aux_membres" | "athlete_hors_perimetre" | "programme_hors_perimetre" | "champs_reserves_au_staff" | "prescription_reservee_au_staff" | "nature_reservee" | "champs_reserves_au_kine" | "athlete_introuvable" | "programme_introuvable" | "utilisateur_introuvable" | "structure_inconnue" | "profil_introuvable" | "profil_requis_avant_photo" | "competition_introuvable" | "evenement_introuvable" | "bilan_introuvable" | "douleur_introuvable" | "modele_introuvable" | "note_introuvable" | "rubrique_introuvable" | "test_introuvable" | "resultat_introuvable" | "video_introuvable" | "entree_introuvable" | "record_introuvable" | "seance_introuvable" | "signalement_introuvable" | "exercice_introuvable" | "objet_arbre_introuvable" | "identifiant_pris" | "objectif_introuvable" | "coach_encore_reference" | "kine_a_des_athletes" | "bilan_deja_finalise" | "bilan_incomplet" | "mouvement_inconnu" | "proposition_inapplicable" | "test_non_bilateral" | "test_sans_mesure" | "cote_sans_gene_ni_douleur" | "vue_non_demandee" | "video_pas_arrivee" | "modele_vide" | "modele_utilise" | "rubrique_non_vide" | "test_utilise" | "email_fige_par_le_compte" | "email_fige_par_le_dossier_kine" | "slug_deja_pris" | "slug_immuable" | "entree_deja_existante" | "dernier_bloc" | "semaine_deja_remplie" | "semaine_non_alignable" | "bloc_du_kine_non_demarre" | "base_sans_dates" | "essais_perdus" | "slug_requis" | "pas_un_kine" | "identifiant_invalide" | "pas_un_lift_de_competition" | "jour_hors_competition" | "categorie_exige_le_genre" | "categorie_invalide" | "motif_exige_un_echec" | "verdict_sans_charge" | "annonce_en_baisse" | "categorie_dans_deux_flights" | "flight_en_double" | "fin_avant_debut" | "date_invalide" | "date_future" | "intervalle_inverse" | "competition_hors_exercices" | "domaine_hors_exercices" | "reordonnancement_incoherent" | "seance_d_une_autre_semaine" | "objectifs_perimes" | "objectif_en_double" | "competition_perimee" | "coach_inconnu" | "coach_d_une_autre_structure" | "photo_trop_lourde" | "media_trop_lourd" | "media_format_refuse" | "photo_pas_png" | "base_injoignable" | "videotheque_indisponible" | "redacteur_indisponible" | "corps_invalide";
             /** Detail */
             detail: string;
             /** Status */
@@ -5014,6 +5020,8 @@ export interface components {
             competition: boolean;
             /** Supports */
             supports?: string[] | null;
+            /** Domaine */
+            domaine?: ("coach" | "kine" | "les_deux") | null;
         };
         /** LibraryEntryPatch */
         LibraryEntryPatch: {
@@ -5023,6 +5031,8 @@ export interface components {
             competition?: boolean | null;
             /** Supports */
             supports?: string[] | null;
+            /** Domaine */
+            domaine?: ("coach" | "kine" | "les_deux") | null;
         };
         /**
          * LigneComparee
