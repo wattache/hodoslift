@@ -10,7 +10,7 @@ import { BROKKR, KINE, PROGRAMME, S1_DATEE, arbre, colonne, jeton, nettoyer, pos
  *
  *  Et sa ligne se règle comme celle du coach : l'élastique (avec son sens), et
  *  les libellés des colonnes au-dessus du nouvel accessoire. Un jour où le coach
- *  ne met rien se lit « repos ».
+ *  ne met rien se lit « repos » ; en secondes, l'incrément se lit « s ».
  *
  *  MUTATIONS QUI ROUGISSENT : la synchro des objectifs sans regarder le domaine
  *  (`updateBlockBase`) — un 403 sur `/objectives` ; la case Assist. retirée de
@@ -64,6 +64,13 @@ test('le kiné retouche sa trame comme le coach : dupliquer, élastique, colonne
     `SELECT string_agg(coalesce(assistance, '-') || ':' || assistance_resiste, ',' ORDER BY position)
        FROM training_base_accessories WHERE block_id = '${bloc.id}' AND name = 'CURL BICEPS'`);
   await expect.poll(elastique, { timeout: 10_000 }).toMatch(/^RB20:true/);
+
+  // EN SECONDES, L'INCRÉMENT SE LIT « s » : il s'ajoute aux secondes de la ligne.
+  const ligne = page.locator('[data-ligne-de-trame]').filter({ has: page.getByText('CURL BICEPS') }).first();
+  const unites = ligne.getByLabel('Unité', { exact: true });
+  await expect(unites.nth(1).locator('option')).toHaveText(['kg', 'reps', 'rpe', 'sets']);
+  await unites.first().selectOption('sec');
+  await expect(unites.nth(1).locator('option')).toHaveText(['kg', 's', 'rpe', 'sets']);
 
   // LE NOUVEL ACCESSOIRE porte les libellés des colonnes, comme les lignes posées.
   await page.getByRole('button', { name: /^\+?\s*Accessoire$/ }).click();

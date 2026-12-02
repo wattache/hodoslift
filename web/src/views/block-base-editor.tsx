@@ -134,6 +134,13 @@ interface Props {
 // côté brokkr.
 const INCREMENT_UNITS: readonly IncrementUnit[] = ['kg', 'reps', 'rpe', 'sets'];
 
+/** Le libellé d'une unité d'incrément. ⚠️ « reps » s'ajoute aux répétitions de
+ *  la ligne — des SECONDES quand elle est en secondes : il s'y lit « s ». La
+ *  valeur enregistrée reste `reps` (`semaine_suivante`, brokkr). */
+function libelleDUnite(unite: IncrementUnit, repsUnit: string | null | undefined): string {
+  return unite === 'reps' && repsUnit === 'sec' ? 's' : (unite ?? '');
+}
+
 const COLOR_TONES = {
   gold: {
     border: 'border-gold/35',
@@ -1774,7 +1781,7 @@ export function PrincipleRow({ p, lib, usedTiers, disques = [], semaines = SEMAI
             <Saisie value={p.increment ?? ''} onChange={saisirLIncrement} w={36} placeholder="—" ariaLabel={t("base.incrAbrege")} />
             <select value={p.incrementUnit ?? ''} onChange={e => onUpdate('incrementUnit', e.target.value)} aria-label={t("base.unite")}
                     className="h-full cursor-pointer appearance-none bg-transparent pr-1.5 text-[10px] text-muted-foreground outline-none">
-              {INCREMENT_UNITS.map(u => <option key={u} value={u ?? ''}>{u}</option>)}
+              {INCREMENT_UNITS.map(u => <option key={u} value={u ?? ''}>{libelleDUnite(u, p.repsUnit)}</option>)}
             </select>
           </span>
           <AvertissementDisques increment={p.increment} unite={p.incrementUnit} mouvement={p.name} disques={disques} />
@@ -1999,7 +2006,7 @@ function AccessoryRow({ a, lib, disques = [], jours, libelleDuJour, sortedRenfor
             <Saisie value={a.increment ?? ''} onChange={v => onUpdate('increment', v)} w={36} placeholder="—" ariaLabel={t("base.incrAbrege")} />
             <select value={a.incrementUnit ?? ''} onChange={e => onUpdate('incrementUnit', e.target.value)} aria-label={t("base.unite")}
                     className="h-full cursor-pointer appearance-none bg-transparent pr-1.5 text-[10px] text-muted-foreground outline-none">
-              {INCREMENT_UNITS.map(u => <option key={u} value={u ?? ''}>{u}</option>)}
+              {INCREMENT_UNITS.map(u => <option key={u} value={u ?? ''}>{libelleDUnite(u, a.repsUnit)}</option>)}
             </select>
           </span>
           <AvertissementDisques increment={a.increment} unite={a.incrementUnit} mouvement={a.name} disques={disques} />
