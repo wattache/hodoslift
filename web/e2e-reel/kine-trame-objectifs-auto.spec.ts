@@ -8,11 +8,15 @@ import { BROKKR, KINE, PROGRAMME, S1_DATEE, arbre, colonne, jeton, nettoyer, pos
  *  Thomas dupliquait sa ligne et lisait « pas le droit de faire cette action »
  *  (02/12, neuf refus en production sur le même bloc).
  *
- *  MUTATION QUI ROUGIT : la synchro des objectifs sans regarder le domaine
- *  (`updateBlockBase`) — un 403 sur `/objectives`. */
+ *  Et sa ligne se règle comme celle du coach : l'élastique (avec son sens), et
+ *  les libellés des colonnes au-dessus du nouvel accessoire.
+ *
+ *  MUTATIONS QUI ROUGISSENT : la synchro des objectifs sans regarder le domaine
+ *  (`updateBlockBase`) — un 403 sur `/objectives` ; la case Assist. retirée de
+ *  `AccessoryRow` ; l'en-tête retiré du nouvel accessoire. */
 test.afterEach(nettoyer);
 
-test('le kiné duplique sa ligne sans refus, et ne se voit pas proposer d’objectif du bloc', async ({ page }) => {
+test('le kiné retouche sa trame comme le coach : dupliquer, élastique, colonnes du nouvel accessoire', async ({ page }) => {
   await poserUnMacro([], { sansSemaine: true });
   const bloc = (await arbre()).macros[0].blocks[0];
   const duCoach = {
@@ -48,6 +52,24 @@ test('le kiné duplique sa ligne sans refus, et ne se voit pas proposer d’obje
   const accessoires = () => colonne(
     `SELECT count(*) FROM training_base_accessories WHERE block_id = '${bloc.id}' AND name = 'CURL BICEPS'`);
   await expect.poll(accessoires, { timeout: 10_000 }).toBe('2');
+
+  // L'ÉLASTIQUE, comme sur un principe : il le pose, et le fait RÉSISTER.
+  const assist = page.getByLabel('Assist.', { exact: true }).first();
+  await assist.fill('RB20');
+  await assist.blur();
+  await page.getByRole('button', { name: 'Élastique : aide' }).first().click();
+  const elastique = () => colonne(
+    `SELECT string_agg(coalesce(assistance, '-') || ':' || assistance_resiste, ',' ORDER BY position)
+       FROM training_base_accessories WHERE block_id = '${bloc.id}' AND name = 'CURL BICEPS'`);
+  await expect.poll(elastique, { timeout: 10_000 }).toMatch(/^RB20:true/);
+
+  // LE NOUVEL ACCESSOIRE porte les libellés des colonnes, comme les lignes posées.
+  await page.getByRole('button', { name: /^\+?\s*Accessoire$/ }).click();
+  const brouillon = page.locator('[data-accessoire-brouillon]');
+  await expect(brouillon).toContainText('Charge');
+  await expect(brouillon).toContainText('Assist.');
+  await page.locator('[data-accessoire-brouillon]').screenshot({ path: 'test-results/kine-nouvel-accessoire.png' });
+
   await page.waitForTimeout(1500);   // la synchro des objectifs part après la trame
   expect(refus).toEqual([]);
 });

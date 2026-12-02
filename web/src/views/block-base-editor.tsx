@@ -1314,6 +1314,9 @@ export function BlockBaseEditor({ naturesEcrites = TOUTES_LES_NATURES, domaine =
               <span className="text-[11px] font-semibold uppercase tracking-wider text-gold">{t('base.nouvelAccessoire')}</span>
               <span className="text-[11px] text-muted-foreground">{t('base.nouvelAccessoireAide', { jour: libelleDuJour(brouillonAcc.day) })}</span>
             </div>
+            {/* Les libellés des colonnes AUSSI au-dessus du nouvel accessoire : sans
+                eux, la première ligne d'une section vide se remplit à l'aveugle. */}
+            <EnteteDesAccessoires jourEnColonne className="pl-0" />
             <AccessoryRow a={brouillonAcc} lib={lib} disques={disques} jours={joursDuCycle(cycle)} libelleDuJour={libelleDuJour} sortedRenforcement={sortedRenforcement}
               suiteDuGroupe={false} jourEnColonne
               onUpdate={(f, v) => setBrouillonAcc(b => b && ({ ...b, [f]: v }))}
@@ -1971,6 +1974,17 @@ function AccessoryRow({ a, lib, disques = [], jours, libelleDuJour, sortedRenfor
         {reposSaisi
           ? <span className={cn(BOITE_BASE, COL.repos)}><Saisie value={a.rest ?? ''} onChange={v => onUpdate('rest', v.trim())} w={52} placeholder={t('session.reposLibre')} ariaLabel={t("session.repos")} /></span>
           : <span className={cn(COL.repos, 'text-center text-xs text-muted-foreground/40')}>{dansUnGroupe ? '↑' : '—'}</span>}
+        {/* L'ÉLASTIQUE, comme sur un principe : le kiné n'a que des accessoires,
+            et la résistance élastique est son outil courant. */}
+        <span className={cn(BOITE_BASE, COLP.assist, 'pr-0.5')}>
+          <span className="min-w-0 flex-1">
+            <ListInput value={a.assistance} options={lib.assistances} onChange={v => onUpdate('assistance', v)} ariaLabel={t("base.assistAbrege")}
+              className="h-full w-full border-0 bg-transparent px-1.5 font-mono text-[12px]" />
+          </span>
+          {(a.assistance ?? '').trim() && (
+            <SensElastique compacte resiste={!!a.assistanceResiste} onChange={v => onUpdate('assistanceResiste', v)} />
+          )}
+        </span>
         <span className={cn(COL.incr, 'flex items-center gap-0.5')}>
           <span className={cn(BOITE_BASE, 'flex-1')}>
             <Saisie value={a.increment ?? ''} onChange={v => onUpdate('increment', v)} w={36} placeholder="—" ariaLabel={t("base.incrAbrege")} />
@@ -2164,12 +2178,12 @@ function ItemDeMenu({ icone: Icone, destructif = false, children, className, ...
 
 /** Les largeurs des colonnes d'une rangée d'accessoire, partagées avec l'en-tête du jour. */
 const COL = {
-  nom: 'w-[190px] shrink-0',
+  nom: 'w-[148px] shrink-0',
   jour: 'w-[70px] shrink-0',
   nature: 'w-[28px] shrink-0',
-  variantes: 'min-w-[96px] flex-[2] basis-[96px]',
-  format: 'w-[88px] shrink-0',
-  tempo: 'min-w-[88px] flex-1 basis-[88px]',
+  variantes: 'min-w-[80px] flex-[2] basis-[80px]',
+  format: 'w-[76px] shrink-0',
+  tempo: 'min-w-[72px] flex-1 basis-[72px]',
   series: 'w-[38px] shrink-0',
   reps: 'w-[64px] shrink-0',
   charge: 'w-[92px] shrink-0',
@@ -2186,13 +2200,15 @@ const CASE_TEXTE = 'h-8 cursor-pointer appearance-none truncate rounded-md bg-fo
 /** Les variantes se lisent comme une légende, pas comme des étiquettes. */
 const VARIANTES_LEGENDE = '[&_span.rounded-full]:bg-transparent [&_span.rounded-full]:px-0 [&_span.rounded-full]:pr-1.5 [&_span.rounded-full]:font-mono [&_span.rounded-full]:text-[10.5px] [&_span.rounded-full]:font-normal [&_span.rounded-full]:lowercase [&_span.rounded-full]:text-muted-foreground';
 
-/** Les libellés des colonnes, une fois par jour : la rangée n'en porte plus. */
-function EnteteDesAccessoires() {
+/** Les libellés des colonnes, une fois par jour : la rangée n'en porte plus.
+ *  `jourEnColonne` : la rangée porte aussi son jour (le nouvel accessoire). */
+function EnteteDesAccessoires({ jourEnColonne = false, className }: { jourEnColonne?: boolean; className?: string }) {
   const { t } = useTranslation();
   const l = 'truncate text-[9.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground/70';
   return (
-    <div aria-hidden className="hidden flex-wrap items-center gap-x-[5px] pl-6 pr-3 md:flex">
+    <div aria-hidden className={cn('hidden flex-wrap items-center gap-x-[5px] pl-6 pr-3 md:flex', className)}>
       <span className={cn(COL.nom, l)}>{t("session.mouvement")}</span>
+      {jourEnColonne && <span className={cn(COL.jour, l)}>{t("base.jour")}</span>}
       <span className={COL.nature} />
       <span className={cn(COL.variantes, l)}>{t("session.variantes")}</span>
       <span className={cn(COL.format, l)}>{t("base.format")}</span>
@@ -2204,6 +2220,7 @@ function EnteteDesAccessoires() {
       <span className={cn(COL.charge, l)}>{t("session.charge")}</span>
       <span className={cn(COL.rpe, l, 'text-center')}>{t("base.rpe")}</span>
       <span className={cn(COL.repos, l)}>{t("session.repos")}</span>
+      <span className={cn(COLP.assist, l)}>{t("base.assistAbrege")}</span>
       <span className={cn(COL.incr, l)}>{t("base.incrAbrege")}</span>
       <span className={COL.gestes} />
     </div>
