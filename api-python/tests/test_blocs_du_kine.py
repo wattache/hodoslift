@@ -257,6 +257,76 @@ def test_la_trame_d_un_bloc_suivant_ne_demarre_pas_un_bloc_du_kine_sans_qu_il_le
 
 
 # --------------------------------------------------------------------------- #
+# SON APERÇU — la semaine qui reçoit ses lignes, telle qu'elle sera
+# --------------------------------------------------------------------------- #
+
+def _charges_du_squat(apercu: dict) -> list[str | None]:
+    return [l["weight"] for s in apercu["week"]["sessions"] for l in s["exercises"] if l["name"] == "SQUAT"]
+
+
+def _trame_qui_progresse() -> dict:
+    """La trame du coach, dont le squat prend 5 kg par semaine : 100, puis 105."""
+    trame = _trame()
+    trame["principles"][0] |= {"increment": "5", "incrementUnit": "kg"}
+    return trame
+
+
+def test_l_apercu_du_kine_montre_la_prog_du_coach_de_SA_semaine_pas_celle_de_la_semaine_1(monde):
+    """Le kiné commence en semaine 2 du bloc. Son aperçu y montre le squat du
+    coach tel qu'il sera cette semaine-là : 105 kg, pas les 100 kg que la trame
+    génère en semaine 1.
+
+    Le coach n'a pas encore prolongé : la charge est celle que son « + Semaine »
+    y poserait. Quand il l'a fait, c'est celle de la vraie semaine — qu'il a pu
+    retoucher.
+
+    MUTATIONS QUI ROUGISSENT : l'aperçu tiré de la trame (100) ; la projection
+    retirée de `semaine_d_accueil` (aucun squat tant que le coach n'a pas
+    prolongé) ; la vraie semaine ignorée au profit de la projection (105 au lieu
+    de 110)."""
+    _assigner(monde, _KINE)
+    assert _ecrire(monde, _COACH, _trame_qui_progresse()).status_code == 200
+    assert _generer_par(monde, _COACH).status_code == 201
+    _entamer(monde, _semaine_de(monde, 1)["J1"], "SQUAT")
+    sienne = {**_trame_qui_progresse(), "accessories": [
+        *_trame_qui_progresse()["accessories"], *_trame_du_kine(("LEG CURL", "J1"))["accessories"]]}
+
+    # La semaine 2 n'existe pas encore : ce que le « + Semaine » du coach y poserait.
+    apercu = _apercu(monde, _KINE, sienne)
+    assert apercu["targetWeek"] == 2
+    assert [[l["name"] for l in s["exercises"]] for s in apercu["week"]["sessions"]] == [
+        ["LEG CURL", "SQUAT", "CURL"]]
+    assert _charges_du_squat(apercu) == ["105"]
+
+    # Le coach prolonge, puis retouche sa semaine 2 : l'aperçu lit la VRAIE semaine.
+    assert _plus_semaine(monde, _COACH).status_code == 201
+    monde["pg"].execute(text(
+        "UPDATE training_exercises SET weight = '110' WHERE name = 'SQUAT' AND session_id = CAST(:s AS uuid)"),
+        {"s": _semaine_de(monde, 2)["J1"]})
+    assert _charges_du_squat(_apercu(monde, _KINE, sienne)) == ["110"]
+
+
+def test_l_apercu_du_kine_marque_SES_lignes_dans_la_vraie_semaine(monde):
+    """Sa semaine 1 générée, il retouche sa trame : l'aperçu annonce ce que le
+    report changera, sur SES lignes, et celles du coach restent sans marque.
+
+    MUTATION QUI ROUGIT : les marques posées au rang de la trame plutôt qu'à
+    celui de la semaine (la marque tombe sur la ligne du coach)."""
+    _le_kine_arrive_en_semaine_2(monde)
+    assert _plus_semaine(monde, _COACH).status_code == 201
+    # Le corps de l'éditeur : la trame ENTIÈRE, dont ses lignes — les jours sont au coach.
+    sienne = {**_trame(), "accessories": [
+        *_trame()["accessories"], *_trame_du_kine(("LEG CURL", "J1"), ("ROWING", "J1"))["accessories"]]}
+
+    apercu = _apercu(monde, _KINE, sienne)
+    assert [[l["name"] for l in s["exercises"]] for s in apercu["week"]["sessions"]] == [
+        ["LEG CURL", "ROWING", "SQUAT", "CURL"]]
+    assert [[l["added"] for l in s["lines"]] for s in apercu["diff"]["sessions"]] == [
+        [False, True, False, False]]
+    assert apercu["diff"]["changed"] is True
+
+
+# --------------------------------------------------------------------------- #
 # LA CHARPENTE
 # --------------------------------------------------------------------------- #
 

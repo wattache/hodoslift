@@ -30,6 +30,7 @@ from app.entrainement.prescription import normaliser_groupes, valeur_ligne
 from app.entrainement.records import TRACE_ARBRE, travail_note_sans_ressenti
 from app.entrainement.relecture import marquer_modifiee
 from app.entrainement.schemas_training_structure import SessionCreate
+from app.entrainement.semaine_suivante import semaine_suivante
 from app.socle.erreurs import ErreurMetier
 from app.socle.perimetre import NATURE_PAR_DEFAUT
 
@@ -155,6 +156,96 @@ def dans_la_portee(seances: list[dict[str, Any]], natures: frozenset[str]) -> li
     return [{**seance, "exercises": [ligne for ligne in seance["exercises"]
                                      if (ligne.get("kind") or NATURE_PAR_DEFAUT) in natures]}
             for seance in seances]
+
+
+def hors_de_la_portee(seances: list[dict[str, Any]], natures: frozenset[str]) -> list[dict[str, Any]]:
+    """Les mêmes séances, réduites aux lignes de L'AUTRE — le complément de `dans_la_portee`."""
+    return [{**seance, "exercises": [ligne for ligne in seance["exercises"]
+                                     if (ligne.get("kind") or NATURE_PAR_DEFAUT) not in natures]}
+            for seance in seances]
+
+
+def semaine_d_accueil(semaines: list[dict[str, Any]], rang: int, base: dict[str, Any],
+                      natures: frozenset[str], disques: list[float] | None = None) -> list[dict[str, Any]]:
+    """La semaine `rang` telle que L'AUTRE domaine la fait : ses séances, et ses lignes.
+
+    ⚠️ CE QUI VA SE PASSER, PAS CE QUE LA TRAME GÉNÈRE EN SEMAINE 1. Qui ne porte
+    pas les séances pose ses lignes dans une semaine que l'autre programme : son
+    aperçu la montre avec les lignes que l'autre y a. S'il n'y en a pas encore,
+    avec celles qu'il y poserait — sa trame pour la semaine 1 du bloc, son
+    « + Semaine » (`semaine_suivante`) depuis la semaine d'avant sinon."""
+    existante = semaines[rang] if rang < len(semaines) else None
+    reelles = hors_de_la_portee(existante["sessions"], natures) if existante else []
+    if any(seance["exercises"] for seance in reelles):
+        return reelles
+    if rang == 0:
+        a_venir = hors_de_la_portee(seances_voulues(base), natures)
+    elif any(s["exercises"] for s in hors_de_la_portee(semaines[rang - 1]["sessions"], natures)):
+        a_venir = semaine_suivante(
+            {"base": base, "weeks": [{**s, "sessions": hors_de_la_portee(s["sessions"], natures)}
+                                     for s in semaines[:rang]]}, disques)["sessions"]
+    else:
+        a_venir = []
+    if existante is None:
+        # À créer : elle naît avec les séances de l'autre — ou, sans rien de lui,
+        # avec celles de la semaine d'avant, vides.
+        if a_venir or not semaines:
+            return a_venir
+        return [{"name": s.get("name"), "exercises": []} for s in semaines[-1]["sessions"]]
+    # Elle existe sans ligne de l'autre : SES séances, garnies de ce qu'il y
+    # poserait — retrouvées par leur nom, dans l'ordre, comme à l'écriture.
+    libres = list(a_venir)
+    accueil = []
+    for seance in reelles:
+        trouvee = next((s for s in libres if s.get("name") == seance.get("name")), None)
+        if trouvee is not None:
+            libres.remove(trouvee)
+        accueil.append({**seance, "exercises": trouvee["exercises"] if trouvee is not None else []})
+    return accueil
+
+
+def apercu_dans_la_semaine(base: dict[str, Any], accueil: list[dict[str, Any]],
+                           actuelles: list[dict[str, Any]] | None, natures: frozenset[str],
+                           *, reportee: bool) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Pour qui ne porte pas les séances : les séances de l'aperçu, et leur écart
+    dans la forme du contrat (`EcartDeSemaine`).
+
+    `accueil` : la semaine qui reçoit ses lignes (`semaine_d_accueil`). `actuelles` :
+    ses lignes qui y sont déjà, séance pour séance — `None` si elle reste à créer.
+    `reportee` : l'écart est celui que le report écrirait ; sinon, aucune marque.
+
+    Chaque séance se lit comme elle sera : SES lignes d'après sa trame, en tête,
+    puis celles de l'autre. Une séance que sa trame ne connaît pas garde les
+    lignes qu'il y a ; une ligne que sa trame pose dans une séance que la semaine
+    n'a pas n'y figure pas — elle attend le coach, comme à l'écriture (`_report`)."""
+    libres = dans_la_portee(seances_voulues(base), natures)
+    voulue_de: dict[int, dict[str, Any]] = {}
+    for rang, seance in enumerate(accueil):
+        trouvee = next((v for v in libres if v.get("name") == seance.get("name")), None)
+        if trouvee is not None:
+            libres.remove(trouvee)
+            voulue_de[rang] = trouvee
+    brut = ecart([actuelles[rang] for rang in voulue_de], list(voulue_de.values())) \
+        if reportee and actuelles is not None else None
+    marque_de = dict(zip(voulue_de, brut["sessions"])) if brut else {}
+
+    seances, ecarts = [], []
+    for rang, seance in enumerate(accueil):
+        if rang in voulue_de:
+            siennes = voulue_de[rang]["exercises"]
+        else:
+            siennes = actuelles[rang]["exercises"] if actuelles is not None else []
+        marque = marque_de.get(rang)
+        seances.append({"name": seance.get("name"), "sessionDate": "",
+                        "exercises": [*siennes, *seance["exercises"]]})
+        ecarts.append({
+            "added": False,
+            "lines": [*(marque["lines"] if marque else [dict(_SANS_MARQUE) for _ in siennes]),
+                      *[dict(_SANS_MARQUE) for _ in seance["exercises"]]],
+            "removed": marque["removed"] if marque else [],
+        })
+    return seances, {"sessions": ecarts, "removedSessions": [],
+                     "changed": bool(brut and brut["changed"])}
 
 
 class _Report(NamedTuple):

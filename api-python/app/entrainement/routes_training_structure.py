@@ -42,9 +42,9 @@ from app.entrainement.schemas_training_lecture import PropositionDeTrame, Semain
 from app.entrainement import redacteur
 from app.bibliotheque.vocabulaire import vocabulaire_du_programme
 from app.entrainement.alignement_semaine import (
-    aligner_la_semaine_1, dans_la_portee, ecart_de_l_apercu, generable, porte_les_seances,
-    porte_une_ligne, poser_ses_lignes, raison_de_ne_pas_aligner, seances_voulues,
-    semaine_du_domaine,
+    aligner_la_semaine_1, apercu_dans_la_semaine, dans_la_portee, ecart_de_l_apercu, generable,
+    porte_les_seances, porte_une_ligne, poser_ses_lignes, raison_de_ne_pas_aligner,
+    seances_voulues, semaine_d_accueil, semaine_du_domaine,
 )
 from app.entrainement import metier_training_structure as metier
 from app.notifications.metier_push import notifier_nouvelle_semaine
@@ -426,24 +426,43 @@ def week_diff(program_id: str, block_id: str, payload: BaseCompare,
         # n'est plus « générer la semaine 1 », c'est `newBlock`.
         se_genere = generable(cible) and not (
             cible.a_demarrer and metier.un_bloc_kine_court(conn, program_id))
-        nouveau_bloc = (not porte_les_seances(natures) and not se_genere and not alignable
-                        and generable(semaine_du_domaine(conn, semaines, natures, nouveau_bloc=True)))
-    base = payload.base.model_dump()
-    if alignable:
-        reference = semaines[cible.rang]["sessions"]
-    else:
-        # Habillée au contrat de lecture : l'écart rend les lignes retirées telles
-        # qu'une lecture les rendrait. Sans trame de référence, rien à quoi
-        # comparer : la semaine se compare à elle-même.
-        trame = payload.reference.model_dump() if payload.reference is not None else base
-        reference = metier.en_semaine_lue(
-            {**generer_semaine(trame), "sessions": seances_voulues(trame)},
-            identifiant="reference")["sessions"]
+        suivante = None
+        if not porte_les_seances(natures) and not se_genere and not alignable:
+            suivante = semaine_du_domaine(conn, semaines, natures, nouveau_bloc=True)
+        nouveau_bloc = suivante is not None and generable(suivante)
+        base = payload.base.model_dump()
+        if not porte_les_seances(natures):
+            # ⚠️ LE KINÉ LIT LA SEMAINE QUI REÇOIT SES LIGNES, TELLE QU'ELLE SERA : la
+            # programmation du coach y est celle de CETTE semaine-là — réelle, ou
+            # celle que son « + Semaine » y poserait —, pas celle que la trame
+            # génère en semaine 1 du bloc.
+            rang = suivante.rang if nouveau_bloc else cible.rang
+            existante = semaines[rang] if rang < len(semaines) else None
+            seances, diff = apercu_dans_la_semaine(
+                base,
+                semaine_d_accueil(semaines, rang, base, natures,
+                                  metier.disques_de_l_athlete(conn, program_id)),
+                dans_la_portee(existante["sessions"], natures) if existante else None,
+                natures, reportee=alignable)
+            semaine = {**generer_semaine(base, graine_id="apercu"), "sessions": seances}
+    if porte_les_seances(natures):
+        if alignable:
+            reference = semaines[cible.rang]["sessions"]
+        else:
+            # Habillée au contrat de lecture : l'écart rend les lignes retirées telles
+            # qu'une lecture les rendrait. Sans trame de référence, rien à quoi
+            # comparer : la semaine se compare à elle-même.
+            trame = payload.reference.model_dump() if payload.reference is not None else base
+            reference = metier.en_semaine_lue(
+                {**generer_semaine(trame), "sessions": seances_voulues(trame)},
+                identifiant="reference")["sessions"]
+        semaine = generer_semaine(base, graine_id="apercu")
+        diff = ecart_de_l_apercu(base, reference, natures, sur_la_semaine_1=alignable)
     return {
-        "week": metier.en_semaine_lue(generer_semaine(base, graine_id="apercu"), identifiant="apercu"),
+        "week": metier.en_semaine_lue(semaine, identifiant="apercu"),
         # ⚠️ L'ÉCART NE PORTE QUE SUR LES LIGNES DE L'APPELANT, comme l'écriture : la
         # semaine RENDUE, elle, est entière — il y lit ce que l'autre a programmé.
-        "diff": ecart_de_l_apercu(base, reference, natures, sur_la_semaine_1=alignable),
+        "diff": diff,
         "alignable": alignable,
         "generable": se_genere,
         "targetWeek": cible.rang + 1,

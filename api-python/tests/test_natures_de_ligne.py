@@ -503,7 +503,7 @@ def test_le_kine_reporte_SES_lignes_et_ne_touche_a_aucune_seance(monde):
 
     MUTATIONS QUI ROUGISSENT : `porte_les_seances` qui répond toujours oui (la
     séance du coach part, J3 naît) ; le rang des séances posé par le report du
-    kiné ; l'écart rendu sur les seules lignes de la portée, donc décalé."""
+    kiné ; l'aperçu rendu depuis la trame au lieu de la semaine (J3 y figure)."""
     assert _ecrire(monde, _COACH, _jours(1, 2)).status_code == 200
     assert _generer(monde).status_code == 201
     coach = client_de(_COACH)
@@ -523,12 +523,14 @@ def test_le_kine_reporte_SES_lignes_et_ne_touche_a_aucune_seance(monde):
         *trois_jours["accessories"], *_trame_du_kine(("LEG CURL", "J1"), ("ROWING", "J3"))["accessories"]]}
     apercu = _apercu(monde, _KINE, sienne)
     assert apercu["alignable"] is True
-    # Une entrée par ligne de l'aperçu ENTIER : sa ligne de J1 est ajoutée, celles
-    # du coach sont sans marque, et J3 — absente de la semaine — n'annonce rien.
+    # L'aperçu du kiné est LA SEMAINE, telle qu'elle sera : ses séances, dans son
+    # ordre, avec les lignes que le coach y a. Sa ligne de J1 s'y ajoute ; celle
+    # de J3 n'y figure pas — la semaine n'a pas cette séance, elle attend le coach.
+    assert [s["name"] for s in apercu["week"]["sessions"]] == ["BONUS", "J2", "J1"]
     assert [[l["name"] for l in s["exercises"]] for s in apercu["week"]["sessions"]] == [
-        ["LEG CURL", "SQUAT", "CURL"], ["SQUAT"], ["ROWING", "SQUAT"]]
+        [], ["SQUAT"], ["LEG CURL", "SQUAT", "CURL"]]
     assert [[l["added"] for l in s["lines"]] for s in apercu["diff"]["sessions"]] == [
-        [True, False, False], [False], [False, False]]
+        [], [False], [True, False, False]]
     assert [s["added"] for s in apercu["diff"]["sessions"]] == [False, False, False]
     assert apercu["diff"]["removedSessions"] == []
 
