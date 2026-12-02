@@ -476,9 +476,18 @@ export function BlockBaseEditor({ naturesEcrites = TOUTES_LES_NATURES, domaine =
 
   /** Le nom d'un jour tel qu'il s'affiche : son libellé, sinon le jour de la
    *  semaine sur un cycle de sept jours, sinon `J<n>` (`nomDuJour`). Pour les
-   *  accessoires, rattachés par `day` : « J2 · Mardi ». */
+   *  accessoires, rattachés par `day` : « J2 · Mardi ».
+   *
+   *  ⚠️ UN JOUR DE REPOS LE DIT : « J3 · repos ». Le kiné ne voit pas la
+   *  répartition du cycle, et « J3 · Mercredi » lui laissait croire à une
+   *  séance. Repos = le coach n'y met rien, ni principe ni accessoire. */
   const libelleDuJour = (day: string) => {
-    const nom = nomDuJour(daySplit.find(d => d.day === day) ?? { day }, cycle);
+    const grille = daySplit.find(d => d.day === day);
+    const jour = grille ?? { day };
+    const auRepos = !Object.keys(grille?.tiers ?? {}).length
+      && !accessories.some(a => a.day === day && !!a.name && natureDeLigne(a) !== 'rehab');
+    if (auRepos) return `${day} · ${t('base.repos')}`;
+    const nom = nomDuJour(jour, cycle);
     return nom === day ? day : `${day} · ${nom}`;
   };
 

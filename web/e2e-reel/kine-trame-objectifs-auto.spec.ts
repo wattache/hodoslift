@@ -9,7 +9,8 @@ import { BROKKR, KINE, PROGRAMME, S1_DATEE, arbre, colonne, jeton, nettoyer, pos
  *  (02/12, neuf refus en production sur le même bloc).
  *
  *  Et sa ligne se règle comme celle du coach : l'élastique (avec son sens), et
- *  les libellés des colonnes au-dessus du nouvel accessoire.
+ *  les libellés des colonnes au-dessus du nouvel accessoire. Un jour où le coach
+ *  ne met rien se lit « repos ».
  *
  *  MUTATIONS QUI ROUGISSENT : la synchro des objectifs sans regarder le domaine
  *  (`updateBlockBase`) — un 403 sur `/objectives` ; la case Assist. retirée de
@@ -20,7 +21,8 @@ test('le kiné retouche sa trame comme le coach : dupliquer, élastique, colonne
   await poserUnMacro([], { sansSemaine: true });
   const bloc = (await arbre()).macros[0].blocks[0];
   const duCoach = {
-    daySplit: [{ day: 'J1', tiers: { SQUAT: 1 } }], selectedPrincipaux: ['SQUAT'],
+    // J2 au repos : le coach n'y met rien.
+    daySplit: [{ day: 'J1', tiers: { SQUAT: 1 } }, { day: 'J2', tiers: {} }], selectedPrincipaux: ['SQUAT'],
     principles: [{ name: 'SQUAT', tier: 1, variant: [], sets: '5', reps: '5', repsUnit: 'count',
                    weight: '100', increment: '2.5', incrementUnit: 'kg' }],
     accessories: [], s1StartDate: S1_DATEE.debut, s1EndDate: S1_DATEE.fin, autoObjectives: true,
@@ -68,6 +70,9 @@ test('le kiné retouche sa trame comme le coach : dupliquer, élastique, colonne
   const brouillon = page.locator('[data-accessoire-brouillon]');
   await expect(brouillon).toContainText('Charge');
   await expect(brouillon).toContainText('Assist.');
+  // UN JOUR DE REPOS LE DIT : le kiné ne voit pas la répartition du cycle.
+  await expect(brouillon.getByLabel('Jour', { exact: true }).locator('option'))
+    .toHaveText(['J1', 'J2 · repos']);
   await page.locator('[data-accessoire-brouillon]').screenshot({ path: 'test-results/kine-nouvel-accessoire.png' });
 
   await page.waitForTimeout(1500);   // la synchro des objectifs part après la trame
