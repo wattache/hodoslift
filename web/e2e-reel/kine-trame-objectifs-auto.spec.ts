@@ -1,0 +1,53 @@
+import { expect, test } from '@playwright/test';
+import { BROKKR, KINE, PROGRAMME, S1_DATEE, arbre, colonne, jeton, nettoyer, poserUnMacro, poserUneBase, seConnecter } from './aides';
+
+/** LE KINÉ RETOUCHE SA TRAME QUAND LE COACH A ALLUMÉ LES OBJECTIFS AUTOMATIQUES.
+ *
+ *  Les objectifs du bloc sont au coach (`PUT /objectives`, `coach_seul`). Le
+ *  front les renvoyait à chaque retouche de la trame, domaine du kiné compris :
+ *  Thomas dupliquait sa ligne et lisait « pas le droit de faire cette action »
+ *  (02/12, neuf refus en production sur le même bloc).
+ *
+ *  MUTATION QUI ROUGIT : la synchro des objectifs sans regarder le domaine
+ *  (`updateBlockBase`) — un 403 sur `/objectives`. */
+test.afterEach(nettoyer);
+
+test('le kiné duplique sa ligne sans refus, et ne se voit pas proposer d’objectif du bloc', async ({ page }) => {
+  await poserUnMacro([], { sansSemaine: true });
+  const bloc = (await arbre()).macros[0].blocks[0];
+  const duCoach = {
+    daySplit: [{ day: 'J1', tiers: { SQUAT: 1 } }], selectedPrincipaux: ['SQUAT'],
+    principles: [{ name: 'SQUAT', tier: 1, variant: [], sets: '5', reps: '5', repsUnit: 'count',
+                   weight: '100', increment: '2.5', incrementUnit: 'kg' }],
+    accessories: [], s1StartDate: S1_DATEE.debut, s1EndDate: S1_DATEE.fin, autoObjectives: true,
+  };
+  await poserUneBase(bloc.id, duCoach);
+  // Sa part de la trame, posée par LUI : le coach n'écrit pas de ligne kiné.
+  const pose = await fetch(`${BROKKR}/programs/${PROGRAMME}/blocks/${bloc.id}/base`, {
+    method: 'PUT',
+    headers: { Authorization: `Bearer ${await jeton(KINE)}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ base: { ...duCoach, accessories: [
+      { name: 'CURL BICEPS', kind: 'rehab', day: 'J1', variant: [], sets: '3', reps: '12' }] } }),
+  });
+  expect(pose.status).toBe(200);
+  const refus: string[] = [];
+  // Les refus de BROKKR seulement : c'est son verdict que la spec garde.
+  page.on('response', r => {
+    if (r.url().startsWith(BROKKR) && r.status() >= 400) refus.push(`${r.status()} ${r.request().method()} ${r.url()}`);
+  });
+
+  await seConnecter(page, KINE);
+  await page.goto('/training');
+  await page.getByRole('button', { name: 'Kiné', exact: true }).click();
+  await page.getByRole('button', { name: /Éditer la BASE|Edit the block template/ }).click();
+  await page.getByRole('button', { name: 'Options de CURL BICEPS' }).click();
+  await expect(page.getByRole('button', { name: 'Dupliquer la ligne CURL BICEPS' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Poser un objectif depuis la ligne/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Dupliquer la ligne CURL BICEPS' }).click();
+
+  const accessoires = () => colonne(
+    `SELECT count(*) FROM training_base_accessories WHERE block_id = '${bloc.id}' AND name = 'CURL BICEPS'`);
+  await expect.poll(accessoires, { timeout: 10_000 }).toBe('2');
+  await page.waitForTimeout(1500);   // la synchro des objectifs part après la trame
+  expect(refus).toEqual([]);
+});

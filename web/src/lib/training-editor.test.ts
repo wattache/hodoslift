@@ -367,6 +367,29 @@ describe('FRE-86 — les pertes silencieuses', () => {
     expect(api.patch.mock.calls.filter(([url]) => url.includes('/exercises/'))).toEqual([]);
   });
 
+  it('le kiné qui retouche la trame ne renvoie pas les objectifs automatiques', async () => {
+    /** Les objectifs du bloc sont au COACH (`PUT /objectives`, `coach_seul`) :
+     *  renvoyés depuis le domaine du kiné, chaque retouche de SES lignes tombait
+     *  en 403 (Thomas, 02/12 — « pas le droit de faire cette action »).
+     *  MUTATION QUI ROUGIT : la synchro des objectifs sans regarder le domaine. */
+    const base = {
+      ...createEmptyBlockBase(), autoObjectives: true,
+      principles: [{ ...createEmptyBlockBase().principles[0], name: 'SQUAT', tier: 1, sets: '5', reps: '5',
+                     weight: '100', increment: '2.5', incrementUnit: 'kg' }],
+    } as ReturnType<typeof createEmptyBlockBase>;
+    const objectifsEnvoyes = () => api.put.mock.calls.filter(([url]) => url.includes('/objectives'));
+
+    const { result } = monter();
+    await act(async () => { await result.current.updateBlockBase(0, base, ['rehab']); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(DEBOUNCE * 4); });
+    expect(objectifsEnvoyes()).toEqual([]);
+
+    // Le témoin : la même trame, depuis le domaine du coach, les envoie bien.
+    await act(async () => { await result.current.updateBlockBase(0, { ...base }, ['training', 'warmup']); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(DEBOUNCE * 4); });
+    expect(objectifsEnvoyes()).toHaveLength(1);
+  });
+
   it('« + Semaine » annonce le domaine, et range la semaine rendue à sa place', async () => {
     /** CHACUN PROLONGE SES LIGNES : brokkr crée la semaine, ou ajoute dans celle
      *  que l'autre a créée le premier. Rendue sous un id CONNU, elle REMPLACE

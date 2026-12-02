@@ -627,9 +627,11 @@ export function TrainingView() {
                 onGenerate={() => { if (blockIndex >= 0) { void editor.generateWeekOneFromBase(blockIndex, naturesDuDomaine); setShowBase(false); } }}
                 // Chacun reporte SES lignes sur la semaine 1 : le report du kiné ne touche à aucune séance.
                 onReporter={(base, numero) => blockIndex >= 0 ? editor.reporterLaTrame(blockIndex, base, numero, naturesDuDomaine) : Promise.resolve(false)}
-                onAjouterObjectif={o => editor.addObjective(o)}
+                // LES OBJECTIFS DU BLOC SONT AU COACH (`PUT /objectives`, `coach_seul`) :
+                // en mode Kiné, le menu d'une ligne ne les propose pas.
+                onAjouterObjectif={domaine === 'coach' ? o => editor.addObjective(o) : undefined}
                 objectifs={block.objectives ?? []}
-                onModifierObjectif={(i, o) => editor.replaceObjective(i, o)}
+                onModifierObjectif={domaine === 'coach' ? (i, o) => editor.replaceObjective(i, o) : undefined}
                 disques={athlete.disquesTechniques}
               />
             </>

@@ -1282,7 +1282,11 @@ export function useTrainingEditor(
     // LES OBJECTIFS AUTOMATIQUES (FRE-267) : l'interrupteur de la BASE allumé,
     // chaque principe de tier 1 tient son objectif à jour — dans le MÊME geste
     // que la trame, par l'envoi versionné des objectifs.
-    const objectifs = b && base.autoObjectives
+    // ⚠️ SEULEMENT DANS LE DOMAINE DU COACH : les principes sont à lui, et
+    // `PUT /objectives` aussi (`coach_seul`). Le kiné qui retouche ses lignes ne
+    // renvoie pas les objectifs — brokkr les lui refuserait à chaque frappe.
+    const duCoach = !natures || natures.includes('training');
+    const objectifs = b && base.autoObjectives && duCoach
       ? objectifsSynchronises(prevBase?.principles, base.principles, b.objectives ?? [], semainesDuBloc(base))
       : null;
     if (b) {
