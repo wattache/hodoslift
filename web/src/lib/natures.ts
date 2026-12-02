@@ -23,6 +23,18 @@ export const porteUneLigneDe = (
   seances: readonly { exercises?: readonly Ligne[] }[], natures: ReadonlySet<ExerciseKind>,
 ): boolean => seances.some(seance => (seance.exercises ?? []).some(ligne => natures.has(natureDeLigne(ligne))));
 
+/** Les semaines telles que le KINÉ les lit : celles de ses blocs, à SON numéro.
+ *
+ *  Le kiné a ses blocs dans les semaines du coach, et brokkr sert le numéro de
+ *  chacune (`kineNumber`, absent avant son premier bloc). Ici on ne calcule
+ *  rien : on écarte celles qui ne sont pas à lui, et on affiche son numéro.
+ *
+ *  ⚠️ POUR L'AFFICHAGE SEULEMENT : l'éditeur écrit par index et par id dans la
+ *  liste ENTIÈRE. */
+export function semainesDuKine<W extends { weekNumber: number; kineNumber?: number | null }>(weeks: readonly W[]): W[] {
+  return weeks.filter(w => w.kineNumber != null).map(w => ({ ...w, weekNumber: w.kineNumber! }));
+}
+
 export interface PartDuVisiteur<L> {
   /** Les lignes qu'il écrit, dans l'ordre de la séance. */
   miennes: L[];

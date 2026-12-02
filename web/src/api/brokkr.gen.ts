@@ -1613,7 +1613,9 @@ export interface paths {
          *     toutes.
          *
          *     Raises:
-         *         ErreurMetier: `prescription_reservee_au_staff`, `nature_reservee` (403).
+         *         ErreurMetier: `prescription_reservee_au_staff`, `nature_reservee` (403) ;
+         *             `bloc_du_kine_non_demarre` (409), quand la ligne devient `rehab` hors
+         *             d'un bloc du kiné.
          */
         patch: operations["patch_exercise_programs__program_id__exercises__exercise_id__patch"];
         trace?: never;
@@ -1639,8 +1641,11 @@ export interface paths {
          *     sa séance. Chacun crée une ligne de SA nature : le kiné une ligne `rehab`,
          *     le coach les autres.
          *
+         *     ⚠️ Une ligne `rehab` ne naît que dans un bloc que le kiné a démarré
+         *     (`metier.exiger_un_bloc_du_kine`).
+         *
          *     Raises:
-         *         ErreurMetier: `nature_reservee` (403).
+         *         ErreurMetier: `nature_reservee` (403) ; `bloc_du_kine_non_demarre` (409).
          */
         post: operations["add_exercise_programs__program_id__sessions__session_id__exercises_post"];
         delete?: never;
@@ -2117,10 +2122,15 @@ export interface paths {
          *     relue par le chemin de lecture.
          *
          *     ⚠️ CHACUN GÉNÈRE SES LIGNES (`perimetre.natures_visees`), dans SA semaine 1
-         *     (`semaine_du_domaine`) : la semaine 1 du bloc pour le coach, la première que
-         *     l'athlète n'a pas commencée pour le kiné. Le premier à l'atteindre la crée —
-         *     aux dates du bloc, avec les séances de la précédente ; l'autre y pose les
-         *     siennes par le report, sans toucher à celles du premier.
+         *     (`semaine_du_domaine`) : la semaine 1 du bloc pour le coach, celle de son
+         *     bloc pour le kiné. Le premier à l'atteindre la crée — aux dates du bloc, avec
+         *     les séances de la précédente ; l'autre y pose les siennes par le report,
+         *     sans toucher à celles du premier.
+         *
+         *     ⚠️ LE KINÉ DÉMARRE SON BLOC ICI, et nulle part ailleurs : la semaine qui suit
+         *     celle que l'athlète a commencée devient sa semaine 1, même si sa trame est
+         *     vide. Une fois posée, elle ne bouge plus ; en démarrer un autre se demande
+         *     (`newBlock`).
          *
          *     ⚠️ La garde de FRE-84 s'applique à ce que l'appelant écrit : on ne génère pas
          *     sur une semaine qui porte déjà une ligne de ses natures (cf. `replace_week_content`).
@@ -2128,7 +2138,8 @@ export interface paths {
          *     Raises:
          *         ErreurMetier: `nature_reservee` (403) ; `semaine_deja_remplie` (409) ;
          *             `semaine_non_alignable` (409), quand l'athlète a commencé la semaine 1
-         *             du coach, ou qu'une semaine plus loin porte déjà ces lignes ;
+         *             du domaine, qu'une semaine plus loin porte déjà ces lignes, ou qu'un
+         *             bloc du kiné court déjà sans que `newBlock` soit demandé ;
          *             `base_sans_dates` (409) par `metier.exiger_les_dates_de_s1`.
          */
         post: operations["generate_week_programs__program_id__blocks__block_id__generate_week_post"];
@@ -2159,6 +2170,10 @@ export interface paths {
          *     séances de la précédente ; l'autre y AJOUTE les siennes au lieu d'en créer
          *     une de plus. Le coach ne recopie donc plus les exercices du kiné : un kiné
          *     qui ne prolonge pas les siens les arrête là.
+         *
+         *     ⚠️ LE BLOC DU KINÉ ENJAMBE CEUX DU COACH : ses dernières lignes peuvent être
+         *     dans un bloc d'avant, et la semaine qui les reçoit est celle qui les suit
+         *     dans le programme. Il rattrape une semaine par appel.
          */
         post: operations["create_next_week_programs__program_id__blocks__block_id__next_week_post"];
         delete?: never;
@@ -4414,7 +4429,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "erreur_interne" | "route_introuvable" | "methode_non_autorisee" | "token_invalide" | "email_non_verifie" | "reserve_aux_coachs" | "reserve_aux_admins" | "reserve_au_staff" | "reserve_aux_kines" | "reserve_aux_membres" | "athlete_hors_perimetre" | "programme_hors_perimetre" | "champs_reserves_au_staff" | "prescription_reservee_au_staff" | "nature_reservee" | "champs_reserves_au_kine" | "athlete_introuvable" | "programme_introuvable" | "utilisateur_introuvable" | "structure_inconnue" | "profil_introuvable" | "profil_requis_avant_photo" | "competition_introuvable" | "evenement_introuvable" | "bilan_introuvable" | "douleur_introuvable" | "modele_introuvable" | "note_introuvable" | "rubrique_introuvable" | "test_introuvable" | "resultat_introuvable" | "video_introuvable" | "entree_introuvable" | "record_introuvable" | "seance_introuvable" | "signalement_introuvable" | "exercice_introuvable" | "objet_arbre_introuvable" | "identifiant_pris" | "objectif_introuvable" | "coach_encore_reference" | "kine_a_des_athletes" | "bilan_deja_finalise" | "bilan_incomplet" | "mouvement_inconnu" | "proposition_inapplicable" | "test_non_bilateral" | "test_sans_mesure" | "cote_sans_gene_ni_douleur" | "vue_non_demandee" | "video_pas_arrivee" | "modele_vide" | "modele_utilise" | "rubrique_non_vide" | "test_utilise" | "email_fige_par_le_compte" | "email_fige_par_le_dossier_kine" | "slug_deja_pris" | "slug_immuable" | "entree_deja_existante" | "dernier_bloc" | "semaine_deja_remplie" | "semaine_non_alignable" | "base_sans_dates" | "essais_perdus" | "slug_requis" | "pas_un_kine" | "identifiant_invalide" | "pas_un_lift_de_competition" | "jour_hors_competition" | "categorie_exige_le_genre" | "categorie_invalide" | "motif_exige_un_echec" | "verdict_sans_charge" | "annonce_en_baisse" | "categorie_dans_deux_flights" | "flight_en_double" | "fin_avant_debut" | "date_invalide" | "date_future" | "intervalle_inverse" | "competition_hors_exercices" | "reordonnancement_incoherent" | "seance_d_une_autre_semaine" | "objectifs_perimes" | "objectif_en_double" | "competition_perimee" | "coach_inconnu" | "coach_d_une_autre_structure" | "photo_trop_lourde" | "media_trop_lourd" | "media_format_refuse" | "photo_pas_png" | "base_injoignable" | "videotheque_indisponible" | "redacteur_indisponible" | "corps_invalide";
+            code: "erreur_interne" | "route_introuvable" | "methode_non_autorisee" | "token_invalide" | "email_non_verifie" | "reserve_aux_coachs" | "reserve_aux_admins" | "reserve_au_staff" | "reserve_aux_kines" | "reserve_aux_membres" | "athlete_hors_perimetre" | "programme_hors_perimetre" | "champs_reserves_au_staff" | "prescription_reservee_au_staff" | "nature_reservee" | "champs_reserves_au_kine" | "athlete_introuvable" | "programme_introuvable" | "utilisateur_introuvable" | "structure_inconnue" | "profil_introuvable" | "profil_requis_avant_photo" | "competition_introuvable" | "evenement_introuvable" | "bilan_introuvable" | "douleur_introuvable" | "modele_introuvable" | "note_introuvable" | "rubrique_introuvable" | "test_introuvable" | "resultat_introuvable" | "video_introuvable" | "entree_introuvable" | "record_introuvable" | "seance_introuvable" | "signalement_introuvable" | "exercice_introuvable" | "objet_arbre_introuvable" | "identifiant_pris" | "objectif_introuvable" | "coach_encore_reference" | "kine_a_des_athletes" | "bilan_deja_finalise" | "bilan_incomplet" | "mouvement_inconnu" | "proposition_inapplicable" | "test_non_bilateral" | "test_sans_mesure" | "cote_sans_gene_ni_douleur" | "vue_non_demandee" | "video_pas_arrivee" | "modele_vide" | "modele_utilise" | "rubrique_non_vide" | "test_utilise" | "email_fige_par_le_compte" | "email_fige_par_le_dossier_kine" | "slug_deja_pris" | "slug_immuable" | "entree_deja_existante" | "dernier_bloc" | "semaine_deja_remplie" | "semaine_non_alignable" | "bloc_du_kine_non_demarre" | "base_sans_dates" | "essais_perdus" | "slug_requis" | "pas_un_kine" | "identifiant_invalide" | "pas_un_lift_de_competition" | "jour_hors_competition" | "categorie_exige_le_genre" | "categorie_invalide" | "motif_exige_un_echec" | "verdict_sans_charge" | "annonce_en_baisse" | "categorie_dans_deux_flights" | "flight_en_double" | "fin_avant_debut" | "date_invalide" | "date_future" | "intervalle_inverse" | "competition_hors_exercices" | "reordonnancement_incoherent" | "seance_d_une_autre_semaine" | "objectifs_perimes" | "objectif_en_double" | "competition_perimee" | "coach_inconnu" | "coach_d_une_autre_structure" | "photo_trop_lourde" | "media_trop_lourd" | "media_format_refuse" | "photo_pas_png" | "base_injoignable" | "videotheque_indisponible" | "redacteur_indisponible" | "corps_invalide";
             /** Detail */
             detail: string;
             /** Status */
@@ -6415,6 +6430,11 @@ export interface components {
              */
             targetWeek: number;
             /**
+             * Newblock
+             * @description Le kiné peut démarrer un NOUVEAU bloc (`generate-week` avec `newBlock`) : sa semaine 1 ne se génère ni ne se reporte plus, et la semaine qui suit celle que l'athlète a commencée est libre.
+             */
+            newBlock: boolean;
+            /**
              * Canpropose
              * @description La rédaction assistée est allumée : `POST /base/proposal` répondra.
              */
@@ -6488,6 +6508,11 @@ export interface components {
             /** Enddate */
             endDate: string | null;
             athlete: components["schemas"]["AthleteDeLaSemaine"];
+            /**
+             * Kinenumber
+             * @description Son numéro dans le bloc du kiné, qui a ses blocs dans les semaines du coach. Absent : la semaine précède son premier bloc.
+             */
+            kineNumber: number | null;
             /** Sessioncount */
             sessionCount: number;
         };
@@ -6550,6 +6575,11 @@ export interface components {
             /** Enddate */
             endDate: string | null;
             athlete: components["schemas"]["AthleteDeLaSemaine"];
+            /**
+             * Kinenumber
+             * @description Son numéro dans le bloc du kiné, qui a ses blocs dans les semaines du coach. Absent : la semaine précède son premier bloc.
+             */
+            kineNumber: number | null;
             /** Sessions */
             sessions: components["schemas"]["SeanceLue"][];
         };
@@ -7136,6 +7166,11 @@ export interface components {
         WeekGenerate: {
             /** Natures */
             natures?: ("training" | "warmup" | "rehab")[] | null;
+            /**
+             * Newblock
+             * @description Démarre un nouveau bloc du kiné : sa trame se pose dans la semaine qui suit celle que l'athlète a commencée, qui devient sa semaine 1.
+             */
+            newBlock?: boolean | null;
         };
         /** WeekPatch */
         WeekPatch: {
@@ -11120,6 +11155,15 @@ export interface operations {
             };
             /** @description La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Conflit avec l'état existant (unicité, ou dépendance qui empêche). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

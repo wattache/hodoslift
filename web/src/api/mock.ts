@@ -257,7 +257,7 @@ function iso(daysFromToday: number): string {
  *  d'un vrai programme — des blocs de QUATRE semaines, un PEAKING de deux, un
  *  macro passé — sans alourdir les fixtures de séances que les specs visent. */
 const semaineDeDecor = (id: string, weekNumber: number, debut: number, jours = 7): Week => ({
-  id, weekNumber, name: '', hidden: false,
+  id, weekNumber, kineNumber: weekNumber, name: '', hidden: false,
   startDate: iso(debut), endDate: iso(debut + jours - 1),
   athlete: { firstName: 'Léa', lastName: 'Martin', height: 168, weight: 62 },
   sessions: [],
@@ -325,6 +325,7 @@ export const mockTraining: Macrocycle[] = [
           {
             id: 'week-1',
             weekNumber: 1,
+            kineNumber: 1,
             name: '',
             hidden: false,
             startDate: iso(-35),
@@ -406,6 +407,7 @@ export const mockTraining: Macrocycle[] = [
           {
             id: 'week-2',
             weekNumber: 2,
+            kineNumber: 2,
             name: '',
             hidden: false,
             startDate: iso(-28),
@@ -487,6 +489,7 @@ export const mockTraining: Macrocycle[] = [
           {
             id: 'week-3',
             weekNumber: 1,
+            kineNumber: 1,
             name: '',
             hidden: false,
             // ⚠️ NEUF JOURS, ET ELLE CONTIENT AUJOURD'HUI : les programmes réels

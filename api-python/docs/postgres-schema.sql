@@ -1630,6 +1630,11 @@ CREATE TABLE training_weeks (
     -- l'information (le poids fonde la force relative). Les noms sont jetés.
     athlete_weight_kg numeric,
     athlete_height_cm numeric,
+    -- LA SEMAINE 1 D'UN BLOC DU KINÉ. Le kiné a ses blocs, dans les semaines du
+    -- coach : un bloc kiné va de cette semaine à la veille du début suivant, par
+    -- delà les blocs du coach. Le numéro kiné d'une semaine se DÉDUIT de ces
+    -- marques (`semaines_lues`), il ne s'écrit nulle part.
+    debut_de_bloc_kine boolean NOT NULL DEFAULT false,
     -- ⚠️ DEUX ENFANTS D'UN MÊME PARENT NE PORTENT PLUS LE MÊME NUMÉRO (FRE-134).
     -- `prochain_numero` rend `max + 1` : deux créations simultanées lisaient le
     -- même maximum et inséraient deux fois le même numéro, en silence — la cause
@@ -1962,11 +1967,29 @@ SELECT b.id, b.macro_id, b.legacy_id, b.number, b.name,
 -- Une semaine et son COMPTE de séances (FRE-119) : la barre du programme
 -- éteint la pastille d'une semaine vide, il lui faut savoir s'il y a des
 -- séances, pas les recevoir.
+--
+-- ⚠️ ET SA PLACE DANS LA PROGRAMMATION DU KINÉ. `bloc_kine` compte les débuts de
+-- bloc kiné (`debut_de_bloc_kine`) jusqu'à cette semaine, dans l'ordre du
+-- programme ; `numero_kine` est son rang depuis le dernier. Les deux sont NULL
+-- avant le premier début : la semaine n'est pas au kiné. Une semaine où il n'a
+-- rien prolongé compte quand même — les semaines sont communes.
 CREATE VIEW semaines_lues AS
 SELECT w.id, w.block_id, w.legacy_id, w.number, w.name, w.hidden,
        w.start_date, w.end_date, w.athlete_weight_kg, w.athlete_height_cm,
-       (SELECT count(*) FROM training_sessions s WHERE s.week_id = w.id)::int AS session_count
-  FROM training_weeks w;
+       (SELECT count(*) FROM training_sessions s WHERE s.week_id = w.id)::int AS session_count,
+       nullif(k.bloc, 0)::int AS bloc_kine,
+       CASE WHEN k.bloc > 0
+            THEN row_number() OVER (PARTITION BY k.program_id, k.bloc ORDER BY k.rang)::int
+       END AS numero_kine
+  FROM training_weeks w
+  JOIN (SELECT x.id, m.program_id,
+               row_number() OVER programme AS rang,
+               count(*) FILTER (WHERE x.debut_de_bloc_kine) OVER programme AS bloc
+          FROM training_weeks x
+          JOIN training_blocks b ON b.id = x.block_id
+          JOIN training_macros m ON m.id = b.macro_id
+        WINDOW programme AS (PARTITION BY m.program_id ORDER BY m.number, b.number, x.number)
+       ) k ON k.id = w.id;
 
 -- ============================================================================
 -- ANALYTICS — projection dérivée (pas une table de domaine)

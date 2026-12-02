@@ -302,6 +302,9 @@ class SemaineLue(BaseModel):
     startDate: str | None
     endDate: str | None
     athlete: AthleteDeLaSemaine
+    kineNumber: int | None = Field(
+        description="Son numéro dans le bloc du kiné, qui a ses blocs dans les semaines "
+                    "du coach. Absent : la semaine précède son premier bloc.")
     sessions: list[SeanceLue]
 
 
@@ -354,6 +357,9 @@ class SemaineDeStructure(BaseModel):
     startDate: str | None
     endDate: str | None
     athlete: AthleteDeLaSemaine
+    kineNumber: int | None = Field(
+        description="Son numéro dans le bloc du kiné, qui a ses blocs dans les semaines "
+                    "du coach. Absent : la semaine précède son premier bloc.")
     sessionCount: int
 
 
@@ -529,6 +535,10 @@ class SemaineComparee(BaseModel):
     targetWeek: int = Field(
         ge=1, description="Le numéro, dans le bloc, de la semaine 1 du domaine — celle "
                           "que la génération et le report visent. Elle peut rester à créer.")
+    newBlock: bool = Field(
+        description="Le kiné peut démarrer un NOUVEAU bloc (`generate-week` avec "
+                    "`newBlock`) : sa semaine 1 ne se génère ni ne se reporte plus, et "
+                    "la semaine qui suit celle que l'athlète a commencée est libre.")
     canPropose: bool = Field(
         description="La rédaction assistée est allumée : `POST /base/proposal` répondra.")
 

@@ -20,7 +20,7 @@ import { useConfirm } from '@/components/ui/confirm-dialog';
 import { parMouvementOuverts, useObjectifsTechniques } from '@/api/hooks/use-objectifs-techniques';
 import { ObjectifsTechniquesPanel } from '@/components/training/objectifs-techniques-panel';
 import { useAthleteSelection } from '@/lib/athlete-selection';
-import { porteUneLigneDe } from '@/lib/natures';
+import { porteUneLigneDe, semainesDuKine } from '@/lib/natures';
 import { CLE_MON_ATHLETE } from '@/api/hooks/use-athletes';
 import { useDisponibleHorsLigne } from '@/lib/disponible-hors-ligne';
 import { useTrainingEditor } from '@/lib/training-editor';
@@ -111,7 +111,7 @@ export function TrainingView() {
     // masquées, comme la barre le fait déjà pour les pastilles. Sans ça, le
     // coach voyait « SEMAINE 1 » et ses cinq séances dans l'aperçu de l'athlète
     // qu'il venait justement de masquer.
-    { arbreComplet: showBase && canUseCoachMode, ignorerLesMasquees: mode !== 'coach' },
+    { arbreComplet: showBase && canUseCoachMode, ignorerLesMasquees: mode !== 'coach', duKine: domaine === 'kine' },
   );
   const coachLib = useCoachLib();
 
@@ -146,6 +146,13 @@ export function TrainingView() {
   const [enteteDepliee, setEnteteDepliee] = useState(false);
 
   const { macro, block, week, macroIndex, blockIndex, weekIndex } = editor.selection;
+  /** CE QUE LE KINÉ LIT : ses semaines seules, à SON numéro (`semainesDuKine`).
+   *  Pour l'AFFICHAGE — l'éditeur écrit par index et par id dans l'arbre entier.
+   *  Le coach et l'athlète lisent celles du bloc. */
+  const macrosAffiches = useMemo(() => domaine !== 'kine' ? editor.macros : editor.macros.map(m => ({
+    ...m, blocks: m.blocks.map(b => ({ ...b, weeks: semainesDuKine(b.weeks) })),
+  })), [editor.macros, domaine]);
+  const numeroDeLaSemaine = week ? (domaine === 'kine' ? week.kineNumber ?? week.weekNumber : week.weekNumber) : 0;
   /** POURQUOI « + Semaine » est fermé — `null` quand il est ouvert (FRE-138).
    *
    *  ⚠️ LA RÈGLE EST CELLE DE BROKKR, qui refuse en 409 `base_sans_dates` : une
@@ -382,11 +389,11 @@ export function TrainingView() {
           qui a treize colonnes, qui a décidé des deux passages. */}
       <div className="flex w-full flex-col gap-5">
         <EnteteDuProgramme
-          macros={editor.macros}
+          macros={macrosAffiches}
           selectedMacroId={macro?.id ?? ''}
           selectedBlockId={block?.id ?? ''}
           selectedWeekId={week?.id ?? ''}
-          week={brancheSemaine ? week : undefined}
+          week={brancheSemaine && week ? { ...week, weekNumber: numeroDeLaSemaine } : undefined}
           onSelect={(macroId, blockId, weekId) => editor.selection.select({ macroId, blockId, weekId })}
           coachMode={mode === 'coach'}
           deplie={enteteDepliee}
@@ -458,9 +465,9 @@ export function TrainingView() {
                   </>}
                   {week && weekIndex >= 0 && <>
                     <span aria-hidden className="text-muted-foreground/40">›</span>
-                    <Maillon nom={week.name || t("week.semaineN", { n: week.weekNumber })} niveau={t("training.semaine")}>
+                    <Maillon nom={week.name || t("week.semaineN", { n: numeroDeLaSemaine })} niveau={t("training.semaine")}>
                       <EditRow
-                        label={t("training.semaine")} name={week.name} fallback={t("week.semaineN", { n: week.weekNumber })}
+                        label={t("training.semaine")} name={week.name} fallback={t("week.semaineN", { n: numeroDeLaSemaine })}
                         onRename={n => editor.renameWeek(weekIndex, n)}
                         onDelete={() => void editor.removeWeek(weekIndex)}
                         contenuRealise={() => contenuRealise('semaine', week.id)}
@@ -624,7 +631,7 @@ export function TrainingView() {
                 hasPendingWrites={editor.hasPendingWrites}
                 pastBlocks={pastBlocksForBase}
                 onChange={base => { if (blockIndex >= 0) void editor.updateBlockBase(blockIndex, base, naturesDuDomaine); }}
-                onGenerate={() => { if (blockIndex >= 0) { void editor.generateWeekOneFromBase(blockIndex, naturesDuDomaine); setShowBase(false); } }}
+                onGenerate={nouveauBloc => { if (blockIndex >= 0) { void editor.generateWeekOneFromBase(blockIndex, naturesDuDomaine, nouveauBloc); setShowBase(false); } }}
                 // Chacun reporte SES lignes sur la semaine 1 : le report du kiné ne touche à aucune séance.
                 onReporter={(base, numero) => blockIndex >= 0 ? editor.reporterLaTrame(blockIndex, base, numero, naturesDuDomaine) : Promise.resolve(false)}
                 // LES OBJECTIFS DU BLOC SONT AU COACH (`PUT /objectives`, `coach_seul`) :
@@ -651,7 +658,7 @@ export function TrainingView() {
                 /* Bloc + semaine seulement : le nom du macro est souvent long
                    (« ROAD TO 100 ») et poussait la semaine hors du bandeau. Il
                    ne situe pas la séance mieux que le bloc. */
-                shareContext={[block?.name || (block ? t('periodization.blocN', { n: block.blockNumber }) : ""), week.name || t('periodization.semaineN', { n: week.weekNumber })].filter(Boolean).join(" · ")}
+                shareContext={[block?.name || (block ? t('periodization.blocN', { n: block.blockNumber }) : ""), week.name || t('periodization.semaineN', { n: numeroDeLaSemaine })].filter(Boolean).join(" · ")}
                 /* L'image d'un exercice couvre TOUT le bloc : y afficher la
                    semaine courante mentirait sur la portée de la courbe. */
                 shareBlock={block?.name || (block ? t('periodization.blocN', { n: block.blockNumber }) : "")}
@@ -740,7 +747,8 @@ export function TrainingView() {
               />
             </>
           ) : (
-            <PanneauSansSemaine blocSansSemaine={!!block && block.weeks.length === 0} />
+            <PanneauSansSemaine blocSansSemaine={!!block && block.weeks.length === 0}
+                                kineSansSemaine={domaine === 'kine' && !!block && block.weeks.length > 0} />
           )}
         </section>
       </div>
@@ -762,7 +770,10 @@ export function TrainingView() {
  *  d'ailleurs été trouvé à l'œil dans le navigateur, pas par un test. La décision
  *  se réduit à un booléen nommé, et `training-panneau-vide.test.tsx` la garde. */
 export function PanneauSansSemaine(
-  { blocSansSemaine, horsLigne = false }: { blocSansSemaine: boolean; horsLigne?: boolean },
+  { blocSansSemaine, horsLigne = false, kineSansSemaine = false }:
+  { blocSansSemaine: boolean; horsLigne?: boolean;
+    /** Le bloc a des semaines, aucune n'est dans un bloc du kiné : il n'a rien à lire ici. */
+    kineSansSemaine?: boolean },
 ) {
   const { t } = useTranslation();
   // ⚠️ LE HORS-LIGNE PASSE EN PREMIER, ET L'ORDRE EST LA RÈGLE. Sans contenu
@@ -771,6 +782,7 @@ export function PanneauSansSemaine(
   // d'un réseau absent. Un troisième vide, et le plus trompeur des trois.
   const cle = horsLigne ? 'training.blocHorsLigne'
     : blocSansSemaine ? 'training.blocSansSemaine'
+    : kineSansSemaine ? 'training.kineSansSemaine'
     : 'training.choisisUneSemaine';
   return (
     <div className="rounded-xl border border-dashed border-border p-12 text-center text-sm text-muted-foreground">

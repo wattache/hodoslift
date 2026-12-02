@@ -37,6 +37,8 @@ export interface SemaineSituee {
   /** Masquée par le coach. Optionnel : la charpente la porte, la famille
    *  d'édition aussi, mais un nœud tout juste ajouté n'a rien encore. */
   hidden?: boolean;
+  /** Son numéro dans le bloc du kiné (brokkr) — absent avant son premier bloc. */
+  kineNumber?: number | null;
 }
 export interface BlocSitue {
   id?: string;
@@ -68,8 +70,10 @@ export interface MacroSitue {
  *  précède. */
 export function indexDeLaSemaineAffichee(
   weeks: SemaineSituee[], idStocke: string | undefined, ignorerLesMasquees: boolean,
+  /** Le lecteur est le KINÉ : une semaine hors de ses blocs ne se choisit pas. */
+  duKine = false,
 ): number {
-  const visibles = ignorerLesMasquees ? weeks.filter(w => !w.hidden) : weeks;
+  const visibles = weeks.filter(w => (!ignorerLesMasquees || !w.hidden) && (!duKine || w.kineNumber != null));
   if (visibles.length === 0) return -1;
   let index = visibles.findIndex(w => w.id === idStocke);
   if (index < 0) index = resolveWeekIndexByDate(visibles);
@@ -258,6 +262,8 @@ export function useProgramSelection<M extends MacroSitue>(
   macros: M[],
   /** Aperçu « Athlète » du coach : cf. `indexDeLaSemaineAffichee` (FRE-158). */
   ignorerLesMasquees = false,
+  /** Le lecteur est le kiné : cf. `indexDeLaSemaineAffichee`. */
+  duKine = false,
 ): ProgramSelection<M> {
   const storageKey = `eitri-program-selection:${programId ?? 'none'}`;
   const [stored, setStored] = useState<StoredSelection | null>(null);
@@ -296,7 +302,7 @@ export function useProgramSelection<M extends MacroSitue>(
     const weekIndex = indexDeLaSemaineAffichee(
       weeks,
       block && block.id === stored?.blockId ? stored?.weekId : undefined,
-      ignorerLesMasquees);
+      ignorerLesMasquees, duKine);
     const week = weeks[weekIndex] ?? null;
 
     return {
@@ -306,5 +312,5 @@ export function useProgramSelection<M extends MacroSitue>(
       macroIndex, blockIndex, weekIndex, select,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [macros, stored, storageKey, ignorerLesMasquees]);
+  }, [macros, stored, storageKey, ignorerLesMasquees, duKine]);
 }

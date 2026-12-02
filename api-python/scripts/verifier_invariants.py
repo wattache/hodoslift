@@ -956,6 +956,36 @@ INVARIANTS: list[Invariant] = [
         ),
         tags=("donnee",),
     ),
+    Invariant(
+        cle="ligne_du_kine_dans_un_bloc_du_kine",
+        affirmation="une ligne `rehab` vit dans une semaine qu'un bloc du kiné couvre : "
+                    "il démarre son bloc avant d'y écrire, et sa programmation se lit "
+                    "à son numéro",
+        source="app/entrainement/metier_training_lines.py — exiger_un_bloc_du_kine ; "
+               "docs/postgres-schema.sql — semaines_lues ; "
+               "docs/migrations/2026-12-02_les_blocs_du_kine.sql",
+        compte="""
+            SELECT count(*) FROM training_exercises e
+              JOIN training_sessions s ON s.id = e.session_id
+              JOIN semaines_lues w ON w.id = s.week_id
+             WHERE e.kind = 'rehab' AND w.numero_kine IS NULL
+        """,
+        exemples="""
+            SELECT m.program_id, b.number AS bloc, w.number AS semaine, s.name AS seance, e.name
+              FROM training_exercises e
+              JOIN training_sessions s ON s.id = e.session_id
+              JOIN semaines_lues w ON w.id = s.week_id
+              JOIN training_blocks b ON b.id = w.block_id
+              JOIN training_macros m ON m.id = b.macro_id
+             WHERE e.kind = 'rehab' AND w.numero_kine IS NULL
+             LIMIT 20
+        """,
+        reparation=(
+            "Poser le début du bloc du kiné sur la première semaine fautive du programme :\n"
+            "   UPDATE training_weeks SET debut_de_bloc_kine = true WHERE id = '<semaine>';"
+        ),
+        tags=("donnee",),
+    ),
 ]
 
 

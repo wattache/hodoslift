@@ -284,6 +284,12 @@ class WeekGenerate(BaseModel):
     # porte les deux rôles annonce le domaine où il travaille.
     natures: list[Literal["training", "warmup", "rehab"]] | None = Field(
         default=None, min_length=1, max_length=3)
+    # Le kiné démarre un NOUVEAU bloc alors qu'un des siens court déjà : ça se
+    # DEMANDE, `generate-week` ne le décide pas seul. Sans effet sur `next-week`.
+    newBlock: bool | None = Field(
+        default=None,
+        description="Démarre un nouveau bloc du kiné : sa trame se pose dans la semaine "
+                    "qui suit celle que l'athlète a commencée, qui devient sa semaine 1.")
 
 
 class BaseReplace(BaseModel):

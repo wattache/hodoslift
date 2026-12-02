@@ -36,6 +36,15 @@ describe('indexDeLaSemaineAffichee', () => {
     expect(indexDeLaSemaineAffichee([s('a'), s('b'), s('c', true)], undefined, true)).toBe(1);
   });
 
+  it('LE KINÉ : une semaine hors de ses blocs ne se choisit pas, même stockée', () => {
+    // S1 et S2 au coach seul, son bloc commence en S3 — l'index rendu est celui de la liste ENTIÈRE.
+    // MUTATION QUI ROUGIT : `duKine` ignoré — la S2 stockée reste choisie.
+    const k = (id: string, kineNumber: number | null): SemaineSituee => ({ id, kineNumber });
+    expect(indexDeLaSemaineAffichee([k('a', null), k('b', null), k('c', 1)], 'b', false, true)).toBe(2);
+    expect(indexDeLaSemaineAffichee([k('a', null), k('b', null)], 'b', false, true)).toBe(-1);
+    expect(indexDeLaSemaineAffichee([k('a', null), k('b', null)], 'b', false)).toBe(1);
+  });
+
   it('⚠️ RIEN À AFFICHER quand tout est masqué — et c’est le cas du coach qui a masqué son bloc', () => {
     expect(indexDeLaSemaineAffichee([s('a', true)], 'a', true)).toBe(-1);
   });

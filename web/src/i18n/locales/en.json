@@ -189,7 +189,6 @@
     "cetAccessoire": "this accessory",
     "choisirTiret": "— choose —",
     "configureAuMoinsUn": "Configure at least one principle or accessory: there is nothing to generate.",
-    "ajouteUnExerciceDuKine": "Add at least one physio exercise: there is nothing to generate.",
     "configureLaRepartitionEt": "Set the split and the schemes to see the preview.",
     "construisLaSemaineType": "Build the block's template week, then generate week 1 once the template is ready.",
     "debutS1": "W1 start",
@@ -267,6 +266,11 @@
       "ordreSeul": "The order of the lines changes."
     },
     "genererLaSemaine1": "Generate week {{n}}",
+    "nouveauBlocDuKine": {
+      "bouton": "New block",
+      "titre": "Start a new block?",
+      "detail": "Your template goes into the week after the one the athlete has started. It becomes your week 1."
+    },
     "semaine1NeSeReportePlus": "Week {{n}} has already been trained, or your exercises continue in a following week: add them by hand in the week.",
     "historique": "History",
     "incrAbrege": "Incr.",
@@ -1984,6 +1988,7 @@
     "blocs_one": "{{count}} block",
     "blocs_other": "{{count}} blocks",
     "blocSansSemaine": "This block has no week yet. Set up the template then generate week 1 — or add one with “+ Semaine”.",
+    "kineSansSemaine": "You have no week here yet: start your block from the template.",
     "cartes_one": "{{count}} card",
     "cartes_other": "{{count}} cards",
     "chargementDuProgramme": "Loading the program…",

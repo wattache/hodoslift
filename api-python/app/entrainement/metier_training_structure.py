@@ -219,6 +219,7 @@ def en_semaine_lue(semaine: dict[str, Any], identifiant: str) -> dict[str, Any]:
     return {
         **semaine,
         "id": identifiant,
+        "kineNumber": None,
         # ⚠️ `None` et non `""`/`0` (FRE-137) : un athlète de zéro kilo décrit
         # quelqu'un, au lieu de dire qu'il n'y a personne à décrire.
         # `firstName`/`lastName` restent des chaînes : leurs colonnes sont NOT NULL.
@@ -300,9 +301,86 @@ _COLONNES_OBJECTIF = {"exercise": "exercise", "variant": "variant", "format": "f
 
 
 def supprimer_l_objet(conn, niveau: str, objet_id: str) -> None:
-    """La cascade est tenue par les clés étrangères, dans la transaction."""
+    """La cascade est tenue par les clés étrangères, dans la transaction.
+
+    ⚠️ UN DÉBUT DE BLOC KINÉ NE PART PAS AVEC SA SEMAINE : il passe à la première
+    semaine qui lui survit. Sans cela, les semaines suivantes du kiné
+    rejoindraient son bloc d'avant — ou n'en auraient plus du tout."""
+    if niveau in _SEMAINES_EMPORTEES:
+        conn.execute(_TRANSMETTRE_LE_DEBUT_KINE[niveau], {"id": objet_id})
     conn.execute(text(f"DELETE FROM {_TABLES[niveau]} WHERE id = CAST(:id AS uuid)"),
                  {"id": objet_id})
+
+
+# Les semaines qu'une suppression emporte, par niveau — la séance n'en emporte pas.
+_SEMAINES_EMPORTEES = {"macro": "m.id", "bloc": "b.id", "semaine": "w.id"}
+
+# Dans l'ordre du programme : si une semaine emportée est un début de bloc kiné,
+# la semaine qui suit la dernière emportée en devient un. Les semaines emportées
+# se suivent — une semaine, celles d'un bloc, celles d'un macro.
+_TRANSMETTRE_LE_DEBUT_KINE = {
+    niveau: text(f"""
+        WITH ordre AS (
+            SELECT w.id, w.debut_de_bloc_kine, m.program_id,
+                   {colonne} = CAST(:id AS uuid) AS emportee,
+                   row_number() OVER (PARTITION BY m.program_id
+                                      ORDER BY m.number, b.number, w.number) AS rang
+              FROM training_weeks w
+              JOIN training_blocks b ON b.id = w.block_id
+              JOIN training_macros m ON m.id = b.macro_id),
+        derniere AS (
+            SELECT program_id, max(rang) AS rang FROM ordre WHERE emportee
+             GROUP BY program_id HAVING bool_or(debut_de_bloc_kine))
+        UPDATE training_weeks SET debut_de_bloc_kine = true
+         WHERE id = (SELECT o.id FROM ordre o
+                       JOIN derniere d ON d.program_id = o.program_id AND o.rang = d.rang + 1)
+    """)
+    for niveau, colonne in _SEMAINES_EMPORTEES.items()
+}
+
+
+_UN_BLOC_KINE_COURT = text("""
+    SELECT EXISTS (SELECT 1 FROM training_weeks w
+                     JOIN training_blocks b ON b.id = w.block_id
+                     JOIN training_macros m ON m.id = b.macro_id
+                    WHERE m.program_id = :pid AND w.debut_de_bloc_kine)
+""")
+
+
+def un_bloc_kine_court(conn, program_id: str) -> bool:
+    """Le kiné a-t-il déjà démarré un bloc dans ce programme ?"""
+    return bool(conn.execute(_UN_BLOC_KINE_COURT, {"pid": program_id}).scalar())
+
+
+def demarrer_un_bloc_kine(conn, week_id) -> None:
+    """Cette semaine devient la semaine 1 d'un bloc du kiné (`semaines_lues.numero_kine`)."""
+    conn.execute(text("UPDATE training_weeks SET debut_de_bloc_kine = true WHERE id = CAST(:w AS uuid)"),
+                 {"w": str(week_id)})
+
+
+def couvrir_par_un_bloc_kine(conn, week_id) -> None:
+    """Une semaine où la trame vient de poser des lignes du kiné est dans un de
+    ses blocs : hors de tout bloc, elle en démarre un.
+
+    Pour qui génère ou reporte les lignes du kiné SANS être dans son domaine —
+    celui qui porte les deux rôles et n'en annonce aucun."""
+    conn.execute(text(
+        "UPDATE training_weeks SET debut_de_bloc_kine = true WHERE id = CAST(:w AS uuid) "
+        "AND (SELECT l.numero_kine FROM semaines_lues l WHERE l.id = CAST(:w AS uuid)) IS NULL"),
+        {"w": str(week_id)})
+
+
+def blocs_d_avant(conn, program_id: str, block_id: str) -> list[str]:
+    """Les blocs du programme qui précèdent celui-ci, du plus proche au plus ancien."""
+    return [str(r[0]) for r in conn.execute(text("""
+        WITH ordre AS (
+            SELECT b.id, row_number() OVER (ORDER BY m.number, b.number) AS rang
+              FROM training_blocks b JOIN training_macros m ON m.id = b.macro_id
+             WHERE m.program_id = :pid)
+        SELECT o.id FROM ordre o
+         WHERE o.rang < (SELECT c.rang FROM ordre c WHERE c.id = CAST(:b AS uuid))
+         ORDER BY o.rang DESC
+    """), {"pid": program_id, "b": block_id}).all()]
 
 
 def inserer_le_macro(conn, program_id: str, payload) -> tuple[str, bool]:

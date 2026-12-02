@@ -94,7 +94,9 @@ interface Props {
    *  génère (`generable`, `targetWeek`). */
   canGenerate: boolean;
   onChange: (base: BlockBase) => void;
-  onGenerate: () => void;
+  /** `nouveauBloc` : le kiné démarre un NOUVEAU bloc — offert là où brokkr
+   *  l'accepte (`newBlock` de l'aperçu). */
+  onGenerate: (nouveauBloc?: boolean) => void;
   /** Écrit la trame ET la reporte sur la semaine 1 du domaine — la semaine
    *  `numero` du bloc —, en une écriture (`alignWeek`). Rend `true` si brokkr
    *  l'a acceptée. Absent : le report n'est pas proposé. */
@@ -940,17 +942,28 @@ export function BlockBaseEditor({ naturesEcrites = TOUTES_LES_NATURES, domaine =
   // Sans réseau, rien à générer : la semaine se calcule côté brokkr. La trame,
   // elle, se garde et repart — c'est le geste qui manquait à Aubin (25/09).
   const enLigne = useEnLigne();
-  const semaineVisee = apercu?.targetWeek ?? 1;
+  // Le kiné vise la semaine 1 de SON bloc, où qu'elle tombe dans celui du coach.
+  const semaineVisee = enKine ? 1 : (apercu?.targetWeek ?? 1);
+  /** UN NOUVEAU BLOC DU KINÉ : sa semaine 1 ne se génère ni ne se reporte plus,
+   *  et brokkr accepte qu'il en démarre un autre (`newBlock`). Le geste se
+   *  confirme : il fait repartir sa numérotation à 1. */
+  const nouveauBloc = !!apercu?.newBlock;
+  const demarrerUnNouveauBloc = async () => {
+    if (await confirm({ title: t("base.nouveauBlocDuKine.titre"), description: t("base.nouveauBlocDuKine.detail"),
+                        confirmLabel: t("base.nouveauBlocDuKine.bouton"), tone: 'commit' })) onGenerate(true);
+  };
   const raisonDeNePasGenerer =
     !enLigne ? t("training.disponibleAuRetourDuReseau")
     // ⚠️ LE BOUTON N'EXISTE QUE LÀ OÙ BROKKR ACCEPTE (`generable`) : chacun a SA
     // semaine 1 — celle du bloc pour le coach, la première que l'athlète n'a pas
     // commencée pour le kiné —, et brokkr seul sait laquelle.
+    : nouveauBloc ? null
     : apercu && !apercu.generable
       ? (apercu.alignable ? t("misc.week1HasSessions", { n: semaineVisee })
                           : t("base.semaine1NeSeReportePlus", { n: semaineVisee }))
     : !apercu && !canGenerate ? t("misc.week1HasSessions", { n: semaineVisee })
-    : !hasContentToGenerate ? (enKine ? t("base.ajouteUnExerciceDuKine") : t("base.configureAuMoinsUn"))
+    // Le kiné démarre son bloc même sur une trame VIDE : il ajoutera à la main.
+    : !hasContentToGenerate && !enKine ? t("base.configureAuMoinsUn")
     : !aSesDates ? (enKine ? t("training.datesDeS1AuCoach") : t("base.poseLaDateDeS1"))
     : null;
   // Les jours du cycle qui portent au moins un tier — les autres sont du repos.
@@ -982,12 +995,12 @@ export function BlockBaseEditor({ naturesEcrites = TOUTES_LES_NATURES, domaine =
           <button
             type="button"
             disabled={!!raisonDeNePasGenerer}
-            onClick={onGenerate}
+            onClick={() => nouveauBloc ? void demarrerUnNouveauBloc() : onGenerate()}
             className={cn('flex h-9 items-center gap-2 rounded-[10px] px-4 text-[13px] font-semibold tracking-[0.02em]',
               raisonDeNePasGenerer ? 'cursor-not-allowed bg-muted text-muted-foreground' : 'lisere-or text-gold hover:brightness-110')}
-            title={raisonDeNePasGenerer ?? t("misc.generateWeek1", { n: semaineVisee })}
+            title={raisonDeNePasGenerer ?? (nouveauBloc ? t("base.nouveauBlocDuKine.detail") : t("misc.generateWeek1", { n: semaineVisee }))}
           >
-            <Wand2 className="h-3.5 w-3.5" /> {t("base.genererLaSemaine1", { n: semaineVisee })}
+            <Wand2 className="h-3.5 w-3.5" /> {nouveauBloc ? t("base.nouveauBlocDuKine.bouton") : t("base.genererLaSemaine1", { n: semaineVisee })}
           </button>
         </div>
         {!enKine && (<>

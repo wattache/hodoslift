@@ -321,8 +321,11 @@ export type SessionEditing = Omit<Session, 'id' | 'exercises'> & {
 /** ⚠️ `id` OPTIONNEL AUX TROIS NIVEAUX, et pas seulement sur la ligne : une
  *  semaine fabriquée par `buildNextWeek` ou `createEmptyWeek` n'a pas encore la
  *  sienne non plus. Elle l'obtient au `POST`, et `adopterLesIds` la recolle. */
-export type WeekEditing = Omit<Week, 'id' | 'sessions'> & {
+export type WeekEditing = Omit<Week, 'id' | 'sessions' | 'kineNumber'> & {
   id?: string;
+  /** Son numéro dans le bloc du kiné, servi par brokkr. Absent sur une semaine
+   *  fabriquée ici, comme son `id` : elle l'obtient à la relecture. */
+  kineNumber?: Week['kineNumber'];
   /** ⚠️ ABSENT ≠ VIDE, et c'est tout le découpage de FRE-119 qui tient là.
    *
    *  Depuis que le contenu se charge PAR BLOC, une semaine d'un bloc qu'on n'a

@@ -5508,7 +5508,7 @@
           "training"
         ],
         "summary": "Patch Exercise",
-        "description": "Modifie une ligne. Seuls les champs FOURNIS sont écrits.\n\nUn refus de validation ne coûte que cette ligne, jamais la semaine.\n\nLe MODE laisse entrer les trois principaux — l'athlète y saisit son RÉALISÉ.\n`refuser_prescription` tranche ensuite sur les CHAMPS écrits : le réalisé pour\ntous, la prescription pour le staff seul. `refuser_la_nature` tranche sur la\nLIGNE : le staff n'écrit que les siennes, l'athlète rapporte son réalisé sur\ntoutes.\n\nRaises:\n    ErreurMetier: `prescription_reservee_au_staff`, `nature_reservee` (403).",
+        "description": "Modifie une ligne. Seuls les champs FOURNIS sont écrits.\n\nUn refus de validation ne coûte que cette ligne, jamais la semaine.\n\nLe MODE laisse entrer les trois principaux — l'athlète y saisit son RÉALISÉ.\n`refuser_prescription` tranche ensuite sur les CHAMPS écrits : le réalisé pour\ntous, la prescription pour le staff seul. `refuser_la_nature` tranche sur la\nLIGNE : le staff n'écrit que les siennes, l'athlète rapporte son réalisé sur\ntoutes.\n\nRaises:\n    ErreurMetier: `prescription_reservee_au_staff`, `nature_reservee` (403) ;\n        `bloc_du_kine_non_demarre` (409), quand la ligne devient `rehab` hors\n        d'un bloc du kiné.",
         "operationId": "patch_exercise_programs__program_id__exercises__exercise_id__patch",
         "security": [
           {
@@ -5578,6 +5578,16 @@
           },
           "404": {
             "description": "La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflit avec l'état existant (unicité, ou dépendance qui empêche).",
             "content": {
               "application/json": {
                 "schema": {
@@ -5690,7 +5700,7 @@
           "training"
         ],
         "summary": "Add Exercise",
-        "description": "Ajoute une ligne EN FIN de séance.\n\nLa position est calculée par le serveur : la laisser au client permettrait\ndes collisions.\n\nCréer est un geste de PROGRAMMATION, donc le mode `coach` — qui inclut le\nkiné de l'athlète (`_MODES`, `authz.py`). L'athlète n'ajoute pas de ligne à\nsa séance. Chacun crée une ligne de SA nature : le kiné une ligne `rehab`,\nle coach les autres.\n\nRaises:\n    ErreurMetier: `nature_reservee` (403).",
+        "description": "Ajoute une ligne EN FIN de séance.\n\nLa position est calculée par le serveur : la laisser au client permettrait\ndes collisions.\n\nCréer est un geste de PROGRAMMATION, donc le mode `coach` — qui inclut le\nkiné de l'athlète (`_MODES`, `authz.py`). L'athlète n'ajoute pas de ligne à\nsa séance. Chacun crée une ligne de SA nature : le kiné une ligne `rehab`,\nle coach les autres.\n\n⚠️ Une ligne `rehab` ne naît que dans un bloc que le kiné a démarré\n(`metier.exiger_un_bloc_du_kine`).\n\nRaises:\n    ErreurMetier: `nature_reservee` (403) ; `bloc_du_kine_non_demarre` (409).",
         "operationId": "add_exercise_programs__program_id__sessions__session_id__exercises_post",
         "security": [
           {
@@ -7838,7 +7848,7 @@
           "training"
         ],
         "summary": "Generate Week",
-        "description": "Pose dans la semaine 1 de l'appelant les lignes que la BASE ENREGISTRÉE\ngénère pour lui, et rend cette semaine.\n\nUn ordre, une transaction : la réponse est la semaine telle qu'elle EXISTE,\nrelue par le chemin de lecture.\n\n⚠️ CHACUN GÉNÈRE SES LIGNES (`perimetre.natures_visees`), dans SA semaine 1\n(`semaine_du_domaine`) : la semaine 1 du bloc pour le coach, la première que\nl'athlète n'a pas commencée pour le kiné. Le premier à l'atteindre la crée —\naux dates du bloc, avec les séances de la précédente ; l'autre y pose les\nsiennes par le report, sans toucher à celles du premier.\n\n⚠️ La garde de FRE-84 s'applique à ce que l'appelant écrit : on ne génère pas\nsur une semaine qui porte déjà une ligne de ses natures (cf. `replace_week_content`).\n\nRaises:\n    ErreurMetier: `nature_reservee` (403) ; `semaine_deja_remplie` (409) ;\n        `semaine_non_alignable` (409), quand l'athlète a commencé la semaine 1\n        du coach, ou qu'une semaine plus loin porte déjà ces lignes ;\n        `base_sans_dates` (409) par `metier.exiger_les_dates_de_s1`.",
+        "description": "Pose dans la semaine 1 de l'appelant les lignes que la BASE ENREGISTRÉE\ngénère pour lui, et rend cette semaine.\n\nUn ordre, une transaction : la réponse est la semaine telle qu'elle EXISTE,\nrelue par le chemin de lecture.\n\n⚠️ CHACUN GÉNÈRE SES LIGNES (`perimetre.natures_visees`), dans SA semaine 1\n(`semaine_du_domaine`) : la semaine 1 du bloc pour le coach, celle de son\nbloc pour le kiné. Le premier à l'atteindre la crée — aux dates du bloc, avec\nles séances de la précédente ; l'autre y pose les siennes par le report,\nsans toucher à celles du premier.\n\n⚠️ LE KINÉ DÉMARRE SON BLOC ICI, et nulle part ailleurs : la semaine qui suit\ncelle que l'athlète a commencée devient sa semaine 1, même si sa trame est\nvide. Une fois posée, elle ne bouge plus ; en démarrer un autre se demande\n(`newBlock`).\n\n⚠️ La garde de FRE-84 s'applique à ce que l'appelant écrit : on ne génère pas\nsur une semaine qui porte déjà une ligne de ses natures (cf. `replace_week_content`).\n\nRaises:\n    ErreurMetier: `nature_reservee` (403) ; `semaine_deja_remplie` (409) ;\n        `semaine_non_alignable` (409), quand l'athlète a commencé la semaine 1\n        du domaine, qu'une semaine plus loin porte déjà ces lignes, ou qu'un\n        bloc du kiné court déjà sans que `newBlock` soit demandé ;\n        `base_sans_dates` (409) par `metier.exiger_les_dates_de_s1`.",
         "operationId": "generate_week_programs__program_id__blocks__block_id__generate_week_post",
         "security": [
           {
@@ -7952,7 +7962,7 @@
           "training"
         ],
         "summary": "Create Next Week",
-        "description": "Prolonge d'une semaine les lignes de l'appelant, et rend la semaine qui les reçoit.\n\nRéalisé vidé, incréments appliqués, charges effacées là où rien ne les fait\nprogresser : le calcul vit dans `semaine_suivante.py`. Aucun 1RM n'est lu.\n\n⚠️ CHACUN PROLONGE SES LIGNES (`perimetre.natures_visees`) : la semaine qui\nsuit la dernière où il en a. Le premier à l'atteindre la crée, avec les\nséances de la précédente ; l'autre y AJOUTE les siennes au lieu d'en créer\nune de plus. Le coach ne recopie donc plus les exercices du kiné : un kiné\nqui ne prolonge pas les siens les arrête là.",
+        "description": "Prolonge d'une semaine les lignes de l'appelant, et rend la semaine qui les reçoit.\n\nRéalisé vidé, incréments appliqués, charges effacées là où rien ne les fait\nprogresser : le calcul vit dans `semaine_suivante.py`. Aucun 1RM n'est lu.\n\n⚠️ CHACUN PROLONGE SES LIGNES (`perimetre.natures_visees`) : la semaine qui\nsuit la dernière où il en a. Le premier à l'atteindre la crée, avec les\nséances de la précédente ; l'autre y AJOUTE les siennes au lieu d'en créer\nune de plus. Le coach ne recopie donc plus les exercices du kiné : un kiné\nqui ne prolonge pas les siens les arrête là.\n\n⚠️ LE BLOC DU KINÉ ENJAMBE CEUX DU COACH : ses dernières lignes peuvent être\ndans un bloc d'avant, et la semaine qui les reçoit est celle qui les suit\ndans le programme. Il rattrape une semaine par appel.",
         "operationId": "create_next_week_programs__program_id__blocks__block_id__next_week_post",
         "security": [
           {
@@ -15912,6 +15922,7 @@
               "dernier_bloc",
               "semaine_deja_remplie",
               "semaine_non_alignable",
+              "bloc_du_kine_non_demarre",
               "base_sans_dates",
               "essais_perdus",
               "slug_requis",
@@ -22247,6 +22258,11 @@
             "title": "Targetweek",
             "description": "Le numéro, dans le bloc, de la semaine 1 du domaine — celle que la génération et le report visent. Elle peut rester à créer."
           },
+          "newBlock": {
+            "type": "boolean",
+            "title": "Newblock",
+            "description": "Le kiné peut démarrer un NOUVEAU bloc (`generate-week` avec `newBlock`) : sa semaine 1 ne se génère ni ne se reporte plus, et la semaine qui suit celle que l'athlète a commencée est libre."
+          },
           "canPropose": {
             "type": "boolean",
             "title": "Canpropose",
@@ -22261,6 +22277,7 @@
           "alignable",
           "generable",
           "targetWeek",
+          "newBlock",
           "canPropose"
         ],
         "title": "SemaineComparee",
@@ -22439,6 +22456,18 @@
           "athlete": {
             "$ref": "#/components/schemas/AthleteDeLaSemaine"
           },
+          "kineNumber": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kinenumber",
+            "description": "Son numéro dans le bloc du kiné, qui a ses blocs dans les semaines du coach. Absent : la semaine précède son premier bloc."
+          },
           "sessionCount": {
             "type": "integer",
             "title": "Sessioncount"
@@ -22454,6 +22483,7 @@
           "startDate",
           "endDate",
           "athlete",
+          "kineNumber",
           "sessionCount"
         ],
         "title": "SemaineDeStructure",
@@ -22719,6 +22749,18 @@
           "athlete": {
             "$ref": "#/components/schemas/AthleteDeLaSemaine"
           },
+          "kineNumber": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kinenumber",
+            "description": "Son numéro dans le bloc du kiné, qui a ses blocs dans les semaines du coach. Absent : la semaine précède son premier bloc."
+          },
           "sessions": {
             "items": {
               "$ref": "#/components/schemas/SeanceLue"
@@ -22737,6 +22779,7 @@
           "startDate",
           "endDate",
           "athlete",
+          "kineNumber",
           "sessions"
         ],
         "title": "SemaineLue"
@@ -24347,6 +24390,18 @@
               }
             ],
             "title": "Natures"
+          },
+          "newBlock": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Newblock",
+            "description": "Démarre un nouveau bloc du kiné : sa trame se pose dans la semaine qui suit celle que l'athlète a commencée, qui devient sa semaine 1."
           }
         },
         "additionalProperties": false,

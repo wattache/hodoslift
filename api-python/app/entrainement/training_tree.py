@@ -108,7 +108,7 @@ def _blocs(filtre: str):
 def _semaines(portee: str):
     return text(f"""
     SELECT w.id, w.block_id, w.number, w.name, w.hidden, w.start_date, w.end_date,
-           w.athlete_weight_kg, w.athlete_height_cm, w.session_count
+           w.athlete_weight_kg, w.athlete_height_cm, w.session_count, w.numero_kine
     FROM semaines_lues w
     {portee} ORDER BY w.number, w.legacy_id
 """)
@@ -453,7 +453,7 @@ def read_block_weeks(conn, program_id: str, block_id: str) -> list[dict]:
     semaines = conn.execute(_SEMAINES_DU_BLOC, p).mappings().all()
     seances = _grouper(conn.execute(_SEANCES_DU_BLOC, p).mappings().all(), "week_id")
     exercices = _grouper(conn.execute(_EXERCICES_DU_BLOC, p).mappings().all(), "session_id")
-    return [{"id": str(w["id"]),
+    return [{"id": str(w["id"]), "kineNumber": w["numero_kine"],
              "sessions": [_sortie_seance(s, exercices) for s in seances.get(str(w["id"]), [])]}
             for w in semaines]
 
@@ -554,6 +554,9 @@ def _sortie_semaine(w, identite: dict, sessions: list | None = None) -> dict:
     sortie = {
         "id": str(w["id"]),
         "weekNumber": w["number"],
+        # Son numéro dans le bloc du KINÉ, `None` avant qu'il en ait démarré un
+        # (`semaines_lues`) : le kiné lit sa programmation à ce numéro-là.
+        "kineNumber": w["numero_kine"],
         "name": w["name"],
         "hidden": w["hidden"],
         "startDate": _iso(w["start_date"]),

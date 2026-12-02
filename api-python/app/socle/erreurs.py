@@ -351,6 +351,11 @@ CODES: dict[str, str] = {
         "La trame ne se reporte que sur une semaine 1 non entraînée, tant que le "
         "bloc n'en a pas d'autre."
     ),
+    # Le kiné démarre son bloc par sa trame, comme le coach le sien : sa semaine 1
+    # est posée par `generate-week`, et ses lignes vivent à partir d'elle.
+    "bloc_du_kine_non_demarre": (
+        "Une ligne du kiné ne s'écrit que dans un bloc qu'il a démarré depuis sa trame."
+    ),
     # ⚠️ Une trame sans dates fabrique du réalisé qui n'entre dans AUCUNE courbe
     # (FRE-138). La date de S1 est la source de toutes les autres : la génération
     # date les semaines depuis elle, et le suivi projette sur

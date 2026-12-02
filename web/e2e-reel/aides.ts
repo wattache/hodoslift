@@ -386,6 +386,14 @@ export async function poserUnMacro(
   });
   // Le CORPS du refus, pas seulement son code : un 422 muet a coûté une enquête.
   if (!r.ok) throw new Error(`POST /macros → ${r.status} ${await r.text()}`);
+  // Un décor qui porte une ligne du kiné est un bloc du kiné DÉJÀ DÉMARRÉ : sans
+  // sa marque, la semaine n'a pas de numéro pour lui et il n'y lit rien.
+  const duKine = sessions.some(s => ((s.exercises ?? []) as { kind?: string }[]).some(e => e.kind === 'rehab'));
+  if (duKine) {
+    colonne(`UPDATE training_weeks w SET debut_de_bloc_kine = true
+               FROM training_blocks b JOIN training_macros m ON m.id = b.macro_id
+              WHERE b.id = w.block_id AND m.program_id = '${programme}' AND w.number = 1`);
+  }
 }
 
 /** Pose la trame d'un bloc par l'API — le décor de la spec de génération.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ExerciseKind } from '@/api/types';
-import { naturesOffertes, partDuVisiteur, porteUneLigneDe, rangerLesNatures, TOUTES_LES_NATURES } from './natures';
+import { naturesOffertes, partDuVisiteur, porteUneLigneDe, rangerLesNatures, semainesDuKine, TOUTES_LES_NATURES } from './natures';
 
 const COACH: ReadonlySet<ExerciseKind> = new Set(['training', 'warmup']);
 const KINE: ReadonlySet<ExerciseKind> = new Set(['rehab']);
@@ -92,5 +92,30 @@ describe('naturesOffertes', () => {
     expect(naturesOffertes(COACH)).toEqual(['training', 'warmup']);
     expect(naturesOffertes(KINE)).toEqual(['rehab']);
     expect(naturesOffertes(TOUTES_LES_NATURES)).toEqual(['training', 'warmup', 'rehab']);
+  });
+});
+
+describe('semainesDuKine', () => {
+  /** Cyssi : deux semaines au coach seul, puis le bloc du kiné — qui enjambe le
+   *  bloc suivant du coach, et repart à 1 quand il en démarre un autre.
+   *  MUTATIONS QUI ROUGISSENT : les semaines hors de ses blocs gardées ; le
+   *  numéro du bloc du coach affiché au lieu du sien. */
+  it('ses semaines seules, à SON numéro — celui que brokkr sert', () => {
+    const bloc = [
+      { id: 'a', weekNumber: 1, kineNumber: null },
+      { id: 'b', weekNumber: 2 },
+      { id: 'c', weekNumber: 3, kineNumber: 1 },
+      { id: 'd', weekNumber: 4, kineNumber: 2 },
+    ];
+    expect(semainesDuKine(bloc)).toEqual([
+      { id: 'c', weekNumber: 1, kineNumber: 1 }, { id: 'd', weekNumber: 2, kineNumber: 2 }]);
+    // Dans le bloc suivant du coach, sa numérotation CONTINUE — puis repart.
+    expect(semainesDuKine([{ weekNumber: 1, kineNumber: 3 }, { weekNumber: 2, kineNumber: 1 }])
+      .map(w => w.weekNumber)).toEqual([3, 1]);
+  });
+  it('la liste d’origine n’est pas touchée : l’éditeur y écrit par index', () => {
+    const bloc = [{ weekNumber: 3, kineNumber: 1 }];
+    semainesDuKine(bloc);
+    expect(bloc[0].weekNumber).toBe(3);
   });
 });

@@ -67,6 +67,7 @@ export function useProgramStructure(programId: string | null | undefined) {
             weeks: b.weeks.map((w): SemaineDeStructure => ({
               id: w.id,
               weekNumber: w.weekNumber,
+              kineNumber: w.kineNumber,
               name: w.name,
               hidden: w.hidden,
               startDate: w.startDate,

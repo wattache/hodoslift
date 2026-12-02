@@ -775,3 +775,17 @@ def test_lignes_dans_la_structure_de_l_athlete_voit_une_ligne_egaree(pg):
     pg.execute(text("UPDATE training_exercises SET structure = 'scappulift' "
                     "WHERE session_id = :s AND position = 7"), {"s": ids["seance"]})
     assert _compter(pg, "lignes_dans_la_structure_de_l_athlete") == 1
+
+
+def test_ligne_du_kine_dans_un_bloc_du_kine_voit_une_ligne_hors_bloc(pg):
+    """Une ligne `rehab` dans une semaine qu'aucun bloc du kiné ne couvre : il n'y
+    lit rien, elle est hors de sa programmation. Le début posé, elle y entre."""
+    ids = _semer_un_arbre(pg)
+    pg.execute(text(
+        "INSERT INTO training_exercises (session_id, position, name, kind) "
+        "VALUES (:s, 0, 'Squat', 'rehab')"), {"s": ids["seance"]})
+    assert _compter(pg, "ligne_du_kine_dans_un_bloc_du_kine") == 1
+
+    pg.execute(text("UPDATE training_weeks SET debut_de_bloc_kine = true WHERE id = :w"),
+               {"w": ids["semaine"]})
+    assert _compter(pg, "ligne_du_kine_dans_un_bloc_du_kine") == 0

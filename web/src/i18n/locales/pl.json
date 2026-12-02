@@ -204,7 +204,6 @@
     "cetAccessoire": "to akcesorium",
     "choisirTiret": "— wybierz —",
     "configureAuMoinsUn": "Skonfiguruj przynajmniej jedną zasadę lub akcesorium: nie ma czego generować.",
-    "ajouteUnExerciceDuKine": "Dodaj co najmniej jedno ćwiczenie fizjoterapeuty: nie ma czego generować.",
     "configureLaRepartitionEt": "Ustaw podział i schematy, aby zobaczyć podgląd.",
     "construisLaSemaineType": "Zbuduj tydzień wzorcowy bloku, a potem wygeneruj tydzień 1, gdy szablon będzie gotowy.",
     "debutS1": "Początek T1",
@@ -282,6 +281,11 @@
       "ordreSeul": "Zmienia się kolejność wierszy."
     },
     "genererLaSemaine1": "Wygeneruj tydzień {{n}}",
+    "nouveauBlocDuKine": {
+      "bouton": "Nowy blok",
+      "titre": "Rozpocząć nowy blok?",
+      "detail": "Twój szablon trafi do tygodnia następującego po tym, który zawodnik już rozpoczął. Stanie się twoim tygodniem 1."
+    },
     "semaine1NeSeReportePlus": "Tydzień {{n}} został już wykonany albo twoje ćwiczenia ciągną się w kolejnym tygodniu: dodaj je ręcznie w tygodniu.",
     "historique": "Historia",
     "incrAbrege": "Przyrost",
@@ -2123,6 +2127,7 @@
     "blocs_many": "{{count}} bloków",
     "blocs_other": "{{count}} bloków",
     "blocSansSemaine": "Ten blok nie ma jeszcze tygodnia. Ustaw szablon i wygeneruj tydzień 1 — lub dodaj go przyciskiem „+ Semaine”.",
+    "kineSansSemaine": "Nie masz tu jeszcze żadnego tygodnia: rozpocznij swój blok z szablonu.",
     "cartes_one": "{{count}} karta",
     "cartes_few": "{{count}} karty",
     "cartes_many": "{{count}} kart",

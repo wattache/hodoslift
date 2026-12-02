@@ -147,6 +147,7 @@ function fusionner(
         weeks: b.weeks.map(w => ({
           id: w.id,
           weekNumber: w.weekNumber,
+          kineNumber: w.kineNumber,
           name: w.name,
           hidden: w.hidden,
           startDate: w.startDate,
@@ -235,7 +236,8 @@ export interface TrainingEditor {
   /** `natures` : les natures de ligne que cette écriture remplace — le domaine
    *  (coach ou kiné) où l'on travaille. Absent : toutes celles de l'appelant. */
   updateBlockBase: (blockIndex: number, base: BlockBase, natures?: ExerciseKind[]) => Promise<void>;
-  generateWeekOneFromBase: (blockIndex: number, natures?: ExerciseKind[]) => Promise<void>;
+  /** `nouveauBloc` : le kiné démarre un NOUVEAU bloc (`newBlock`, brokkr). */
+  generateWeekOneFromBase: (blockIndex: number, natures?: ExerciseKind[], nouveauBloc?: boolean) => Promise<void>;
   reporterLaTrame: (blockIndex: number, base: BlockBase, numero: number, natures?: ExerciseKind[]) => Promise<boolean>;
 
   /** L'arbre ENTIER — vide tant que `arbreComplet` n'est pas demandé.
@@ -293,6 +295,8 @@ export function useTrainingEditor(
      *  (FRE-158). Le serveur ne les sert déjà plus à un athlète ; ceci ne rend
      *  honnête que la prévisualisation, à qui il les sert encore. */
     ignorerLesMasquees?: boolean;
+    /** Le lecteur est le KINÉ : la semaine affichée est une des siennes (`kineNumber`). */
+    duKine?: boolean;
   },
 ): TrainingEditor {
   const qc = useQueryClient();
@@ -324,7 +328,7 @@ export function useTrainingEditor(
   // se voir l'une l'autre (setState est asynchrone).
   const macrosRef = useRef<MacrocycleEditing[]>(macros);
 
-  const selection = useProgramSelection(programId, macros, options?.ignorerLesMasquees ?? false);
+  const selection = useProgramSelection(programId, macros, options?.ignorerLesMasquees ?? false, options?.duKine ?? false);
   /** Le bloc dont on demande le contenu — VALIDÉ contre la charpente courante.
    *
    *  ⚠️ LA SÉLECTION SORT DE `macros`, QUI EST UN ÉTAT LOCAL, ET IL RETARDE. Le
@@ -1356,7 +1360,7 @@ export function useTrainingEditor(
    *  en attente qui partait sur une ligne que le `PUT` venait de détruire)
    *  disparaît avec le chemin qui le portait. Les anciennes lignes ne
    *  transitent plus par ici. */
-  const generateWeekOneFromBase = useCallback(async (blockIndex: number, natures?: ExerciseKind[]) => {
+  const generateWeekOneFromBase = useCallback(async (blockIndex: number, natures?: ExerciseKind[], nouveauBloc = false) => {
     const { macroIndex } = selectionRef.current;
     const macro = macrosRef.current[macroIndex];
     const block = macro?.blocks[blockIndex];
@@ -1374,7 +1378,7 @@ export function useTrainingEditor(
     // réponse est la semaine ENTIÈRE, telle qu'elle existe.
     const chemin = `/programs/${programId}/blocks/${block.id}/generate-week`;
     const res = await appelStructurel(() => natures
-      ? api.post<Week, WeekGenerate>(chemin, { natures })
+      ? api.post<Week, WeekGenerate>(chemin, { natures, ...(nouveauBloc ? { newBlock: true } : {}) })
       : api.post<Week>(chemin));
     if (!res) return;
     // Les patchs en attente sur la semaine remplacée meurent avec elle : la

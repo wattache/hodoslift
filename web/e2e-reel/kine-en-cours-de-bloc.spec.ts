@@ -6,16 +6,17 @@ import {
 
 /** LE KINÉ QUI ARRIVE EN COURS DE BLOC — deux programmations, des semaines communes.
  *
- *  La semaine 1 du kiné suit la dernière que l'athlète a commencée (brokkr,
- *  `semaine_du_domaine`) : il la génère depuis sa trame, dans les séances et aux
- *  dates du coach. Puis chacun prolonge SES lignes par « + Semaine » : le premier
- *  crée la semaine, l'autre y ajoute les siennes.
+ *  Le kiné démarre SON bloc depuis sa trame : sa semaine 1 est celle qui suit la
+ *  dernière que l'athlète a commencée (brokkr, `semaine_du_domaine`), dans les
+ *  séances et aux dates du coach. Elle se lit « semaine 1 » pour lui. Puis chacun
+ *  prolonge SES lignes par « + Semaine » : le premier crée la semaine, l'autre y
+ *  ajoute les siennes.
  *
  *  Le cas réel : Laura, semaine 3 entamée, son kiné arrive. Ici, semaine 1 entamée.
  *
- *  MUTATIONS QUI ROUGISSENT : la semaine 1 du kiné prise au rang 0 (le bouton dit
- *  « semaine 1 » et reste grisé) ; « + Semaine » sur le bloc entier (le coach
- *  recopie l'exercice du kiné). */
+ *  MUTATIONS QUI ROUGISSENT : la semaine 1 du kiné prise au rang 0 (son bouton
+ *  reste grisé) ; « + Semaine » sur le bloc entier (le coach recopie l'exercice
+ *  du kiné). */
 test.afterEach(nettoyer);
 
 const DU_COACH = {
@@ -28,7 +29,7 @@ const DU_COACH = {
 };
 const DU_KINE = { name: 'CURL BICEPS', kind: 'rehab', day: 'J1', variant: [], sets: '3', reps: '12' };
 
-test('semaine 1 entamée : le kiné génère en semaine 2, puis chacun prolonge ses lignes', async ({ page }) => {
+test('semaine 1 entamée : le kiné génère SA semaine 1 en semaine 2 du bloc, puis chacun prolonge ses lignes', async ({ page }) => {
   await poserUnMacro([], { sansSemaine: true });
   const bloc = (await arbre()).macros[0].blocks[0];
   await poserUneBase(bloc.id, DU_COACH);
@@ -46,13 +47,13 @@ test('semaine 1 entamée : le kiné génère en semaine 2, puis chacun prolonge 
   const squat = (await arbre()).macros[0].blocks[0].weeks[0].sessions![0].exercises[0];
   expect(await patchBrut(ATHLETE, `/exercises/${String(squat.id)}`, { repsDone: '5' })).toBe(200);
 
-  // Le kiné pose sa part de la trame, puis génère PAR SON BOUTON : il vise la semaine 2.
+  // Le kiné pose sa part de la trame, puis génère PAR SON BOUTON : sa semaine 1, la semaine 2 du bloc.
   expect(await appeler(KINE, '/base', { base: { ...DU_COACH, accessories: [DU_KINE] } })).toBe(200);
   await seConnecter(page, KINE);
   await page.goto('/training');
   await page.getByRole('button', { name: 'Kiné', exact: true }).click();
   await page.getByRole('button', { name: /Éditer la BASE|Edit the block template/ }).click();
-  await page.getByRole('button', { name: 'Générer la semaine 2' }).click();
+  await page.getByRole('button', { name: 'Générer la semaine 1' }).click();
 
   // La semaine entamée n'a pas bougé ; la semaine 2 n'a que l'exercice du kiné.
   await expect.poll(parSemaine, { timeout: 10_000 }).toEqual([['SQUAT'], ['CURL BICEPS']]);
@@ -94,7 +95,7 @@ function lignesParSemaine(blocId: string): string[] {
   ).split('\n').filter(Boolean);
 }
 
-test('le kiné reporte sa trame sur SA semaine 2, et la semaine entamée ne bouge pas', async ({ page }) => {
+test('le kiné reporte sa trame sur SA semaine 1 — la 2 du bloc —, et la semaine entamée ne bouge pas', async ({ page }) => {
   /** MUTATION QUI ROUGIT : le report qui vise toujours la semaine 1 du bloc
    *  (`aligner_la_semaine_1` sur `weeks[0]`) — la ligne du kiné atterrit dans la
    *  semaine que l'athlète a entamée. */
@@ -111,7 +112,7 @@ test('le kiné reporte sa trame sur SA semaine 2, et la semaine entamée ne boug
   await page.goto('/training');
   await page.getByRole('button', { name: 'Kiné', exact: true }).click();
   await page.getByRole('button', { name: /Éditer la BASE|Edit the block template/ }).click();
-  await page.getByRole('button', { name: 'Reporter sur la semaine 2' }).click();
+  await page.getByRole('button', { name: 'Reporter sur la semaine 1' }).click();
   await page.getByRole('dialog').getByRole('button', { name: /^Appliquer$|^Apply$/ }).click();
 
   await expect.poll(() => lignesParSemaine(bloc.id), { timeout: 10_000 })

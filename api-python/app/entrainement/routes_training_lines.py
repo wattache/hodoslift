@@ -49,7 +49,7 @@ router = APIRouter(prefix="/programs/{program_id}", tags=["training"])
 _LECTURE_SEULE = {"mechano"}
 
 
-@router.patch("/exercises/{exercise_id}", response_model=ChampsEcrits, responses=erreurs(401, 403, 404))
+@router.patch("/exercises/{exercise_id}", response_model=ChampsEcrits, responses=erreurs(401, 403, 404, 409))
 def patch_exercise(
     program_id: str,
     exercise_id: str,
@@ -67,7 +67,9 @@ def patch_exercise(
     toutes.
 
     Raises:
-        ErreurMetier: `prescription_reservee_au_staff`, `nature_reservee` (403).
+        ErreurMetier: `prescription_reservee_au_staff`, `nature_reservee` (403) ;
+            `bloc_du_kine_non_demarre` (409), quand la ligne devient `rehab` hors
+            d'un bloc du kiné.
     """
     # ⚠️ `''` devient `NULL` ICI AUSSI (FRE-137), et c'est le chemin qui compte :
     # le PATCH réécrit la ligne à chaque saisie de réalisé. La règle vit dans
@@ -97,6 +99,8 @@ def patch_exercise(
             *metier.natures_du_groupe(conn, ligne["session_id"], ligne["group_id"]),
             *metier.natures_du_groupe(conn, ligne["session_id"], fourni.get("groupId")),
         ], fourni)
+        if fourni.get("kind") == "rehab" and ligne["kind"] != "rehab":
+            metier.exiger_un_bloc_du_kine(conn, ligne["session_id"])
         # AVANT de bâtir le SET : `metier.derivations` retire du patch les
         # scalaires que le serveur recalcule.
         derivees = metier.derivations(fourni)
@@ -149,8 +153,11 @@ def add_exercise(
     sa séance. Chacun crée une ligne de SA nature : le kiné une ligne `rehab`,
     le coach les autres.
 
+    ⚠️ Une ligne `rehab` ne naît que dans un bloc que le kiné a démarré
+    (`metier.exiger_un_bloc_du_kine`).
+
     Raises:
-        ErreurMetier: `nature_reservee` (403).
+        ErreurMetier: `nature_reservee` (403) ; `bloc_du_kine_non_demarre` (409).
     """
     # ⚠️ Une ligne naît par TROIS chemins : ici, `inserer_ligne` (création
     # d'arbre) et la génération de semaine. Chacun ferme la porte au `''`.
@@ -164,6 +171,8 @@ def add_exercise(
             fourni.get("kind"),
             *metier.natures_du_groupe(conn, session_id, fourni.get("groupId")),
         ])
+        if fourni.get("kind") == "rehab":
+            metier.exiger_un_bloc_du_kine(conn, session_id)
         eid, existait = metier.ajouter_en_fin_de_seance(conn, session_id, fourni, payload.id)
         if existait:
             # Un rejeu : la ligne est là, avec ce que les patchs suivants lui ont

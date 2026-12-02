@@ -42,6 +42,9 @@ def arbre(pg):
     pg.execute(text("INSERT INTO programs (id, coach_uid, athlete_id) "
                     "VALUES ('p1','coach-1',CAST(:a AS uuid))"), {"a": _A1})
     load(pg, Arbre(macros=arbre_de_test("p1")))
+    # Le kiné a démarré son bloc à la première semaine : sans cela, aucune ligne
+    # `rehab` ne s'écrit (`bloc_du_kine_non_demarre`, éprouvé plus bas).
+    pg.execute(text("UPDATE training_weeks SET debut_de_bloc_kine = true WHERE number = 1"))
     return pg
 
 
@@ -403,6 +406,12 @@ def _lignes_de(monde, seance: str) -> list[tuple]:
         "WHERE session_id = CAST(:s AS uuid) ORDER BY position"), {"s": seance}).all()]
 
 
+def _le_kine_demarre(monde) -> None:
+    """Le kiné démarre son bloc par sa trame, telle qu'elle est — vide, souvent."""
+    r = _generer_par(monde, _KINE)
+    assert r.status_code == 201, r.text[:300]
+
+
 def _le_kine_pose(monde, seance: str, nom: str = "LEG CURL") -> None:
     r = client_de(_KINE).post(f"/programs/p1/sessions/{seance}/exercises", headers=AUTH,
                               json={"name": nom, "kind": "rehab"})
@@ -419,6 +428,7 @@ def test_reporter_la_trame_reecrit_les_lignes_du_coach_et_laisse_celle_du_kine(m
     assert _ecrire(monde, _COACH, _trame()).status_code == 200
     assert _generer(monde).status_code == 201
     _assigner(monde, _KINE)
+    _le_kine_demarre(monde)
     j1 = _seances(monde)["J1"]
     _le_kine_pose(monde, j1)
 
@@ -452,6 +462,7 @@ def test_une_seance_que_la_trame_ne_genere_plus_reste_tant_qu_elle_porte_une_lig
     assert _ecrire(monde, _COACH, deux_jours).status_code == 200
     assert _generer(monde).status_code == 201
     _assigner(monde, _KINE)
+    _le_kine_demarre(monde)
     j2 = _seances(monde)["J2"]
     _le_kine_pose(monde, j2)
 
@@ -506,6 +517,7 @@ def test_le_kine_reporte_SES_lignes_et_ne_touche_a_aucune_seance(monde):
     trois_jours = _jours(1, 2, 3)
     assert _ecrire(monde, _COACH, trois_jours).status_code == 200
     _assigner(monde, _KINE)
+    _le_kine_demarre(monde)
 
     sienne = {**trois_jours, "accessories": [
         *trois_jours["accessories"], *_trame_du_kine(("LEG CURL", "J1"), ("ROWING", "J3"))["accessories"]]}
@@ -964,6 +976,7 @@ def test_le_report_du_kine_laisse_sa_ligne_dans_une_seance_que_la_trame_ne_conna
     assert _ecrire(monde, _COACH, _trame()).status_code == 200
     assert _generer(monde).status_code == 201
     _assigner(monde, _KINE)
+    _le_kine_demarre(monde)
     semaine = str(monde["pg"].execute(text(
         "SELECT id FROM training_weeks WHERE block_id = CAST(:b AS uuid)"), {"b": monde["bloc"]}).scalar())
     bonus = client_de(_COACH).post(f"/programs/p1/weeks/{semaine}/sessions", headers=AUTH,

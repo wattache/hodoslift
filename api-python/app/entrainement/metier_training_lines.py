@@ -325,6 +325,25 @@ def natures_du_groupe(conn, session_id, group_id: str | None) -> list[str | None
         {"sid": session_id, "gid": gid}).all()]
 
 
+def exiger_un_bloc_du_kine(conn, session_id) -> None:
+    """Une ligne `rehab` ne naît que dans un bloc que le kiné a démarré.
+
+    Il le démarre par sa trame (`generate-week`), comme le coach le sien : avant
+    sa semaine 1, la semaine n'a pas de numéro pour lui (`semaines_lues`), et
+    une ligne posée là serait hors de sa programmation.
+
+    Raises:
+        ErreurMetier: `bloc_du_kine_non_demarre` (409).
+    """
+    numero = conn.execute(
+        text("SELECT w.numero_kine FROM training_sessions s "
+             "JOIN semaines_lues w ON w.id = s.week_id WHERE s.id = CAST(:s AS uuid)"),
+        {"s": str(session_id)}).scalar()
+    if numero is None:
+        raise ErreurMetier("bloc_du_kine_non_demarre", status.HTTP_409_CONFLICT,
+                           detail="le kiné n'a pas démarré de bloc qui couvre cette semaine")
+
+
 def lignes_hors_de(conn, session_id, natures: frozenset[str]) -> list[tuple[str, str]]:
     """Les lignes de la séance dont la nature n'est PAS dans `natures` : (id,
     nature), dans l'ordre de la séance. Ce qu'un réordonnancement doit laisser

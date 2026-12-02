@@ -5,8 +5,9 @@ lignes existantes sont déplacées, réécrites, créées ou retirées jusqu'à 
 ce soit de nouveau vrai. Une ligne gardée garde son identité.
 
 ⚠️ CHAQUE DOMAINE A SA SEMAINE 1 (`semaine_du_domaine`). Celle du coach est la
-semaine 1 du bloc ; celle du kiné, la première que l'athlète n'a pas commencée —
-aux dates et dans les séances du coach.
+semaine 1 du bloc ; celle du kiné, la semaine 1 de SON bloc — posée une fois, à
+la semaine qui suit celle que l'athlète a commencée, aux dates et dans les
+séances du coach.
 
 ⚠️ L'appariement est celui de l'aperçu (`ecart_semaine.apparier`) : ce que la
 grille a montré est ce qui s'écrit.
@@ -56,6 +57,7 @@ class SemaineDuDomaine(NamedTuple):
     porte_ses_lignes: bool   # elle tient déjà des lignes du domaine
     suivie: bool             # une semaine plus loin tient déjà des lignes du domaine
     commencee: bool          # l'athlète y a déjà noté quelque chose
+    a_demarrer: bool = False  # elle n'est pas encore la semaine 1 d'un bloc du kiné
 
 
 def porte_une_ligne(semaine: dict[str, Any], natures: frozenset[str]) -> bool:
@@ -82,8 +84,8 @@ def _commencee(conn, semaine: dict[str, Any]) -> bool:
     return bool(conn.execute(_COMMENCEE_SQL, {"w": semaine["id"]}).scalar())
 
 
-def semaine_du_domaine(conn, semaines: list[dict[str, Any]],
-                       natures: frozenset[str]) -> SemaineDuDomaine:
+def semaine_du_domaine(conn, semaines: list[dict[str, Any]], natures: frozenset[str],
+                       nouveau_bloc: bool = False) -> SemaineDuDomaine:
     """La semaine 1 des `natures` : celle que leur trame génère et que le report retouche.
 
     ⚠️ LES SEMAINES SONT COMMUNES, LES PROGRAMMATIONS NON. Le coach et le kiné
@@ -91,14 +93,25 @@ def semaine_du_domaine(conn, semaines: list[dict[str, Any]],
     sont partagées.
 
     Celle du coach est la semaine 1 du BLOC : c'est sa trame qui la date et qui
-    en fixe les séances. Celle du kiné suit la dernière semaine que l'athlète a
-    commencée : un kiné qui arrive quand la semaine 3 est entamée commence en
-    semaine 4 — jamais dans une semaine que l'athlète a déjà ouverte.
+    en fixe les séances.
+
+    ⚠️ CELLE DU KINÉ EST LA SEMAINE 1 DE SON BLOC, ET ELLE NE BOUGE PLUS. Elle est
+    posée une fois (`debut_de_bloc_kine`, que la lecture rend en `kineNumber == 1`).
+    Tant que ce bloc du coach n'en porte pas — ou quand le kiné en démarre un
+    nouveau (`nouveau_bloc`) —, c'est la semaine qui suit la dernière que
+    l'athlète a commencée : un kiné qui arrive quand la semaine 3 est entamée
+    commence en semaine 4, jamais dans une semaine que l'athlète a déjà ouverte.
 
     `semaines` : celles du bloc, avec leurs séances lues."""
+    posee = None
     if porte_les_seances(natures):
-        rang = 0
-        commencee = bool(semaines) and _commencee(conn, semaines[0])
+        posee = 0
+    elif not nouveau_bloc:
+        posee = next((index for index in range(len(semaines) - 1, -1, -1)
+                      if semaines[index].get("kineNumber") == 1), None)
+    if posee is not None:
+        rang = posee
+        commencee = rang < len(semaines) and _commencee(conn, semaines[rang])
     else:
         rang = 0
         for index in range(len(semaines) - 1, -1, -1):
@@ -108,7 +121,7 @@ def semaine_du_domaine(conn, semaines: list[dict[str, Any]],
         commencee = False
     porte = rang < len(semaines) and porte_une_ligne(semaines[rang], natures)
     suivie = any(porte_une_ligne(semaine, natures) for semaine in semaines[rang + 1:])
-    return SemaineDuDomaine(rang, porte, suivie, commencee)
+    return SemaineDuDomaine(rang, porte, suivie, commencee, a_demarrer=posee is None)
 
 
 def generable(cible: SemaineDuDomaine) -> bool:
@@ -125,6 +138,8 @@ def raison_de_ne_pas_aligner(cible: SemaineDuDomaine, semaines: list[dict[str, A
                 else "toutes les semaines du bloc sont commencées")
     if cible.suivie:
         return "une semaine suivante recopie déjà ces lignes, et non la trame"
+    if cible.a_demarrer:
+        return "le bloc du kiné n'est pas démarré : sa semaine 1 se génère"
     if not semaines[cible.rang]["sessions"]:
         return "la semaine est vide : elle se génère"
     if cible.commencee:
@@ -323,6 +338,8 @@ def aligner_la_semaine_1(conn, program_id: str, block_id: str, uid: str,
     relues = {seance["id"]: seance
               for seance in metier.relire_semaine(conn, program_id, semaine["id"])["sessions"]}
     _exiger_l_egalite(dans_la_portee([relues[str(i)] for i in ids_des_seances], natures), voulues)
+    if "rehab" in natures:
+        metier.couvrir_par_un_bloc_kine(conn, semaine["id"])
     return compte
 
 
