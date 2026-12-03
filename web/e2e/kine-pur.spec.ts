@@ -55,13 +55,13 @@ test('en mode Kiné, il lit la séance du coach et rien ne lui parle comme à un
   await expect(raison.getByRole('button')).toHaveCount(0);
   await expect(mode(page, 'Semaine').last()).toBeDisabled();
 
-  // Dans sa trame, encore vide de ses exercices, le bouton grisé lui parle de
-  // SES exercices — pas des principes, qui sont au coach.
-  // MUTATION QUI ROUGIT : « rien à générer » jugé sur la trame entière.
+  // Dans sa trame, encore vide de ses exercices, rien ne lui parle des principes,
+  // qui sont au coach : une trame vide démarre quand même SON bloc — il ajoutera
+  // ses exercices à la main. Seules les dates, qui sont au coach, le retiennent.
+  // MUTATION QUI ROUGIT : « rien à générer » servi au kiné sur une trame vide.
   await page.getByRole('button', { name: 'Éditer la BASE du bloc' }).click();
   await expect(page.getByRole('heading', { name: 'Exercices du kiné' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Générer la semaine 1' })).toBeDisabled();
-  const rien = page.getByRole('status').filter({ hasText: 'rien à générer' });
-  await expect(rien).toContainText('exercice du kiné');
-  await expect(rien).not.toContainText('principe');
+  await expect(page.getByRole('status').filter({ hasText: 'semaine 1' })).toContainText('le coach qui les pose');
+  await expect(page.getByRole('status').filter({ hasText: 'rien à générer' })).toHaveCount(0);
 });

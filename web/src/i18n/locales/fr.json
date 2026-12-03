@@ -200,6 +200,8 @@
     "entrainementCourt": "Entr.",
     "exercicesDuKine": "Exercices du kiné",
     "listeDesExercices": {
+      "seulement": "{{domaine}} seulement",
+      "tousLesExercices": "Tous les exercices",
       "tous": "Tous",
       "aide": "La liste propose d'abord les exercices de ce domaine ; « Tous » ouvre la bibliothèque entière."
     },

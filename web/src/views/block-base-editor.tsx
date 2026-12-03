@@ -1329,9 +1329,14 @@ export function BlockBaseEditor({ naturesEcrites = TOUTES_LES_NATURES, domaine =
         action={
           <div className="flex flex-wrap items-center gap-2">
             {lib.horsDomaine.length > 0 && (
-              <div className="inline-flex shrink-0 overflow-hidden rounded-md border border-border/80" title={t('base.listeDesExercices.aide')}>
+              // ⚠️ UN NOM ACCESSIBLE À LUI : « Kiné » seul est déjà le bouton de mode,
+              // en haut de la page. Le nom CONTIENT le libellé affiché.
+              <div role="group" aria-label={t('base.listeDesExercices.aide')}
+                   className="inline-flex shrink-0 overflow-hidden rounded-md border border-border/80" title={t('base.listeDesExercices.aide')}>
                 {[false, true].map(tous => (
                   <button key={String(tous)} type="button" aria-pressed={tousLesExercices === tous}
+                    aria-label={tous ? t('base.listeDesExercices.tousLesExercices')
+                      : t('base.listeDesExercices.seulement', { domaine: t(`library.domaine.${domaine}`) })}
                     onClick={() => setTousLesExercices(tous)}
                     className={cn('px-2 py-1 text-[11px] font-semibold transition-colors',
                       tous && 'border-l border-border/80',

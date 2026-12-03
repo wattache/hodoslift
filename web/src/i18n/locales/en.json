@@ -200,6 +200,8 @@
     "entrainementCourt": "Train.",
     "exercicesDuKine": "Physio exercises",
     "listeDesExercices": {
+      "seulement": "{{domaine}} only",
+      "tousLesExercices": "All exercises",
       "tous": "All",
       "aide": "The list first offers this domain's exercises; “All” opens the whole library."
     },

@@ -215,6 +215,8 @@
     "entrainementCourt": "Tren.",
     "exercicesDuKine": "Ćwiczenia fizjoterapeuty",
     "listeDesExercices": {
+      "seulement": "{{domaine}} — tylko te",
+      "tousLesExercices": "Wszystkie ćwiczenia",
       "tous": "Wszystkie",
       "aide": "Lista pokazuje najpierw ćwiczenia tej dziedziny; „Wszystkie” otwiera całą bibliotekę."
     },

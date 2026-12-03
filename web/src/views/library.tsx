@@ -203,7 +203,7 @@ function EntryCard({ entry, showSupports, showDomaine, showVideos, variantes, li
   };
 
   return (
-    <div className="group rounded-lg border border-border/80 bg-card p-3 shadow-[0_10px_28px_rgba(0,0,0,0.12)] transition-colors hover:border-gold/40">
+    <div data-entree={entry.name} className="group rounded-lg border border-border/80 bg-card p-3 shadow-[0_10px_28px_rgba(0,0,0,0.12)] transition-colors hover:border-gold/40">
       <div className="mb-1 flex items-start justify-between gap-2">
         {renaming !== null ? (
           <span className="flex flex-1 items-center gap-1">
