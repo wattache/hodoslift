@@ -11,6 +11,7 @@ chaque route remonte jusqu'au programme (`metier.verifier`), sinon un coach
 trois niveaux : avec `max + 1`, un trou finit en doublon, que le Tracking FUSIONNE.
 """
 
+from functools import partial
 from typing import Literal
 
 from fastapi import APIRouter, Depends, status
@@ -404,6 +405,16 @@ def preview_week(program_id: str, block_id: str, payload: BasePreview,
     return metier.en_semaine_lue(semaine, identifiant="apercu")
 
 
+def _au_bout_d_un_bloc_quitte(conn, program_id: str, block_id: str, cible, semaines: list) -> bool:
+    """La semaine du domaine NAÎTRAIT au bout d'un bloc dont le coach a ouvert la suite.
+
+    La semaine 1 du kiné est celle qui suit la dernière que l'athlète a commencée.
+    Quand toutes celles de ce bloc le sont et que le coach a ouvert le bloc
+    suivant, elle est LÀ-BAS : ici, elle serait une semaine de plus dans un bloc
+    que l'athlète a quitté, aux dates de celles du bloc suivant."""
+    return bool(semaines) and cible.rang == len(semaines) and metier.un_bloc_suit(conn, program_id, block_id)
+
+
 @router.post("/blocks/{block_id}/base/week-diff", response_model=SemaineComparee,
              responses=erreurs(401, 403, 404))
 def week_diff(program_id: str, block_id: str, payload: BaseCompare,
@@ -424,12 +435,13 @@ def week_diff(program_id: str, block_id: str, payload: BaseCompare,
         alignable = raison_de_ne_pas_aligner(cible, semaines) is None
         # ⚠️ DÉMARRER UN BLOC DU KINÉ QUAND UN AUTRE COURT DÉJÀ SE DEMANDE : ce
         # n'est plus « générer la semaine 1 », c'est `newBlock`.
-        se_genere = generable(cible) and not (
+        quitte = partial(_au_bout_d_un_bloc_quitte, conn, program_id, str(bloc_sql["id"]), semaines=semaines)
+        se_genere = generable(cible) and not quitte(cible) and not (
             cible.a_demarrer and metier.un_bloc_kine_court(conn, program_id))
         suivante = None
         if not porte_les_seances(natures) and not se_genere and not alignable:
             suivante = semaine_du_domaine(conn, semaines, natures, nouveau_bloc=True)
-        nouveau_bloc = suivante is not None and generable(suivante)
+        nouveau_bloc = suivante is not None and generable(suivante) and not quitte(suivante)
         base = payload.base.model_dump()
         if not porte_les_seances(natures):
             # ⚠️ LE KINÉ LIT LA SEMAINE QUI REÇOIT SES LIGNES, TELLE QU'ELLE SERA : la
@@ -526,8 +538,9 @@ def generate_week(program_id: str, block_id: str, payload: WeekGenerate | None =
     Raises:
         ErreurMetier: `nature_reservee` (403) ; `semaine_deja_remplie` (409) ;
             `semaine_non_alignable` (409), quand l'athlète a commencé la semaine 1
-            du domaine, qu'une semaine plus loin porte déjà ces lignes, ou qu'un
-            bloc du kiné court déjà sans que `newBlock` soit demandé ;
+            du domaine, qu'une semaine plus loin porte déjà ces lignes, qu'un
+            bloc du kiné court déjà sans que `newBlock` soit demandé, ou que la
+            semaine naîtrait au bout d'un bloc dont le coach a ouvert la suite ;
             `base_sans_dates` (409) par `metier.exiger_les_dates_de_s1`."""
     with get_session() as conn:
         bloc_sql = metier.verifier(conn, "bloc", program_id, block_id)
@@ -543,6 +556,9 @@ def generate_week(program_id: str, block_id: str, payload: WeekGenerate | None =
         if cible.a_demarrer and not nouveau_bloc and metier.un_bloc_kine_court(conn, program_id):
             raise ErreurMetier("semaine_non_alignable", status.HTTP_409_CONFLICT,
                                "un bloc du kiné court déjà : en démarrer un nouveau se demande")
+        if _au_bout_d_un_bloc_quitte(conn, program_id, str(bloc_sql["id"]), cible, semaines):
+            raise ErreurMetier("semaine_non_alignable", status.HTTP_409_CONFLICT,
+                               "le coach a ouvert le bloc suivant : la semaine se pose là-bas")
         if cible.porte_ses_lignes:
             deja = sum(len(seance["exercises"])
                        for seance in dans_la_portee(semaines[cible.rang]["sessions"], natures))

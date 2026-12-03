@@ -65,6 +65,23 @@ export function placeDeLaSemaine(
   return null;
 }
 
+
+/** OÙ VIT LA TRAME D'UN BLOC DU KINÉ, dans l'arbre du coach : à la place de SA
+ *  semaine 1 — celle du bloc qui porte la semaine donnée, ou de son dernier
+ *  bloc quand elle n'est dans aucun.
+ *
+ *  ⚠️ LA TRAME EST RANGÉE PAR BLOC DU COACH, et un bloc du kiné en enjambe
+ *  plusieurs : la sienne reste où il l'a écrite, dans le bloc du coach qui
+ *  porte sa semaine 1. Depuis une semaine plus loin, la trame du bloc du coach
+ *  COURANT est celle d'un bloc où il n'a rien écrit. */
+export function placeDeLaTrameDuKine(
+  macros: readonly MacrocycleEditing[], weekId: string | undefined,
+): { macroId: string; blockId: string; weekId: string } | null {
+  const siens = programmeDuKine(macros)[0]?.blocks ?? [];
+  const sien = siens.find(b => b.weeks.some(w => w.id === weekId)) ?? siens[siens.length - 1];
+  return placeDeLaSemaine(macros, sien?.weeks[0]?.id ?? '');
+}
+
 export interface PartDuVisiteur<L> {
   /** Les lignes qu'il écrit, dans l'ordre de la séance. */
   miennes: L[];

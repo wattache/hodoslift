@@ -20,7 +20,7 @@ import { useConfirm } from '@/components/ui/confirm-dialog';
 import { parMouvementOuverts, useObjectifsTechniques } from '@/api/hooks/use-objectifs-techniques';
 import { ObjectifsTechniquesPanel } from '@/components/training/objectifs-techniques-panel';
 import { useAthleteSelection } from '@/lib/athlete-selection';
-import { MACRO_DU_KINE, placeDeLaSemaine, porteUneLigneDe, programmeDuKine } from '@/lib/natures';
+import { MACRO_DU_KINE, placeDeLaSemaine, placeDeLaTrameDuKine, porteUneLigneDe, programmeDuKine } from '@/lib/natures';
 import { CLE_MON_ATHLETE } from '@/api/hooks/use-athletes';
 import { useDisponibleHorsLigne } from '@/lib/disponible-hors-ligne';
 import { useTrainingEditor } from '@/lib/training-editor';
@@ -158,9 +158,50 @@ export function TrainingView() {
     : enBlocsDuKine ? blocsDuKine
     : editor.macros.map(m => ({ ...m, blocks: m.blocks.map(b => ({ ...b, weeks: [] })) })),
   [editor.macros, domaine, blocsDuKine, enBlocsDuKine]);
-  const blocDuKineAffiche = blocsDuKine[0]?.blocks.find(b => b.weeks.some(w => w.id === editor.selection.week?.id));
+  /** ⚠️ EN VUE KINÉ, LA TRAME EST TOUJOURS LA SIENNE. Elle est rangée par bloc
+   *  du coach et son bloc en enjambe plusieurs : « BASE du bloc » déplace la
+   *  sélection vers le bloc du coach qui porte SA semaine 1
+   *  (`placeDeLaTrameDuKine`) — le contenu d'un bloc ne se charge que pour le
+   *  bloc sélectionné. `semaineQuittee` garde d'où il vient : la barre continue
+   *  de la désigner, et « Semaine » l'y ramène. */
+  const [semaineQuittee, setSemaineQuittee] = useState<{ macroId: string; blockId: string; weekId: string } | null>(null);
+  /** « + Nouveau bloc » du kiné : la trame du bloc du coach où il EST, pour y démarrer
+   *  un bloc à lui — pas celle de son bloc en cours. */
+  const [trameDUnNouveauBloc, setTrameDUnNouveauBloc] = useState(false);
+  const semaineDuKine = semaineQuittee?.weekId ?? editor.selection.week?.id;
+  const blocDuKineAffiche = blocsDuKine[0]?.blocks.find(b => b.weeks.some(w => w.id === semaineDuKine));
   const dansLArbre = (macroId: string, blockId: string, weekId: string) =>
     enBlocsDuKine ? placeDeLaSemaine(editor.macros, weekId) : { macroId, blockId, weekId };
+  /** Ouvre la trame qui répond à cette semaine : celle de SON bloc pour le kiné,
+   *  celle du bloc sélectionné sinon. */
+  const ouvrirLaTrame = (ici: { macroId: string; blockId: string; weekId: string } | null) => {
+    const sienne = enBlocsDuKine ? placeDeLaTrameDuKine(editor.macros, ici?.weekId) : null;
+    const ailleurs = !!sienne && sienne.blockId !== ici?.blockId;
+    if (ailleurs) editor.selection.select(sienne);
+    else if (ici && ici.weekId !== week?.id) editor.selection.select(ici);
+    setSemaineQuittee(ailleurs ? ici : null);
+    setTrameDUnNouveauBloc(false);
+    setShowBase(true);
+  };
+  const fermerLaTrame = () => {
+    if (semaineQuittee) editor.selection.select(semaineQuittee);
+    setSemaineQuittee(null);
+    setTrameDUnNouveauBloc(false);
+    setShowBase(false);
+  };
+  const ouvrirLaTrameDUnNouveauBloc = () => {
+    if (semaineQuittee) editor.selection.select(semaineQuittee);
+    setSemaineQuittee(null);
+    setTrameDUnNouveauBloc(true);
+    setShowBase(true);
+  };
+  // Ce qui précède ne vaut que pour le kiné qui l'a posé, sur ce programme.
+  useEffect(() => {
+    setSemaineQuittee(null);
+    setTrameDUnNouveauBloc(false);
+  }, [domaine, athlete?.programId]);
+  /** Le titre de la trame : SON bloc pour le kiné, jamais le nom du bloc du coach. */
+  const blocDuKineDeLaTrame = blocDuKineAffiche ?? blocsDuKine[0]?.blocks[blocsDuKine[0].blocks.length - 1];
   const numeroDeLaSemaine = week ? (domaine === 'kine' ? week.kineNumber ?? week.weekNumber : week.weekNumber) : 0;
   /** POURQUOI « + Semaine » est fermé — `null` quand il est ouvert (FRE-138).
    *
@@ -402,11 +443,14 @@ export function TrainingView() {
           sansMacro={enBlocsDuKine}
           selectedMacroId={enBlocsDuKine ? MACRO_DU_KINE : macro?.id ?? ''}
           selectedBlockId={enBlocsDuKine ? blocDuKineAffiche?.id ?? '' : block?.id ?? ''}
-          selectedWeekId={week?.id ?? ''}
+          selectedWeekId={(enBlocsDuKine ? semaineDuKine : week?.id) ?? ''}
           week={brancheSemaine && week ? { ...week, weekNumber: numeroDeLaSemaine } : undefined}
           onSelect={(macroId, blockId, weekId) => {
             const place = dansLArbre(macroId, blockId, weekId);
-            if (place) editor.selection.select(place);
+            if (!place) return;
+            // Trame ouverte, le kiné change de semaine : elle suit SON bloc.
+            if (enBlocsDuKine && showBase) ouvrirLaTrame(place);
+            else editor.selection.select(place);
           }}
           coachMode={mode === 'coach'}
           deplie={enteteDepliee}
@@ -439,11 +483,12 @@ export function TrainingView() {
               <div className="flex flex-wrap items-center gap-3">
                 {/* Deux vues du même bloc : sa semaine, ou sa trame. */}
                 <div role="group" className="flex rounded-[10px] bg-card p-[3px] ring-1 ring-inset ring-border">
-                  <button type="button" onClick={() => setShowBase(false)} aria-pressed={!showBase}
+                  <button type="button" onClick={fermerLaTrame} aria-pressed={!showBase}
                           aria-label={t("training.voirLaSemaine")} className={segment(!showBase)}>
                     {t('training.semaine')}
                   </button>
-                  <button type="button" onClick={() => setShowBase(true)} aria-pressed={showBase}
+                  <button type="button" aria-pressed={showBase}
+                          onClick={() => ouvrirLaTrame(placeDeLaSemaine(editor.macros, semaineDuKine ?? ''))}
                           aria-label={t('misc.editBlockBase')} className={segment(showBase)}>
                     <Layers className="h-3.5 w-3.5" /> {t('training.baseDuBloc')}
                   </button>
@@ -520,6 +565,14 @@ export function TrainingView() {
                     i === undefined ? undefined : { duplicateFrom: baseSource(i) })}
                 />
                 </>)}
+                {/* ⚠️ LE BLOC DU KINÉ SE DÉMARRE PAR LA TRAME DU BLOC DU COACH OÙ IL
+                    EST, et « BASE du bloc » ne l'y mène plus dès que son bloc en
+                    cours a commencé dans un bloc d'avant. Ce bouton ouvre cette
+                    trame ; c'est elle qui conclut, là où brokkr l'accepte. Il ne
+                    s'appelle pas « Bloc » : celui-là crée un bloc du COACH. */}
+                {enBlocsDuKine && !(showBase && trameDUnNouveauBloc) && (
+                <ProgBtn label={t('base.nouveauBlocDuKine.bouton')} onClick={ouvrirLaTrameDUnNouveauBloc} />
+                )}
                 {/* ⚠️ LA SEMAINE SUIVANTE EST AUSSI AU KINÉ, et chacun ne prolonge que
                     SES lignes (`naturesDuDomaine`) : brokkr crée la semaine ou y
                     ajoute, dans les séances et aux dates du coach. */}
@@ -637,7 +690,9 @@ export function TrainingView() {
                 key={block.id}
                 naturesEcrites={naturesEcrites}
                 domaine={domaine === 'kine' ? 'kine' : 'coach'}
-                blockLabel={block.name || t("training.blocN", { n: block.blockNumber })}
+                blockLabel={!blocDuKineDeLaTrame ? block.name || t("training.blocN", { n: block.blockNumber })
+                  : trameDUnNouveauBloc ? t('base.nouveauBlocDuKine.bouton')
+                  : t("training.blocN", { n: blocDuKineDeLaTrame.blockNumber })}
                 programId={athlete.programId}
                 blockId={block.id}
                 base={block.base}
@@ -647,7 +702,14 @@ export function TrainingView() {
                 hasPendingWrites={editor.hasPendingWrites}
                 pastBlocks={pastBlocksForBase}
                 onChange={base => { if (blockIndex >= 0) void editor.updateBlockBase(blockIndex, base, naturesDuDomaine); }}
-                onGenerate={nouveauBloc => { if (blockIndex >= 0) { void editor.generateWeekOneFromBase(blockIndex, naturesDuDomaine, nouveauBloc); setShowBase(false); } }}
+                onGenerate={nouveauBloc => {
+                  if (blockIndex < 0) return;
+                  void editor.generateWeekOneFromBase(blockIndex, naturesDuDomaine, nouveauBloc);
+                  // La semaine générée devient la sélection : on ne revient pas à celle d'avant.
+                  setSemaineQuittee(null);
+                  setTrameDUnNouveauBloc(false);
+                  setShowBase(false);
+                }}
                 // Chacun reporte SES lignes sur la semaine 1 : le report du kiné ne touche à aucune séance.
                 onReporter={(base, numero) => blockIndex >= 0 ? editor.reporterLaTrame(blockIndex, base, numero, naturesDuDomaine) : Promise.resolve(false)}
                 // LES OBJECTIFS DU BLOC SONT AU COACH (`PUT /objectives`, `coach_seul`) :

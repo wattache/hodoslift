@@ -256,6 +256,36 @@ def test_la_trame_d_un_bloc_suivant_ne_demarre_pas_un_bloc_du_kine_sans_qu_il_le
     assert _numeros_kine(monde) == [None, 1, 2]
 
 
+def test_un_bloc_du_kine_ne_demarre_pas_au_bout_d_un_bloc_que_le_coach_a_quitte(monde):
+    """Le coach a ouvert le bloc suivant. Dans la trame du bloc d'AVANT, dont
+    toutes les semaines sont commencées, le kiné ne se voit plus offrir de
+    nouveau bloc : il naîtrait dans une semaine de plus, au bout d'un bloc que
+    l'athlète a quitté. C'est dans le bloc suivant qu'il le démarre.
+
+    MUTATION QUI ROUGIT : `un_bloc_suit` qui répond toujours non (une semaine 3
+    naît au bout du premier bloc)."""
+    _le_kine_arrive_en_semaine_2(monde)
+    _entamer(monde, _semaine_de(monde, 2)["J1"], "LEG CURL")
+    sienne = _trame_du_kine(("ROWING", "J1"))
+    # Tant que le coach n'a pas ouvert la suite, son nouveau bloc démarre ici.
+    assert _apercu(monde, _KINE, sienne)["newBlock"] is True
+
+    suivant = _bloc_suivant(monde)
+    assert _ecrire(suivant, _COACH, _trame(s1StartDate="2026-09-21", s1EndDate="2026-09-27")).status_code == 200
+    assert _generer_par(suivant, _COACH).status_code == 201
+    assert _apercu(monde, _KINE, sienne)["newBlock"] is False
+    refus = _generer_par(monde, _KINE, newBlock=True)
+    assert (refus.status_code, refus.json()["code"]) == (409, "semaine_non_alignable"), refus.text[:300]
+    assert _semaines(monde) == 2
+
+    assert _ecrire(suivant, _KINE, sienne).status_code == 200
+    assert _apercu(suivant, _KINE, sienne)["newBlock"] is True
+    r = _generer_par(suivant, _KINE, newBlock=True)
+    assert r.status_code == 201, r.text[:300]
+    assert (r.json()["weekNumber"], r.json()["kineBlock"], r.json()["kineNumber"]) == (1, 2, 1)
+    assert _numeros_kine(monde) == [None, 1, 1]
+
+
 # --------------------------------------------------------------------------- #
 # SON APERÇU — la semaine qui reçoit ses lignes, telle qu'elle sera
 # --------------------------------------------------------------------------- #

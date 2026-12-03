@@ -2165,8 +2165,9 @@ export interface paths {
          *     Raises:
          *         ErreurMetier: `nature_reservee` (403) ; `semaine_deja_remplie` (409) ;
          *             `semaine_non_alignable` (409), quand l'athlète a commencé la semaine 1
-         *             du domaine, qu'une semaine plus loin porte déjà ces lignes, ou qu'un
-         *             bloc du kiné court déjà sans que `newBlock` soit demandé ;
+         *             du domaine, qu'une semaine plus loin porte déjà ces lignes, qu'un
+         *             bloc du kiné court déjà sans que `newBlock` soit demandé, ou que la
+         *             semaine naîtrait au bout d'un bloc dont le coach a ouvert la suite ;
          *             `base_sans_dates` (409) par `metier.exiger_les_dates_de_s1`.
          */
         post: operations["generate_week_programs__program_id__blocks__block_id__generate_week_post"];

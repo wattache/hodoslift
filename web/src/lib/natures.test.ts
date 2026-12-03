@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BlockEditing, ExerciseKind, MacrocycleEditing, WeekEditing } from '@/api/types';
-import { MACRO_DU_KINE, naturesOffertes, partDuVisiteur, placeDeLaSemaine, porteUneLigneDe, programmeDuKine, rangerLesNatures, TOUTES_LES_NATURES } from './natures';
+import { MACRO_DU_KINE, naturesOffertes, partDuVisiteur, placeDeLaSemaine, placeDeLaTrameDuKine, porteUneLigneDe, programmeDuKine, rangerLesNatures, TOUTES_LES_NATURES } from './natures';
 
 const COACH: ReadonlySet<ExerciseKind> = new Set(['training', 'warmup']);
 const KINE: ReadonlySet<ExerciseKind> = new Set(['rehab']);
@@ -141,5 +141,24 @@ describe('programmeDuKine', () => {
     expect(placeDeLaSemaine(MACROS, 'e')).toEqual({ macroId: 'm1', blockId: 'b2', weekId: 'e' });
     expect(placeDeLaSemaine(MACROS, 'inconnue')).toBeNull();
     expect(placeDeLaSemaine(MACROS, '')).toBeNull();
+  });
+
+  /** MUTATIONS QUI ROUGISSENT : la trame cherchée dans le bloc du coach qui
+   *  porte la semaine REGARDÉE ; celle de son premier bloc rendue par défaut. */
+  it('SA trame vit où vit la semaine 1 de SON bloc, d’où qu’il la demande', () => {
+    const S1_DU_BLOC_1 = { macroId: 'm1', blockId: 'b1', weekId: 'c' };
+    const S1_DU_BLOC_2 = { macroId: 'm2', blockId: 'b3', weekId: 'g' };
+    expect(placeDeLaTrameDuKine(MACROS, 'c')).toEqual(S1_DU_BLOC_1);
+    // Deux blocs du coach et un macro plus loin : toujours la trame de son bloc 1.
+    expect(placeDeLaTrameDuKine(MACROS, 'e')).toEqual(S1_DU_BLOC_1);
+    expect(placeDeLaTrameDuKine(MACROS, 'f')).toEqual(S1_DU_BLOC_1);
+    expect(placeDeLaTrameDuKine(MACROS, 'h')).toEqual(S1_DU_BLOC_2);
+    // Hors de ses blocs (une semaine du coach seul, ou aucune) : son DERNIER bloc.
+    expect(placeDeLaTrameDuKine(MACROS, 'a')).toEqual(S1_DU_BLOC_2);
+    expect(placeDeLaTrameDuKine(MACROS, undefined)).toEqual(S1_DU_BLOC_2);
+  });
+
+  it('pas de trame à lui tant qu’il n’a démarré aucun bloc', () => {
+    expect(placeDeLaTrameDuKine([{ ...MACROS[0], blocks: [bloc('b1', 1, [semaine('a', 1, null, null)])] }], 'a')).toBeNull();
   });
 });

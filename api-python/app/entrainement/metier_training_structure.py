@@ -384,6 +384,18 @@ def blocs_d_avant(conn, program_id: str, block_id: str) -> list[str]:
     """), {"pid": program_id, "b": block_id}).all()]
 
 
+def un_bloc_suit(conn, program_id: str, block_id: str) -> bool:
+    """Le coach a-t-il ouvert un bloc APRÈS celui-ci, dans l'ordre du programme ?"""
+    return bool(conn.execute(text("""
+        WITH ordre AS (
+            SELECT b.id, row_number() OVER (ORDER BY m.number, b.number) AS rang
+              FROM training_blocks b JOIN training_macros m ON m.id = b.macro_id
+             WHERE m.program_id = :pid)
+        SELECT EXISTS (SELECT 1 FROM ordre o
+                        WHERE o.rang > (SELECT c.rang FROM ordre c WHERE c.id = CAST(:b AS uuid)))
+    """), {"pid": program_id, "b": block_id}).scalar())
+
+
 def inserer_le_macro(conn, program_id: str, payload) -> tuple[str, bool]:
     """Rend l'id du macro, et s'il EXISTAIT déjà — un rejeu (cf. `retrouver`)."""
     macro_id = inserer_avec_numero(

@@ -84,6 +84,38 @@ async function semaineUnEntamee() {
   return { bloc, appeler };
 }
 
+/** Le kiné a démarré son bloc 1 dans le bloc A du coach (sa semaine 1 en est la
+ *  2), puis le coach a ouvert le bloc B et sa semaine 1 — la semaine 2 du kiné.
+ *  Les blocs du coach portent un NOM : « Bloc 1 » ne peut être que celui du kiné. */
+async function leCoachOuvreUnSecondBloc() {
+  const { bloc, appeler } = await semaineUnEntamee();
+  const coach = { Authorization: `Bearer ${await jeton()}`, 'Content-Type': 'application/json' };
+  const programme = `${BROKKR}/programs/${PROGRAMME}`;
+  expect(await appeler(KINE, '/base', { base: { ...DU_COACH, accessories: [DU_KINE] } })).toBe(200);
+  expect(await appeler(KINE, '/generate-week')).toBe(201);
+  const macro = (await arbre()).macros[0];
+  expect((await fetch(`${programme}/blocks/${bloc.id}`, {
+    method: 'PATCH', headers: coach, body: JSON.stringify({ name: 'COACH A' }),
+  })).status).toBe(200);
+  const cree = await fetch(`${programme}/macros/${macro.id}/blocks`, {
+    method: 'POST', headers: coach, body: JSON.stringify({ name: 'COACH B' }),
+  });
+  expect(cree.status).toBe(201);
+  const suivant = (await arbre()).macros[0].blocks[1];
+  await poserUneBase(suivant.id, { ...DU_COACH, s1StartDate: '2026-09-21', s1EndDate: '2026-09-27' });
+  expect((await fetch(`${programme}/blocks/${suivant.id}/generate-week`, { method: 'POST', headers: coach })).status).toBe(201);
+  return { bloc, suivant, programme };
+}
+
+/** `bloc.semaine=blocDuKine.semaineDuKine` de chaque semaine des deux blocs — lu en base. */
+function placesChezLeKine(blocs: string[]): string {
+  return colonne(
+    `SELECT string_agg(b.number || '.' || l.number || '=' || coalesce(l.bloc_kine || '.' || l.numero_kine, '-'), ' '
+                       ORDER BY b.number, l.number)
+       FROM semaines_lues l JOIN training_blocks b ON b.id = l.block_id
+      WHERE b.id IN (${blocs.map(id => `'${id}'`).join(', ')})`);
+}
+
 /** « nom séries×reps » de chaque ligne, semaine par semaine — lu en base. */
 function lignesParSemaine(blocId: string): string[] {
   return colonne(
@@ -141,33 +173,12 @@ test('le kiné lit SES blocs, sans macro : son bloc 1 enjambe les blocs du coach
    *  MUTATIONS QUI ROUGISSENT : la barre du kiné nourrie par l'arbre du coach
    *  (`enBlocsDuKine` faux — ses blocs nommés y reviennent) ; `kineBlock` pas
    *  servi par brokkr — il n'a aucun bloc à lire. */
-  const { bloc, appeler } = await semaineUnEntamee();
-  const coach = { Authorization: `Bearer ${await jeton()}`, 'Content-Type': 'application/json' };
-  const programme = `${BROKKR}/programs/${PROGRAMME}`;
-  expect(await appeler(KINE, '/base', { base: { ...DU_COACH, accessories: [DU_KINE] } })).toBe(200);
-  expect(await appeler(KINE, '/generate-week')).toBe(201);
-
-  // Les blocs du coach portent un NOM : « Bloc 1 » ne peut être que celui du kiné.
-  const macro = (await arbre()).macros[0];
-  expect((await fetch(`${programme}/blocks/${bloc.id}`, {
-    method: 'PATCH', headers: coach, body: JSON.stringify({ name: 'COACH A' }),
-  })).status).toBe(200);
-  const cree = await fetch(`${programme}/macros/${macro.id}/blocks`, {
-    method: 'POST', headers: coach, body: JSON.stringify({ name: 'COACH B' }),
-  });
-  expect(cree.status).toBe(201);
-  const suivant = (await arbre()).macros[0].blocks[1];
-  await poserUneBase(suivant.id, { ...DU_COACH, s1StartDate: '2026-09-21', s1EndDate: '2026-09-27' });
-  expect((await fetch(`${programme}/blocks/${suivant.id}/generate-week`, { method: 'POST', headers: coach })).status).toBe(201);
+  const { bloc, suivant, programme } = await leCoachOuvreUnSecondBloc();
   expect((await fetch(`${programme}/blocks/${suivant.id}/next-week`, {
     method: 'POST', headers: { Authorization: `Bearer ${await jeton(KINE)}` },
   })).status).toBe(201);
   // En base : la semaine 1 du bloc B est la semaine 2 du bloc 1 du kiné.
-  expect(colonne(
-    `SELECT string_agg(b.number || '.' || l.number || '=' || coalesce(l.bloc_kine || '.' || l.numero_kine, '-'), ' '
-                       ORDER BY b.number, l.number)
-       FROM semaines_lues l JOIN training_blocks b ON b.id = l.block_id
-      WHERE b.id IN ('${bloc.id}', '${suivant.id}')`)).toBe('1.1=- 1.2=1.1 2.1=1.2');
+  expect(placesChezLeKine([bloc.id, suivant.id])).toBe('1.1=- 1.2=1.1 2.1=1.2');
 
   await seConnecter(page, KINE);
   await page.goto('/training');
@@ -189,4 +200,47 @@ test('le kiné lit SES blocs, sans macro : son bloc 1 enjambe les blocs du coach
   await expect(page.getByText('CURL BICEPS').first()).toBeVisible();
   await barre.getByRole('button', { name: 'Semaine 1', exact: true }).click();
   await expect(page.getByText('14 septembre', { exact: false }).first()).toBeVisible({ timeout: 10_000 });
+});
+
+test('« BASE du bloc » est toujours SA trame, et « + Nouveau bloc » démarre son bloc suivant là où il est', async ({ page }) => {
+  /** Sa trame est rangée dans le bloc A du coach, où son bloc 1 a commencé. Le
+   *  coach est passé au bloc B : depuis sa semaine 2, qui y vit, « BASE du bloc »
+   *  ouvre SA trame — pas celle du bloc B, où il n'a rien écrit. « Semaine » le
+   *  ramène où il était. « + Nouveau bloc » ouvre la trame du bloc B : il y démarre son
+   *  bloc 2, dont la semaine 1 est celle où il était.
+   *
+   *  MUTATIONS QUI ROUGISSENT : « BASE du bloc » qui ouvre la trame du bloc du
+   *  coach courant (aucun exercice à lui) ; « + Nouveau bloc » qui ouvre sa trame en
+   *  cours (brokkr n'y offre pas de nouveau bloc). */
+  const { bloc, suivant } = await leCoachOuvreUnSecondBloc();
+  expect(placesChezLeKine([bloc.id, suivant.id])).toBe('1.1=- 1.2=1.1 2.1=1.2');
+
+  await seConnecter(page, KINE);
+  await page.goto('/training');
+  await page.getByRole('button', { name: 'Kiné', exact: true }).click();
+  const barre = page.getByRole('navigation').filter({ has: page.getByRole('button', { name: /^Semaine \d+$/ }) });
+  const semaine2 = barre.getByRole('button', { name: 'Semaine 2', exact: true });
+  const sesExercices = page.locator('[data-ligne-de-trame] select').filter({ has: page.locator('option', { hasText: 'choisir' }) });
+  await semaine2.click({ timeout: 15_000 });
+  await expect(page.getByText('21 septembre', { exact: false }).first()).toBeVisible({ timeout: 10_000 });
+
+  await page.getByRole('button', { name: /Éditer la BASE|Edit the block template/ }).click();
+  await expect(page.getByRole('heading', { name: 'Bloc 1', exact: true })).toBeVisible({ timeout: 10_000 });
+  await expect(sesExercices).toHaveCount(1);
+  await expect(sesExercices.first()).toHaveValue(DU_KINE.name);
+  // La barre dit toujours où il était, et « Semaine » l'y ramène.
+  await expect(semaine2).toHaveAttribute('aria-current', 'true');
+  await page.getByRole('button', { name: 'Voir la semaine' }).click();
+  await expect(page.getByText('21 septembre', { exact: false }).first()).toBeVisible({ timeout: 10_000 });
+
+  // Le bouton de la barre ouvre la trame ; une fois ouverte, c'est celui de la trame qui conclut.
+  const nouveauBloc = page.getByRole('button', { name: 'Nouveau bloc', exact: true });
+  await nouveauBloc.click();
+  await expect(page.getByRole('heading', { name: 'Nouveau bloc', exact: true })).toBeVisible({ timeout: 10_000 });
+  await expect(sesExercices).toHaveCount(0);
+  await expect(nouveauBloc).toHaveCount(1);
+  await nouveauBloc.click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Nouveau bloc', exact: true }).click();
+  await expect.poll(() => placesChezLeKine([bloc.id, suivant.id]), { timeout: 10_000 }).toBe('1.1=- 1.2=1.1 2.1=2.1');
+  await expect(barre.getByRole('button', { name: 'Bloc 2', exact: true })).toBeVisible({ timeout: 10_000 });
 });
