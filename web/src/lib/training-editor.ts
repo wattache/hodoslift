@@ -147,6 +147,7 @@ function fusionner(
         weeks: b.weeks.map(w => ({
           id: w.id,
           weekNumber: w.weekNumber,
+          kineBlock: w.kineBlock,
           kineNumber: w.kineNumber,
           name: w.name,
           hidden: w.hidden,

@@ -306,6 +306,9 @@ class SemaineLue(BaseModel):
     startDate: str | None
     endDate: str | None
     athlete: AthleteDeLaSemaine
+    kineBlock: int | None = Field(
+        description="Le rang du bloc du KINÉ qui la porte : ses blocs enjambent ceux du "
+                    "coach, et son écran les lit à la place. Absent comme `kineNumber`.")
     kineNumber: int | None = Field(
         description="Son numéro dans le bloc du kiné, qui a ses blocs dans les semaines "
                     "du coach. Absent : la semaine précède son premier bloc.")
@@ -361,6 +364,9 @@ class SemaineDeStructure(BaseModel):
     startDate: str | None
     endDate: str | None
     athlete: AthleteDeLaSemaine
+    kineBlock: int | None = Field(
+        description="Le rang du bloc du KINÉ qui la porte : ses blocs enjambent ceux du "
+                    "coach, et son écran les lit à la place. Absent comme `kineNumber`.")
     kineNumber: int | None = Field(
         description="Son numéro dans le bloc du kiné, qui a ses blocs dans les semaines "
                     "du coach. Absent : la semaine précède son premier bloc.")

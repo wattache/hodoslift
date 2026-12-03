@@ -257,7 +257,7 @@ function iso(daysFromToday: number): string {
  *  d'un vrai programme — des blocs de QUATRE semaines, un PEAKING de deux, un
  *  macro passé — sans alourdir les fixtures de séances que les specs visent. */
 const semaineDeDecor = (id: string, weekNumber: number, debut: number, jours = 7): Week => ({
-  id, weekNumber, kineNumber: weekNumber, name: '', hidden: false,
+  id, weekNumber, kineBlock: null, kineNumber: weekNumber, name: '', hidden: false,
   startDate: iso(debut), endDate: iso(debut + jours - 1),
   athlete: { firstName: 'Léa', lastName: 'Martin', height: 168, weight: 62 },
   sessions: [],
@@ -325,6 +325,7 @@ export const mockTraining: Macrocycle[] = [
           {
             id: 'week-1',
             weekNumber: 1,
+            kineBlock: null,
             kineNumber: 1,
             name: '',
             hidden: false,
@@ -407,6 +408,7 @@ export const mockTraining: Macrocycle[] = [
           {
             id: 'week-2',
             weekNumber: 2,
+            kineBlock: null,
             kineNumber: 2,
             name: '',
             hidden: false,
@@ -489,6 +491,7 @@ export const mockTraining: Macrocycle[] = [
           {
             id: 'week-3',
             weekNumber: 1,
+            kineBlock: null,
             kineNumber: 1,
             name: '',
             hidden: false,
@@ -577,6 +580,16 @@ mockTraining[1].blocks[1].weeks.push(
   semaineDeDecor('week-3b', 2, 2), semaineDeDecor('week-3c', 3, 9), semaineDeDecor('week-3d', 4, 16),
 );
 mockTraining[1].blocks.push(blocDeDecor('block-3', 3, 'PEAKING', 25, 2));
+
+// Le rang du bloc du KINÉ, comme brokkr le sert : un de plus à chaque semaine 1
+// du kiné, dans l'ordre du programme.
+{
+  let rang = 0;
+  for (const macro of mockTraining) for (const bloc of macro.blocks) for (const semaine of bloc.weeks) {
+    if (semaine.kineNumber === 1) rang += 1;
+    semaine.kineBlock = semaine.kineNumber == null ? null : rang;
+  }
+}
 
 /** Le suivi de poids par semaine (29/09) : Léa, partie de 63 kg il y a trois
  *  semaines, vise la pesée en −57 dans un mois. Trois semaines, la dernière en

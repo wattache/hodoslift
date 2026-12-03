@@ -132,3 +132,61 @@ test('semaine 1 entamée : le coach voit pourquoi il ne génère plus', async ({
   await expect(page.getByText('La semaine 1 est déjà entraînée', { exact: false })).toBeVisible({ timeout: 10_000 });
   await expect(page.getByRole('button', { name: 'Générer la semaine 1' })).toBeDisabled();
 });
+
+test('le kiné lit SES blocs, sans macro : son bloc 1 enjambe les blocs du coach', async ({ page }) => {
+  /** Le coach ouvre un second bloc, le kiné y prolonge : c'est sa semaine 2. Sa
+   *  barre ne montre ni le macro ni les blocs du coach — un « Bloc 1 », et ses
+   *  deux semaines, dont la seconde vit dans le bloc suivant du coach.
+   *
+   *  MUTATIONS QUI ROUGISSENT : la barre du kiné nourrie par l'arbre du coach
+   *  (`enBlocsDuKine` faux — ses blocs nommés y reviennent) ; `kineBlock` pas
+   *  servi par brokkr — il n'a aucun bloc à lire. */
+  const { bloc, appeler } = await semaineUnEntamee();
+  const coach = { Authorization: `Bearer ${await jeton()}`, 'Content-Type': 'application/json' };
+  const programme = `${BROKKR}/programs/${PROGRAMME}`;
+  expect(await appeler(KINE, '/base', { base: { ...DU_COACH, accessories: [DU_KINE] } })).toBe(200);
+  expect(await appeler(KINE, '/generate-week')).toBe(201);
+
+  // Les blocs du coach portent un NOM : « Bloc 1 » ne peut être que celui du kiné.
+  const macro = (await arbre()).macros[0];
+  expect((await fetch(`${programme}/blocks/${bloc.id}`, {
+    method: 'PATCH', headers: coach, body: JSON.stringify({ name: 'COACH A' }),
+  })).status).toBe(200);
+  const cree = await fetch(`${programme}/macros/${macro.id}/blocks`, {
+    method: 'POST', headers: coach, body: JSON.stringify({ name: 'COACH B' }),
+  });
+  expect(cree.status).toBe(201);
+  const suivant = (await arbre()).macros[0].blocks[1];
+  await poserUneBase(suivant.id, { ...DU_COACH, s1StartDate: '2026-09-21', s1EndDate: '2026-09-27' });
+  expect((await fetch(`${programme}/blocks/${suivant.id}/generate-week`, { method: 'POST', headers: coach })).status).toBe(201);
+  expect((await fetch(`${programme}/blocks/${suivant.id}/next-week`, {
+    method: 'POST', headers: { Authorization: `Bearer ${await jeton(KINE)}` },
+  })).status).toBe(201);
+  // En base : la semaine 1 du bloc B est la semaine 2 du bloc 1 du kiné.
+  expect(colonne(
+    `SELECT string_agg(b.number || '.' || l.number || '=' || coalesce(l.bloc_kine || '.' || l.numero_kine, '-'), ' '
+                       ORDER BY b.number, l.number)
+       FROM semaines_lues l JOIN training_blocks b ON b.id = l.block_id
+      WHERE b.id IN ('${bloc.id}', '${suivant.id}')`)).toBe('1.1=- 1.2=1.1 2.1=1.2');
+
+  await seConnecter(page, KINE);
+  await page.goto('/training');
+  const barre = page.getByRole('navigation').filter({ has: page.getByRole('button', { name: /^Semaine \d+$/ }) });
+  // En « Athlète », il lit la charpente du coach : ses deux blocs y sont.
+  await expect(page.getByRole('button', { name: 'COACH A', exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('button', { name: 'COACH B', exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Kiné', exact: true }).click();
+  await expect(barre.getByRole('button', { name: 'Bloc 1', exact: true })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole('button', { name: 'COACH A', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'COACH B', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Macro 1$/ })).toHaveCount(0);
+  await expect(barre.getByRole('button', { name: /^Semaine \d+$/ })).toHaveCount(2);
+
+  // Sa semaine 2 vit dans le bloc B du coach : on y arrive par SA barre.
+  await barre.getByRole('button', { name: 'Semaine 2', exact: true }).click();
+  await expect(page.getByText('21 septembre', { exact: false }).first()).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText('CURL BICEPS').first()).toBeVisible();
+  await barre.getByRole('button', { name: 'Semaine 1', exact: true }).click();
+  await expect(page.getByText('14 septembre', { exact: false }).first()).toBeVisible({ timeout: 10_000 });
+});

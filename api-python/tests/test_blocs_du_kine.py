@@ -330,16 +330,28 @@ def test_l_apercu_du_kine_marque_SES_lignes_dans_la_vraie_semaine(monde):
 # LA CHARPENTE
 # --------------------------------------------------------------------------- #
 
-def test_la_charpente_sert_le_numero_du_kine(monde):
-    """Ce que l'écran du kiné lit : `kineNumber` sur chaque semaine, absent avant
-    son bloc.
-
-    MUTATION QUI ROUGIT : `_sortie_semaine` qui ne rend pas `numero_kine`."""
-    _le_kine_arrive_en_semaine_2(monde)
+def _places_du_kine(monde) -> list[tuple]:
+    """(semaine du coach, bloc du kiné, semaine du kiné), lus dans la charpente."""
     r = client_de(_KINE).get("/programs/p1/structure", headers=AUTH)
     assert r.status_code == 200, r.text[:300]
-    semaines = r.json()["macros"][0]["blocks"][0]["weeks"]
-    assert [(w["weekNumber"], w["kineNumber"]) for w in semaines] == [(1, None), (2, 1)]
+    return [(w["weekNumber"], w["kineBlock"], w["kineNumber"])
+            for w in r.json()["macros"][0]["blocks"][0]["weeks"]]
+
+
+def test_la_charpente_sert_la_place_de_chaque_semaine_chez_le_kine(monde):
+    """Ce que l'écran du kiné lit : sur chaque semaine, le rang de SON bloc et son
+    numéro dans ce bloc — absents avant son premier bloc. Un nouveau bloc du kiné
+    est le bloc 2, qui repart en semaine 1 dans le même bloc du coach.
+
+    MUTATIONS QUI ROUGISSENT : `_sortie_semaine` qui ne rend pas `numero_kine` ;
+    `kineBlock` servi constant (le bloc 2 se lit bloc 1)."""
+    _le_kine_arrive_en_semaine_2(monde)
+    assert _places_du_kine(monde) == [(1, None, None), (2, 1, 1)]
+
+    _entamer(monde, _semaine_de(monde, 2)["J1"], "LEG CURL")
+    assert _ecrire(monde, _KINE, _trame_du_kine(("ROWING", "J1"))).status_code == 200
+    assert _generer_par(monde, _KINE, newBlock=True).status_code == 201
+    assert _places_du_kine(monde) == [(1, None, None), (2, 1, 1), (3, 2, 1)]
 
 
 def test_supprimer_la_semaine_1_du_kine_passe_le_debut_a_la_suivante(monde):

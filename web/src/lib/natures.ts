@@ -1,4 +1,4 @@
-import type { ExerciseKind } from '@/api/types';
+import type { BlockEditing, ExerciseKind, MacrocycleEditing } from '@/api/types';
 
 /** À QUI EST UNE LIGNE — le pendant de `perimetre.NATURES_PAR_ROLE` (brokkr).
  *
@@ -23,16 +23,46 @@ export const porteUneLigneDe = (
   seances: readonly { exercises?: readonly Ligne[] }[], natures: ReadonlySet<ExerciseKind>,
 ): boolean => seances.some(seance => (seance.exercises ?? []).some(ligne => natures.has(natureDeLigne(ligne))));
 
-/** Les semaines telles que le KINÉ les lit : celles de ses blocs, à SON numéro.
+/** L'`id` du macro unique que `programmeDuKine` rend — il n'existe pas en base. */
+export const MACRO_DU_KINE = 'kine';
+
+/** Le programme tel que le KINÉ le lit : SES blocs et leurs semaines, sans macro.
  *
- *  Le kiné a ses blocs dans les semaines du coach, et brokkr sert le numéro de
- *  chacune (`kineNumber`, absent avant son premier bloc). Ici on ne calcule
- *  rien : on écarte celles qui ne sont pas à lui, et on affiche son numéro.
+ *  Le kiné a ses blocs dans les semaines du coach, et un de ses blocs enjambe
+ *  ceux du coach — voire ses macros. brokkr sert sur chaque semaine le rang de
+ *  ce bloc (`kineBlock`) et son numéro dedans (`kineNumber`), absents avant son
+ *  premier bloc. Ici on ne calcule rien : on range ses semaines par bloc, à son
+ *  numéro. Vide tant qu'il n'a démarré aucun bloc.
  *
- *  ⚠️ POUR L'AFFICHAGE SEULEMENT : l'éditeur écrit par index et par id dans la
- *  liste ENTIÈRE. */
-export function semainesDuKine<W extends { weekNumber: number; kineNumber?: number | null }>(weeks: readonly W[]): W[] {
-  return weeks.filter(w => w.kineNumber != null).map(w => ({ ...w, weekNumber: w.kineNumber! }));
+ *  ⚠️ POUR L'AFFICHAGE SEULEMENT. Une semaine garde son `id` ; le macro et les
+ *  blocs rendus n'existent pas en base, et l'éditeur écrit par index et par id
+ *  dans l'arbre du coach — `placeDeLaSemaine` dit où une semaine y vit. */
+export function programmeDuKine(macros: readonly MacrocycleEditing[]): MacrocycleEditing[] {
+  const blocs = new Map<number, BlockEditing>();
+  for (const macro of macros) for (const bloc of macro.blocks) for (const semaine of bloc.weeks) {
+    if (semaine.kineBlock == null || semaine.kineNumber == null) continue;
+    // Le bloc du coach ne prête que sa FORME, que le type exige : de lui, la
+    // barre ne lit rien — ni nom, ni trame.
+    const sien = blocs.get(semaine.kineBlock)
+      ?? { ...bloc, id: `${MACRO_DU_KINE}-${semaine.kineBlock}`, name: '', blockNumber: semaine.kineBlock, base: undefined, weeks: [] };
+    sien.weeks.push({ ...semaine, weekNumber: semaine.kineNumber });
+    blocs.set(semaine.kineBlock, sien);
+  }
+  if (blocs.size === 0) return [];
+  const ranges = [...blocs.values()].sort((a, b) => a.blockNumber - b.blockNumber);
+  for (const sien of ranges) sien.weeks.sort((a, b) => a.weekNumber - b.weekNumber);
+  return [{ ...macros[0], id: MACRO_DU_KINE, name: '', blocks: ranges }];
+}
+
+/** Où une semaine vit dans l'arbre du COACH — les trois ids que la sélection et
+ *  l'éditeur attendent. `null` si elle n'y est pas. */
+export function placeDeLaSemaine(
+  macros: readonly MacrocycleEditing[], weekId: string,
+): { macroId: string; blockId: string; weekId: string } | null {
+  for (const macro of macros) for (const bloc of macro.blocks) {
+    if (weekId && bloc.weeks.some(w => w.id === weekId)) return { macroId: macro.id ?? '', blockId: bloc.id ?? '', weekId };
+  }
+  return null;
 }
 
 export interface PartDuVisiteur<L> {

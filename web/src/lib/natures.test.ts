@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { ExerciseKind } from '@/api/types';
-import { naturesOffertes, partDuVisiteur, porteUneLigneDe, rangerLesNatures, semainesDuKine, TOUTES_LES_NATURES } from './natures';
+import type { BlockEditing, ExerciseKind, MacrocycleEditing, WeekEditing } from '@/api/types';
+import { MACRO_DU_KINE, naturesOffertes, partDuVisiteur, placeDeLaSemaine, porteUneLigneDe, programmeDuKine, rangerLesNatures, TOUTES_LES_NATURES } from './natures';
 
 const COACH: ReadonlySet<ExerciseKind> = new Set(['training', 'warmup']);
 const KINE: ReadonlySet<ExerciseKind> = new Set(['rehab']);
@@ -95,27 +95,51 @@ describe('naturesOffertes', () => {
   });
 });
 
-describe('semainesDuKine', () => {
-  /** Cyssi : deux semaines au coach seul, puis le bloc du kiné — qui enjambe le
-   *  bloc suivant du coach, et repart à 1 quand il en démarre un autre.
-   *  MUTATIONS QUI ROUGISSENT : les semaines hors de ses blocs gardées ; le
-   *  numéro du bloc du coach affiché au lieu du sien. */
-  it('ses semaines seules, à SON numéro — celui que brokkr sert', () => {
-    const bloc = [
-      { id: 'a', weekNumber: 1, kineNumber: null },
-      { id: 'b', weekNumber: 2 },
-      { id: 'c', weekNumber: 3, kineNumber: 1 },
-      { id: 'd', weekNumber: 4, kineNumber: 2 },
-    ];
-    expect(semainesDuKine(bloc)).toEqual([
-      { id: 'c', weekNumber: 1, kineNumber: 1 }, { id: 'd', weekNumber: 2, kineNumber: 2 }]);
-    // Dans le bloc suivant du coach, sa numérotation CONTINUE — puis repart.
-    expect(semainesDuKine([{ weekNumber: 1, kineNumber: 3 }, { weekNumber: 2, kineNumber: 1 }])
-      .map(w => w.weekNumber)).toEqual([3, 1]);
+describe('programmeDuKine', () => {
+  const semaine = (id: string, weekNumber: number, kineBlock: number | null, kineNumber: number | null) =>
+    ({ id, weekNumber, kineBlock, kineNumber }) as WeekEditing;
+  const bloc = (id: string, blockNumber: number, weeks: WeekEditing[]) =>
+    ({ id, blockNumber, name: `Coach ${blockNumber}`, weeks }) as BlockEditing;
+  /** Cyssi : deux semaines au coach seul, puis le bloc 1 du kiné, qui enjambe le
+   *  bloc suivant du coach ET son macro suivant ; il démarre son bloc 2 en cours
+   *  de bloc du coach. */
+  const MACROS = [
+    { id: 'm1', macroNumber: 1, name: 'Reprise', blocks: [
+      bloc('b1', 1, [semaine('a', 1, null, null), semaine('b', 2, null, null), semaine('c', 3, 1, 1), semaine('d', 4, 1, 2)]),
+      bloc('b2', 2, [semaine('e', 1, 1, 3)]),
+    ] },
+    { id: 'm2', macroNumber: 2, name: 'Prépa', blocks: [
+      bloc('b3', 1, [semaine('f', 1, 1, 4), semaine('g', 2, 2, 1), semaine('h', 3, 2, 2)]),
+    ] },
+  ] as MacrocycleEditing[];
+
+  /** MUTATIONS QUI ROUGISSENT : les semaines rangées par bloc du COACH (le bloc
+   *  1 du kiné coupé en trois) ; les semaines hors de ses blocs gardées ; le
+   *  numéro du coach affiché au lieu du sien ; plusieurs macros rendus. */
+  it('UN macro, SES blocs, ses semaines à SON numéro — par-dessus blocs et macros du coach', () => {
+    const lu = programmeDuKine(MACROS);
+    expect(lu.map(m => m.id)).toEqual([MACRO_DU_KINE]);
+    expect(lu[0].blocks.map(b => [b.blockNumber, b.name, b.weeks.map(w => `${w.id}:${w.weekNumber}`)])).toEqual([
+      [1, '', ['c:1', 'd:2', 'e:3', 'f:4']],
+      [2, '', ['g:1', 'h:2']],
+    ]);
   });
-  it('la liste d’origine n’est pas touchée : l’éditeur y écrit par index', () => {
-    const bloc = [{ weekNumber: 3, kineNumber: 1 }];
-    semainesDuKine(bloc);
-    expect(bloc[0].weekNumber).toBe(3);
+
+  it('vide tant qu’il n’a démarré aucun bloc', () => {
+    expect(programmeDuKine([{ ...MACROS[0], blocks: [bloc('b1', 1, [semaine('a', 1, null, null)])] }])).toEqual([]);
+  });
+
+  it('l’arbre du coach n’est pas touché : l’éditeur y écrit par index', () => {
+    programmeDuKine(MACROS);
+    expect(MACROS[0].blocks[0].weeks.map(w => w.weekNumber)).toEqual([1, 2, 3, 4]);
+    expect(MACROS[0].blocks[0].name).toBe('Coach 1');
+  });
+
+  /** MUTATION QUI ROUGIT : la place rendue avec les ids du premier macro. */
+  it('une semaine se retrouve dans l’arbre du coach, par son id', () => {
+    expect(placeDeLaSemaine(MACROS, 'g')).toEqual({ macroId: 'm2', blockId: 'b3', weekId: 'g' });
+    expect(placeDeLaSemaine(MACROS, 'e')).toEqual({ macroId: 'm1', blockId: 'b2', weekId: 'e' });
+    expect(placeDeLaSemaine(MACROS, 'inconnue')).toBeNull();
+    expect(placeDeLaSemaine(MACROS, '')).toBeNull();
   });
 });

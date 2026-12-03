@@ -99,9 +99,11 @@ interface Props {
    *  chez l'appelant, qui survit au rechargement du contenu d'un bloc. */
   deplie?: boolean;
   onDeplier?: (deplie: boolean) => void;
+  /** Sans la rangée des macros : le kiné lit SES blocs, qui n'en ont pas. */
+  sansMacro?: boolean;
 }
 
-export function EnteteDuProgramme({ macros, week, selectedMacroId, selectedBlockId, selectedWeekId, onSelect, coachMode = false, onToggleHidden, onChangerLaFinDeSemaine, deplie = false, onDeplier }: Props) {
+export function EnteteDuProgramme({ macros, week, selectedMacroId, selectedBlockId, selectedWeekId, onSelect, coachMode = false, onToggleHidden, onChangerLaFinDeSemaine, deplie = false, onDeplier, sansMacro = false }: Props) {
   const { t } = useTranslation();
   const macro = macros.find((m) => (m.id ?? "") === selectedMacroId) ?? macros[0];
   const mid = macro?.id ?? "";
@@ -170,6 +172,7 @@ export function EnteteDuProgramme({ macros, week, selectedMacroId, selectedBlock
           Le préfixe remplace ce que l'ancienne rangée ne disait pas : à
           traitement égal avec les blocs, on ne savait pas lequel des deux
           étages on regardait. */}
+      {!sansMacro && (
       <div className="flex items-center gap-1.5 overflow-x-auto bg-background/55 px-[18px] pb-2 pt-2.5">
         <span className="shrink-0 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground"
               aria-hidden>
@@ -205,6 +208,7 @@ export function EnteteDuProgramme({ macros, week, selectedMacroId, selectedBlock
           );
         })}
       </div>
+      )}
 
       {/* ⚠️ BLOCS ET SEMAINES SUR UNE LIGNE QUI S'ENROULE, PAS UNE GRILLE (1b, 13/09).
           Sous 640 px, `grid-cols-2` donnait à chaque bloc la moitié de la

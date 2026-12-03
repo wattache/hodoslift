@@ -6553,6 +6553,11 @@ export interface components {
             endDate: string | null;
             athlete: components["schemas"]["AthleteDeLaSemaine"];
             /**
+             * Kineblock
+             * @description Le rang du bloc du KINÉ qui la porte : ses blocs enjambent ceux du coach, et son écran les lit à la place. Absent comme `kineNumber`.
+             */
+            kineBlock: number | null;
+            /**
              * Kinenumber
              * @description Son numéro dans le bloc du kiné, qui a ses blocs dans les semaines du coach. Absent : la semaine précède son premier bloc.
              */
@@ -6619,6 +6624,11 @@ export interface components {
             /** Enddate */
             endDate: string | null;
             athlete: components["schemas"]["AthleteDeLaSemaine"];
+            /**
+             * Kineblock
+             * @description Le rang du bloc du KINÉ qui la porte : ses blocs enjambent ceux du coach, et son écran les lit à la place. Absent comme `kineNumber`.
+             */
+            kineBlock: number | null;
             /**
              * Kinenumber
              * @description Son numéro dans le bloc du kiné, qui a ses blocs dans les semaines du coach. Absent : la semaine précède son premier bloc.

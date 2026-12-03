@@ -20,7 +20,7 @@ import { useConfirm } from '@/components/ui/confirm-dialog';
 import { parMouvementOuverts, useObjectifsTechniques } from '@/api/hooks/use-objectifs-techniques';
 import { ObjectifsTechniquesPanel } from '@/components/training/objectifs-techniques-panel';
 import { useAthleteSelection } from '@/lib/athlete-selection';
-import { porteUneLigneDe, semainesDuKine } from '@/lib/natures';
+import { MACRO_DU_KINE, placeDeLaSemaine, porteUneLigneDe, programmeDuKine } from '@/lib/natures';
 import { CLE_MON_ATHLETE } from '@/api/hooks/use-athletes';
 import { useDisponibleHorsLigne } from '@/lib/disponible-hors-ligne';
 import { useTrainingEditor } from '@/lib/training-editor';
@@ -146,12 +146,21 @@ export function TrainingView() {
   const [enteteDepliee, setEnteteDepliee] = useState(false);
 
   const { macro, block, week, macroIndex, blockIndex, weekIndex } = editor.selection;
-  /** CE QUE LE KINÉ LIT : ses semaines seules, à SON numéro (`semainesDuKine`).
-   *  Pour l'AFFICHAGE — l'éditeur écrit par index et par id dans l'arbre entier.
-   *  Le coach et l'athlète lisent celles du bloc. */
-  const macrosAffiches = useMemo(() => domaine !== 'kine' ? editor.macros : editor.macros.map(m => ({
-    ...m, blocks: m.blocks.map(b => ({ ...b, weeks: semainesDuKine(b.weeks) })),
-  })), [editor.macros, domaine]);
+  /** CE QUE LE KINÉ LIT : SES blocs et leurs semaines, sans macro
+   *  (`programmeDuKine`). Pour l'AFFICHAGE — l'éditeur écrit par index et par id
+   *  dans l'arbre du coach, et chaque geste de la barre y repasse (`dansLArbre`).
+   *
+   *  Tant qu'il n'a démarré aucun bloc, il lit la charpente du coach, sans
+   *  semaine : c'est dans un bloc du coach qu'il démarre le sien, par la trame. */
+  const blocsDuKine = useMemo(() => domaine === 'kine' ? programmeDuKine(editor.macros) : [], [editor.macros, domaine]);
+  const enBlocsDuKine = blocsDuKine.length > 0;
+  const macrosAffiches = useMemo(() => domaine !== 'kine' ? editor.macros
+    : enBlocsDuKine ? blocsDuKine
+    : editor.macros.map(m => ({ ...m, blocks: m.blocks.map(b => ({ ...b, weeks: [] })) })),
+  [editor.macros, domaine, blocsDuKine, enBlocsDuKine]);
+  const blocDuKineAffiche = blocsDuKine[0]?.blocks.find(b => b.weeks.some(w => w.id === editor.selection.week?.id));
+  const dansLArbre = (macroId: string, blockId: string, weekId: string) =>
+    enBlocsDuKine ? placeDeLaSemaine(editor.macros, weekId) : { macroId, blockId, weekId };
   const numeroDeLaSemaine = week ? (domaine === 'kine' ? week.kineNumber ?? week.weekNumber : week.weekNumber) : 0;
   /** POURQUOI « + Semaine » est fermé — `null` quand il est ouvert (FRE-138).
    *
@@ -390,15 +399,22 @@ export function TrainingView() {
       <div className="flex w-full flex-col gap-5">
         <EnteteDuProgramme
           macros={macrosAffiches}
-          selectedMacroId={macro?.id ?? ''}
-          selectedBlockId={block?.id ?? ''}
+          sansMacro={enBlocsDuKine}
+          selectedMacroId={enBlocsDuKine ? MACRO_DU_KINE : macro?.id ?? ''}
+          selectedBlockId={enBlocsDuKine ? blocDuKineAffiche?.id ?? '' : block?.id ?? ''}
           selectedWeekId={week?.id ?? ''}
           week={brancheSemaine && week ? { ...week, weekNumber: numeroDeLaSemaine } : undefined}
-          onSelect={(macroId, blockId, weekId) => editor.selection.select({ macroId, blockId, weekId })}
+          onSelect={(macroId, blockId, weekId) => {
+            const place = dansLArbre(macroId, blockId, weekId);
+            if (place) editor.selection.select(place);
+          }}
           coachMode={mode === 'coach'}
           deplie={enteteDepliee}
           onDeplier={setEnteteDepliee}
-          onToggleHidden={(macroId, blockId, weekId) => editor.toggleWeekHidden(macroId, blockId, weekId)}
+          onToggleHidden={(macroId, blockId, weekId) => {
+            const place = dansLArbre(macroId, blockId, weekId);
+            if (place) editor.toggleWeekHidden(place.macroId, place.blockId, place.weekId);
+          }}
           // ⚠️ PAS SUR LA SEMAINE 1 : sa durée EST la référence, posée dans la
           // BASE (et déplacée par le stepper du cycle). Le geste y serait sans
           // effet — la cascade lui réapplique la référence — et le front ne

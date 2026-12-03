@@ -219,6 +219,7 @@ def en_semaine_lue(semaine: dict[str, Any], identifiant: str) -> dict[str, Any]:
     return {
         **semaine,
         "id": identifiant,
+        "kineBlock": None,
         "kineNumber": None,
         # ⚠️ `None` et non `""`/`0` (FRE-137) : un athlète de zéro kilo décrit
         # quelqu'un, au lieu de dire qu'il n'y a personne à décrire.

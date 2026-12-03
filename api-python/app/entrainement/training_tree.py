@@ -108,7 +108,7 @@ def _blocs(filtre: str):
 def _semaines(portee: str):
     return text(f"""
     SELECT w.id, w.block_id, w.number, w.name, w.hidden, w.start_date, w.end_date,
-           w.athlete_weight_kg, w.athlete_height_cm, w.session_count, w.numero_kine
+           w.athlete_weight_kg, w.athlete_height_cm, w.session_count, w.numero_kine, w.bloc_kine
     FROM semaines_lues w
     {portee} ORDER BY w.number, w.legacy_id
 """)
@@ -562,8 +562,10 @@ def _sortie_semaine(w, identite: dict, sessions: list | None = None) -> dict:
     sortie = {
         "id": str(w["id"]),
         "weekNumber": w["number"],
-        # Son numéro dans le bloc du KINÉ, `None` avant qu'il en ait démarré un
-        # (`semaines_lues`) : le kiné lit sa programmation à ce numéro-là.
+        # Sa place dans la programmation du KINÉ — le rang de son bloc, et son
+        # numéro dans ce bloc ; `None` avant qu'il en ait démarré un
+        # (`semaines_lues`). Le kiné lit sa programmation à ces numéros-là.
+        "kineBlock": w["bloc_kine"],
         "kineNumber": w["numero_kine"],
         "name": w["name"],
         "hidden": w["hidden"],

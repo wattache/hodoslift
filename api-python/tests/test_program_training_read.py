@@ -278,7 +278,7 @@ def test_l_arbre_porte_TOUS_ses_champs_a_TOUS_ses_niveaux(monde):
                                  "weeksPlanned", "autoObjectives"}
 
     semaine = bloc["weeks"][0]
-    assert set(semaine) == {"id", "weekNumber", "kineNumber", "name", "hidden", "startDate",
+    assert set(semaine) == {"id", "weekNumber", "kineBlock", "kineNumber", "name", "hidden", "startDate",
                             "endDate", "athlete", "sessions"}
     assert set(semaine["athlete"]) == {"firstName", "lastName", "weight", "height"}
 

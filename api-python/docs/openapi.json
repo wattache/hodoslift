@@ -22628,6 +22628,18 @@
           "athlete": {
             "$ref": "#/components/schemas/AthleteDeLaSemaine"
           },
+          "kineBlock": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kineblock",
+            "description": "Le rang du bloc du KINÉ qui la porte : ses blocs enjambent ceux du coach, et son écran les lit à la place. Absent comme `kineNumber`."
+          },
           "kineNumber": {
             "anyOf": [
               {
@@ -22655,6 +22667,7 @@
           "startDate",
           "endDate",
           "athlete",
+          "kineBlock",
           "kineNumber",
           "sessionCount"
         ],
@@ -22921,6 +22934,18 @@
           "athlete": {
             "$ref": "#/components/schemas/AthleteDeLaSemaine"
           },
+          "kineBlock": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kineblock",
+            "description": "Le rang du bloc du KINÉ qui la porte : ses blocs enjambent ceux du coach, et son écran les lit à la place. Absent comme `kineNumber`."
+          },
           "kineNumber": {
             "anyOf": [
               {
@@ -22951,6 +22976,7 @@
           "startDate",
           "endDate",
           "athlete",
+          "kineBlock",
           "kineNumber",
           "sessions"
         ],
