@@ -226,29 +226,36 @@ function EntryCard({ entry, showSupports, showDomaine, showVideos, variantes, li
           </span>
         ) : (
           <>
-            <span className="text-sm font-semibold">{entry.name}</span>
-            {canWrite && (
-              <button
-                type="button"
-                title={t('common.rename')}
-                onClick={() => setRenaming(entry.name)}
-                className="opacity-0 transition-opacity group-hover:opacity-100"
-              >
-                <Pencil className="h-3 w-3 text-muted-foreground hover:text-foreground" />
-              </button>
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span className="truncate text-sm font-semibold">{entry.name}</span>
+              {canWrite && (
+                <button
+                  type="button"
+                  title={t('common.rename')}
+                  onClick={() => setRenaming(entry.name)}
+                  className="opacity-0 transition-opacity group-hover:opacity-100"
+                >
+                  <Pencil className="h-3 w-3 text-muted-foreground hover:text-foreground" />
+                </button>
+              )}
+            </span>
+            {/* À QUI sert l'exercice se lit à côté de son nom ; ce qu'il SOUTIENT,
+                plus bas, sous son titre. Deux notions, deux endroits, deux formes. */}
+            {showDomaine && (
+              <DomaineSelector domaine={entry.domaine ?? 'coach'} onChange={canWrite ? onDomaine : undefined} />
             )}
           </>
         )}
       </div>
-      {showDomaine && (
-        <DomaineSelector domaine={entry.domaine ?? 'coach'} onChange={canWrite ? onDomaine : undefined} />
-      )}
       {showSupports && (
-        <SupportsSelector
-          lifts={lifts}
-          supports={entry.supports ?? []}
-          onChange={canWrite ? onSupports : undefined}
-        />
+        <div className="mt-1.5">
+          <p className="mb-1 text-[11px] text-muted-foreground">{t('library.soutient')}</p>
+          <SupportsSelector
+            lifts={lifts}
+            supports={entry.supports ?? []}
+            onChange={canWrite ? onSupports : undefined}
+          />
+        </div>
       )}
       {showVideos && (
         <VideosDeLExercice videos={entry.videos ?? []} variantes={variantes} onPoser={canWrite ? onVideo : undefined} />
@@ -345,8 +352,9 @@ function VideosDeLExercice({ videos, variantes, onPoser }: {
   );
 }
 
-/** À QUI SERT L'EXERCICE : deux pastilles, « Renfo » et « Kiné ». Les deux
- *  allumées, il est partagé ; une seule, il n'est que dans cette liste-là.
+/** À QUI SERT L'EXERCICE : un interrupteur à deux segments, « Renfo » et
+ *  « Kiné », à côté du nom. Les deux allumés, il est partagé ; un seul, il n'est
+ *  que dans cette liste-là.
  *  ⚠️ Il en reste toujours une : éteindre la dernière ne fait rien — un exercice
  *  qui ne sert à personne n'est pas un état de la bibliothèque. */
 export function domaineApresBascule(domaine: Domaine, pastille: 'coach' | 'kine'): Domaine {
@@ -359,8 +367,8 @@ export function domaineApresBascule(domaine: Domaine, pastille: 'coach' | 'kine'
 function DomaineSelector({ domaine, onChange }: { domaine: Domaine; onChange?: (domaine: Domaine) => void }) {
   const { t } = useTranslation();
   return (
-    <div className="mb-1 flex flex-wrap items-center gap-1" title={t('library.domaine.aide')}>
-      {(['coach', 'kine'] as const).map(pastille => {
+    <div className="inline-flex shrink-0 overflow-hidden rounded-md border border-border/80" title={t('library.domaine.aide')}>
+      {(['coach', 'kine'] as const).map((pastille, rang) => {
         const active = domaine === pastille || domaine === 'les_deux';
         return (
           <button
@@ -373,11 +381,10 @@ function DomaineSelector({ domaine, onChange }: { domaine: Domaine; onChange?: (
               if (onChange && suivant !== domaine) onChange(suivant);
             }}
             className={cn(
-              'rounded-md border px-1.5 py-0.5 text-[11px] font-semibold transition-colors',
-              active
-                ? 'border-gold/35 bg-gold/15 text-gold'
-                : 'border-border/80 bg-muted/20 text-muted-foreground',
-              onChange && !active && 'hover:border-gold/25 hover:text-foreground',
+              'px-2 py-0.5 text-[11px] font-semibold transition-colors',
+              rang > 0 && 'border-l border-border/80',
+              active ? 'bg-gold/15 text-gold' : 'text-muted-foreground',
+              onChange && !active && 'hover:text-foreground',
             )}
           >
             {t(`library.domaine.${pastille}`)}

@@ -1085,6 +1085,7 @@
   "library": {
     "accessory": "Renforcement",
     "kine": "Kiné",
+    "soutient": "Soutient",
     "video": {
       "ajouter": "Vidéo",
       "lien": "Lien YouTube",
