@@ -46,7 +46,7 @@ router = APIRouter(prefix="/programs/{program_id}", tags=["training"])
 # `COLONNES_LIGNE[k]` lèverait un KeyError, donc un 500.
 # Retiré ICI et non dans le schéma : le schéma dit ce qu'on accepte de recevoir,
 # cette liste ce qu'on n'écrit pas.
-_LECTURE_SEULE = {"mechano"}
+_LECTURE_SEULE = {"mechano", "video"}
 
 
 @router.patch("/exercises/{exercise_id}", response_model=ChampsEcrits, responses=erreurs(401, 403, 404, 409))

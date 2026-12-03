@@ -303,7 +303,9 @@ def test_l_arbre_porte_TOUS_ses_champs_a_TOUS_ses_niveaux(monde):
         # DÉRIVÉ, pas stocké : le score de mécanotransduction (FRE-103), calculé
         # par `ff_mechano` à la lecture. `None` sur toute ligne qui n'est pas de
         # nature « Kiné ».
-        "mechano"}
+        "mechano",
+        # LUE dans la bibliothèque : la vidéo du couple (exercice, variantes).
+        "video"}
 
 
 _BASE_COMMUN = {

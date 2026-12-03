@@ -400,6 +400,7 @@ CODES: dict[str, str] = {
     "intervalle_inverse": "La borne de début est postérieure à celle de fin.",
     "competition_hors_exercices": "Le marqueur « compétition » ne vaut que pour un exercice.",
     "domaine_hors_exercices": "Le domaine — coach, kiné ou les deux — ne se dit que d'un exercice.",
+    "video_hors_exercices": "Une vidéo de démonstration ne se pose que sur un exercice.",
     "reordonnancement_incoherent": "La liste fournie ne correspond pas au contenu à réordonner.",
     # Déplacer une ligne d'une séance à l'autre reste DANS la semaine (FRE-188) :
     # une semaine est l'unité de programmation, et la suivante se recopie de

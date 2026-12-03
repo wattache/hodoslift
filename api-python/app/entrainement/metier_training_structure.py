@@ -234,7 +234,7 @@ def en_semaine_lue(semaine: dict[str, Any], identifiant: str) -> dict[str, Any]:
                 "exercises": [
                     # Le RÉALISÉ, vide : le contrat de lecture exige ces clés.
                     {**ligne, "id": f"{identifiant}-{i}-{j}", **realise_vide(),
-                     "link": None, "mechano": None}
+                     "link": None, "mechano": None, "video": None}
                     for j, ligne in enumerate(seance["exercises"])
                 ],
             }

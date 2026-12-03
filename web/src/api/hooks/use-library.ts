@@ -56,3 +56,19 @@ export function usePatchLibraryEntry() {
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['library'] }),
   });
 }
+
+/** Pose, remplace ou retire la vidéo de démonstration d'un couple (exercice,
+ *  variantes). `url: null` la retire ; brokkr n'accepte qu'une adresse YouTube,
+ *  et calcule lui-même la clé des variantes. */
+export function usePoserLaVideo() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, variantes, url }: { id: string; variantes: string[]; url: string | null }) =>
+      isMock ? mockResolve({ ok: true })
+             : api.put<unknown, { variantes: string[]; url: string | null }>(`/library/entries/${id}/video`, { variantes, url }),
+    // Les lignes de séance lisent la vidéo de leur couple : elles se relisent aussi.
+    onSuccess: () => {
+      for (const cle of ['library', 'training', 'block-content']) void qc.invalidateQueries({ queryKey: [cle] });
+    },
+  });
+}

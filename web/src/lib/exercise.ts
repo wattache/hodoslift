@@ -36,7 +36,7 @@ export function createEmptyExercise(): Omit<Exercise, 'id'> {
     // Les tours d'un AMRAP de groupe (FRE-116) : un nombre, donc `null` — il n'a
     // pas de champ de saisie texte où un `''` servirait.
     toursRealises: null,
-    coachNote: '', athleteFeedback: '', link: '',
+    coachNote: '', athleteFeedback: '', link: '', video: null,
     groupId: '', increment: '', incrementUnit: 'kg',
     // ⚠️ `null` PARCE QUE LE SCORE NE SE SAISIT PAS (FRE-103). La
     // mécanotransduction est calculée par le serveur (`ff_mechano`) et n'arrive
@@ -68,4 +68,12 @@ export function createEmptyBlockBase(): BlockBase {
     s1StartDate: '',
     s1EndDate: '',
   };
+}
+
+/** La vidéo qu'une ligne montre : son lien PROPRE s'il y en a un — le coach l'a
+ *  posé pour cette ligne-là —, sinon la vidéo de démonstration que la
+ *  bibliothèque tient pour son couple (exercice, variantes), résolue par brokkr
+ *  (`video`). `null` : rien à montrer. */
+export function videoDeLaLigne(ligne: { link?: string | null; video?: string | null }): string | null {
+  return (ligne.link ?? '').trim() || ligne.video || null;
 }

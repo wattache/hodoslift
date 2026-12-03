@@ -1085,6 +1085,16 @@
   "library": {
     "accessory": "Renforcement",
     "kine": "Kiné",
+    "video": {
+      "ajouter": "Vidéo",
+      "lien": "Lien YouTube",
+      "sansVariante": "sans variante",
+      "variante": "+ variante",
+      "poser": "Poser",
+      "retirer": "Retirer la vidéo",
+      "retirerLaVariante": "Retirer cette variante",
+      "voir": "Voir la vidéo"
+    },
     "domaine": {
       "coach": "Renfo",
       "kine": "Kiné",

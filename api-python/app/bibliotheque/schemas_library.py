@@ -6,6 +6,7 @@ n'a de sens que pour `exercices` (CHECK côté SQL, validé ici pour un 422 prop
 `supports` est un vocabulaire CLOS : un groupe inconnu est refusé, pas écarté.
 """
 
+import re
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -55,6 +56,47 @@ def _clean_supports(value: list[str] | None) -> list[str] | None:
     # sur une demande parfaitement légitime — « cette entrée ne soutient rien ».
     # Ici le vide devient l'ABSENCE, une seule façon de dire « rien ».
     return out or None
+
+
+#: L'identifiant d'une vidéo YouTube, dans les formes d'adresse qu'un navigateur
+#: ou l'application donnent : `watch?v=`, `youtu.be/`, `shorts/`, `embed/`, `live/`.
+_YOUTUBE = re.compile(
+    r"^https?://(?:www\.|m\.)?(?:youtube\.com/(?:watch\?(?:[^#]*&)?v=|shorts/|embed/|live/)|youtu\.be/)"
+    r"([A-Za-z0-9_-]{11})(?:[?&#/].*)?$")
+
+
+def adresse_youtube(valeur: str) -> str:
+    """Rend l'adresse CANONIQUE d'une vidéo YouTube : `https://www.youtube.com/watch?v=<id>`.
+
+    Une seule forme en base, quelle que soit celle qu'on a collée — la même vidéo
+    ne s'y écrit pas de trois façons.
+
+    Raises:
+        ValueError: ce n'est pas l'adresse d'une vidéo YouTube.
+    """
+    trouve = _YOUTUBE.match(valeur.strip())
+    if trouve is None:
+        raise ValueError("adresse attendue : celle d'une vidéo YouTube")
+    return f"https://www.youtube.com/watch?v={trouve.group(1)}"
+
+
+class VideoDExercice(BaseModel):
+    """La vidéo de démonstration d'un couple (exercice, variantes) — ou son retrait.
+
+    `url` est OBLIGATOIRE et peut être `null` : `null` retire la vidéo du couple.
+    L'omettre serait ne rien demander.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    # La combinaison de variantes que la vidéo montre. Vide : l'exercice sans variante.
+    variantes: list[str] = Field(default_factory=list, max_length=8)
+    url: str | None = Field(max_length=200)
+
+    @field_validator("url")
+    @classmethod
+    def _youtube(cls, valeur: str | None) -> str | None:
+        return None if valeur is None else adresse_youtube(valeur)
 
 
 class LibraryEntryCreate(BaseModel):
@@ -181,6 +223,19 @@ class EntreeDeBibliotheque(BaseModel):
     # À qui sert l'exercice. Comme `competition` : rendu sur les exercices
     # seulement, OMIS ailleurs — d'où `default_factory`.
     domaine: Domaine = Field(default_factory=lambda: "coach")
+    # Ses vidéos de démonstration, une par combinaison de variantes. Absent
+    # quand il n'y en a pas.
+    videos: list["VideoDeDemonstration"] = Field(default_factory=list)
+
+
+class VideoDeDemonstration(BaseModel):
+    """La vidéo d'une combinaison de variantes d'un exercice."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # En clé (`ff_cle_variantes`) : majuscules, triées. Vide : l'exercice sans variante.
+    variantes: list[str]
+    url: str
 
 
 class BibliothequeLue(BaseModel):

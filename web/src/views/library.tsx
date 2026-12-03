@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
-import { Check, Pencil, Plus, Search, X } from 'lucide-react';
+import { Check, Pencil, Plus, Search, Video, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import type { LibraryCategory, LibraryEntry } from '@/api/types';
-import { useCreateLibraryEntry, useLibrary, usePatchLibraryEntry } from '@/api/hooks/use-library';
+import { useCreateLibraryEntry, useLibrary, usePatchLibraryEntry, usePoserLaVideo } from '@/api/hooks/use-library';
 import { useMe } from '@/api/hooks/use-me';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -47,6 +47,7 @@ export function LibraryView() {
   const { data: library } = useLibrary();
   const createEntry = useCreateLibraryEntry();
   const patchEntry = usePatchLibraryEntry();
+  const poserLaVideo = usePoserLaVideo();
 
   // Qui n'est QUE kiné arrive sur ses exercices ; les autres, sur les lifts.
   const [ongletChoisi, setTab] = useState<TabId | null>(null);
@@ -59,6 +60,7 @@ export function LibraryView() {
   // l'admin, qui entretient celle qu'il regarde sans forcément en être.
   const canWrite = !!me?.isCoach || !!me?.isKine || !!me?.isAdmin;
   const compLifts = useMemo(() => (lib.exercices ?? []).filter(e => e.competition).map(e => e.name), [lib.exercices]);
+  const nomsDeVariantes = useMemo(() => (lib.variantes ?? []).map(e => e.name), [lib.variantes]);
 
   const onError = toastSaveError;
 
@@ -163,6 +165,9 @@ export function LibraryView() {
             entry={e}
             showSupports={tab === 'renforcement'}
             showDomaine={tab === 'renforcement' || tab === 'kine'}
+            showVideos={TABS.find(o => o.id === tab)!.category === 'exercices'}
+            variantes={nomsDeVariantes}
+            onVideo={(variantes, url) => poserLaVideo.mutate({ id: e.id, variantes, url }, { onError })}
             lifts={compLifts}
             canWrite={canWrite}
             onRename={name => patchEntry.mutate({ id: e.id, patch: { name } }, { onError })}
@@ -175,10 +180,13 @@ export function LibraryView() {
   );
 }
 
-function EntryCard({ entry, showSupports, showDomaine, lifts, canWrite, onRename, onSupports, onDomaine }: {
+function EntryCard({ entry, showSupports, showDomaine, showVideos, variantes, lifts, canWrite, onRename, onSupports, onDomaine, onVideo }: {
   entry: LibraryEntry;
   showSupports: boolean;
   showDomaine: boolean;
+  showVideos: boolean;
+  variantes: string[];
+  onVideo: (variantes: string[], url: string | null) => void;
   lifts: string[];
   canWrite: boolean;
   onRename: (name: string) => void;
@@ -241,6 +249,97 @@ function EntryCard({ entry, showSupports, showDomaine, lifts, canWrite, onRename
           supports={entry.supports ?? []}
           onChange={canWrite ? onSupports : undefined}
         />
+      )}
+      {showVideos && (
+        <VideosDeLExercice videos={entry.videos ?? []} variantes={variantes} onPoser={canWrite ? onVideo : undefined} />
+      )}
+    </div>
+  );
+}
+
+/** LES VIDÉOS DE DÉMONSTRATION D'UN EXERCICE — une par combinaison de variantes.
+ *
+ *  ⚠️ PAR COUPLE (exercice, variantes), comme brokkr les tient : la vidéo d'un
+ *  squat ne montre pas un squat pause. Une ligne de séance lit celle de son
+ *  couple exact. « Sans variante » est une combinaison comme une autre. */
+function VideosDeLExercice({ videos, variantes, onPoser }: {
+  videos: NonNullable<LibraryEntry['videos']>;
+  variantes: string[];
+  onPoser?: (variantes: string[], url: string | null) => void;
+}) {
+  const { t } = useTranslation();
+  const [brouillon, setBrouillon] = useState<{ url: string; variantes: string[] } | null>(null);
+  const libelle = (v: string[]) => (v.length ? v.join(' + ') : t('library.video.sansVariante'));
+
+  const poser = () => {
+    if (!brouillon || !brouillon.url.trim() || !onPoser) return;
+    onPoser(brouillon.variantes, brouillon.url.trim());
+    setBrouillon(null);
+  };
+
+  return (
+    <div className="mt-1.5 flex flex-col gap-1">
+      {videos.map(video => (
+        <div key={video.variantes.join('|')} className="flex items-center gap-1.5 text-[11px]">
+          <a href={video.url} target="_blank" rel="noopener noreferrer" title={t('library.video.voir')}
+             className="flex min-w-0 items-center gap-1 rounded-md px-1 py-0.5 text-gold hover:bg-gold/15">
+            <Video className="h-3 w-3 shrink-0" />
+            <span className="truncate">{libelle(video.variantes)}</span>
+          </a>
+          {onPoser && (
+            <button type="button" title={t('library.video.retirer')} onClick={() => onPoser(video.variantes, null)}>
+              <X className="h-3 w-3 text-muted-foreground hover:text-foreground" />
+            </button>
+          )}
+        </div>
+      ))}
+      {onPoser && !brouillon && (
+        <button type="button" onClick={() => setBrouillon({ url: '', variantes: [] })}
+                className="flex w-fit items-center gap-1 rounded-md px-1 py-0.5 text-[11px] text-muted-foreground hover:text-foreground">
+          <Plus className="h-3 w-3" /> {t('library.video.ajouter')}
+        </button>
+      )}
+      {onPoser && brouillon && (
+        <div className="flex flex-col gap-1.5 rounded-md border border-border/80 p-2">
+          <Input
+            value={brouillon.url}
+            onChange={e => setBrouillon(b => b && { ...b, url: e.target.value })}
+            placeholder={t('library.video.lien')}
+            aria-label={t('library.video.lien')}
+            className="h-7 text-xs"
+            autoFocus
+            onKeyDown={e => { if (e.key === 'Enter') poser(); if (e.key === 'Escape') setBrouillon(null); }}
+          />
+          <div className="flex flex-wrap items-center gap-1">
+            {brouillon.variantes.map(v => (
+              <button key={v} type="button" title={t('library.video.retirerLaVariante')}
+                      onClick={() => setBrouillon(b => b && { ...b, variantes: b.variantes.filter(x => x !== v) })}
+                      className="rounded-md border border-gold/35 bg-gold/15 px-1.5 py-0.5 text-[11px] font-semibold text-gold">
+                {v} ×
+              </button>
+            ))}
+            <select
+              value=""
+              aria-label={t('library.video.variante')}
+              onChange={e => {
+                const v = e.target.value;
+                if (v) setBrouillon(b => b && (b.variantes.includes(v) ? b : { ...b, variantes: [...b.variantes, v] }));
+              }}
+              className="h-6 rounded-md border border-border/80 bg-transparent px-1 text-[11px] text-muted-foreground"
+            >
+              <option value="">{t('library.video.variante')}</option>
+              {variantes.filter(v => !brouillon.variantes.includes(v)).map(v => <option key={v} value={v}>{v}</option>)}
+            </select>
+          </div>
+          <div className="flex items-center gap-1">
+            <Button size="sm" className="h-6 bg-gold px-2 text-[11px] text-gold-foreground hover:bg-gold/90" onClick={poser}>
+              {t('library.video.poser')}
+            </Button>
+            <Button size="sm" variant="ghost" className="h-6 px-2 text-[11px]" onClick={() => setBrouillon(null)}>
+              {t('common.annuler')}
+            </Button>
+          </div>
+        </div>
       )}
     </div>
   );

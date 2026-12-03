@@ -1168,6 +1168,16 @@
   "library": {
     "accessory": "Akcesorium",
     "kine": "Fizjo",
+    "video": {
+      "ajouter": "Wideo",
+      "lien": "Link YouTube",
+      "sansVariante": "bez wariantu",
+      "variante": "+ wariant",
+      "poser": "Ustaw",
+      "retirer": "Usuń wideo",
+      "retirerLaVariante": "Usuń ten wariant",
+      "voir": "Zobacz wideo"
+    },
     "domaine": {
       "coach": "Akcesorium",
       "kine": "Fizjo",

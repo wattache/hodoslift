@@ -1085,6 +1085,16 @@
   "library": {
     "accessory": "Accessory",
     "kine": "Physio",
+    "video": {
+      "ajouter": "Video",
+      "lien": "YouTube link",
+      "sansVariante": "no variant",
+      "variante": "+ variant",
+      "poser": "Set",
+      "retirer": "Remove the video",
+      "retirerLaVariante": "Remove this variant",
+      "voir": "Watch the video"
+    },
     "domaine": {
       "coach": "Accessory",
       "kine": "Physio",

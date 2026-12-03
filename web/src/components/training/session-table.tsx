@@ -15,6 +15,7 @@ import { seriesDeLaLigne, seriesRenseignees } from "@/lib/par-serie";
 import { parseSeconds } from "@/lib/time";
 import { badgeKind, isTraining } from "@/lib/exercise-kind";
 import { cn } from "@/lib/utils";
+import { videoDeLaLigne } from "@/lib/exercise";
 import { useLocalStorageState } from "@/lib/storage";
 import { useTranslation } from 'react-i18next';
 import { afficherVariantes } from "@/lib/variantes";
@@ -530,9 +531,12 @@ export function SessionTable(props: SessionTableProps) {
                   </div>
 
                   <div className="flex shrink-0 items-center gap-0.5 self-start">
-                    {ex.link && (
+                    {/* Le lien propre à CETTE ligne passe devant ; sinon, la vidéo de
+                        démonstration que la bibliothèque tient pour son couple
+                        (exercice, variantes) — brokkr la résout, `video`. */}
+                    {videoDeLaLigne(ex) && (
                       <a
-                        href={ex.link}
+                        href={videoDeLaLigne(ex) ?? undefined}
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={(e) => e.stopPropagation()}

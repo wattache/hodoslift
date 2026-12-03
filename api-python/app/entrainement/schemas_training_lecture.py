@@ -119,6 +119,10 @@ class LigneDeSeance(_LigneCommune):
     # répétitions sont des secondes. Un tempo tout explosif (« XXX ») vaut bien
     # `0` — un temps sous tension nul, qui doit s'afficher.
     mechano: float | None
+    # LA VIDÉO DE DÉMONSTRATION de l'exercice, tenue dans la bibliothèque pour le
+    # couple (exercice, variantes) de la ligne. `link`, plus haut, est le lien
+    # propre à CETTE ligne : quand elle en a un, l'écran le montre à sa place.
+    video: str | None
 
 
 class PrincipeDeBase(_LigneCommune):

@@ -18,6 +18,7 @@ import { couleurDeLEcart, ecartDeLaSeance, rpeDotColor, RPE_OPTIONS } from "@/li
 import { ecrituresDePrescription } from "@/lib/saisie-coach";
 import { exerciseTonnage, formatKg } from "@/lib/tonnage";
 import { cn } from "@/lib/utils";
+import { videoDeLaLigne } from "@/lib/exercise";
 import { MAX_VARIANTES } from "@/lib/variantes";
 import { ligneGlissee, porteUneLigne, poserLaLigneGlissee } from '@/lib/deplacement-de-ligne';
 
@@ -406,8 +407,8 @@ export function TableauCoach({
                                   className={cn(TEXTE, "text-[14.5px] font-medium lowercase tracking-[0.01em] [&>span:first-child]:first-letter:uppercase")} />}
                   </div>
                   {pastilleObjectifs && <span className="shrink-0">{pastilleObjectifs}</span>}
-                  {ex.link && (
-                    <a href={ex.link} target="_blank" rel="noopener noreferrer" title={t("session.voirLaVideo")}
+                  {videoDeLaLigne(ex) && (
+                    <a href={videoDeLaLigne(ex) ?? undefined} target="_blank" rel="noopener noreferrer" title={t("session.voirLaVideo")}
                        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-gold hover:bg-gold/15">
                       <Video className="h-3.5 w-3.5" />
                     </a>

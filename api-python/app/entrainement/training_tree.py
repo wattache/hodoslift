@@ -156,7 +156,13 @@ def _exercices(portee: str):
            -- ressenti — donc invisible au suivi et aux records. La règle vit
            -- dans `records.py`, à côté de la trace ; ici on ne fait que la
            -- lire, et la séance en fait un compte.
-           {travail_note_sans_ressenti("e")} AS sans_ressenti
+           {travail_note_sans_ressenti("e")} AS sans_ressenti,
+           -- LA VIDÉO DE DÉMONSTRATION de son couple (exercice, variantes), tenue
+           -- dans la bibliothèque. Le couple EXACT : la vidéo de l'exercice nu ne
+           -- vaut pas pour une ligne à variante.
+           (SELECT v.url FROM videos_d_exercice v
+             WHERE v.structure = e.structure AND v.exercice = e.name
+               AND v.variantes = ff_cle_variantes(e.variant)) AS video
     FROM training_exercises e
     JOIN training_sessions s ON s.id = e.session_id
     JOIN training_weeks w ON w.id = s.week_id
@@ -238,6 +244,8 @@ _EXERCICE_SORTIE = {
     # Lu seulement, jamais écrit : dérivé du tempo (`ff_mechano`). Absent de la
     # BASE, volontairement — une trame n'est pas une série réalisée.
     "mechano": "mechano",
+    # Lue seulement : la vidéo de la bibliothèque pour le couple de la ligne.
+    "video": "video",
 }
 
 # La BASE ne sort que les champs que ses deux tables acceptent (`day` compris,

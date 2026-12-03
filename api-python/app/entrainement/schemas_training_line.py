@@ -103,6 +103,8 @@ class ExerciseLinePatch(BaseModel):
     # avant le SQL (`_LECTURE_SEULE`, `routes_training_lines.py`) : le score se
     # recalcule, il ne se saisit pas.
     mechano: float | None = None
+    # Même règle : la vidéo vient de la bibliothèque, elle ne s'écrit pas sur une ligne.
+    video: str | None = None
 
     @model_validator(mode="after")
     def _refuse_le_vide(self) -> "ExerciseLinePatch":

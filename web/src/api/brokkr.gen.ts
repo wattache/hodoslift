@@ -301,7 +301,7 @@ export interface paths {
          * @description Toute la bibliothèque, groupée par catégorie.
          *
          *     `competition` et `domaine` ne sont rendus que sur les exercices, `supports`
-         *     que s'il y en a.
+         *     et `videos` que s'il y en a.
          *
          *     ⚠️ Réservé aux MEMBRES, comme l'annuaire (FRE-78) : `verify_token` seul
          *     laisserait n'importe quel compte Google la lire — Firebase n'impose aucun
@@ -366,6 +366,32 @@ export interface paths {
          *             `domaine_hors_exercices` (422), `entree_deja_existante` (409).
          */
         patch: operations["patch_entry_library_entries__entry_id__patch"];
+        trace?: never;
+    };
+    "/library/entries/{entry_id}/video": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Poser La Video
+         * @description Pose, remplace ou retire la vidéo de démonstration d'un couple (exercice, variantes).
+         *
+         *     `url` à `null` la retire. Le staff de la structure — coach ou kiné — l'écrit,
+         *     comme le reste de la bibliothèque.
+         *
+         *     Raises:
+         *         ErreurMetier: `entree_introuvable` (404), `video_hors_exercices` (422).
+         */
+        put: operations["poser_la_video_library_entries__entry_id__video_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/athletes/{athlete_id}/events/{event_id}": {
@@ -4403,6 +4429,8 @@ export interface components {
              * @enum {string}
              */
             domaine?: "coach" | "kine" | "les_deux";
+            /** Videos */
+            videos?: components["schemas"]["VideoDeDemonstration"][];
         };
         /**
          * EnvoiOuvert
@@ -4435,7 +4463,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "erreur_interne" | "route_introuvable" | "methode_non_autorisee" | "token_invalide" | "email_non_verifie" | "reserve_aux_coachs" | "reserve_aux_admins" | "reserve_au_staff" | "reserve_aux_kines" | "reserve_aux_membres" | "athlete_hors_perimetre" | "programme_hors_perimetre" | "champs_reserves_au_staff" | "prescription_reservee_au_staff" | "nature_reservee" | "champs_reserves_au_kine" | "athlete_introuvable" | "programme_introuvable" | "utilisateur_introuvable" | "structure_inconnue" | "profil_introuvable" | "profil_requis_avant_photo" | "competition_introuvable" | "evenement_introuvable" | "bilan_introuvable" | "douleur_introuvable" | "modele_introuvable" | "note_introuvable" | "rubrique_introuvable" | "test_introuvable" | "resultat_introuvable" | "video_introuvable" | "entree_introuvable" | "record_introuvable" | "seance_introuvable" | "signalement_introuvable" | "exercice_introuvable" | "objet_arbre_introuvable" | "identifiant_pris" | "objectif_introuvable" | "coach_encore_reference" | "kine_a_des_athletes" | "bilan_deja_finalise" | "bilan_incomplet" | "mouvement_inconnu" | "proposition_inapplicable" | "test_non_bilateral" | "test_sans_mesure" | "cote_sans_gene_ni_douleur" | "vue_non_demandee" | "video_pas_arrivee" | "modele_vide" | "modele_utilise" | "rubrique_non_vide" | "test_utilise" | "email_fige_par_le_compte" | "email_fige_par_le_dossier_kine" | "slug_deja_pris" | "slug_immuable" | "entree_deja_existante" | "dernier_bloc" | "semaine_deja_remplie" | "semaine_non_alignable" | "bloc_du_kine_non_demarre" | "base_sans_dates" | "essais_perdus" | "slug_requis" | "pas_un_kine" | "identifiant_invalide" | "pas_un_lift_de_competition" | "jour_hors_competition" | "categorie_exige_le_genre" | "categorie_invalide" | "motif_exige_un_echec" | "verdict_sans_charge" | "annonce_en_baisse" | "categorie_dans_deux_flights" | "flight_en_double" | "fin_avant_debut" | "date_invalide" | "date_future" | "intervalle_inverse" | "competition_hors_exercices" | "domaine_hors_exercices" | "reordonnancement_incoherent" | "seance_d_une_autre_semaine" | "objectifs_perimes" | "objectif_en_double" | "competition_perimee" | "coach_inconnu" | "coach_d_une_autre_structure" | "photo_trop_lourde" | "media_trop_lourd" | "media_format_refuse" | "photo_pas_png" | "base_injoignable" | "videotheque_indisponible" | "redacteur_indisponible" | "corps_invalide";
+            code: "erreur_interne" | "route_introuvable" | "methode_non_autorisee" | "token_invalide" | "email_non_verifie" | "reserve_aux_coachs" | "reserve_aux_admins" | "reserve_au_staff" | "reserve_aux_kines" | "reserve_aux_membres" | "athlete_hors_perimetre" | "programme_hors_perimetre" | "champs_reserves_au_staff" | "prescription_reservee_au_staff" | "nature_reservee" | "champs_reserves_au_kine" | "athlete_introuvable" | "programme_introuvable" | "utilisateur_introuvable" | "structure_inconnue" | "profil_introuvable" | "profil_requis_avant_photo" | "competition_introuvable" | "evenement_introuvable" | "bilan_introuvable" | "douleur_introuvable" | "modele_introuvable" | "note_introuvable" | "rubrique_introuvable" | "test_introuvable" | "resultat_introuvable" | "video_introuvable" | "entree_introuvable" | "record_introuvable" | "seance_introuvable" | "signalement_introuvable" | "exercice_introuvable" | "objet_arbre_introuvable" | "identifiant_pris" | "objectif_introuvable" | "coach_encore_reference" | "kine_a_des_athletes" | "bilan_deja_finalise" | "bilan_incomplet" | "mouvement_inconnu" | "proposition_inapplicable" | "test_non_bilateral" | "test_sans_mesure" | "cote_sans_gene_ni_douleur" | "vue_non_demandee" | "video_pas_arrivee" | "modele_vide" | "modele_utilise" | "rubrique_non_vide" | "test_utilise" | "email_fige_par_le_compte" | "email_fige_par_le_dossier_kine" | "slug_deja_pris" | "slug_immuable" | "entree_deja_existante" | "dernier_bloc" | "semaine_deja_remplie" | "semaine_non_alignable" | "bloc_du_kine_non_demarre" | "base_sans_dates" | "essais_perdus" | "slug_requis" | "pas_un_kine" | "identifiant_invalide" | "pas_un_lift_de_competition" | "jour_hors_competition" | "categorie_exige_le_genre" | "categorie_invalide" | "motif_exige_un_echec" | "verdict_sans_charge" | "annonce_en_baisse" | "categorie_dans_deux_flights" | "flight_en_double" | "fin_avant_debut" | "date_invalide" | "date_future" | "intervalle_inverse" | "competition_hors_exercices" | "domaine_hors_exercices" | "video_hors_exercices" | "reordonnancement_incoherent" | "seance_d_une_autre_semaine" | "objectifs_perimes" | "objectif_en_double" | "competition_perimee" | "coach_inconnu" | "coach_d_une_autre_structure" | "photo_trop_lourde" | "media_trop_lourd" | "media_format_refuse" | "photo_pas_png" | "base_injoignable" | "videotheque_indisponible" | "redacteur_indisponible" | "corps_invalide";
             /** Detail */
             detail: string;
             /** Status */
@@ -4680,6 +4708,8 @@ export interface components {
             incrementUnit?: ("kg" | "reps" | "rpe" | "sets") | null;
             /** Mechano */
             mechano?: number | null;
+            /** Video */
+            video?: string | null;
             /** Id */
             id?: string | null;
         };
@@ -4759,6 +4789,8 @@ export interface components {
             incrementUnit?: ("kg" | "reps" | "rpe" | "sets") | null;
             /** Mechano */
             mechano?: number | null;
+            /** Video */
+            video?: string | null;
         };
         /**
          * ExerciseMove
@@ -5156,6 +5188,8 @@ export interface components {
             link: string | null;
             /** Mechano */
             mechano: number | null;
+            /** Video */
+            video: string | null;
         };
         /** LigneRetiree */
         LigneRetiree: {
@@ -7088,6 +7122,29 @@ export interface components {
             contentType: string;
         };
         /**
+         * VideoDExercice
+         * @description La vidéo de démonstration d'un couple (exercice, variantes) — ou son retrait.
+         *
+         *     `url` est OBLIGATOIRE et peut être `null` : `null` retire la vidéo du couple.
+         *     L'omettre serait ne rien demander.
+         */
+        VideoDExercice: {
+            /** Variantes */
+            variantes?: string[];
+            /** Url */
+            url: string | null;
+        };
+        /**
+         * VideoDeDemonstration
+         * @description La vidéo d'une combinaison de variantes d'un exercice.
+         */
+        VideoDeDemonstration: {
+            /** Variantes */
+            variantes: string[];
+            /** Url */
+            url: string;
+        };
+        /**
          * VideoLue
          * @description Une vidéo de l'athlète sur un résultat — sans son adresse.
          *
@@ -8075,6 +8132,68 @@ export interface operations {
             };
             /** @description Conflit avec l'état existant (unicité, ou dépendance qui empêche). */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    poser_la_video_library_entries__entry_id__video_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VideoDExercice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Confirmation"];
+                };
+            };
+            /** @description Jeton absent, expiré ou invalide. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Authentifié, mais hors de son périmètre. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

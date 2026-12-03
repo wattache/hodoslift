@@ -1022,7 +1022,7 @@
           "library"
         ],
         "summary": "Get Library",
-        "description": "Toute la bibliothèque, groupée par catégorie.\n\n`competition` et `domaine` ne sont rendus que sur les exercices, `supports`\nque s'il y en a.\n\n⚠️ Réservé aux MEMBRES, comme l'annuaire (FRE-78) : `verify_token` seul\nlaisserait n'importe quel compte Google la lire — Firebase n'impose aucun\ndomaine.",
+        "description": "Toute la bibliothèque, groupée par catégorie.\n\n`competition` et `domaine` ne sont rendus que sur les exercices, `supports`\net `videos` que s'il y en a.\n\n⚠️ Réservé aux MEMBRES, comme l'annuaire (FRE-78) : `verify_token` seul\nlaisserait n'importe quel compte Google la lire — Firebase n'impose aucun\ndomaine.",
         "operationId": "get_library_library_get",
         "security": [
           {
@@ -1279,6 +1279,94 @@
           },
           "409": {
             "description": "Conflit avec l'état existant (unicité, ou dépendance qui empêche).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/library/entries/{entry_id}/video": {
+      "put": {
+        "tags": [
+          "library"
+        ],
+        "summary": "Poser La Video",
+        "description": "Pose, remplace ou retire la vidéo de démonstration d'un couple (exercice, variantes).\n\n`url` à `null` la retire. Le staff de la structure — coach ou kiné — l'écrit,\ncomme le reste de la bibliothèque.\n\nRaises:\n    ErreurMetier: `entree_introuvable` (404), `video_hors_exercices` (422).",
+        "operationId": "poser_la_video_library_entries__entry_id__video_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoDExercice"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Confirmation"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authentifié, mais hors de son périmètre.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403.",
             "content": {
               "application/json": {
                 "schema": {
@@ -15833,6 +15921,13 @@
               "les_deux"
             ],
             "title": "Domaine"
+          },
+          "videos": {
+            "items": {
+              "$ref": "#/components/schemas/VideoDeDemonstration"
+            },
+            "type": "array",
+            "title": "Videos"
           }
         },
         "additionalProperties": false,
@@ -15952,6 +16047,7 @@
               "intervalle_inverse",
               "competition_hors_exercices",
               "domaine_hors_exercices",
+              "video_hors_exercices",
               "reordonnancement_incoherent",
               "seance_d_une_autre_semaine",
               "objectifs_perimes",
@@ -16905,6 +17001,17 @@
             ],
             "title": "Mechano"
           },
+          "video": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video"
+          },
           "id": {
             "anyOf": [
               {
@@ -17363,6 +17470,17 @@
               }
             ],
             "title": "Mechano"
+          },
+          "video": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video"
           }
         },
         "additionalProperties": false,
@@ -18447,6 +18565,17 @@
               }
             ],
             "title": "Mechano"
+          },
+          "video": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video"
           }
         },
         "additionalProperties": false,
@@ -18486,7 +18615,8 @@
           "toursRealises",
           "athleteFeedback",
           "link",
-          "mechano"
+          "mechano",
+          "video"
         ],
         "title": "LigneDeSeance",
         "description": "Une ligne d'exercice DANS une séance : la prescription et son réalisé."
@@ -24221,6 +24351,60 @@
         ],
         "title": "VideoCree",
         "description": "L'annonce d'un envoi : un angle, et le type du fichier.\n\n⚠️ PAS DE TAILLE : aucune limite n'est posée sur une vidéo, et une taille\ndéclarée par le client ne prouverait rien."
+      },
+      "VideoDExercice": {
+        "properties": {
+          "variantes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Variantes"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "VideoDExercice",
+        "description": "La vidéo de démonstration d'un couple (exercice, variantes) — ou son retrait.\n\n`url` est OBLIGATOIRE et peut être `null` : `null` retire la vidéo du couple.\nL'omettre serait ne rien demander."
+      },
+      "VideoDeDemonstration": {
+        "properties": {
+          "variantes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Variantes"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "variantes",
+          "url"
+        ],
+        "title": "VideoDeDemonstration",
+        "description": "La vidéo d'une combinaison de variantes d'un exercice."
       },
       "VideoLue": {
         "properties": {
