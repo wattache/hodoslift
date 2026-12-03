@@ -199,6 +199,10 @@
     "echauffementCourt": "Warm-up",
     "entrainementCourt": "Train.",
     "exercicesDuKine": "Physio exercises",
+    "listeDesExercices": {
+      "tous": "All",
+      "aide": "The list first offers this domain's exercises; “All” opens the whole library."
+    },
     "format": "Format",
     "decrire": {
       "titre": "Describe the changes",

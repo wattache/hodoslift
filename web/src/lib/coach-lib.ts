@@ -23,6 +23,25 @@ export function renforcementPour(exercices: readonly LibraryEntry[], domaine: Do
   return renforcement.map(e => e.name);
 }
 
+/** Les exercices qui ne servent PAS le domaine où l'on programme : ceux du coach
+ *  seul pour le kiné, ceux du kiné seul pour le coach. Un exercice partagé sert
+ *  les deux ; hors de ces deux modes, rien n'est hors domaine. */
+export function horsDomainePour(exercices: readonly LibraryEntry[], domaine: DomaineDeProgrammation = null): string[] {
+  const autre = domaine === 'kine' ? 'coach' : domaine === 'coach' ? 'kine' : null;
+  return exercices.filter(e => (e.domaine ?? 'coach') === autre).map(e => e.name);
+}
+
+/** Les exercices que la liste d'une TRAME propose, triés : ceux du domaine où
+ *  l'on programme, ou — `tous` — la bibliothèque entière. Le kiné lit d'abord
+ *  SES exercices, et ouvre le reste quand il lui faut un exercice du coach.
+ *
+ *  ⚠️ TRI DE LISTE, PAS PERMISSION, comme `renforcementPour`. */
+export function exercicesDeLaTrame(lib: Pick<CoachLib, 'principaux' | 'renforcement' | 'horsDomaine'>, tous: boolean): string[] {
+  const ecartes = new Set(lib.horsDomaine);
+  const noms = new Set([...lib.renforcement, ...lib.principaux, ...lib.horsDomaine]);
+  return [...noms].filter(n => tous || !ecartes.has(n)).sort((a, b) => a.localeCompare(b));
+}
+
 /** Listes « coach » dérivées de la bibliothèque unifiée :
  *  - principaux    = exercices flagués `competition`
  *  - renforcement  = exercices non flagués
@@ -31,6 +50,8 @@ export function renforcementPour(exercices: readonly LibraryEntry[], domaine: Do
 export interface CoachLib {
   principaux: string[];
   renforcement: string[];
+  /** Les exercices hors du domaine où l'on programme (`horsDomainePour`). */
+  horsDomaine: string[];
   variantes: string[];
   assistances: string[];
   tempos: string[];
@@ -44,6 +65,7 @@ export function useCoachLib(domaine: DomaineDeProgrammation = null): CoachLib {
     return {
       principaux: exercices.filter(e => e.competition).map(e => e.name),
       renforcement: renforcementPour(exercices, domaine),
+      horsDomaine: horsDomainePour(exercices, domaine),
       variantes: (library?.variantes ?? []).map(e => e.name),
       assistances: (library?.assistances ?? []).map(e => e.name),
       tempos: (library?.tempos ?? []).map(e => e.name),

@@ -41,6 +41,7 @@ import { useConfirm } from '@/components/ui/confirm-dialog';
 import { useTranslation } from 'react-i18next';
 import { useEnLigne } from '@/lib/reseau';
 import { ComboboxMultiple } from '@/components/ui/combobox';
+import { exercicesDeLaTrame, type CoachLib } from '@/lib/coach-lib';
 import { MAX_VARIANTES } from '@/lib/variantes';
 import { incrementChargeable } from '@/lib/disques';
 import { semaineDuPic } from '@/lib/regles-par-semaine';
@@ -54,14 +55,7 @@ import { SensElastique } from "@/components/training/sens-elastique";
  *  État local (draft) + persistance via onChange ; génération via onGenerate.
  *  (DnD de réordonnancement + nav clavier spreadsheet = polish différé.) */
 
-export interface CoachLib {
-  principaux: string[];
-  renforcement: string[];
-  variantes: string[];
-  assistances: string[];
-  tempos: string[];
-  formats: string[];
-}
+export type { CoachLib };
 
 /** Les natures que le visiteur peut donner à une ligne de la trame. Un contexte
  *  du fichier, et non une prop : le sélecteur de nature vit à quatre niveaux sous
@@ -377,9 +371,12 @@ export function BlockBaseEditor({ naturesEcrites = TOUTES_LES_NATURES, domaine =
     return [...pool].filter(m => !selected.has(m)).sort((a, b) => a.localeCompare(b));
   }, [movements, lib.principaux, lib.renforcement]);
 
+  // La liste de choix s'ouvre sur le domaine de la trame ; « Tous » y ajoute le
+  // reste de la bibliothèque, pour le kiné qui veut un exercice du coach.
+  const [tousLesExercices, setTousLesExercices] = useState(false);
   const sortedRenforcement = useMemo(
-    () => [...new Set([...lib.renforcement, ...lib.principaux])].sort((a, b) => a.localeCompare(b)),
-    [lib.renforcement, lib.principaux],
+    () => exercicesDeLaTrame(lib, tousLesExercices),
+    [lib, tousLesExercices],
   );
 
   /** ⚠️ L'APERÇU VIENT DU SERVEUR DEPUIS LE 26/08, et ce n'est pas un détour :
@@ -1330,10 +1327,25 @@ export function BlockBaseEditor({ naturesEcrites = TOUTES_LES_NATURES, domaine =
         meta={t("base.accessoiresCount", { count: sortedAccessoryRows.length })}
         tone="green"
         action={
-          <button type="button" onClick={addAccessory}
-            className="flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] text-muted-foreground hover:bg-accent hover:text-foreground">
-            <Plus className="h-3 w-3" /> {t('base.accessoire')}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {lib.horsDomaine.length > 0 && (
+              <div className="inline-flex shrink-0 overflow-hidden rounded-md border border-border/80" title={t('base.listeDesExercices.aide')}>
+                {[false, true].map(tous => (
+                  <button key={String(tous)} type="button" aria-pressed={tousLesExercices === tous}
+                    onClick={() => setTousLesExercices(tous)}
+                    className={cn('px-2 py-1 text-[11px] font-semibold transition-colors',
+                      tous && 'border-l border-border/80',
+                      tousLesExercices === tous ? 'bg-gold/15 text-gold' : 'text-muted-foreground hover:text-foreground')}>
+                    {tous ? t('base.listeDesExercices.tous') : t(`library.domaine.${domaine}`)}
+                  </button>
+                ))}
+              </div>
+            )}
+            <button type="button" onClick={addAccessory}
+              className="flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] text-muted-foreground hover:bg-accent hover:text-foreground">
+              <Plus className="h-3 w-3" /> {t('base.accessoire')}
+            </button>
+          </div>
         }
       >
         {brouillonAcc && (
@@ -1948,7 +1960,7 @@ function AccessoryRow({ a, lib, disques = [], jours, libelleDuJour, sortedRenfor
               : <select value={a.name ?? ''} onChange={e => onUpdate('name', e.target.value)}
                         className={cn('h-8 w-full min-w-0 cursor-pointer appearance-none truncate bg-transparent text-[13.5px] font-medium tracking-[0.03em] outline-none',
                           !a.name && 'text-muted-foreground')}>
-                  <option value="">{t('base.choisirTiret')}</option>{sortedRenforcement.map(m => <option key={m} value={m}>{m}</option>)}
+                  <option value="">{t('base.choisirTiret')}</option>{(a.name && !sortedRenforcement.includes(a.name) ? [a.name, ...sortedRenforcement] : sortedRenforcement).map(m => <option key={m} value={m}>{m}</option>)}
                 </select>}
           </label>
         </div>

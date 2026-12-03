@@ -214,6 +214,10 @@
     "echauffementCourt": "Rozgrzewka",
     "entrainementCourt": "Tren.",
     "exercicesDuKine": "Ćwiczenia fizjoterapeuty",
+    "listeDesExercices": {
+      "tous": "Wszystkie",
+      "aide": "Lista pokazuje najpierw ćwiczenia tej dziedziny; „Wszystkie” otwiera całą bibliotekę."
+    },
     "format": "Format",
     "decrire": {
       "titre": "Opisz zmiany",

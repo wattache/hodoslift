@@ -199,6 +199,10 @@
     "echauffementCourt": "Échauf.",
     "entrainementCourt": "Entr.",
     "exercicesDuKine": "Exercices du kiné",
+    "listeDesExercices": {
+      "tous": "Tous",
+      "aide": "La liste propose d'abord les exercices de ce domaine ; « Tous » ouvre la bibliothèque entière."
+    },
     "format": "Format",
     "decrire": {
       "titre": "Décrire les changements",

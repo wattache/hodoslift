@@ -10,7 +10,7 @@ import type { Principle } from '@/api/types';
 beforeAll(async () => { await i18next.changeLanguage('fr'); });
 afterEach(cleanup);
 
-const lib: CoachLib = { principaux: [], renforcement: [], variantes: [], assistances: [], tempos: [], formats: [] };
+const lib: CoachLib = { principaux: [], renforcement: [], horsDomaine: [], variantes: [], assistances: [], tempos: [], formats: [] };
 const principe = (tier: number) => ({ id: 'p', name: 'PULL UP', tier, variant: [], sets: '3', reps: '8', kind: 'training' } as unknown as Principle);
 const rien = () => {};
 

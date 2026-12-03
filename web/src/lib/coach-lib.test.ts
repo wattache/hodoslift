@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LibraryEntry } from '@/api/types';
-import { renforcementPour } from './coach-lib';
+import { exercicesDeLaTrame, horsDomainePour, renforcementPour } from './coach-lib';
 
 /** La bibliothèque de French Forge en petit : un lift, du renforcement, un
  *  exercice partagé (Y RAISE), deux exercices du kiné seul. */
@@ -35,5 +35,36 @@ describe('renforcementPour', () => {
     for (const domaine of ['coach', 'kine', null] as const) {
       expect(renforcementPour(EXERCICES, domaine)).not.toContain('SQUAT');
     }
+  });
+});
+
+describe('exercicesDeLaTrame', () => {
+  const lib = (domaine: 'coach' | 'kine' | null) => ({
+    principaux: EXERCICES.filter(e => e.competition).map(e => e.name),
+    renforcement: renforcementPour(EXERCICES, domaine),
+    horsDomaine: horsDomainePour(EXERCICES, domaine),
+  });
+
+  /** MUTATIONS QUI ROUGISSENT : rien d'écarté par défaut (le curl revient dans
+   *  la liste du kiné) ; un exercice partagé écarté ; « Tous » qui n'ouvre rien ;
+   *  un exercice sans domaine tenu pour partagé. */
+  it('le kiné ne lit par défaut que SES exercices, partagés compris', () => {
+    expect(exercicesDeLaTrame(lib('kine'), false)).toEqual(['ABDUCTION POUCE', 'EXTENSION POUCE', 'Y RAISE']);
+  });
+
+  it('« Tous » lui ouvre la bibliothèque entière, lifts compris', () => {
+    expect(exercicesDeLaTrame(lib('kine'), true)).toEqual(
+      ['ABDUCTION POUCE', 'CURL', 'EXTENSION POUCE', 'ROWING', 'SQUAT', 'Y RAISE']);
+  });
+
+  it('le coach lit les siens, et « Tous » lui ajoute ceux du kiné seul', () => {
+    expect(exercicesDeLaTrame(lib('coach'), false)).toEqual(['CURL', 'ROWING', 'SQUAT', 'Y RAISE']);
+    expect(exercicesDeLaTrame(lib('coach'), true)).toEqual(
+      ['ABDUCTION POUCE', 'CURL', 'EXTENSION POUCE', 'ROWING', 'SQUAT', 'Y RAISE']);
+  });
+
+  it('hors de ces deux modes, rien n’est écarté', () => {
+    expect(horsDomainePour(EXERCICES)).toEqual([]);
+    expect(exercicesDeLaTrame(lib(null), false)).toEqual(exercicesDeLaTrame(lib(null), true));
   });
 });
