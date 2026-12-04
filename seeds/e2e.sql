@@ -14,6 +14,9 @@ VALUES ('e2e-coach', 'e2e@french-forge.test', 'Coach E2E')
 ON CONFLICT (uid) DO NOTHING;
 
 INSERT INTO coaches (uid) VALUES ('e2e-coach') ON CONFLICT (uid) DO NOTHING;
+-- Le trigger ne pose la structure qu'à la NAISSANCE du rôle : un rôle déjà là
+-- la retrouve ici, quoi qu'une spec interrompue lui ait retiré.
+INSERT INTO coachs_de_structure (uid, structure) VALUES ('e2e-coach', 'french-forge') ON CONFLICT DO NOTHING;
 
 -- L'utilisateur ATHLÈTE : le second rôle du harnais. C'est `athletes.user_uid`
 -- qui fait de lui « l'athlète lié » — sans ce lien, il s'authentifie mais ne
@@ -44,6 +47,7 @@ VALUES ('e2e-kine', 'kine-e2e@french-forge.test', 'Kiné E2E')
 ON CONFLICT (uid) DO NOTHING;
 
 INSERT INTO kines (uid) VALUES ('e2e-kine') ON CONFLICT (uid) DO NOTHING;
+INSERT INTO kines_de_structure (uid, structure) VALUES ('e2e-kine', 'french-forge') ON CONFLICT DO NOTHING;
 
 UPDATE athletes SET kine_uid = 'e2e-kine'
 WHERE id = 'e2e0e2e0-0000-4000-8000-000000000001' AND kine_uid IS DISTINCT FROM 'e2e-kine';
@@ -96,6 +100,7 @@ VALUES ('e2e-coach-athlete', 'coach-athlete-e2e@french-forge.test', 'Coach-athl�
 ON CONFLICT (uid) DO NOTHING;
 
 INSERT INTO coaches (uid) VALUES ('e2e-coach-athlete') ON CONFLICT (uid) DO NOTHING;
+INSERT INTO coachs_de_structure (uid, structure) VALUES ('e2e-coach-athlete', 'french-forge') ON CONFLICT DO NOTHING;
 
 INSERT INTO athletes (id, legacy_id, coach_uid, first_name, last_name, email, user_uid)
 VALUES ('e2e0e2e0-0000-4000-8000-000000000003', 'e2e-double', 'e2e-coach-athlete',

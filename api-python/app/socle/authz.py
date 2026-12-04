@@ -269,13 +269,15 @@ class Compte(NamedTuple):
     kine: bool
     admin: bool
     athlete_id: str | None
-    coach_structure: str | None
-    kine_structure: str | None = None
+    # OÙ il coache, où il est kiné — plusieurs structures possibles
+    # (`coachs_de_structure`, `kines_de_structure`).
+    coach_structures: frozenset[str] = frozenset()
+    kine_structures: frozenset[str] = frozenset()
 
     @property
-    def structures_du_staff(self) -> set[str]:
+    def structures_du_staff(self) -> frozenset[str]:
         """Les structures où ce compte est du STAFF — il y coache, ou y est kiné."""
-        return {s for s in (self.coach_structure, self.kine_structure) if s}
+        return self.coach_structures | self.kine_structures
 
     @property
     def membre(self) -> bool:
@@ -289,10 +291,10 @@ class Compte(NamedTuple):
         return self.coach or self.kine or self.admin or self.athlete_id is not None
 
 
-PERSONNE = Compte(coach=False, kine=False, admin=False, athlete_id=None, coach_structure=None)
+PERSONNE = Compte(coach=False, kine=False, admin=False, athlete_id=None)
 
 _COMPTE_SQL = text(
-    "SELECT est_coach, est_kine, is_admin, athlete_id, coach_structure, kine_structure "
+    "SELECT est_coach, est_kine, is_admin, athlete_id, coach_structures, kine_structures "
     "FROM comptes WHERE uid = :uid"
 )
 
@@ -308,7 +310,7 @@ def compte(uid: str, session=None) -> Compte:
         if r is None:
             return PERSONNE
         return Compte(coach=bool(r[0]), kine=bool(r[1]), admin=bool(r[2]),
-                      athlete_id=r[3], coach_structure=r[4], kine_structure=r[5])
+                      athlete_id=r[3], coach_structures=frozenset(r[4]), kine_structures=frozenset(r[5]))
 
     if session is not None:
         return lire(session)
@@ -400,8 +402,11 @@ _ADMIN_DE_STRUCTURE_SQL = text(
     "SELECT 1 FROM admins_de_structure WHERE uid = :uid AND structure = :s")
 
 
-def exiger_admin_de_structure(uid: str, slug: str, session) -> None:
+def exiger_admin_de_structure(uid: str, slug: str | None, session) -> None:
     """Admin de la plateforme, ou admin de CETTE structure (FRE-265).
+
+    `slug` absent : le geste porte sur TOUTES les structures, et seul l'admin de
+    la plateforme passe.
 
     Raises:
         ErreurMetier: `reserve_aux_admins` (403).

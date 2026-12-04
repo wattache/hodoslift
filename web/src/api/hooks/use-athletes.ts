@@ -47,7 +47,8 @@ export function useMyAthletes() {
 }
 
 /** L'annuaire de l'écran Admin (FRE-190) : TOUTES les fiches de la structure,
- *  et seulement les sept champs qu'il affiche. Admin seul (403 sinon). */
+ *  et seulement les sept champs qu'il affiche. L'admin de la plateforme, ou
+ *  celui de la structure regardée (403 sinon). */
 export function useAnnuaireAthletes(enabled: boolean) {
   const { slug, pret } = useSlugCourant();
   return useQuery<AthleteAnnuaire[]>({
@@ -195,14 +196,17 @@ export function usePoserDisques() {
 // avec le bouton qui l'appelait : le cas n'est jamais arrivé et se traitera à
 // la main. La route reste côté brokkr, sans affordance.
 
-/** POST /athletes — création/invitation (coach). */
+/** POST /athletes — création/invitation (coach), DANS LA STRUCTURE REGARDÉE :
+ *  un coach de deux structures crée la fiche là où il est, pas dans sa première. */
 export function useCreateAthlete() {
   const qc = useQueryClient();
+  const { slug } = useSlugCourant();
   return useMutation({
     mutationFn: ({ firstName, email }: { firstName: string; email: string }) =>
       isMock
         ? mockResolve({ id: 'mock-new', programId: 'mock-new-program' })
-        : api.post<{ id: string; programId: string }, AthleteCreate>('/athletes', { firstName, email }),
+        : api.post<{ id: string; programId: string }, AthleteCreate>(
+            '/athletes', slug ? { firstName, email, structure: slug } : { firstName, email }),
     onSuccess: () => invalidateAthletes(qc),
   });
 }

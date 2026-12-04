@@ -1,9 +1,9 @@
 """Où est chacun, et à quel titre — les STRUCTURES (FRE-13).
 
-Une structure se lit sur ce qui existe déjà : la ligne `coaches`, la ligne
-`kines`, la fiche athlète liée au compte. Un même compte peut être COACH dans une
-structure et ATHLÈTE dans une autre ; c'est ICI que se calcule ce qu'il est dans
-chacune — le front choisit une entrée, il ne recompose rien.
+Une structure se lit sur `coachs_de_structure`, `kines_de_structure` et la fiche
+athlète liée au compte. Un même compte peut être COACH ou KINÉ dans plusieurs
+structures et ATHLÈTE dans une autre ; c'est ICI que se calcule ce qu'il est
+dans chacune — le front choisit une entrée, il ne recompose rien.
 
 ⚠️ La structure choisit ce qu'on REGARDE, elle n'OUVRE rien. L'accès à un athlète
 ou à un programme reste le lien nominatif d'`app/socle/authz.py`. Elle ne borne
@@ -28,14 +28,15 @@ _MES_STRUCTURES_SQL = text(
     """
     WITH r AS (
         SELECT s.slug, s.nom,
-               EXISTS(SELECT 1 FROM coaches c WHERE c.uid = :uid AND c.structure = s.slug) AS est_coach,
+               EXISTS(SELECT 1 FROM coachs_de_structure c
+                       WHERE c.uid = :uid AND c.structure = s.slug)                   AS est_coach,
                -- ⚠️ Y EXERCER, OU Y SUIVRE UN ATHLÈTE. Le lien kiné est libre
                -- entre structures (`PATCH /athletes/{id}/kine`) : sans cette
                -- seconde branche, un kiné qui suit un athlète d'une AUTRE
                -- structure ne l'a dans aucun menu, et « mes suivis » ne le montre
                -- dans aucune vue — une écriture permise, lisible
                -- nulle part.
-               (EXISTS(SELECT 1 FROM kines   k WHERE k.uid = :uid AND k.structure = s.slug)
+               (EXISTS(SELECT 1 FROM kines_de_structure k WHERE k.uid = :uid AND k.structure = s.slug)
                 OR EXISTS(SELECT 1 FROM athletes a WHERE a.kine_uid = :uid AND a.structure = s.slug)) AS est_kine,
                (SELECT a.legacy_id FROM athletes a
                  WHERE a.user_uid = :uid AND a.structure = s.slug LIMIT 1)            AS athlete_id,
@@ -77,27 +78,31 @@ def slugs_de(uid: str) -> set[str]:
     return {s["slug"] for s in structures_de(uid)}
 
 
+def premiere_de(slugs) -> str | None:
+    """La première de ces structures — `PREMIERE` d'abord, puis par slug ; `None`
+    s'il n'y en a aucune. Le repli d'une écriture qui ne nomme pas la sienne."""
+    return min(slugs, key=lambda s: (s != PREMIERE, s), default=None)
+
+
 def structure_ecrite(session, uid: str, demandee: str | None, kine_admis: bool = False) -> str:
     """Où une ÉCRITURE de coach se range — bibliothèque, compétition.
 
-    `kine_admis` : la structure où l'on est KINÉ vaut aussi (la bibliothèque,
+    `kine_admis` : les structures où l'on est KINÉ valent aussi (la bibliothèque,
     que tout le staff entretient) ; une compétition reste au coach.
 
-    Celle où l'on COACHE, sauf l'admin, qui écrit dans celle qu'il nomme : il
-    administre la structure qu'il regarde, et n'y coache pas forcément. Sans ce
-    cas, ce qu'il crée se range dans SA structure de coach — invisible de la vue
-    où il vient de le créer, et fermé aux coachs de la structure regardée.
+    Une structure où l'on COACHE — la première, si l'appelant n'en nomme
+    aucune. Sauf l'admin, qui écrit dans celle qu'il nomme : il administre la
+    structure qu'il regarde, et n'y coache pas forcément. Sans ce cas, ce qu'il
+    crée se range dans SA structure de coach — invisible de la vue où il vient
+    de le créer, et fermé aux coachs de la structure regardée.
 
     Raises:
-        ErreurMetier: `reserve_aux_coachs` (403) si un coach nomme une autre
-            structure que la sienne."""
+        ErreurMetier: `reserve_aux_coachs` (403) si un coach nomme une
+            structure où il ne coache pas."""
     qui = compte(uid, session)
-    sienne = qui.coach_structure or (qui.kine_structure if kine_admis else None)
     if demandee is None:
-        return sienne
-    if demandee == sienne or (kine_admis and demandee in qui.structures_du_staff):
-        return demandee
-    if qui.admin:
+        return premiere_de(qui.coach_structures) or (premiere_de(qui.kine_structures) if kine_admis else None)
+    if demandee in (qui.structures_du_staff if kine_admis else qui.coach_structures) or qui.admin:
         return demandee
     raise ErreurMetier("reserve_aux_coachs", status.HTTP_403_FORBIDDEN,
-                       "on n'écrit que dans la structure où l'on coache")
+                       "on n'écrit que dans une structure où l'on coache")

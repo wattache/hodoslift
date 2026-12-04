@@ -928,31 +928,32 @@ INVARIANTS: list[Invariant] = [
         tags=("donnee",),
     ),
     Invariant(
-        cle="fiche_dans_la_structure_de_son_coach",
-        affirmation="une fiche athlète est dans la structure où son coach coache "
-                    "— la liste « mes athlètes » d'une structure montre tout ce "
-                    "que ce coach y suit, et rien d'une autre",
-        source="app/personnes/routes_athletes.py — _CREATE_ATHLETE_SQL, _MINE_*_SQL ; "
-               "docs/migrations/2026-09-18_les_structures.sql",
-        # ⚠️ NICO N'EST PAS UNE EXCEPTION : sa fiche French Forge est coachée par
-        # Aubin (French Forge). C'est son COMPTE qui est dans deux structures, pas
-        # une fiche. Un écart ici voudrait dire qu'un coach suit un athlète que la
-        # liste de SA structure ne montre pas — invisible, donc non programmé.
+        cle="role_dans_au_moins_une_structure",
+        affirmation="un coach ou un kiné l'est dans au moins une structure — sans "
+                    "cela il passe les gardes de rôle, et ne figure dans l'équipe "
+                    "d'aucune structure, où personne ne peut l'en retirer",
+        source="app/personnes/metier_roles.py — poser, retirer_le_coach, retirer_le_kine ; "
+               "docs/migrations/2026-12-03_plusieurs_structures_par_staff.sql "
+               "(`ff_premiere_structure`)",
+        # « Une fiche est dans une structure où son coach coache » n'est plus
+        # ici : c'est la clé `fiche_dans_une_structure_de_son_coach`.
         compte="""
-            SELECT count(*) FROM athletes a JOIN coaches c ON c.uid = a.coach_uid
-             WHERE a.structure <> c.structure
+            SELECT (SELECT count(*) FROM coaches c
+                     WHERE NOT EXISTS (SELECT 1 FROM coachs_de_structure d WHERE d.uid = c.uid))
+                 + (SELECT count(*) FROM kines k
+                     WHERE NOT EXISTS (SELECT 1 FROM kines_de_structure d WHERE d.uid = k.uid))
         """,
         exemples="""
-            SELECT a.legacy_id, a.first_name, a.structure AS fiche, c.uid AS coach,
-                   c.structure AS coache_dans
-              FROM athletes a JOIN coaches c ON c.uid = a.coach_uid
-             WHERE a.structure <> c.structure
+            SELECT 'coach' AS role, c.uid FROM coaches c
+             WHERE NOT EXISTS (SELECT 1 FROM coachs_de_structure d WHERE d.uid = c.uid)
+            UNION ALL
+            SELECT 'kine', k.uid FROM kines k
+             WHERE NOT EXISTS (SELECT 1 FROM kines_de_structure d WHERE d.uid = k.uid)
              LIMIT 20
         """,
         reparation=(
-            "Décider à qui est l'athlète : réaffecter le coach (`PATCH /athletes/{id}/coach`,\n"
-            "   admin) ou changer la structure de la fiche — une écriture à la main, rien\n"
-            "   ne l'expose encore."
+            "Lui rendre une structure (`PUT /users/{uid}/coach` ou `/kine`, avec `structure`),\n"
+            "   ou retirer le rôle (`isCoach: false` sans structure, admin de la plateforme)."
         ),
         tags=("donnee",),
     ),

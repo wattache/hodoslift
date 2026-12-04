@@ -101,3 +101,31 @@ test('ordinateur : la liste défile CHEZ ELLE, la fiche reste à l’écran', as
   expect(boite!.y, `fiche à ${Math.round(boite!.y)}px du haut`).toBeLessThan(620);
   expect(boite!.y).toBeGreaterThanOrEqual(0);
 });
+
+test('« Ajouter à l’équipe » : une adresse sans compte est refusée en clair, un compte ouvre sa fiche', async ({ page }) => {
+  /** Le geste de l'admin d'une structure : il nomme quelqu'un par son EMAIL.
+   *  Le mock ne persiste rien — l'écriture se prouve dans
+   *  `e2e-reel/equipe-de-structure`. Ici : le formulaire reste replié tant qu'on
+   *  n'ajoute personne, le refus dit quoi faire, le succès mène à la fiche.
+   *
+   *  MUTATIONS QUI ROUGISSENT : ne plus traduire `utilisateur_introuvable` (le
+   *  message brut « [brokkr] 404 … » s'affiche) ; ne plus ouvrir la fiche de la
+   *  personne ajoutée. */
+  await page.goto('/admin');
+  const email = page.getByRole('textbox', { name: 'Email de son compte' });
+  await expect(email).toHaveCount(0);
+  await page.getByRole('button', { name: 'Ajouter à l’équipe' }).click();
+
+  await email.fill('inconnu@frenchforge.dev');
+  await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
+  await expect(page.getByText(/Aucun compte HodosLift à cette adresse/)).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: /Coach|Kiné/ })).toHaveCount(0);
+
+  // L'adresse telle qu'on la tape : une majuscule, un espace.
+  await email.fill(' Kine@frenchforge.dev');
+  await page.getByRole('combobox', { name: 'À quel titre' }).selectOption('coach');
+  await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
+  await expect(page.getByText('Kiné Démo coache maintenant chez French Forge.')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Kiné Démo' })).toBeVisible();
+  await expect(email).toHaveCount(0);
+});

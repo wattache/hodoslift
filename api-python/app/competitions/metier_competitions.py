@@ -70,7 +70,8 @@ AVAIL_SQL = text(
 COACHS_DE_LA_COMP_SQL = text(
     "SELECT c.uid, COALESCE(u.display_name, u.email, c.uid) AS name "
     "FROM coaches c LEFT JOIN users u ON u.uid = c.uid "
-    "WHERE c.structure = (SELECT structure FROM competitions WHERE id = :cid) "
+    "WHERE c.uid IN (SELECT d.uid FROM coachs_de_structure d "
+    "                WHERE d.structure = (SELECT structure FROM competitions WHERE id = :cid)) "
     "   OR c.uid IN (SELECT a.coach_uid FROM competition_participants cp "
     "                JOIN athletes a ON a.id = cp.athlete_id WHERE cp.competition_id = :cid) "
     "ORDER BY name")
@@ -256,11 +257,10 @@ def validate_annonces_croissantes(participants) -> None:
 # montre pas ; un 403 confirmerait qu'elle existe.
 # ---------------------------------------------------------------------------
 STRUCTURE_DE_COMP_SQL = text("SELECT structure FROM competitions WHERE legacy_id = :legacy")
-STRUCTURE_DU_COACH_SQL = text("SELECT structure FROM coaches WHERE uid = :uid")
 
 
 def exiger_sa_structure(session, uid: str, comp_id: str) -> None:
-    """Exige que la compétition soit de la structure où l'appelant coache (l'admin passe).
+    """Exige que la compétition soit d'une structure où l'appelant coache (l'admin passe).
 
     Ne dit rien d'une compétition ABSENTE : la route garde son propre 404, ou crée.
 
@@ -271,7 +271,7 @@ def exiger_sa_structure(session, uid: str, comp_id: str) -> None:
     if sienne is None:
         return
     qui = compte(uid, session)
-    if not qui.admin and qui.coach_structure != sienne:
+    if not qui.admin and sienne not in qui.coach_structures:
         raise ErreurMetier("competition_introuvable", status.HTTP_404_NOT_FOUND, "compétition introuvable")
 
 
@@ -855,10 +855,6 @@ def upsert_avail(session, *, cid, uid, day, status):
 
 def select_comp(session, *, legacy):
     return session.execute(SELECT_COMP_SQL, {"legacy": legacy}).first()
-
-
-def structure_du_coach(session, *, uid):
-    return session.execute(STRUCTURE_DU_COACH_SQL, {"uid": uid}).scalar()
 
 
 def coachs_de_la_comp(session, *, cid):

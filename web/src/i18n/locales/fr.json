@@ -1,7 +1,7 @@
 {
   "admin": {
     "adminIci": "Admin de {{structure}}",
-    "adminIciSousTitre": "Règle les variantes des records de la structure",
+    "adminIciSousTitre": "Compose l’équipe de la structure et règle ses variantes de records",
     "adminIciPlateforme": "Admin de la plateforme : déjà tout",
     "admin": "Admin",
     "athlete": "Athlète",
@@ -60,7 +60,16 @@
     "archiveeLe": "Fiche archivée le {{quand}} : elle n’apparaît plus dans aucune liste d’athlètes.",
     "reactiver": "Réactiver la fiche",
     "ficheActive": "Fiche active.",
-    "archiver": "Archiver la fiche"
+    "archiver": "Archiver la fiche",
+    "ajouterTitre": "Ajouter à l’équipe de {{structure}}",
+    "ajouterEmail": "Email de son compte",
+    "ajouterRole": "À quel titre",
+    "ajouterAction": "Ajouter",
+    "ajouterAide": "La personne doit s’être déjà connectée à HodosLift. Elle garde ses rôles dans les autres structures.",
+    "ajouterPasDeCompte": "Aucun compte HodosLift à cette adresse : la personne doit d’abord se connecter une fois.",
+    "ajouteCoach": "{{nom}} coache maintenant chez {{structure}}.",
+    "ajouteKine": "{{nom}} est maintenant kiné chez {{structure}}.",
+    "ajouterOuvrir": "Ajouter à l’équipe"
   },
   "ajouterAthlete": {
     "action": "Ajouter un athlète",

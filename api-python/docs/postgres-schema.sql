@@ -158,8 +158,19 @@ CROSS JOIN (
 CREATE TABLE coaches (
     uid        text PRIMARY KEY REFERENCES users(uid) ON DELETE CASCADE,
     created_at timestamptz NOT NULL DEFAULT now(),
-    -- La structure où il COACHE (FRE-13). Une seule : cf. `structures`.
+    -- ⚠️ NE SERT QU'À SA NAISSANCE (`ff_premiere_structure`) : où il coache se
+    -- lit dans `coachs_de_structure`.
     structure  text NOT NULL DEFAULT 'french-forge' REFERENCES structures(slug)
+);
+
+-- OÙ UN COACH COACHE : une ligne par structure. Être coach reste la ligne de
+-- `coaches`, que les clés étrangères visent ; celle-ci dit DANS QUELLES
+-- structures. L'admin d'une structure y ajoute quelqu'un et l'en retire
+-- (`PUT /users/{uid}/coach`, `POST /structures/{slug}/equipe`).
+CREATE TABLE coachs_de_structure (
+    uid       text NOT NULL REFERENCES coaches(uid) ON DELETE CASCADE,
+    structure text NOT NULL REFERENCES structures(slug),
+    PRIMARY KEY (uid, structure)
 );
 
 -- Rôle KINÉ (FRE-52) — copie conforme de `coaches`, et la symétrie est VOULUE.
@@ -182,10 +193,35 @@ CREATE TABLE coaches (
 CREATE TABLE kines (
     uid        text PRIMARY KEY REFERENCES users(uid) ON DELETE CASCADE,
     created_at timestamptz NOT NULL DEFAULT now(),
-    -- La structure où il EXERCE (FRE-13). Suivre un athlète d'une autre
-    -- structure reste possible : c'est `athletes.kine_uid`, un lien nominatif.
+    -- ⚠️ NE SERT QU'À SA NAISSANCE (`ff_premiere_structure`) : où il exerce se
+    -- lit dans `kines_de_structure`.
     structure  text NOT NULL DEFAULT 'french-forge' REFERENCES structures(slug)
 );
+
+-- OÙ UN KINÉ EXERCE : une ligne par structure, jumelle de `coachs_de_structure`.
+-- Elle décide des listes où un coach le TROUVE (`GET /kines`). Suivre un
+-- athlète d'une autre structure reste possible : c'est `athletes.kine_uid`, un
+-- lien nominatif.
+CREATE TABLE kines_de_structure (
+    uid       text NOT NULL REFERENCES kines(uid) ON DELETE CASCADE,
+    structure text NOT NULL REFERENCES structures(slug),
+    PRIMARY KEY (uid, structure)
+);
+
+-- ⚠️ UN COACH, UN KINÉ NAÎT DANS UNE STRUCTURE : la colonne `structure` de sa
+-- ligne ne sert qu'à sa naissance. Ce déclencheur en fait sa première ligne de
+-- `coachs_de_structure` (ou `kines_de_structure`), qui seule est lue ensuite ;
+-- les autres structures s'y ajoutent une à une.
+CREATE FUNCTION ff_premiere_structure() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  EXECUTE format('INSERT INTO %I (uid, structure) VALUES ($1, $2) ON CONFLICT DO NOTHING', TG_ARGV[0])
+    USING NEW.uid, NEW.structure;
+  RETURN NULL;
+END $$;
+CREATE TRIGGER premiere_structure AFTER INSERT ON coaches
+    FOR EACH ROW EXECUTE FUNCTION ff_premiere_structure('coachs_de_structure');
+CREATE TRIGGER premiere_structure AFTER INSERT ON kines
+    FOR EACH ROW EXECUTE FUNCTION ff_premiere_structure('kines_de_structure');
 
 -- L'admin d'UNE structure (FRE-265) : il règle ce que la structure règle (les
 -- variantes des records). L'admin de la plateforme reste `users.is_admin`.
@@ -351,7 +387,12 @@ CREATE TABLE athletes (
     -- Une DATE et non un booléen, comme `clos_le` et `achieved_on` : « archivé »
     -- sans savoir quand ne raconte rien, et on veut pouvoir dire « il a repris en
     -- mars ».
-    archive_le timestamptz
+    archive_le timestamptz,
+    -- ⚠️ UNE FICHE EST DANS UNE STRUCTURE OÙ SON COACH COACHE : la liste « mes
+    -- athlètes » d'une structure montre tout ce que ce coach y suit. Et un coach
+    -- ne quitte pas une structure où il lui reste une fiche.
+    CONSTRAINT fiche_dans_une_structure_de_son_coach
+        FOREIGN KEY (coach_uid, structure) REFERENCES coachs_de_structure (uid, structure)
 );
 
 -- LE COMPTE ET SES RÔLES, EN UNE LIGNE (FRE-220). `users` ne porte que
@@ -362,13 +403,21 @@ CREATE TABLE athletes (
 CREATE VIEW comptes AS
 SELECT u.uid, u.email, u.display_name, u.is_admin, u.preferences,
        c.uid IS NOT NULL AS est_coach,
+       -- ⚠️ `coach_structure`, `kine_structure` : la structure de NAISSANCE du
+       -- rôle, que l'application ne lit pas. Où il coache, où il exerce :
+       -- `coach_structures`, `kine_structures`, plus bas.
        c.structure       AS coach_structure,
        k.uid IS NOT NULL AS est_kine,
        k.structure       AS kine_structure,
        -- `athletes.user_uid` est UNIQUE : au plus une fiche, pas de LIMIT 1.
        a.legacy_id       AS athlete_id,
        (SELECT array_agg(DISTINCT x.structure ORDER BY x.structure)
-          FROM athletes x WHERE x.user_uid = u.uid) AS athlete_structures
+          FROM athletes x WHERE x.user_uid = u.uid) AS athlete_structures,
+       -- Jamais NULL : `{}` pour qui n'a le rôle dans aucune structure.
+       coalesce((SELECT array_agg(d.structure ORDER BY d.structure)
+                   FROM coachs_de_structure d WHERE d.uid = u.uid), '{}') AS coach_structures,
+       coalesce((SELECT array_agg(d.structure ORDER BY d.structure)
+                   FROM kines_de_structure d WHERE d.uid = u.uid), '{}')  AS kine_structures
 FROM users u
 LEFT JOIN coaches  c ON c.uid = u.uid
 LEFT JOIN kines    k ON k.uid = u.uid

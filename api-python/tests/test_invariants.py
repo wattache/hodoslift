@@ -747,17 +747,41 @@ def test_pas_de_sentinelle_de_repos_voit_les_trois_tables(pg):
     assert _compter(pg, "pas_de_sentinelle_de_repos") == 2
 
 
-def test_fiche_dans_la_structure_de_son_coach_voit_une_fiche_egaree(pg):
+def test_une_fiche_ne_nait_pas_hors_des_structures_de_son_coach(pg):
     """FRE-13. La faute : une fiche SCAPPULIFT coachée par un coach French Forge
-    — elle n'apparaîtrait dans la liste d'AUCUNE structure de son coach."""
+    — elle n'apparaîtrait dans la liste d'AUCUNE structure de son coach. Ce
+    n'est plus un invariant qu'on compte : la clé
+    `fiche_dans_une_structure_de_son_coach` la refuse. Le coach ajouté à
+    SCAPPULIFT, elle entre."""
+    import sqlalchemy.exc
     pg.execute(text("INSERT INTO users (uid, email) VALUES ('c-ff', 'c@x.fr')"))
     pg.execute(text("INSERT INTO coaches (uid, structure) VALUES ('c-ff', 'french-forge')"))
     pg.execute(text("INSERT INTO athletes (legacy_id, coach_uid, structure) "
                     "VALUES ('a-ok', 'c-ff', 'french-forge')"))
-    assert _compter(pg, "fiche_dans_la_structure_de_son_coach") == 0
-    pg.execute(text("INSERT INTO athletes (legacy_id, coach_uid, structure) "
-                    "VALUES ('a-egaree', 'c-ff', 'scappulift')"))
-    assert _compter(pg, "fiche_dans_la_structure_de_son_coach") == 1
+    egaree = text("INSERT INTO athletes (legacy_id, coach_uid, structure) "
+                  "VALUES ('a-egaree', 'c-ff', 'scappulift')")
+    with pytest.raises(sqlalchemy.exc.IntegrityError, match="fiche_dans_une_structure_de_son_coach"):
+        with pg.begin_nested():
+            pg.execute(egaree)
+    pg.execute(text("INSERT INTO coachs_de_structure VALUES ('c-ff', 'scappulift')"))
+    pg.execute(egaree)
+
+
+def test_role_dans_au_moins_une_structure_voit_un_coach_et_un_kine_sans_structure(pg):
+    """La faute : la dernière appartenance retirée, la ligne du rôle restée. Il
+    passe `require_coach`, ne coache nulle part, et aucune équipe ne le montre."""
+    pg.execute(text("INSERT INTO users (uid, email) VALUES ('c', 'c@x.fr'), ('k', 'k@x.fr')"))
+    pg.execute(text("INSERT INTO coaches (uid) VALUES ('c')"))
+    pg.execute(text("INSERT INTO kines (uid, structure) VALUES ('k', 'scappulift')"))
+    # Le rôle NAÎT avec sa première structure (`ff_premiere_structure`).
+    assert pg.execute(text("SELECT (SELECT structure FROM coachs_de_structure WHERE uid = 'c'), "
+                           "(SELECT structure FROM kines_de_structure WHERE uid = 'k')")).one() == (
+        "french-forge", "scappulift")
+    assert _compter(pg, "role_dans_au_moins_une_structure") == 0
+    pg.execute(text("DELETE FROM coachs_de_structure WHERE uid = 'c'"))
+    assert _compter(pg, "role_dans_au_moins_une_structure") == 1
+    pg.execute(text("DELETE FROM kines_de_structure WHERE uid = 'k'"))
+    assert _compter(pg, "role_dans_au_moins_une_structure") == 2
 
 
 

@@ -44,6 +44,7 @@ export type ClePubliquePush = components['schemas']['ClePubliquePush'];
  *
  *  GÉNÉRÉ depuis l'OpenAPI de brokkr — `npm run types:brokkr`. */
 export type UserRow = components['schemas']['UtilisateurLu'];
+export type EquipeAjout = components['schemas']['EquipeAjout'];
 
 /** Un kiné déclaré — GET /kines (réservé aux coachs, pour le sélecteur
  *  « Suivi kiné » de la fiche athlète). */

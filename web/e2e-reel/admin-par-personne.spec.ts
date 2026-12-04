@@ -24,6 +24,8 @@ test.afterEach(() => {
   colonne(`UPDATE athletes SET coach_uid = 'e2e-coach', structure = 'french-forge' WHERE legacy_id = 'e2e-athlete'`);
   colonne(`UPDATE programs SET coach_uid = 'e2e-coach' WHERE id = 'e2e-program'`);
   colonne(`UPDATE athletes SET archive_le = NULL WHERE legacy_id = 'e2e-athlete'`);
+  // Après le retour de sa fiche : la clé refuse de retirer au coach une structure où il en garde une.
+  colonne(`DELETE FROM coachs_de_structure WHERE uid = 'e2e-coach' AND structure = 'scappulift'`);
 });
 
 /** Chercher une personne, ouvrir sa fiche. */
@@ -57,7 +59,7 @@ test('un rôle Kiné se donne et se retire depuis la fiche', async ({ page }) =>
   await kine.click();
   await expect(kine).toHaveAttribute('aria-checked', 'true');
   // Dans la structure sélectionnée — celle où le coach-athlète coache.
-  await expect.poll(() => colonne(`SELECT structure FROM kines WHERE uid = 'e2e-athlete-user'`)).toBe('french-forge');
+  await expect.poll(() => colonne(`SELECT string_agg(structure, ',') FROM kines_de_structure WHERE uid = 'e2e-athlete-user'`)).toBe('french-forge');
 
   await kine.click();
   await expect(kine).toHaveAttribute('aria-checked', 'false');
@@ -91,7 +93,9 @@ test("un athlète d'une AUTRE structure n'est pas « sans rôle » ici", async (
   // Forge, un athlète SCAPPULIFT n'a aucun rôle ICI — mais ce n'est pas
   // quelqu'un à qui il reste un rôle à donner. C'est `athleteStructures`
   // (`GET /users`) qui le dit ; sans lui, il tombait dans la liste.
-  colonne(`UPDATE athletes SET structure = 'scappulift' WHERE legacy_id = 'e2e-athlete'`);
+  // Une fiche vit dans une structure où son coach coache (`fiche_dans_une_structure_de_son_coach`).
+  colonne(`INSERT INTO coachs_de_structure (uid, structure) VALUES ('e2e-coach', 'scappulift') ON CONFLICT DO NOTHING;
+           UPDATE athletes SET structure = 'scappulift' WHERE legacy_id = 'e2e-athlete'`);
   await seConnecter(page, COACH_ATHLETE);
   await page.goto('/admin');
 

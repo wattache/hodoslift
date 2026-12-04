@@ -1,22 +1,26 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api } from '@/api/client';
+import { api, ApiError } from '@/api/client';
 import { mockResolve, mockUsers } from '@/api/mock';
-import type { Kine, UserAdminStructureSet, UserCoachSet, UserKineSet, UserRow } from '@/api/types';
+import type { EquipeAjout, Kine, UserAdminStructureSet, UserCoachSet, UserKineSet, UserRow } from '@/api/types';
 import { isFirebaseConfigured } from '@/firebase';
 import { useSlugCourant } from '@/api/hooks/use-structure-choisie';
 
 const isMock = !isFirebaseConfigured;
 
-/** Tous les comptes — admin only (403 sinon).
+/** Les comptes de l'écran Admin (403 sinon).
  *
- *  ⚠️ PAS BORNÉ À LA STRUCTURE, ET C'EST VOULU (William, 19/09) : l'écran Admin
- *  n'y trie personne, il affiche chacun avec son contexte — « coache chez
- *  SCAPPULIFT », « athlète chez French Forge ». Un athlète d'une autre structure
- *  reste trouvable ; la borne le ferait disparaître. */
-export function useUsers(enabled: boolean) {
+ *  ⚠️ L'ADMIN DE LA PLATEFORME LES LIT TOUS (`structure` absente), ET C'EST VOULU
+ *  (William, 19/09) : l'écran n'y trie personne, il affiche chacun avec son
+ *  contexte — « coache chez SCAPPULIFT », « athlète chez French Forge ». Un
+ *  athlète d'une autre structure reste trouvable ; la borne le ferait disparaître.
+ *
+ *  L'admin d'UNE structure nomme la sienne : brokkr ne lui rend que ceux qui y
+ *  ont un rôle ou une fiche, et lui refuse la liste entière. */
+export function useUsers(enabled: boolean, structure?: string) {
   return useQuery<UserRow[]>({
-    queryKey: ['users'],
-    queryFn: () => (isMock ? mockResolve(mockUsers) : api.get<UserRow[]>('/users')),
+    queryKey: ['users', structure ?? null],
+    queryFn: () => (isMock ? mockResolve(mockUsers)
+      : api.get<UserRow[]>(`/users${structure ? `?structure=${encodeURIComponent(structure)}` : ''}`)),
     enabled,
     staleTime: 60_000,
   });
@@ -35,12 +39,33 @@ export function useKines(enabled: boolean) {
   });
 }
 
-/** PUT /users/{uid}/kine — déclare/retire un kiné (admin). Le retrait d'un kiné
- *  qui suit encore des athlètes rend 409 : « détache d'abord ses athlètes ». */
+/** POST /structures/{slug}/equipe — ajoute à l'équipe de la structure le compte
+ *  qui porte cet email, comme coach ou comme kiné. Pas de compte à cette
+ *  adresse : 404 `utilisateur_introuvable`. */
+export function useAjouterALEquipe() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ structure, ...corps }: { structure: string } & EquipeAjout) => {
+      if (!isMock) return api.post<UserRow, EquipeAjout>(`/structures/${encodeURIComponent(structure)}/equipe`, corps);
+      const trouve = mockUsers.find(u => u.email === corps.email.trim().toLowerCase());
+      return trouve ? mockResolve(trouve)
+                    : Promise.reject(new ApiError(404, 'mock', 'utilisateur_introuvable'));
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['users'] });
+      void qc.invalidateQueries({ queryKey: ['kines'] });
+      void qc.invalidateQueries({ queryKey: ['me'] });
+    },
+  });
+}
+
+/** PUT /users/{uid}/kine — l'ajoute aux kinés d'une structure, ou l'en retire
+ *  (son admin, ou celui de la plateforme). Le retrait d'un kiné qui y suit
+ *  encore des athlètes rend 409 : « détache d'abord ses athlètes ». */
 export function useSetUserKine() {
   const qc = useQueryClient();
   return useMutation({
-    // `structure` : celle où il EXERCE (FRE-13), à la promotion.
+    // `structure` : celle où on l'ajoute, ou dont on le retire (FRE-13).
     mutationFn: ({ uid, isKine, structure }: { uid: string; isKine: boolean; structure?: string }) =>
       isMock ? mockResolve({ ok: true, isKine })
              : api.put<unknown, UserKineSet>(`/users/${uid}/kine`, structure ? { isKine, structure } : { isKine }),
@@ -69,11 +94,12 @@ export function useSetUserAdminStructure() {
   });
 }
 
-/** PUT /users/{uid}/coach — promeut/rétrograde un coach (admin). */
+/** PUT /users/{uid}/coach — l'ajoute aux coachs d'une structure, ou l'en retire
+ *  (son admin, ou celui de la plateforme). */
 export function useSetUserCoach() {
   const qc = useQueryClient();
   return useMutation({
-    // `structure` : celle où il COACHE (FRE-13), à la promotion.
+    // `structure` : celle où on l'ajoute, ou dont on le retire (FRE-13).
     mutationFn: ({ uid, isCoach, structure }: { uid: string; isCoach: boolean; structure?: string }) =>
       isMock ? mockResolve({ ok: true, isCoach })
              : api.put<unknown, UserCoachSet>(`/users/${uid}/coach`, structure ? { isCoach, structure } : { isCoach }),

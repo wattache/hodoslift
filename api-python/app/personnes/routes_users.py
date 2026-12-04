@@ -5,9 +5,12 @@ d'extension par rôle : être coach (ou kiné), c'est avoir une ligne dans `coac
 (ou `kines`). L'athleteId d'un profil se DÉRIVE de `athletes.user_uid`.
 
 - GET /users/me          : get-or-create le profil de l'appelant.
-- PUT /users/{uid}/coach : promeut / rétrograde un coach (admin).
-- PUT /users/{uid}/kine  : promeut / rétrograde un kiné (admin).
-- GET /users             : annuaire admin, rôles dérivés.
+- PUT /users/{uid}/coach : l'ajoute aux coachs d'une structure, ou l'en retire.
+- PUT /users/{uid}/kine  : l'ajoute aux kinés d'une structure, ou l'en retire.
+- GET /users             : annuaire des comptes, rôles dérivés.
+
+Ces trois-là s'ouvrent à l'admin de la plateforme, et à l'admin d'une structure
+pour LA SIENNE. Les requêtes vivent dans `metier_roles.py`.
 
 ⚠️ `/users/me` RESTE OUVERT à tout compte authentifié (`verify_token`, pas
 `require_membre`) : c'est lui qui crée la ligne `users` d'un compte tout neuf.
@@ -17,20 +20,21 @@ import json
 
 from pydantic import ValidationError
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
 from app.socle.erreurs import erreurs
 from app.socle.audit import log_write
 from app.socle.auth import verify_token
-from app.socle.authz import require_admin
+from app.socle.authz import exiger_admin_de_structure, require_admin
 from app.socle.db import get_session
 from app.personnes.schemas_user import (MoiLu, Preferences, PreferencesPatch, RoleAdminStructureEcrit,
                                         UserAdminStructureSet, UserCoachSet, UserKineSet, UtilisateurLu)
 from app.socle.schemas_ecriture import RoleCoachEcrit, RoleKineEcrit
 from app.socle.structures import structures_de
 from app.socle.erreurs import ErreurMetier
+from app.personnes import metier_roles as roles
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -80,68 +84,23 @@ def get_me(claims: dict = Depends(verify_token)) -> dict:
 
 
 _USER_EXISTS_SQL = text("SELECT 1 FROM users WHERE uid = :uid")
-_PROMOTE_COACH_SQL = text("INSERT INTO coaches (uid) VALUES (:uid) ON CONFLICT DO NOTHING")
-# ⚠️ LA STRUCTURE NOMMÉE ÉCRASE (FRE-13) : promouvoir chez SCAPPULIFT un coach
-# déjà French Forge le DÉPLACE — c'est le geste de l'admin, et une seule
-# structure par coach (modèle A). Sans structure, `_PROMOTE_COACH_SQL` ne touche
-# pas à une ligne existante.
-_PROMOTE_COACH_DANS_SQL = text(
-    "INSERT INTO coaches (uid, structure) VALUES (:uid, :structure) "
-    "ON CONFLICT (uid) DO UPDATE SET structure = EXCLUDED.structure")
-_STRUCTURE_EXISTE_SQL = text("SELECT 1 FROM structures WHERE slug = :slug")
 
 
-def _exiger_la_structure(session, slug: str | None) -> None:
-    """Refuse une structure inconnue AVANT d'écrire.
+def _exiger_d_y_administrer(session, appelant: str, structure: str | None, uid: str) -> None:
+    """Qui pose un rôle, et sur qui : l'admin de la plateforme partout, l'admin
+    d'une structure dans la sienne — sur un compte qui existe.
 
-    Laissée à la clé étrangère, la faute remonterait en `IntegrityError` — que ces
-    routes lisent comme « encore référencé » : un 409 qui mentirait sur la cause.
+    ⚠️ L'AUTORISATION AVANT LE COMPTE : un 404 rendu d'abord dirait à n'importe
+    qui si un uid existe.
 
     Raises:
-        ErreurMetier: `structure_inconnue` (404).
+        ErreurMetier: `structure_inconnue` (404), `reserve_aux_admins` (403),
+            `utilisateur_introuvable` (404).
     """
-    if slug is not None and session.execute(_STRUCTURE_EXISTE_SQL, {"slug": slug}).first() is None:
-        raise ErreurMetier("structure_inconnue", status.HTTP_404_NOT_FOUND, f"structure inconnue : {slug}")
-_DEMOTE_COACH_SQL = text("DELETE FROM coaches WHERE uid = :uid")
-
-# ⚠️ LES TROIS RÉFÉRENCES QUI BLOQUENT UNE RÉTROGRADATION (FRE-24). Parmi les
-# tables qui référencent `coaches(uid)`, celles-ci RETIENNENT ; les autres lâchent
-# le lien (CASCADE ou SET NULL) :
-#
-#   athletes.coach_uid          RESTRICT
-#   programs.coach_uid          RESTRICT
-#   competitions.created_by     RESTRICT
-#
-# ⚠️ `library_entries.created_by` N'EN FAIT PAS PARTIE : il référence `users`
-# (l'auteur peut être un kiné), en SET NULL. Toute entrée de bibliothèque est
-# PARTAGÉE : ce champ n'est qu'une trace d'auteur, jamais lue ni consultée pour
-# autoriser. Une trace que personne ne lit n'a pas à empêcher un départ.
-#
-# ⚠️ UN PRÉ-CONTRÔLE PLUTÔT QUE LA LECTURE DE L'`IntegrityError` : Postgres
-# n'annonce que la PREMIÈRE contrainte rencontrée, alors qu'un compte peut être
-# retenu par plusieurs. Compter permet de tout dire d'un coup, donc de ne faire
-# qu'un aller-retour à l'utilisateur.
-_REFERENCES_BLOQUANTES = (
-    ("athletes", "coach_uid", "athlète", "athlètes"),
-    ("programs", "coach_uid", "programme", "programmes"),
-    ("competitions", "created_by", "compétition", "compétitions"),
-)
-
-
-def _ce_qui_retient(session, uid: str) -> list[str]:
-    """Ce qui empêche de rétrograder ce coach, énuméré et compté.
-
-    Rend une liste vide si rien ne retient. Les libellés sont accordés : ce
-    message est montré à un coach, et « 1 athlètes » se lit comme une machine.
-    """
-    retenu = []
-    for table, colonne, singulier, pluriel in _REFERENCES_BLOQUANTES:
-        n = session.execute(
-            text(f"SELECT count(*) FROM {table} WHERE {colonne} = :uid"), {"uid": uid}
-        ).scalar_one()
-        if n:
-            retenu.append(f"{n} {singulier if n == 1 else pluriel}")
-    return retenu
+    roles.exiger_la_structure(session, structure)
+    exiger_admin_de_structure(appelant, structure, session)
+    if session.execute(_USER_EXISTS_SQL, {"uid": uid}).first() is None:
+        raise ErreurMetier("utilisateur_introuvable", status.HTTP_404_NOT_FOUND, "utilisateur inconnu")
 
 
 _PREFERENCES_SQL = text(
@@ -183,59 +142,34 @@ def patch_my_preferences(payload: PreferencesPatch, claims: dict = Depends(verif
 def set_user_coach(
     uid: str,
     payload: UserCoachSet,
-    claims: dict = Depends(require_admin),
+    claims: dict = Depends(verify_token),
 ) -> dict:
-    """Promeut (isCoach=true → ligne `coaches`) ou rétrograde (false → delete) un coach.
+    """Fait de ce compte un coach d'une structure (isCoach=true), ou l'en retire (false).
 
-    Admin-only. Rétrograder, ou changer de structure, un coach encore retenu par
-    des athlètes, des programmes ou des compétitions est refusé, et le message
-    nomme ce qui retient (`_REFERENCES_BLOQUANTES`).
+    L'admin de la plateforme, ou l'admin de la structure NOMMÉE. Sans structure
+    — admin de la plateforme seul — `true` garde celles qu'il a, `false` retire
+    le rôle partout.
+
+    Une structure S'AJOUTE à celles qu'il a. L'en retirer est refusé tant que
+    des athlètes, des programmes ou des compétitions l'y retiennent, et le
+    message les nomme (`metier_roles.ce_qui_retient_le_coach`).
 
     Raises:
-        ErreurMetier: `utilisateur_introuvable` (404), `structure_inconnue` (404),
-            `coach_encore_reference` (409).
+        ErreurMetier: `structure_inconnue` (404), `reserve_aux_admins` (403),
+            `utilisateur_introuvable` (404), `coach_encore_reference` (409).
     """
     try:
         with get_session() as session:
-            if session.execute(_USER_EXISTS_SQL, {"uid": uid}).first() is None:
-                raise ErreurMetier("utilisateur_introuvable", status.HTTP_404_NOT_FOUND, "utilisateur inconnu")
+            _exiger_d_y_administrer(session, claims["uid"], payload.structure, uid)
             if payload.isCoach:
-                _exiger_la_structure(session, payload.structure)
-                if payload.structure is None:
-                    session.execute(_PROMOTE_COACH_SQL, {"uid": uid})
-                else:
-                    # ⚠️ CHANGER DE STRUCTURE, C'EST QUITTER L'AUTRE : ce qui
-                    # retient une rétrogradation retient aussi le départ, sinon
-                    # ses fiches resteraient derrière lui, hors de la liste de
-                    # l'une comme de l'autre (`fiche_dans_la_structure_de_son_coach`).
-                    actuelle = session.execute(text("SELECT structure FROM coaches WHERE uid = :uid"),
-                                               {"uid": uid}).scalar()
-                    retenu = _ce_qui_retient(session, uid) if actuelle not in (None, payload.structure) else []
-                    if retenu:
-                        raise ErreurMetier(
-                            "coach_encore_reference", status.HTTP_409_CONFLICT,
-                            "impossible : " + " et ".join(retenu) + " le retiennent chez " + actuelle)
-                    session.execute(_PROMOTE_COACH_DANS_SQL, {"uid": uid, "structure": payload.structure})
+                roles.poser(session, roles.COACH, uid, payload.structure)
             else:
-                # ⚠️ ON COMPTE AVANT DE SUPPRIMER, et on nomme ce qui retient
-                # (FRE-24) : la FK seule ne donnerait qu'un message unique, faux
-                # dès que ce n'est pas elle qui retient.
-                retenu = _ce_qui_retient(session, uid)
-                if retenu:
-                    raise ErreurMetier(
-                        "coach_encore_reference",
-                        status.HTTP_409_CONFLICT,
-                        "impossible : " + " et ".join(retenu)
-                        + " " + ("dépend" if len(retenu) == 1 and retenu[0].startswith("1 ")
-                                 else "dépendent")
-                        + " encore de ce coach",
-                    )
-                session.execute(_DEMOTE_COACH_SQL, {"uid": uid})
+                roles.retirer_le_coach(session, uid, payload.structure)
     except IntegrityError:
         # ⚠️ LE FILET RESTE : le pré-contrôle et la suppression ne sont pas
         # atomiques vis-à-vis d'une écriture concurrente, et une table nouvelle
-        # peut référencer `coaches` sans que `_REFERENCES_BLOQUANTES` la connaisse.
-        # On échoue alors proprement, sans prétendre savoir ce qui retient.
+        # peut référencer `coaches` sans que `metier_roles` la connaisse. On
+        # échoue alors proprement, sans prétendre savoir ce qui retient.
         raise ErreurMetier(
             "coach_encore_reference",
             status.HTTP_409_CONFLICT,
@@ -251,46 +185,32 @@ def set_user_coach(
     return {"ok": True, "isCoach": payload.isCoach}
 
 
-_PROMOTE_KINE_SQL = text("INSERT INTO kines (uid) VALUES (:uid) ON CONFLICT DO NOTHING")
-_PROMOTE_KINE_DANS_SQL = text(
-    "INSERT INTO kines (uid, structure) VALUES (:uid, :structure) "
-    "ON CONFLICT (uid) DO UPDATE SET structure = EXCLUDED.structure")
-_DEMOTE_KINE_SQL = text("DELETE FROM kines WHERE uid = :uid")
-
-
 @router.put("/{uid}/kine", response_model=RoleKineEcrit, responses=erreurs(401, 403, 404, 409))
 def set_user_kine(
     uid: str,
     payload: UserKineSet,
-    claims: dict = Depends(require_admin),
+    claims: dict = Depends(verify_token),
 ) -> dict:
-    """Promeut (isKine=true → ligne `kines`) ou rétrograde (false → delete) un kiné.
+    """Fait de ce compte un kiné d'une structure (isKine=true), ou l'en retire (false).
 
-    Admin-only. JUMEAU de `set_user_coach`, et c'est voulu (FRE-52) : les deux
-    rôles sont une ligne dans une table d'extension de `users`. Toute divergence
-    serait un piège le jour où les organisations (FRE-64) les fondront en une
-    seule notion d'adhésion.
+    JUMEAU de `set_user_coach`, et c'est voulu (FRE-52) : mêmes appelants, même
+    sens de `structure`.
 
-    ⚠️ Le 409 tient à la FK RESTRICT sur `athletes.kine_uid` : sans lui,
-    rétrograder un kiné détacherait ses suivis en silence. « Détache d'abord,
-    rétrograde ensuite », et la base l'impose.
+    ⚠️ Le 409 : tant qu'il suit un athlète de la structure, il n'en est pas
+    retiré — et la FK RESTRICT d'`athletes.kine_uid` garde la ligne `kines` tant
+    qu'il en suit un où que ce soit. « Détache d'abord, retire ensuite ».
 
     Raises:
-        ErreurMetier: `utilisateur_introuvable` (404), `structure_inconnue` (404),
-            `kine_a_des_athletes` (409).
+        ErreurMetier: `structure_inconnue` (404), `reserve_aux_admins` (403),
+            `utilisateur_introuvable` (404), `kine_a_des_athletes` (409).
     """
     try:
         with get_session() as session:
-            if session.execute(_USER_EXISTS_SQL, {"uid": uid}).first() is None:
-                raise ErreurMetier("utilisateur_introuvable", status.HTTP_404_NOT_FOUND, "utilisateur inconnu")
+            _exiger_d_y_administrer(session, claims["uid"], payload.structure, uid)
             if payload.isKine:
-                _exiger_la_structure(session, payload.structure)
-                if payload.structure is None:
-                    session.execute(_PROMOTE_KINE_SQL, {"uid": uid})
-                else:
-                    session.execute(_PROMOTE_KINE_DANS_SQL, {"uid": uid, "structure": payload.structure})
+                roles.poser(session, roles.KINE, uid, payload.structure)
             else:
-                session.execute(_DEMOTE_KINE_SQL, {"uid": uid})
+                roles.retirer_le_kine(session, uid, payload.structure)
     except IntegrityError:
         # ⚠️ UNE SEULE CONTRAINTE MÈNE ICI — `athletes.kine_uid`. La clé de
         # `kine_notes` pointe vers `users`, pas vers `kines` : une note appartient
@@ -310,39 +230,26 @@ def set_user_kine(
     return {"ok": True, "isKine": payload.isKine}
 
 
-_LIST_USERS_SQL = text(
-    "SELECT uid, email, display_name, is_admin, est_coach, est_kine, "
-    "coach_structure, kine_structure, athlete_structures, "
-    "(SELECT array_agg(d.structure ORDER BY d.structure) FROM admins_de_structure d "
-    " WHERE d.uid = comptes.uid) AS admin_structures "
-    "FROM comptes ORDER BY display_name, email"
-)
-
-
 @router.get("", response_model=list[UtilisateurLu], responses=erreurs(401, 403))
-def list_users(claims: dict = Depends(require_admin)) -> list:
-    """Annuaire complet des utilisateurs (admin-only), avec les rôles dérivés.
+def list_users(
+    claims: dict = Depends(verify_token),
+    structure: str | None = Query(default=None, max_length=64,
+                                  description="Borne la liste à ceux qui ont un rôle ou une fiche dans cette "
+                                              "structure ; absente = tous les comptes"),
+) -> list:
+    """L'annuaire des comptes, avec les rôles dérivés.
 
-    Tout rôle qu'une route POSE se lit ici : sans lecture, l'admin ne pourrait ni
-    vérifier ce qu'il a fait, ni savoir à qui il l'a fait.
+    Tous les comptes pour l'admin de la plateforme ; pour l'admin d'une
+    structure, ceux de la SIENNE (`?structure=`). Tout rôle qu'une route POSE se
+    lit ici : sans lecture, l'admin ne pourrait ni vérifier ce qu'il a fait, ni
+    savoir à qui il l'a fait.
+
+    Raises:
+        ErreurMetier: `reserve_aux_admins` (403).
     """
     with get_session() as session:
-        rows = session.execute(_LIST_USERS_SQL).mappings().all()
-    return [
-        {
-            "uid": r["uid"],
-            "email": r["email"],
-            "displayName": r["display_name"],
-            "isCoach": bool(r["est_coach"]),
-            "isKine": bool(r["est_kine"]),
-            "isAdmin": bool(r["is_admin"]),
-            "coachStructure": r["coach_structure"],
-            "kineStructure": r["kine_structure"],
-            "athleteStructures": list(r["athlete_structures"] or []),
-            "adminStructures": list(r["admin_structures"] or []),
-        }
-        for r in rows
-    ]
+        exiger_admin_de_structure(claims["uid"], structure, session)
+        return roles.comptes_lus(session, structure=structure)
 
 
 @router.put("/{uid}/admin-structure", response_model=RoleAdminStructureEcrit,
@@ -354,8 +261,8 @@ def set_user_admin_structure(
 ) -> dict:
     """Donne ou retire l'administration d'UNE structure (FRE-265).
 
-    Admin de la plateforme seulement : administrer une structure ouvre le
-    réglage de ses variantes de records, et rien de ce que garde l'Équipe.
+    Admin de la plateforme seulement : administrer une structure, c'est
+    composer son équipe et régler ses variantes de records.
 
     Raises:
         ErreurMetier: `utilisateur_introuvable` (404), `structure_inconnue` (404).
@@ -363,7 +270,7 @@ def set_user_admin_structure(
     with get_session() as session:
         if session.execute(_USER_EXISTS_SQL, {"uid": uid}).first() is None:
             raise ErreurMetier("utilisateur_introuvable", status.HTTP_404_NOT_FOUND, "utilisateur inconnu")
-        _exiger_la_structure(session, payload.structure)
+        roles.exiger_la_structure(session, payload.structure)
         session.execute(text(
             "INSERT INTO admins_de_structure (uid, structure) VALUES (:uid, :s) ON CONFLICT DO NOTHING"
             if payload.isAdmin else

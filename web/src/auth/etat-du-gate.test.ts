@@ -49,6 +49,17 @@ describe('etatDuGate', () => {
    *  enregistré » est exact pour qui n'est pas athlète, et FAUX pour un athlète
    *  dont l'uid Firebase a changé — son coach a fait son travail, c'est
    *  l'identité qui a bougé, et lui est bloqué définitivement. */
+  it('ouvre l’app à l’admin d’une structure qui n’y a aucun autre rôle', () => {
+    // Vu depuis SCAPPULIFT, qu'il administre sans y coacher ni s'y entraîner.
+    const adminIci = {
+      ...ME, athleteId: null,
+      structures: [{ slug: 'scappulift', nom: 'SCAPPULIFT', isCoach: false, isKine: false, athleteId: null, isAdmin: true }],
+    } as Me;
+    expect(etatDuGate(entrees({ me: adminIci })).quoi).toBe('ok');
+    const nulleParAdmin = { ...adminIci, structures: [{ ...adminIci.structures![0], isAdmin: false }] } as Me;
+    expect(etatDuGate(entrees({ me: nulleParAdmin })).quoi).toBe('non-autorise');
+  });
+
   it.each([
     ['aucune fiche à cette adresse', 'aucune_fiche' as const],
     ['une fiche liée à un AUTRE compte', 'fiche_deja_liee' as const],

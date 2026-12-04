@@ -1,7 +1,7 @@
 {
   "admin": {
     "adminIci": "Admin of {{structure}}",
-    "adminIciSousTitre": "Sets the structure's record variants",
+    "adminIciSousTitre": "Builds the organisation’s team and sets its record variants",
     "adminIciPlateforme": "Platform admin: already everything",
     "admin": "Admin",
     "athlete": "Athlete",
@@ -60,7 +60,16 @@
     "archiveeLe": "Profile archived on {{quand}}: it no longer appears in any athlete list.",
     "reactiver": "Reactivate the profile",
     "ficheActive": "Active profile.",
-    "archiver": "Archive the profile"
+    "archiver": "Archive the profile",
+    "ajouterTitre": "Add to the {{structure}} team",
+    "ajouterEmail": "Their account email",
+    "ajouterRole": "As",
+    "ajouterAction": "Add",
+    "ajouterAide": "The person must already have signed in to HodosLift. They keep their roles in other organisations.",
+    "ajouterPasDeCompte": "No HodosLift account at this address: the person must sign in once first.",
+    "ajouteCoach": "{{nom}} now coaches at {{structure}}.",
+    "ajouteKine": "{{nom}} is now a physio at {{structure}}.",
+    "ajouterOuvrir": "Add to the team"
   },
   "ajouterAthlete": {
     "action": "Add an athlete",

@@ -18,7 +18,8 @@ from app.kine.schemas_kine import KineLu
 
 router = APIRouter(prefix="/kines", tags=["kines"])
 
-# ⚠️ Les kinés de la STRUCTURE du coach (FRE-13) — l'admin les voit tous. Sans ce
+# ⚠️ Les kinés des STRUCTURES où l'appelant coache (FRE-13) — l'admin les voit
+# tous. Un kiné prêté à une seconde structure paraît dans les deux. Sans ce
 # filtre, un coach confierait un athlète au kiné d'une autre structure sans que
 # celle-ci l'ait décidé. Le LIEN reste libre à l'écriture
 # (`PATCH /athletes/{id}/kine`) : un kiné peut suivre un athlète d'une autre
@@ -28,8 +29,10 @@ _LIST_KINES_SQL = text(
     """
     SELECT k.uid, u.display_name, u.email
     FROM kines k JOIN users u ON u.uid = k.uid
-    WHERE EXISTS(SELECT 1 FROM comptes q
-                  WHERE q.uid = :uid AND (q.is_admin OR q.coach_structure = k.structure))
+    WHERE EXISTS(SELECT 1 FROM comptes q WHERE q.uid = :uid AND q.is_admin)
+       OR EXISTS(SELECT 1 FROM kines_de_structure ou
+                  JOIN coachs_de_structure moi ON moi.structure = ou.structure
+                 WHERE ou.uid = k.uid AND moi.uid = :uid)
     ORDER BY u.display_name, u.email
     """
 )

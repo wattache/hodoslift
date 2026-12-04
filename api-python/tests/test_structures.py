@@ -99,7 +99,7 @@ def test_l_admin_promeut_un_coach_DANS_une_structure_et_la_relit(auth_as, monde)
     r = admin.put("/users/passant/coach", json={"isCoach": True, "structure": _SC}, headers=_AUTH)
     assert r.status_code == 200
     lu = {u["uid"]: u for u in admin.get("/users", headers=_AUTH).json()}
-    assert (lu["passant"]["coachStructure"], lu["aubin"]["coachStructure"]) == (_SC, _FF)
+    assert (lu["passant"]["coachStructures"], lu["aubin"]["coachStructures"]) == ([_SC], [_FF])
     # Et où chacun est ATHLÈTE : Léo chez SCAPPULIFT, le passant nulle part.
     assert (lu["leo"]["athleteStructures"], lu["passant"]["athleteStructures"]) == ([_SC], [])
     # Une structure inconnue est refusée AVANT d'écrire — pas un 409 « encore référencé ».
@@ -108,16 +108,73 @@ def test_l_admin_promeut_un_coach_DANS_une_structure_et_la_relit(auth_as, monde)
     assert monde.execute(text("SELECT count(*) FROM kines WHERE uid = 'passant'")).scalar() == 0
 
 
-def test_un_coach_ne_change_pas_de_structure_en_y_laissant_ses_athletes(auth_as, monde):
-    """Nommer une AUTRE structure déplace le coach (modèle A) — mais pas ses
-    fiches, que l'invariant `fiche_dans_la_structure_de_son_coach` aurait vues
-    orphelines. Même refus que la rétrogradation : c'est la même chose pour la
-    structure qu'il quitte. Le renommer dans la SIENNE reste sans effet, et sans refus."""
+def _ou(monde, table, uid):
+    return sorted(monde.execute(text(f"SELECT structure FROM {table} WHERE uid = :u"), {"u": uid}).scalars())
+
+
+def test_une_structure_s_ajoute_a_celles_du_coach_et_il_ne_quitte_pas_celle_ou_il_suit_un_athlete(auth_as, monde):
+    """Nico, coach SCAPPULIFT, ajouté à French Forge : il coache dans les DEUX,
+    et Léo reste sous lui. MUTATION QUI ROUGIT : `poser` qui déplace au lieu
+    d'ajouter — la clé refuse (Léo resterait derrière), ou SCAPPULIFT disparaît.
+
+    Le retirer de SCAPPULIFT est refusé tant que Léo l'y retient, et le message
+    le nomme ; de French Forge, où rien ne le retient, il part — et reste coach."""
     admin = auth_as(uid="william")
-    r = admin.put("/users/nico/coach", json={"isCoach": True, "structure": _FF}, headers=_AUTH)
+    assert admin.put("/users/nico/coach", json={"isCoach": True, "structure": _FF}, headers=_AUTH).status_code == 200
+    assert _ou(monde, "coachs_de_structure", "nico") == [_FF, _SC]
+    assert {s["slug"]: s["isCoach"] for s in _me(auth_as, "nico")["structures"]} == {_FF: True, _SC: True}
+
+    r = auth_as(uid="william").put("/users/nico/coach", json={"isCoach": False, "structure": _SC}, headers=_AUTH)
     assert (r.status_code, r.json()["code"]) == (409, "coach_encore_reference")
-    assert monde.execute(text("SELECT structure FROM coaches WHERE uid = 'nico'")).scalar() == _SC
-    assert admin.put("/users/nico/coach", json={"isCoach": True, "structure": _SC}, headers=_AUTH).status_code == 200
+    assert "1 athlète" in r.json()["detail"] and _SC in r.json()["detail"]
+    assert _ou(monde, "coachs_de_structure", "nico") == [_FF, _SC]
+
+    r = auth_as(uid="william").put("/users/nico/coach", json={"isCoach": False, "structure": _FF}, headers=_AUTH)
+    assert r.status_code == 200
+    assert _ou(monde, "coachs_de_structure", "nico") == [_SC]
+    assert monde.execute(text("SELECT count(*) FROM coaches WHERE uid = 'nico'")).scalar() == 1
+
+
+def test_un_coach_de_deux_structures_cree_la_fiche_dans_celle_qu_il_nomme(auth_as, monde):
+    """Nico coache dans les deux : la fiche naît dans la structure qu'il REGARDE.
+    MUTATION QUI ROUGIT : ignorer `structure` — tout naît dans sa première.
+    Aubin, qui ne coache pas chez SCAPPULIFT, n'y crée rien."""
+    monde.execute(text("INSERT INTO coachs_de_structure VALUES ('nico', 'french-forge')"))
+    nee = {}
+    for slug in (_SC, _FF):
+        r = auth_as(uid="nico").post("/athletes", headers=_AUTH,
+                                     json={"firstName": "Zoé", "email": "z@x.fr", "structure": slug})
+        assert r.status_code == 200, r.text[:300]
+        nee[slug] = monde.execute(text("SELECT structure FROM athletes WHERE legacy_id = :l"),
+                                  {"l": r.json()["id"]}).scalar()
+    assert nee == {_SC: _SC, _FF: _FF}
+    avant = monde.execute(text("SELECT count(*) FROM athletes")).scalar()
+    r = auth_as(uid="aubin").post("/athletes", headers=_AUTH,
+                                  json={"firstName": "Zoé", "email": "z@x.fr", "structure": _SC})
+    assert (r.status_code, r.json()["code"]) == (403, "reserve_aux_coachs")
+    assert monde.execute(text("SELECT count(*) FROM athletes")).scalar() == avant
+
+
+def test_un_coach_de_deux_structures_ecrit_et_lit_dans_les_deux(auth_as, monde):
+    """Compétitions et bibliothèque : ce qu'il crée se range dans la structure
+    qu'il nomme, et il édite les compétitions des deux. MUTATION QUI ROUGIT :
+    ne lire que la première structure du coach — French Forge se ferme à lui."""
+    monde.execute(text("INSERT INTO coachs_de_structure VALUES ('nico', 'french-forge')"))
+    assert _compet(auth_as(uid="nico"), "open-ff", q=f"?structure={_FF}").status_code == 200
+    assert _compet(auth_as(uid="nico"), "open-sc", q=f"?structure={_SC}").status_code == 200
+    assert dict(monde.execute(text(
+        "SELECT legacy_id, structure FROM competitions")).all()) == {"open-ff": _FF, "open-sc": _SC}
+    # Il la relit, la remplace, et figure dans la matrice des coachs des deux.
+    vues = {c["id"] for c in auth_as(uid="nico").get("/competitions", headers=_AUTH).json()}
+    assert vues == {"open-ff", "open-sc"}
+    for comp in ("open-ff", "open-sc"):
+        assert _compet(auth_as(uid="nico"), comp).status_code == 200, comp
+        matrice = auth_as(uid="nico").get(f"/competitions/{comp}/availability", headers=_AUTH).json()
+        assert "nico" in {ligne["coachUid"] for ligne in matrice}, comp
+    r = auth_as(uid="nico").post(f"/library/entries?structure={_FF}", headers=_AUTH,
+                                 json={"category": "exercices", "name": "LEVER"})
+    assert r.status_code == 200
+    assert monde.execute(text("SELECT structure FROM library_entries WHERE name = 'LEVER'")).scalar() == _FF
 
 
 def test_un_athlete_ne_se_reaffecte_pas_a_un_coach_d_une_autre_structure(auth_as, monde):
@@ -409,3 +466,125 @@ def test_un_athlete_ne_lit_pas_la_liste_des_inscriptibles(auth_as, monde):
     _compet(auth_as(uid="aubin"), "open-ff")
     r = auth_as(uid="leo").get("/competitions/open-ff/athletes", headers=_AUTH)
     assert (r.status_code, r.json()["code"]) == (403, "reserve_aux_coachs")
+
+
+# --------------------------------------------------------------------------- #
+# L'ÉQUIPE D'UNE STRUCTURE — son admin la compose
+#
+# « French Forge me prête son kiné Thomas pour ElGustoLift » : l'admin d'une
+# structure y ajoute quelqu'un par son EMAIL, comme coach ou comme kiné, sans
+# rien lui retirer ailleurs. Nico administre SCAPPULIFT ; il n'est pas admin de
+# la plateforme.
+# --------------------------------------------------------------------------- #
+
+
+@pytest.fixture
+def equipe(monde):
+    monde.execute(text("INSERT INTO admins_de_structure VALUES ('nico', 'scappulift')"))
+    return monde
+
+
+def _ajouter(auth_as, qui, slug, email, role):
+    return auth_as(uid=qui).post(f"/structures/{slug}/equipe", json={"email": email, "role": role}, headers=_AUTH)
+
+
+def test_l_admin_d_une_structure_y_ajoute_par_email_un_kine_qui_le_reste_ailleurs(auth_as, equipe):
+    """Thomas, kiné French Forge, prêté à SCAPPULIFT. Il est kiné des DEUX, et
+    les coachs des deux le trouvent. MUTATIONS QUI ROUGISSENT : `poser` qui
+    remplace sa structure (French Forge le perd) ; comparer l'email tel quel
+    (l'adresse tapée avec une majuscule ne trouve personne)."""
+    r = _ajouter(auth_as, "nico", _SC, "  T@x.fr ", "kine")
+    assert r.status_code == 200, r.text[:300]
+    assert (r.json()["uid"], r.json()["kineStructures"], r.json()["isKine"]) == ("thomas", [_FF, _SC], True)
+    assert {s["slug"]: s["isKine"] for s in _me(auth_as, "thomas")["structures"]} == {_FF: True, _SC: True}
+    kines = lambda uid: sorted(k["uid"] for k in auth_as(uid=uid).get("/kines", headers=_AUTH).json())
+    assert kines("nico") == ["kenza", "thomas"]
+    assert kines("aubin") == ["thomas", "william"]
+    # L'ajouter deux fois ne casse rien, et n'écrit rien de plus.
+    assert _ajouter(auth_as, "nico", _SC, "t@x.fr", "kine").status_code == 200
+    assert _ou(equipe, "kines_de_structure", "thomas") == [_FF, _SC]
+
+
+def test_ajouter_quelqu_un_exige_un_compte_a_cette_adresse(auth_as, equipe):
+    """On n'invite pas une adresse : pas de compte, pas d'ajout — et rien d'écrit."""
+    r = _ajouter(auth_as, "nico", _SC, "inconnu@x.fr", "coach")
+    assert (r.status_code, r.json()["code"]) == (404, "utilisateur_introuvable")
+    assert _ajouter(auth_as, "nico", _SC, "pas-une-adresse", "coach").status_code == 422
+    assert equipe.execute(text("SELECT count(*) FROM coachs_de_structure")).scalar() == 3
+
+
+def test_l_admin_d_une_structure_ne_compose_que_la_sienne(auth_as, equipe):
+    """Nico administre SCAPPULIFT, pas French Forge ; Aubin n'administre rien.
+    MUTATION QUI ROUGIT : ne plus exiger l'admin de LA structure nommée."""
+    for qui, slug in (("nico", _FF), ("aubin", _FF), ("aubin", _SC)):
+        r = _ajouter(auth_as, qui, slug, "p@x.fr", "coach")
+        assert (r.status_code, r.json()["code"]) == (403, "reserve_aux_admins"), (qui, slug)
+    # Par la route du rôle : dans une autre structure, et sans structure (tout
+    # le rôle, que seul l'admin de la plateforme pose ou retire).
+    for corps in ({"isCoach": True, "structure": _FF}, {"isCoach": True}, {"isCoach": False}):
+        r = auth_as(uid="nico").put("/users/passant/coach", json=corps, headers=_AUTH)
+        assert (r.status_code, r.json()["code"]) == (403, "reserve_aux_admins"), corps
+    r = auth_as(uid="nico").put("/users/thomas/kine", json={"isKine": False, "structure": _FF}, headers=_AUTH)
+    assert (r.status_code, r.json()["code"]) == (403, "reserve_aux_admins")
+    assert equipe.execute(text("SELECT count(*) FROM coaches WHERE uid = 'passant'")).scalar() == 0
+    assert _ou(equipe, "kines_de_structure", "thomas") == [_FF]
+    # Une structure qui n'existe pas : 404, comme pour ses variantes.
+    assert _ajouter(auth_as, "nico", "nulle-part", "p@x.fr", "coach").status_code == 404
+
+
+def test_l_admin_d_une_structure_ajoute_un_coach_puis_le_retire_et_le_role_part_avec_sa_derniere_structure(auth_as, equipe):
+    """Le passant devient coach SCAPPULIFT, et rien d'autre. Retiré, il n'est
+    plus coach du tout. MUTATION QUI ROUGIT : garder la ligne `coaches` quand la
+    dernière structure part — il passerait `require_coach` sans coacher nulle part."""
+    assert _ajouter(auth_as, "nico", _SC, "p@x.fr", "coach").status_code == 200
+    assert _ou(equipe, "coachs_de_structure", "passant") == [_SC]
+    assert _me(auth_as, "passant")["isCoach"] is True
+    r = auth_as(uid="nico").put("/users/passant/coach", json={"isCoach": False, "structure": _SC}, headers=_AUTH)
+    assert r.status_code == 200
+    assert equipe.execute(text("SELECT count(*) FROM coaches WHERE uid = 'passant'")).scalar() == 0
+    assert _me(auth_as, "passant")["isCoach"] is False
+
+
+def test_l_admin_d_une_structure_lit_son_equipe_et_ses_fiches_pas_celles_des_autres(auth_as, equipe):
+    """Ceux qui ont un rôle ou une fiche chez SCAPPULIFT. MUTATIONS QUI
+    ROUGISSENT : ne plus borner `GET /users` à la structure (il lit les 7
+    comptes) ; ouvrir l'annuaire à qui administre une AUTRE structure."""
+    uids = lambda q: sorted(u["uid"] for u in auth_as(uid="nico").get(f"/users{q}", headers=_AUTH).json())
+    assert uids(f"?structure={_SC}") == ["kenza", "leo", "nico"]
+    fiches = auth_as(uid="nico").get(f"/athletes/annuaire?structure={_SC}", headers=_AUTH).json()
+    assert [f["id"] for f in fiches] == ["fiche-leo"]
+    for chemin in ("/users", f"/users?structure={_FF}", "/athletes/annuaire", f"/athletes/annuaire?structure={_FF}"):
+        r = auth_as(uid="nico").get(chemin, headers=_AUTH)
+        assert (r.status_code, r.json()["code"]) == (403, "reserve_aux_admins"), chemin
+    # L'admin de la plateforme les lit tous, et une structure à la demande.
+    tous = auth_as(uid="william").get("/users", headers=_AUTH).json()
+    assert len(tous) == 7
+    ff = auth_as(uid="william").get(f"/users?structure={_FF}", headers=_AUTH).json()
+    assert sorted(u["uid"] for u in ff) == ["aubin", "nico", "thomas", "william"]
+
+
+def test_un_kine_ne_quitte_pas_une_structure_ou_il_suit_un_athlete(auth_as, equipe):
+    """Thomas suit Nico (French Forge) et vient d'être prêté à SCAPPULIFT. De
+    French Forge, il ne part pas : « détache d'abord ». De SCAPPULIFT, où il ne
+    suit personne, il part — et reste kiné French Forge. MUTATION QUI ROUGIT :
+    ne plus compter ses suivis dans la structure quittée."""
+    equipe.execute(text("UPDATE athletes SET kine_uid = 'thomas' WHERE legacy_id = 'fiche-nico'"))
+    assert _ajouter(auth_as, "nico", _SC, "t@x.fr", "kine").status_code == 200
+    r = auth_as(uid="william").put("/users/thomas/kine", json={"isKine": False, "structure": _FF}, headers=_AUTH)
+    assert (r.status_code, r.json()["code"]) == (409, "kine_a_des_athletes")
+    assert _ou(equipe, "kines_de_structure", "thomas") == [_FF, _SC]
+    r = auth_as(uid="nico").put("/users/thomas/kine", json={"isKine": False, "structure": _SC}, headers=_AUTH)
+    assert r.status_code == 200
+    assert _ou(equipe, "kines_de_structure", "thomas") == [_FF]
+
+
+def test_la_derniere_structure_d_un_kine_ne_part_pas_tant_qu_il_suit_quelqu_un_ailleurs(auth_as, equipe):
+    """Kenza, kiné de la seule SCAPPULIFT, suit Nico — une fiche French Forge
+    (le lien est libre entre structures). Retirée de SCAPPULIFT, elle n'aurait
+    plus de rôle du tout, et ce suivi serait détaché en silence : refusé, et
+    son appartenance RESTE (rien n'est écrit à moitié)."""
+    equipe.execute(text("UPDATE athletes SET kine_uid = 'kenza' WHERE legacy_id = 'fiche-nico'"))
+    r = auth_as(uid="nico").put("/users/kenza/kine", json={"isKine": False, "structure": _SC}, headers=_AUTH)
+    assert (r.status_code, r.json()["code"]) == (409, "kine_a_des_athletes")
+    assert _ou(equipe, "kines_de_structure", "kenza") == [_SC]
+    assert equipe.execute(text("SELECT kine_uid FROM athletes WHERE legacy_id = 'fiche-nico'")).scalar() == "kenza"

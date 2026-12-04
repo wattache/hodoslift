@@ -1,7 +1,7 @@
 {
   "admin": {
     "adminIci": "Admin {{structure}}",
-    "adminIciSousTitre": "Ustawia warianty rekordów struktury",
+    "adminIciSousTitre": "Tworzy zespół struktury i ustawia jej warianty rekordów",
     "adminIciPlateforme": "Admin platformy: ma już wszystko",
     "admin": "Admin",
     "athlete": "Zawodnik",
@@ -70,7 +70,16 @@
     "archiveeLe": "Karta zarchiwizowana {{quand}}: nie pojawia się już na żadnej liście zawodników.",
     "reactiver": "Przywróć kartę",
     "ficheActive": "Karta aktywna.",
-    "archiver": "Archiwizuj kartę"
+    "archiver": "Archiwizuj kartę",
+    "ajouterTitre": "Dodaj do zespołu {{structure}}",
+    "ajouterEmail": "E-mail jego konta",
+    "ajouterRole": "W roli",
+    "ajouterAction": "Dodaj",
+    "ajouterAide": "Ta osoba musi mieć już konto HodosLift. Zachowuje swoje role w innych strukturach.",
+    "ajouterPasDeCompte": "Brak konta HodosLift pod tym adresem: ta osoba musi najpierw raz się zalogować.",
+    "ajouteCoach": "{{nom}} jest teraz trenerem w {{structure}}.",
+    "ajouteKine": "{{nom}} jest teraz fizjoterapeutą w {{structure}}.",
+    "ajouterOuvrir": "Dodaj do zespołu"
   },
   "ajouterAthlete": {
     "action": "Dodaj zawodnika",

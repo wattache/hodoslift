@@ -105,7 +105,11 @@ export function etatDuGate(e: EntreesDuGate): EtatDuGate {
     return { quoi: 'sans-reponse', horsLigne: !e.enLigne };
   }
 
-  if (!e.me.isCoach && !e.me.isAdmin && !e.me.isKine && !e.me.athleteId) {
+  // L'admin d'une structure peut n'y être ni coach, ni kiné, ni athlète : le
+  // profil vu depuis elle (`vuDepuis`) ne lui laisse alors aucun rôle, et c'est
+  // son admin qui lui ouvre l'app.
+  const administreUneStructure = (e.me.structures ?? []).some(s => s.isAdmin);
+  if (!e.me.isCoach && !e.me.isAdmin && !e.me.isKine && !e.me.athleteId && !administreUneStructure) {
     return { quoi: 'non-autorise', motif: e.motifDuRattachement ?? null };
   }
   return { quoi: 'ok' };

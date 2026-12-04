@@ -328,6 +328,8 @@ def test_la_regle_est_celle_de_la_structure_de_l_athlete(monde):
     _ligne(monde, s, name="BENCH PRESS", weight="135", variant=["LARSEN"])
     _ligne(monde, s, name="BENCH PRESS", weight="125", variant=["COMP"])
     assert _records(monde)[("BENCH PRESS", 3)]["weight"] == 125
+    # Son coach doit y coacher (`fiche_dans_une_structure_de_son_coach`).
+    pg.execute(text("INSERT INTO coachs_de_structure SELECT DISTINCT coach_uid, 'scappulift' FROM athletes"))
     pg.execute(text("UPDATE athletes SET structure = 'scappulift'"))
     assert _records(monde)[("BENCH PRESS", 3)]["weight"] == 135
 

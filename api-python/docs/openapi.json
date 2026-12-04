@@ -2184,7 +2184,7 @@
           "athletes"
         ],
         "summary": "Create Athlete",
-        "description": "Crée un athlète et son pointeur programme (coach-only).\n\nL'arbre d'entraînement n'est PAS créé ici : macro, bloc et semaines viennent\nensuite, par les routes de `routes_training_structure.py`. Les deux\nidentifiants sont frappés par `app/personnes/identifiants.py`.",
+        "description": "Crée un athlète et son pointeur programme (coach-only), dans la structure\nque le coach nomme — la première où il coache, s'il n'en nomme aucune.\n\nL'arbre d'entraînement n'est PAS créé ici : macro, bloc et semaines viennent\nensuite, par les routes de `routes_training_structure.py`. Les deux\nidentifiants sont frappés par `app/personnes/identifiants.py`.\n\nRaises:\n    ErreurMetier: `reserve_aux_coachs` (403) dans une structure où il ne\n        coache pas.",
         "operationId": "create_athlete_athletes_post",
         "requestBody": {
           "content": {
@@ -2370,7 +2370,7 @@
           "athletes"
         ],
         "summary": "List Athletes Annuaire",
-        "description": "Toutes les fiches de la structure, pour l'écran Admin (FRE-190).\n\nL'admin y réaffecte un coach, y voit qui est lié et qui suit qui : c'est\nl'annuaire, et c'est un acte d'administration — aucun lien ne le remplace.",
+        "description": "Toutes les fiches de la structure, pour l'écran Admin (FRE-190).\n\nL'admin y réaffecte un coach, y voit qui est lié et qui suit qui : c'est\nl'annuaire, et c'est un acte d'administration — aucun lien ne le remplace.\nL'admin d'une structure lit les fiches de la SIENNE ; toutes les structures\nà la fois, l'admin de la plateforme seul.\n\nRaises:\n    ErreurMetier: `reserve_aux_admins` (403).",
         "operationId": "list_athletes_annuaire_athletes_annuaire_get",
         "security": [
           {
@@ -3297,7 +3297,7 @@
           "users"
         ],
         "summary": "Set User Coach",
-        "description": "Promeut (isCoach=true → ligne `coaches`) ou rétrograde (false → delete) un coach.\n\nAdmin-only. Rétrograder, ou changer de structure, un coach encore retenu par\ndes athlètes, des programmes ou des compétitions est refusé, et le message\nnomme ce qui retient (`_REFERENCES_BLOQUANTES`).\n\nRaises:\n    ErreurMetier: `utilisateur_introuvable` (404), `structure_inconnue` (404),\n        `coach_encore_reference` (409).",
+        "description": "Fait de ce compte un coach d'une structure (isCoach=true), ou l'en retire (false).\n\nL'admin de la plateforme, ou l'admin de la structure NOMMÉE. Sans structure\n— admin de la plateforme seul — `true` garde celles qu'il a, `false` retire\nle rôle partout.\n\nUne structure S'AJOUTE à celles qu'il a. L'en retirer est refusé tant que\ndes athlètes, des programmes ou des compétitions l'y retiennent, et le\nmessage les nomme (`metier_roles.ce_qui_retient_le_coach`).\n\nRaises:\n    ErreurMetier: `structure_inconnue` (404), `reserve_aux_admins` (403),\n        `utilisateur_introuvable` (404), `coach_encore_reference` (409).",
         "operationId": "set_user_coach_users__uid__coach_put",
         "security": [
           {
@@ -3395,7 +3395,7 @@
           "users"
         ],
         "summary": "Set User Kine",
-        "description": "Promeut (isKine=true → ligne `kines`) ou rétrograde (false → delete) un kiné.\n\nAdmin-only. JUMEAU de `set_user_coach`, et c'est voulu (FRE-52) : les deux\nrôles sont une ligne dans une table d'extension de `users`. Toute divergence\nserait un piège le jour où les organisations (FRE-64) les fondront en une\nseule notion d'adhésion.\n\n⚠️ Le 409 tient à la FK RESTRICT sur `athletes.kine_uid` : sans lui,\nrétrograder un kiné détacherait ses suivis en silence. « Détache d'abord,\nrétrograde ensuite », et la base l'impose.\n\nRaises:\n    ErreurMetier: `utilisateur_introuvable` (404), `structure_inconnue` (404),\n        `kine_a_des_athletes` (409).",
+        "description": "Fait de ce compte un kiné d'une structure (isKine=true), ou l'en retire (false).\n\nJUMEAU de `set_user_coach`, et c'est voulu (FRE-52) : mêmes appelants, même\nsens de `structure`.\n\n⚠️ Le 409 : tant qu'il suit un athlète de la structure, il n'en est pas\nretiré — et la FK RESTRICT d'`athletes.kine_uid` garde la ligne `kines` tant\nqu'il en suit un où que ce soit. « Détache d'abord, retire ensuite ».\n\nRaises:\n    ErreurMetier: `structure_inconnue` (404), `reserve_aux_admins` (403),\n        `utilisateur_introuvable` (404), `kine_a_des_athletes` (409).",
         "operationId": "set_user_kine_users__uid__kine_put",
         "security": [
           {
@@ -3493,18 +3493,44 @@
           "users"
         ],
         "summary": "List Users",
-        "description": "Annuaire complet des utilisateurs (admin-only), avec les rôles dérivés.\n\nTout rôle qu'une route POSE se lit ici : sans lecture, l'admin ne pourrait ni\nvérifier ce qu'il a fait, ni savoir à qui il l'a fait.",
+        "description": "L'annuaire des comptes, avec les rôles dérivés.\n\nTous les comptes pour l'admin de la plateforme ; pour l'admin d'une\nstructure, ceux de la SIENNE (`?structure=`). Tout rôle qu'une route POSE se\nlit ici : sans lecture, l'admin ne pourrait ni vérifier ce qu'il a fait, ni\nsavoir à qui il l'a fait.\n\nRaises:\n    ErreurMetier: `reserve_aux_admins` (403).",
         "operationId": "list_users_users_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "structure",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Borne la liste à ceux qui ont un rôle ou une fiche dans cette structure ; absente = tous les comptes",
+              "title": "Structure"
+            },
+            "description": "Borne la liste à ceux qui ont un rôle ou une fiche dans cette structure ; absente = tous les comptes"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/UtilisateurLu"
                   },
-                  "type": "array",
                   "title": "Response List Users Users Get"
                 }
               }
@@ -3529,13 +3555,18 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
+        }
       }
     },
     "/users/{uid}/admin-structure": {
@@ -3544,7 +3575,7 @@
           "users"
         ],
         "summary": "Set User Admin Structure",
-        "description": "Donne ou retire l'administration d'UNE structure (FRE-265).\n\nAdmin de la plateforme seulement : administrer une structure ouvre le\nréglage de ses variantes de records, et rien de ce que garde l'Équipe.\n\nRaises:\n    ErreurMetier: `utilisateur_introuvable` (404), `structure_inconnue` (404).",
+        "description": "Donne ou retire l'administration d'UNE structure (FRE-265).\n\nAdmin de la plateforme seulement : administrer une structure, c'est\ncomposer son équipe et régler ses variantes de records.\n\nRaises:\n    ErreurMetier: `utilisateur_introuvable` (404), `structure_inconnue` (404).",
         "operationId": "set_user_admin_structure_users__uid__admin_structure_put",
         "security": [
           {
@@ -3579,6 +3610,94 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RoleAdminStructureEcrit"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authentifié, mais hors de son périmètre.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/structures/{slug}/equipe": {
+      "post": {
+        "tags": [
+          "structures"
+        ],
+        "summary": "Ajouter A L Equipe",
+        "description": "Ajoute à l'équipe de la structure le compte qui porte cet email, comme\ncoach ou comme kiné — en plus de ce qu'il est ailleurs.\n\nL'admin de la plateforme, ou celui de CETTE structure.\n\n⚠️ UN COMPTE EXISTANT, OU RIEN : la personne s'est déjà connectée une fois.\nOn n'invite pas une adresse.\n\nRaises:\n    ErreurMetier: `structure_inconnue` (404), `reserve_aux_admins` (403),\n        `utilisateur_introuvable` (404) — pas de compte à cette adresse.",
+        "operationId": "ajouter_a_l_equipe_structures__slug__equipe_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EquipeAjout"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UtilisateurLu"
                 }
               }
             }
@@ -12277,6 +12396,18 @@
             "type": "string",
             "maxLength": 200,
             "title": "Email"
+          },
+          "structure": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Structure"
           }
         },
         "additionalProperties": false,
@@ -15957,6 +16088,31 @@
         ],
         "title": "EnvoiOuvert",
         "description": "La vidéo annoncée, et l'adresse où le NAVIGATEUR dépose le fichier.\n\n⚠️ `urlEnvoi` vaut pour CE fichier seulement, et pour l'origine qui l'a\ndemandée : le fichier va droit au seau, il ne traverse pas brokkr."
+      },
+      "EquipeAjout": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Email"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "coach",
+              "kine"
+            ],
+            "title": "Role"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "email",
+          "role"
+        ],
+        "title": "EquipeAjout",
+        "description": "Corps de `POST /structures/{slug}/equipe` — qui ajouter, et à quel titre.\n\n⚠️ PAR SON EMAIL, celui de son compte : l'admin d'une structure ne lit pas\nl'annuaire des comptes, il nomme quelqu'un."
       },
       "Erreur": {
         "properties": {
@@ -24152,7 +24308,7 @@
           "isCoach"
         ],
         "title": "UserCoachSet",
-        "description": "Corps de `PUT /users/{uid}/coach` — promeut ou rétrograde un coach."
+        "description": "Corps de `PUT /users/{uid}/coach` — fait de ce compte un coach d'une\nstructure, ou l'en retire."
       },
       "UserKineSet": {
         "properties": {
@@ -24207,27 +24363,19 @@
             "type": "boolean",
             "title": "Isadmin"
           },
-          "coachStructure": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Coachstructure"
+          "coachStructures": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Coachstructures"
           },
-          "kineStructure": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Kinestructure"
+          "kineStructures": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Kinestructures"
           },
           "adminStructures": {
             "items": {
@@ -24254,10 +24402,12 @@
           "isCoach",
           "isKine",
           "isAdmin",
+          "coachStructures",
+          "kineStructures",
           "adminStructures"
         ],
         "title": "UtilisateurLu",
-        "description": "`GET /users` — l'annuaire des comptes, réservé à l'admin."
+        "description": "`GET /users` — l'annuaire des comptes : tous pour l'admin de la\nplateforme, ceux de SA structure pour l'admin d'une structure."
       },
       "ValidationError": {
         "properties": {

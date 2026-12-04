@@ -11,7 +11,8 @@ from app.socle import erreurs, observabilite
 from app.socle.config import settings
 from app.socle.logging_config import request_id_var, setup_logging
 from app.socle import routes_health
-from app.personnes import routes_athlete_profile, routes_athletes, routes_coach_profiles, routes_events, routes_users
+from app.personnes import (routes_athlete_profile, routes_athletes, routes_coach_profiles, routes_equipe,
+                           routes_events, routes_users)
 from app.entrainement import (routes_programs, routes_training_lines, routes_training_structure,
                               routes_variantes_comptees)
 from app.suivi import (routes_daily_logs, routes_douleurs, routes_guichet, routes_poids, routes_prs,
@@ -95,6 +96,7 @@ app.include_router(routes_goals.router)
 app.include_router(routes_prs.router)
 app.include_router(routes_athletes.router)
 app.include_router(routes_users.router)
+app.include_router(routes_equipe.router)
 # Les notifications push (28/09) : l'abonnement de l'appelant, et la clé publique.
 app.include_router(routes_push.router)
 app.include_router(routes_athlete_profile.router)

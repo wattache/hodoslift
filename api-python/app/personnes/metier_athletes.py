@@ -65,13 +65,14 @@ MINE_OWN_SQL = text(
 # ⚠️ VIDE, PAS CINQ CLÉS À ZÉRO (FRE-137). Un 1RM non renseigné n'a pas de clé,
 # et un PATCH partiel n'effacerait pas un zéro posé ici : il ne transporte que la
 # clé touchée. `pas_de_mesure_a_zero` le garde (`make invariants`).
-# ⚠️ LA FICHE NAÎT DANS LA STRUCTURE DU COACH QUI LA CRÉE (FRE-13), lue dans
-# `coaches` par la même instruction. Le `DEFAULT 'french-forge'` de la colonne ne
-# joue jamais ici — `test_la_fiche_nait_dans_la_structure_du_coach` le garde.
+# ⚠️ LA FICHE NAÎT DANS UNE STRUCTURE OÙ SON COACH COACHE (FRE-13) : celle qu'il
+# nomme, lue dans `coachs_de_structure` par la même instruction — aucune ligne
+# s'il n'y coache pas. Le `DEFAULT 'french-forge'` de la colonne ne joue jamais
+# ici — `test_la_fiche_nait_dans_la_structure_du_coach` le garde.
 CREATE_ATHLETE_SQL = text(
     "INSERT INTO athletes (legacy_id, first_name, email, coach_uid, current_one_rm, structure) "
-    "SELECT :legacy_id, :first_name, :email, :coach_uid, '{}', c.structure "
-    "FROM coaches c WHERE c.uid = :coach_uid "
+    "SELECT :legacy_id, :first_name, :email, :coach_uid, '{}', d.structure "
+    "FROM coachs_de_structure d WHERE d.uid = :coach_uid AND d.structure = :structure "
     "RETURNING id"
 )
 CREATE_PROGRAM_SQL = text(
@@ -184,11 +185,11 @@ NON_VU_SQL = text("""
 ATHLETE_UUID_SQL = text("SELECT id FROM athletes WHERE legacy_id = :legacy")
 COACH_EXISTS_SQL = text("SELECT 1 FROM coaches WHERE uid = :coach")
 # ⚠️ UN COACH DE LA MÊME STRUCTURE (FRE-13). La fiche et ses lignes gardent leur
-# structure : sous un coach d'une autre, elle n'apparaîtrait dans aucune de ses
-# listes. La fiche ne bouge pas ; c'est le coach qui doit être de chez elle.
+# structure : sous un coach qui n'y coache pas, elle n'apparaîtrait dans aucune
+# de ses listes. La fiche ne bouge pas ; c'est le coach qui doit être de chez elle.
 COACH_DE_LA_MEME_STRUCTURE_SQL = text(
-    "SELECT 1 FROM coaches c JOIN athletes a ON a.structure = c.structure "
-    "WHERE c.uid = :coach AND a.legacy_id = :legacy")
+    "SELECT 1 FROM coachs_de_structure d JOIN athletes a ON a.structure = d.structure "
+    "WHERE d.uid = :coach AND a.legacy_id = :legacy")
 REASSIGN_ATHLETE_SQL = text("UPDATE athletes SET coach_uid = :coach WHERE legacy_id = :legacy")
 PROGRAM_IDS_SQL = text("SELECT id FROM programs WHERE athlete_id = :athlete_uuid")
 REASSIGN_PROGRAMS_SQL = text("UPDATE programs SET coach_uid = :coach WHERE athlete_id = :athlete_uuid")
@@ -346,8 +347,10 @@ def set_kine(session, *, kine, legacy):
     return session.execute(SET_KINE_SQL, {"kine": kine, "legacy": legacy})
 
 
-def inserer_la_fiche(session, *, legacy_id, first_name, email, coach_uid):
-    return session.execute(CREATE_ATHLETE_SQL, {"legacy_id": legacy_id, "first_name": first_name, "email": email, "coach_uid": coach_uid}).first()
+def inserer_la_fiche(session, *, legacy_id, first_name, email, coach_uid, structure):
+    """La fiche créée, ou `None` si ce coach ne coache pas dans `structure`."""
+    return session.execute(CREATE_ATHLETE_SQL, {"legacy_id": legacy_id, "first_name": first_name, "email": email,
+                                                "coach_uid": coach_uid, "structure": structure}).first()
 
 
 def signalement_existe(session, *, legacy, jour):

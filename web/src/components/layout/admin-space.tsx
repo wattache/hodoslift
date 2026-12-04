@@ -1,8 +1,7 @@
 import { ListChecks, Shield, Users, type LucideIcon } from 'lucide-react';
-import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { NavLink, Outlet } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
-import { useMe } from '@/api/hooks/use-me';
 import { useStructure } from '@/api/hooks/use-structure-choisie';
 import { cn } from '@/lib/utils';
 
@@ -15,19 +14,13 @@ const ONGLETS: Onglet[] = [
   { to: '/admin/variantes', labelKey: 'adminEspace.variantes', icon: ListChecks },
 ];
 
-/** L'Équipe (rôles, accès support) reste à l'admin de la PLATEFORME ; l'admin
- *  d'une structure (FRE-265) n'a que ce que la structure règle. */
+/** Les deux onglets pour l'admin de la plateforme comme pour celui d'UNE
+ *  structure (FRE-265) : il compose son équipe et règle ses variantes. Ce que
+ *  brokkr garde à la plateforme, c'est `views/admin.tsx` qui ne le propose pas. */
 export function AdminSpace() {
   const { t } = useTranslation();
   const { courante } = useStructure();
-  const { data: me } = useMe();
-  const { pathname } = useLocation();
-  const plateforme = Boolean(me?.isAdmin);
-  const onglets = plateforme ? ONGLETS : ONGLETS.filter(o => o.to !== '/admin');
-
-  if (me && !plateforme && pathname.replace(/\/$/, '') === '/admin') {
-    return <Navigate to="/admin/variantes" replace />;
-  }
+  const onglets = ONGLETS;
 
   return (
     <div className="flex flex-col gap-4">

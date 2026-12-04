@@ -269,14 +269,13 @@ def list_competitions(
     with get_session() as session:
         comps = metier.recompose_all(session)
         structure_de = metier.structure_par_competition(session)
-        coache_dans = metier.structure_du_coach(session, uid=uid)
         # Celles où concourt un athlète que je coache — le meet partagé.
         mes_athletes_y_sont = metier.competitions_de_mes_athletes(session, uid)
-    admin = compte(uid).admin
+    qui = compte(uid)
     visibles = [
         c for c in comps
-        if admin
-        or (coache_dans is not None and structure_de.get(c["id"]) == coache_dans)
+        if qui.admin
+        or structure_de.get(c["id"]) in qui.coach_structures
         or uid in (c.get("participantUids") or [])
         or c["id"] in mes_athletes_y_sont
     ]

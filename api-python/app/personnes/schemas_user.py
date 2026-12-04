@@ -2,18 +2,19 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class UserCoachSet(BaseModel):
-    """Corps de `PUT /users/{uid}/coach` — promeut ou rétrograde un coach."""
+    """Corps de `PUT /users/{uid}/coach` — fait de ce compte un coach d'une
+    structure, ou l'en retire."""
 
     model_config = ConfigDict(extra="forbid")
 
     isCoach: bool
-    # La structure où il COACHE (FRE-13), choisie par l'admin. Absente = celle
-    # qu'il a déjà, ou French Forge pour une promotion : un serveur neuf comprend
-    # le contrat d'un écran d'admin sans structures.
+    # La structure où on l'AJOUTE, ou dont on le RETIRE (FRE-13). Absente — admin
+    # de la plateforme seul : `true` garde celles qu'il a (French Forge pour un
+    # rôle neuf), `false` retire le rôle partout.
     structure: str | None = Field(default=None, max_length=64)
 
 
@@ -31,8 +32,29 @@ class UserKineSet(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     isKine: bool
-    # Jumeau de `UserCoachSet.structure` (FRE-13) : la structure où il EXERCE.
+    # Jumeau de `UserCoachSet.structure` (FRE-13) : la structure où on l'ajoute,
+    # ou dont on le retire.
     structure: str | None = Field(default=None, max_length=64)
+
+
+class EquipeAjout(BaseModel):
+    """Corps de `POST /structures/{slug}/equipe` — qui ajouter, et à quel titre.
+
+    ⚠️ PAR SON EMAIL, celui de son compte : l'admin d'une structure ne lit pas
+    l'annuaire des comptes, il nomme quelqu'un.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(max_length=200)
+    role: Literal["coach", "kine"]
+
+    @field_validator("email")
+    @classmethod
+    def _une_adresse(cls, value: str) -> str:
+        if "@" not in value:
+            raise ValueError("email attendu")
+        return value
 
 
 # --------------------------------------------------------------------------- #
@@ -120,7 +142,8 @@ class MoiLu(BaseModel):
 
 
 class UtilisateurLu(BaseModel):
-    """`GET /users` — l'annuaire des comptes, réservé à l'admin."""
+    """`GET /users` — l'annuaire des comptes : tous pour l'admin de la
+    plateforme, ceux de SA structure pour l'admin d'une structure."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -130,10 +153,10 @@ class UtilisateurLu(BaseModel):
     isCoach: bool
     isKine: bool
     isAdmin: bool
-    # OÙ il coache, où il exerce (FRE-13) — le slug, `None` sans le rôle. Une
+    # OÙ il coache, où il exerce (FRE-13) — les slugs, vide sans le rôle. Une
     # route qui POSE une structure doit pouvoir la relire (cf. `list_users`).
-    coachStructure: str | None = None
-    kineStructure: str | None = None
+    coachStructures: list[str]
+    kineStructures: list[str]
     # Les structures que ce compte administre (FRE-265).
     adminStructures: list[str]
     # OÙ il a une fiche athlète (FRE-13) — plusieurs possibles, un compte pouvant

@@ -548,11 +548,16 @@ export interface paths {
         put?: never;
         /**
          * Create Athlete
-         * @description Crée un athlète et son pointeur programme (coach-only).
+         * @description Crée un athlète et son pointeur programme (coach-only), dans la structure
+         *     que le coach nomme — la première où il coache, s'il n'en nomme aucune.
          *
          *     L'arbre d'entraînement n'est PAS créé ici : macro, bloc et semaines viennent
          *     ensuite, par les routes de `routes_training_structure.py`. Les deux
          *     identifiants sont frappés par `app/personnes/identifiants.py`.
+         *
+         *     Raises:
+         *         ErreurMetier: `reserve_aux_coachs` (403) dans une structure où il ne
+         *             coache pas.
          */
         post: operations["create_athlete_athletes_post"];
         delete?: never;
@@ -631,6 +636,11 @@ export interface paths {
          *
          *     L'admin y réaffecte un coach, y voit qui est lié et qui suit qui : c'est
          *     l'annuaire, et c'est un acte d'administration — aucun lien ne le remplace.
+         *     L'admin d'une structure lit les fiches de la SIENNE ; toutes les structures
+         *     à la fois, l'admin de la plateforme seul.
+         *
+         *     Raises:
+         *         ErreurMetier: `reserve_aux_admins` (403).
          */
         get: operations["list_athletes_annuaire_athletes_annuaire_get"];
         put?: never;
@@ -919,15 +929,19 @@ export interface paths {
         get?: never;
         /**
          * Set User Coach
-         * @description Promeut (isCoach=true → ligne `coaches`) ou rétrograde (false → delete) un coach.
+         * @description Fait de ce compte un coach d'une structure (isCoach=true), ou l'en retire (false).
          *
-         *     Admin-only. Rétrograder, ou changer de structure, un coach encore retenu par
-         *     des athlètes, des programmes ou des compétitions est refusé, et le message
-         *     nomme ce qui retient (`_REFERENCES_BLOQUANTES`).
+         *     L'admin de la plateforme, ou l'admin de la structure NOMMÉE. Sans structure
+         *     — admin de la plateforme seul — `true` garde celles qu'il a, `false` retire
+         *     le rôle partout.
+         *
+         *     Une structure S'AJOUTE à celles qu'il a. L'en retirer est refusé tant que
+         *     des athlètes, des programmes ou des compétitions l'y retiennent, et le
+         *     message les nomme (`metier_roles.ce_qui_retient_le_coach`).
          *
          *     Raises:
-         *         ErreurMetier: `utilisateur_introuvable` (404), `structure_inconnue` (404),
-         *             `coach_encore_reference` (409).
+         *         ErreurMetier: `structure_inconnue` (404), `reserve_aux_admins` (403),
+         *             `utilisateur_introuvable` (404), `coach_encore_reference` (409).
          */
         put: operations["set_user_coach_users__uid__coach_put"];
         post?: never;
@@ -947,20 +961,18 @@ export interface paths {
         get?: never;
         /**
          * Set User Kine
-         * @description Promeut (isKine=true → ligne `kines`) ou rétrograde (false → delete) un kiné.
+         * @description Fait de ce compte un kiné d'une structure (isKine=true), ou l'en retire (false).
          *
-         *     Admin-only. JUMEAU de `set_user_coach`, et c'est voulu (FRE-52) : les deux
-         *     rôles sont une ligne dans une table d'extension de `users`. Toute divergence
-         *     serait un piège le jour où les organisations (FRE-64) les fondront en une
-         *     seule notion d'adhésion.
+         *     JUMEAU de `set_user_coach`, et c'est voulu (FRE-52) : mêmes appelants, même
+         *     sens de `structure`.
          *
-         *     ⚠️ Le 409 tient à la FK RESTRICT sur `athletes.kine_uid` : sans lui,
-         *     rétrograder un kiné détacherait ses suivis en silence. « Détache d'abord,
-         *     rétrograde ensuite », et la base l'impose.
+         *     ⚠️ Le 409 : tant qu'il suit un athlète de la structure, il n'en est pas
+         *     retiré — et la FK RESTRICT d'`athletes.kine_uid` garde la ligne `kines` tant
+         *     qu'il en suit un où que ce soit. « Détache d'abord, retire ensuite ».
          *
          *     Raises:
-         *         ErreurMetier: `utilisateur_introuvable` (404), `structure_inconnue` (404),
-         *             `kine_a_des_athletes` (409).
+         *         ErreurMetier: `structure_inconnue` (404), `reserve_aux_admins` (403),
+         *             `utilisateur_introuvable` (404), `kine_a_des_athletes` (409).
          */
         put: operations["set_user_kine_users__uid__kine_put"];
         post?: never;
@@ -979,10 +991,15 @@ export interface paths {
         };
         /**
          * List Users
-         * @description Annuaire complet des utilisateurs (admin-only), avec les rôles dérivés.
+         * @description L'annuaire des comptes, avec les rôles dérivés.
          *
-         *     Tout rôle qu'une route POSE se lit ici : sans lecture, l'admin ne pourrait ni
-         *     vérifier ce qu'il a fait, ni savoir à qui il l'a fait.
+         *     Tous les comptes pour l'admin de la plateforme ; pour l'admin d'une
+         *     structure, ceux de la SIENNE (`?structure=`). Tout rôle qu'une route POSE se
+         *     lit ici : sans lecture, l'admin ne pourrait ni vérifier ce qu'il a fait, ni
+         *     savoir à qui il l'a fait.
+         *
+         *     Raises:
+         *         ErreurMetier: `reserve_aux_admins` (403).
          */
         get: operations["list_users_users_get"];
         put?: never;
@@ -1005,14 +1022,44 @@ export interface paths {
          * Set User Admin Structure
          * @description Donne ou retire l'administration d'UNE structure (FRE-265).
          *
-         *     Admin de la plateforme seulement : administrer une structure ouvre le
-         *     réglage de ses variantes de records, et rien de ce que garde l'Équipe.
+         *     Admin de la plateforme seulement : administrer une structure, c'est
+         *     composer son équipe et régler ses variantes de records.
          *
          *     Raises:
          *         ErreurMetier: `utilisateur_introuvable` (404), `structure_inconnue` (404).
          */
         put: operations["set_user_admin_structure_users__uid__admin_structure_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/structures/{slug}/equipe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ajouter A L Equipe
+         * @description Ajoute à l'équipe de la structure le compte qui porte cet email, comme
+         *     coach ou comme kiné — en plus de ce qu'il est ailleurs.
+         *
+         *     L'admin de la plateforme, ou celui de CETTE structure.
+         *
+         *     ⚠️ UN COMPTE EXISTANT, OU RIEN : la personne s'est déjà connectée une fois.
+         *     On n'invite pas une adresse.
+         *
+         *     Raises:
+         *         ErreurMetier: `structure_inconnue` (404), `reserve_aux_admins` (403),
+         *             `utilisateur_introuvable` (404) — pas de compte à cette adresse.
+         */
+        post: operations["ajouter_a_l_equipe_structures__slug__equipe_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3092,6 +3139,8 @@ export interface components {
             firstName: string;
             /** Email */
             email: string;
+            /** Structure */
+            structure?: string | null;
         };
         /**
          * AthleteCree
@@ -4444,6 +4493,22 @@ export interface components {
             video: components["schemas"]["VideoLue"];
             /** Urlenvoi */
             urlEnvoi: string;
+        };
+        /**
+         * EquipeAjout
+         * @description Corps de `POST /structures/{slug}/equipe` — qui ajouter, et à quel titre.
+         *
+         *     ⚠️ PAR SON EMAIL, celui de son compte : l'admin d'une structure ne lit pas
+         *     l'annuaire des comptes, il nomme quelqu'un.
+         */
+        EquipeAjout: {
+            /** Email */
+            email: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "coach" | "kine";
         };
         /**
          * Erreur
@@ -7026,7 +7091,8 @@ export interface components {
         };
         /**
          * UserCoachSet
-         * @description Corps de `PUT /users/{uid}/coach` — promeut ou rétrograde un coach.
+         * @description Corps de `PUT /users/{uid}/coach` — fait de ce compte un coach d'une
+         *     structure, ou l'en retire.
          */
         UserCoachSet: {
             /** Iscoach */
@@ -7053,7 +7119,8 @@ export interface components {
         };
         /**
          * UtilisateurLu
-         * @description `GET /users` — l'annuaire des comptes, réservé à l'admin.
+         * @description `GET /users` — l'annuaire des comptes : tous pour l'admin de la
+         *     plateforme, ceux de SA structure pour l'admin d'une structure.
          */
         UtilisateurLu: {
             /** Uid */
@@ -7068,10 +7135,10 @@ export interface components {
             isKine: boolean;
             /** Isadmin */
             isAdmin: boolean;
-            /** Coachstructure */
-            coachStructure?: string | null;
-            /** Kinestructure */
-            kineStructure?: string | null;
+            /** Coachstructures */
+            coachStructures: string[];
+            /** Kinestructures */
+            kineStructures: string[];
             /** Adminstructures */
             adminStructures: string[];
             /**
@@ -9683,7 +9750,10 @@ export interface operations {
     };
     list_users_users_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Borne la liste à ceux qui ont un rôle ou une fiche dans cette structure ; absente = tous les comptes */
+                structure?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -9717,6 +9787,15 @@ export interface operations {
                     "application/json": components["schemas"]["Erreur"];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     set_user_admin_structure_users__uid__admin_structure_put: {
@@ -9741,6 +9820,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RoleAdminStructureEcrit"];
+                };
+            };
+            /** @description Jeton absent, expiré ou invalide. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Authentifié, mais hors de son périmètre. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ajouter_a_l_equipe_structures__slug__equipe_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EquipeAjout"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UtilisateurLu"];
                 };
             };
             /** @description Jeton absent, expiré ou invalide. */

@@ -91,8 +91,8 @@ def test_compte_a_tous_les_roles_a_la_fois(sql):
     sql.execute(text("INSERT INTO kines (uid) VALUES ('w')"))
     _athlete(sql, "ath-w", coach_uid="w", user_uid="w")
     qui = compte("w")
-    assert (qui.coach, qui.kine, qui.admin, qui.athlete_id, qui.coach_structure) == (
-        True, True, True, "ath-w", "french-forge")
+    assert (qui.coach, qui.kine, qui.admin, qui.athlete_id, qui.coach_structures, qui.kine_structures) == (
+        True, True, True, "ath-w", {"french-forge"}, {"french-forge"})
     assert qui.membre
     assert not PERSONNE.membre
 
@@ -411,7 +411,7 @@ def test_l_annuaire_des_comptes_porte_TOUS_ses_champs(auth_as, sql):
     body = auth_as(uid="boss").get("/users", headers=_AUTH).json()
     assert body, "l'annuaire est vide : ce test ne prouverait rien"
     assert set(body[0]) == {"uid", "email", "displayName", "isCoach", "isKine", "isAdmin",
-                            "coachStructure", "kineStructure", "athleteStructures", "adminStructures"}
+                            "coachStructures", "kineStructures", "athleteStructures", "adminStructures"}
 
 
 # --------------------------------------------------------------------------- #

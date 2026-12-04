@@ -598,6 +598,11 @@ type CoachProfile struct {
 	Langues   []string
 }
 
+type CoachsDeStructure struct {
+	Uid       string
+	Structure string
+}
+
 type Competition struct {
 	ID          pgtype.UUID
 	LegacyID    *string
@@ -695,6 +700,8 @@ type Compte struct {
 	KineStructure     *string
 	AthleteID         *string
 	AthleteStructures interface{}
+	CoachStructures   interface{}
+	KineStructures    interface{}
 }
 
 type DailyLog struct {
@@ -773,6 +780,11 @@ type KineNote struct {
 	ModifieLe pgtype.Timestamptz
 }
 
+type KinesDeStructure struct {
+	Uid       string
+	Structure string
+}
+
 type LibraryEntry struct {
 	ID          pgtype.UUID
 	Category    LibraryCategory
@@ -782,6 +794,7 @@ type LibraryEntry struct {
 	CreatedBy   *string
 	CreatedAt   pgtype.Timestamptz
 	Structure   string
+	Domaine     string
 }
 
 type LiensAthlete struct {
@@ -850,6 +863,8 @@ type SemainesLue struct {
 	AthleteWeightKg pgtype.Numeric
 	AthleteHeightCm pgtype.Numeric
 	SessionCount    int32
+	BlocKine        int32
+	NumeroKine      interface{}
 }
 
 type SeriesDeTravail struct {
@@ -1169,6 +1184,7 @@ type TrainingWeek struct {
 	EndDate         pgtype.Date
 	AthleteWeightKg pgtype.Numeric
 	AthleteHeightCm pgtype.Numeric
+	DebutDeBlocKine bool
 }
 
 type User struct {
@@ -1184,6 +1200,17 @@ type VariantesComptee struct {
 	Structure string
 	Mouvement string
 	Variante  string
+}
+
+type VideosDExercice struct {
+	ID        pgtype.UUID
+	Structure string
+	Categorie LibraryCategory
+	Exercice  string
+	Variantes []string
+	Url       string
+	CreePar   *string
+	CreeLe    pgtype.Timestamptz
 }
 
 type WeightCategory struct {

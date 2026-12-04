@@ -107,6 +107,9 @@ class AthleteCreate(BaseModel):
 
     firstName: str = Field(min_length=1, max_length=100)
     email: str = Field(max_length=200)
+    # OÙ la fiche naît : la structure que le coach regarde. Absente = la première
+    # où il coache.
+    structure: str | None = Field(default=None, max_length=64)
 
     @field_validator("firstName")
     @classmethod

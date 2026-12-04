@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, Clock, Crown, Dumbbell, Lock, Search, Shield, Stethoscope } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Clock, Crown, Dumbbell, Lock, Search, Shield, Stethoscope, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 
 import { useMe } from '@/api/hooks/use-me';
 import { useAnnuaireAthletes, useAccesSupport, useArchiverAthlete, useReassignCoach } from '@/api/hooks/use-athletes';
-import { useSetUserAdminStructure, useSetUserCoach, useSetUserKine, useUsers } from '@/api/hooks/use-users';
+import { useAjouterALEquipe, useSetUserAdminStructure, useSetUserCoach, useSetUserKine, useUsers } from '@/api/hooks/use-users';
 import { useStructure } from '@/api/hooks/use-structure-choisie';
-import type { AthleteAnnuaire, UserRow } from '@/api/types';
+import { ApiError } from '@/api/client';
+import type { AthleteAnnuaire, EquipeAjout, UserRow } from '@/api/types';
 import { Input } from '@/components/ui/input';
 import { useAthleteSelection } from '@/lib/athlete-selection';
 import { formatMoment } from '@/lib/dates-ui';
@@ -23,11 +24,18 @@ import { cn } from '@/lib/utils';
  *  et UNE fiche par personne où tout se règle — un interrupteur par rôle, le
  *  coach qui la suit, les athlètes qu'elle suit.
  *
- *  ⚠️ L'ADMIN ADMINISTRE LA STRUCTURE SÉLECTIONNÉE (FRE-13). Un rôle est lu et
- *  posé DANS cette structure (`coachStructure`, `kineStructure`, la fiche de
- *  `/athletes/annuaire?structure=`, bornée par brokkr) ; un coach d'une autre
- *  structure y apparaît sans rôle, avec la mention de là où il coache. Administrer SCAPPULIFT, c'est
+ *  ⚠️ L'ADMIN ADMINISTRE LA STRUCTURE SÉLECTIONNÉE (FRE-13). Un rôle est lu,
+ *  posé et retiré DANS cette structure (`coachStructures`, `kineStructures`, la
+ *  fiche de `/athletes/annuaire?structure=`, bornée par brokkr), en plus de
+ *  celles où la personne l'a déjà ; un coach d'une autre structure y apparaît
+ *  sans rôle, avec la mention de là où il coache. Administrer SCAPPULIFT, c'est
  *  d'abord y aller — par le menu de la barre latérale.
+ *
+ *  ⚠️ DEUX ADMINS, UN ÉCRAN. Celui de la PLATEFORME lit tous les comptes ; celui
+ *  d'UNE structure, ceux de la sienne, et y fait venir quelqu'un par son email
+ *  (`AjouterALEquipe`). La réaffectation, l'archivage, l'accès support et
+ *  l'administration d'une structure restent à la plateforme : brokkr les refuse
+ *  à l'autre, donc ils ne lui sont pas proposés.
  *
  *  ⚠️ LE RÔLE ATHLÈTE NE SE COMMUTE PAS ICI, et ce n'est pas un oubli : aucune
  *  route ne donne ni ne retire ce rôle à un compte. Une fiche naît par « Ajouter
@@ -52,9 +60,9 @@ interface Personne {
   kine: boolean;
   /** Admin de la structure regardée (FRE-265) — pas de la plateforme. */
   adminIci: boolean;
-  /** Le slug de la structure où il coache / exerce / s'entraîne, si ce n'est pas ici. */
-  coachAilleurs: string | null;
-  kineAilleurs: string | null;
+  /** Les structures où il coache / exerce / s'entraîne, en dehors d'ici. */
+  coachAilleurs: string[];
+  kineAilleurs: string[];
   athleteAilleurs: string[];
   fiche: AthleteAnnuaire | null;
 }
@@ -74,14 +82,17 @@ const aUnRole = (p: Personne) => Boolean(p.fiche || p.coach || p.kine);
  *  garder dedans les rendait « manquantes » dans les dépendances du `useMemo`
  *  qui filtre la liste. */
 const sansRoleNullePart = (p: Personne) =>
-  !aUnRole(p) && !p.coachAilleurs && !p.kineAilleurs && p.athleteAilleurs.length === 0;
+  !aUnRole(p) && p.coachAilleurs.length + p.kineAilleurs.length + p.athleteAilleurs.length === 0;
 
 export function AdminView() {
   const { t } = useTranslation();
   const { data: me } = useMe();
-  const isAdmin = !!me?.isAdmin;
+  const { courante } = useStructure();
+  const slug = courante?.slug;
+  const plateforme = !!me?.isAdmin;
+  const isAdmin = plateforme || !!courante?.isAdmin;
 
-  const { data: users = [], isLoading: usersLoading } = useUsers(isAdmin);
+  const { data: users = [], isLoading: usersLoading } = useUsers(isAdmin, plateforme ? undefined : slug);
   // L'annuaire : toutes les fiches de la structure, sept champs (FRE-190).
   const { data: athletes = [], isLoading: athletesLoading } = useAnnuaireAthletes(isAdmin);
   const setUserCoach = useSetUserCoach();
@@ -93,14 +104,13 @@ export function AdminView() {
   const { setSelectedId } = useAthleteSelection();
   const navigate = useNavigate();
 
-  const { courante } = useStructure();
-  const slug = courante?.slug;
   const nomDeStructure = (s: string) => me?.structures.find(x => x.slug === s)?.nom ?? s;
 
   const [filtre, setFiltre] = useState<Filtre>('equipe');
   const [recherche, setRecherche] = useState('');
   const [selection, setSelection] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [ajout, setAjout] = useState(false);
 
   const personnes = useMemo<Personne[]>(() => {
     const ficheDe = new Map<string, AthleteAnnuaire>();
@@ -109,11 +119,11 @@ export function AdminView() {
       const nom = nomDe(u);
       return {
         cle: u.uid, uid: u.uid, nom, email: u.email, initiales: initialesDe(nom), isAdmin: u.isAdmin,
-        coach: u.isCoach && (!slug || u.coachStructure === slug),
-        kine: u.isKine && (!slug || u.kineStructure === slug),
+        coach: slug ? u.coachStructures.includes(slug) : u.isCoach,
+        kine: slug ? u.kineStructures.includes(slug) : u.isKine,
         adminIci: Boolean(slug && u.adminStructures.includes(slug)),
-        coachAilleurs: u.isCoach && slug && u.coachStructure && u.coachStructure !== slug ? u.coachStructure : null,
-        kineAilleurs: u.isKine && slug && u.kineStructure && u.kineStructure !== slug ? u.kineStructure : null,
+        coachAilleurs: u.coachStructures.filter(x => x !== slug),
+        kineAilleurs: u.kineStructures.filter(x => x !== slug),
         athleteAilleurs: u.athleteStructures.filter(x => x !== slug),
         fiche: ficheDe.get(u.uid) ?? null,
       };
@@ -123,7 +133,7 @@ export function AdminView() {
       const nom = nomDeFiche(a);
       return {
         cle: `fiche:${a.id}`, uid: null, nom, email: a.email ?? '', initiales: initialesDe(nom), isAdmin: false,
-        coach: false, kine: false, adminIci: false, coachAilleurs: null, kineAilleurs: null, athleteAilleurs: [], fiche: a,
+        coach: false, kine: false, adminIci: false, coachAilleurs: [], kineAilleurs: [], athleteAilleurs: [], fiche: a,
       };
     });
     return [...comptes, ...sansCompte].sort((a, b) => a.nom.localeCompare(b.nom));
@@ -162,17 +172,18 @@ export function AdminView() {
   const onError = (e: unknown) =>
     toast.error(e instanceof Error ? e.message : t('misc.roleChangeFailed'));
 
+  // ⚠️ LA STRUCTURE REGARDÉE, POUR POSER COMME POUR RETIRER : la retirer d'ici
+  // ne touche pas à ce qu'il est ailleurs. Sans elle, brokkr retirerait le rôle
+  // PARTOUT — et le refuserait à l'admin d'une structure.
   const poserCoach = (uid: string, isCoach: boolean) => {
     setSavingId(uid);
-    setUserCoach.mutate({ uid, isCoach, structure: isCoach ? slug : undefined },
-      { onError, onSettled: () => setSavingId(null) });
+    setUserCoach.mutate({ uid, isCoach, structure: slug }, { onError, onSettled: () => setSavingId(null) });
   };
-  // Le retrait d'un kiné qui suit encore des athlètes rend 409 côté serveur
-  // (FK RESTRICT) : le message remonte tel quel — « détache d'abord ».
+  // Le retrait d'un kiné qui suit encore des athlètes de la structure rend 409 :
+  // le message remonte tel quel — « détache d'abord ».
   const poserKine = (uid: string, isKine: boolean) => {
     setSavingId(uid);
-    setUserKine.mutate({ uid, isKine, structure: isKine ? slug : undefined },
-      { onError, onSettled: () => setSavingId(null) });
+    setUserKine.mutate({ uid, isKine, structure: slug }, { onError, onSettled: () => setSavingId(null) });
   };
   const poserAdminIci = (uid: string, isAdmin: boolean) => {
     if (!slug) return;
@@ -206,12 +217,14 @@ export function AdminView() {
   const loading = usersLoading || athletesLoading;
   const isEmptyAdmin = !loading && (!isAdmin || (users.length === 0 && athletes.length === 0));
 
+  // « Sans rôle » : ceux qui n'en ont NULLE PART — l'admin d'une structure ne
+  // lit que les siens, il n'en verrait jamais aucun.
   const FILTRES: { id: Filtre; label: string }[] = [
     { id: 'equipe', label: t('admin.equipe') },
     { id: 'athletes', label: t('admin.athletes') },
     { id: 'coachs', label: t('admin.coachs') },
     { id: 'kines', label: t('admin.kines') },
-    { id: 'sans-role', label: t('admin.sansRole') },
+    ...(plateforme ? [{ id: 'sans-role' as const, label: t('admin.sansRole') }] : []),
   ];
 
   return (
@@ -227,10 +240,25 @@ export function AdminView() {
           serveur ne demande que `require_coach`, et il doit être disponible
           depuis toutes les vues. Ici, seulement ce qui est PROPRE à l'admin. */}
       <div className={cn('flex min-h-0 flex-col gap-3', selectionnee && 'hidden lg:flex')}>
-        <p className="font-mono text-[11px] text-muted-foreground">
-          {t('admin.inscrits', { count: users.length })}
-          <span className="hidden lg:inline"> · {t('admin.dansLEquipe', { count: compteurs.equipe })}</span>
-        </p>
+        <div className="flex min-h-11 items-center justify-between gap-2">
+          <p className="font-mono text-[11px] text-muted-foreground">
+            {t('admin.inscrits', { count: users.length })}
+            <span className="hidden lg:inline"> · {t('admin.dansLEquipe', { count: compteurs.equipe })}</span>
+          </p>
+          {/* Replié : la liste garde sa hauteur tant qu'on n'ajoute personne. */}
+          {isAdmin && slug && (
+            <button type="button" aria-expanded={ajout} onClick={() => setAjout(v => !v)}
+                    className={cn('flex h-11 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-sm transition-colors',
+                                  ajout ? 'border-gold bg-gold/10 text-gold' : 'border-border bg-card hover:border-gold')}>
+              <UserPlus className="h-4 w-4" aria-hidden /> {t('admin.ajouterOuvrir')}
+            </button>
+          )}
+        </div>
+
+        {ajout && isAdmin && slug && (
+          <AjouterALEquipe slug={slug} structure={nomDeStructure(slug)}
+                           onAjoute={uid => { setAjout(false); setRecherche(''); setFiltre('equipe'); setSelection(uid); }} />
+        )}
 
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -321,6 +349,7 @@ export function AdminView() {
             poserCoach={poserCoach}
             poserKine={poserKine}
             poserAdminIci={poserAdminIci}
+            plateforme={plateforme}
             structureIci={slug ? nomDeStructure(slug) : ''}
             reaffecter={reaffecter}
             support={support}
@@ -369,8 +398,8 @@ function LigneUtile({ p, nomDuCoach, nAthletes, nSuivis, nomDeStructure }: {
   if (p.coach) parts.push(t('admin.athletesSuivis', { count: nAthletes }));
   if (p.kine && nSuivis > 0) parts.push(t('admin.suivisKine', { count: nSuivis }));
   if (p.fiche) parts.push(t('admin.suiviPar', { coach: nomDuCoach(p.fiche.coachId) }));
-  if (p.coachAilleurs) parts.push(t('admin.coachChez', { structure: nomDeStructure(p.coachAilleurs) }));
-  if (p.kineAilleurs) parts.push(t('admin.kineChez', { structure: nomDeStructure(p.kineAilleurs) }));
+  for (const s of p.coachAilleurs) parts.push(t('admin.coachChez', { structure: nomDeStructure(s) }));
+  for (const s of p.kineAilleurs) parts.push(t('admin.kineChez', { structure: nomDeStructure(s) }));
   for (const s of p.athleteAilleurs) parts.push(t('admin.athleteChez', { structure: nomDeStructure(s) }));
   return <>{parts.length ? parts.join(' · ') : p.email || t('admin.sansRoleIci')}</>;
 }
@@ -395,12 +424,72 @@ function Interrupteur({ checked, disabled, onChange, label }: {
   );
 }
 
-function Fiche({ p, coachs, athletes, suivis, occupe, nomDeStructure, onRetour, onOuvrir, poserCoach, poserKine, poserAdminIci, structureIci, reaffecter, support, archiver }: {
+/** Faire venir quelqu'un dans l'équipe de la structure regardée, par l'email de
+ *  son compte — comme on ajoute quelqu'un à un projet. Il garde ce qu'il est
+ *  dans les autres structures.
+ *
+ *  ⚠️ UN COMPTE EXISTANT, OU RIEN : brokkr n'invite pas une adresse. Le refus se
+ *  dit ici, avec ce qu'il reste à faire — que la personne se connecte une fois. */
+function AjouterALEquipe({ slug, structure, onAjoute }: {
+  slug: string; structure: string; onAjoute: (uid: string) => void;
+}) {
+  const { t } = useTranslation();
+  const ajouter = useAjouterALEquipe();
+  const [email, setEmail] = useState('');
+  const [role, setRole] = useState<EquipeAjout['role']>('coach');
+  const valide = email.includes('@');
+
+  const envoyer = () => {
+    if (!valide || ajouter.isPending) return;
+    ajouter.mutate({ structure: slug, email: email.trim(), role }, {
+      onSuccess: u => {
+        const nom = nomDe(u);
+        toast.success(role === 'coach' ? t('admin.ajouteCoach', { nom, structure }) : t('admin.ajouteKine', { nom, structure }));
+        setEmail('');
+        onAjoute(u.uid);
+      },
+      onError: e => toast.error(
+        e instanceof ApiError && e.code === 'utilisateur_introuvable' ? t('admin.ajouterPasDeCompte')
+          : e instanceof Error ? e.message : t('misc.roleChangeFailed')),
+    });
+  };
+
+  const champ = 'h-11 rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-gold';
+  return (
+    <form aria-label={t('admin.ajouterTitre', { structure })} onSubmit={e => { e.preventDefault(); envoyer(); }}
+          className="flex flex-col gap-2 rounded-xl border border-border bg-card p-3">
+      <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+        {t('admin.ajouterTitre', { structure })}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Input type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="off" autoFocus
+               placeholder={t('admin.ajouterEmail')} aria-label={t('admin.ajouterEmail')}
+               className="h-11 min-w-0 flex-[1_1_12rem] text-sm" />
+        <select value={role} onChange={e => setRole(e.target.value as EquipeAjout['role'])}
+                aria-label={t('admin.ajouterRole')} className={champ}>
+          <option value="coach">{t('admin.coach')}</option>
+          <option value="kine">{t('admin.kine')}</option>
+        </select>
+        <button type="submit" disabled={!valide || ajouter.isPending}
+                className={cn('h-11 rounded-lg border border-gold/60 bg-gold/10 px-4 text-sm font-medium hover:bg-gold/20',
+                              (!valide || ajouter.isPending) && 'cursor-not-allowed opacity-50')}>
+          {t('admin.ajouterAction')}
+        </button>
+      </div>
+      <p className="text-xs text-muted-foreground">{t('admin.ajouterAide')}</p>
+    </form>
+  );
+}
+
+function Fiche({ p, coachs, athletes, suivis, occupe, nomDeStructure, onRetour, onOuvrir, poserCoach, poserKine, poserAdminIci, plateforme, structureIci, reaffecter, support, archiver }: {
   p: Personne; coachs: Personne[]; athletes: Personne[]; suivis: Personne[]; occupe: boolean;
   nomDeStructure: (s: string) => string;
   onRetour: () => void; onOuvrir: (cle: string) => void;
   poserCoach: (uid: string, v: boolean) => void; poserKine: (uid: string, v: boolean) => void;
   poserAdminIci: (uid: string, v: boolean) => void; structureIci: string;
+  /** Admin de la PLATEFORME : la réaffectation, l'archivage, l'accès support et
+   *  l'administration d'une structure, que brokkr refuse à l'admin d'une structure. */
+  plateforme: boolean;
   reaffecter: (athleteId: string, coachUid: string) => void;
   support: (athleteId: string, ouvrir: boolean) => void;
   archiver: (athleteId: string, archive: boolean) => void;
@@ -455,7 +544,7 @@ function Fiche({ p, coachs, athletes, suivis, occupe, nomDeStructure, onRetour, 
               <span className="text-sm font-medium">{t('admin.coach')}</span>
               <span className="text-xs text-muted-foreground">
                 {coachVerrouille ? t('admin.compteAdminNonRetirable')
-                  : p.coachAilleurs ? t('admin.coachChez', { structure: nomDeStructure(p.coachAilleurs) })
+                  : p.coachAilleurs.length ? p.coachAilleurs.map(x => t('admin.coachChez', { structure: nomDeStructure(x) })).join(' · ')
                   : sansCompte ? t('admin.sansCompte') : t('admin.coachSousTitre')}
               </span>
             </span>
@@ -473,14 +562,14 @@ function Fiche({ p, coachs, athletes, suivis, occupe, nomDeStructure, onRetour, 
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="text-sm font-medium">{t('admin.kine')}</span>
               <span className="text-xs text-muted-foreground">
-                {p.kineAilleurs ? t('admin.kineChez', { structure: nomDeStructure(p.kineAilleurs) })
+                {p.kineAilleurs.length ? p.kineAilleurs.map(x => t('admin.kineChez', { structure: nomDeStructure(x) })).join(' · ')
                   : sansCompte ? t('admin.sansCompte') : t('admin.kineSousTitre')}
               </span>
             </span>
             <Interrupteur checked={p.kine} disabled={sansCompte || occupe} label={t('admin.kine')}
                           onChange={v => p.uid && poserKine(p.uid, v)} />
           </li>
-          <li className={ligne}>
+          {plateforme && <li className={ligne}>
             <span className={cn(icone, 'bg-muted text-foreground')}><Shield className="h-4 w-4" /></span>
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="text-sm font-medium">{t('admin.adminIci', { structure: structureIci })}</span>
@@ -492,11 +581,11 @@ function Fiche({ p, coachs, athletes, suivis, occupe, nomDeStructure, onRetour, 
             <Interrupteur checked={p.isAdmin || p.adminIci} disabled={p.isAdmin || sansCompte || occupe}
                           label={t('admin.adminIci', { structure: structureIci })}
                           onChange={v => p.uid && poserAdminIci(p.uid, v)} />
-          </li>
+          </li>}
         </ul>
       </section>
 
-      {p.fiche && (
+      {plateforme && p.fiche && (
         <section className="flex flex-col gap-2">
           <h3 className={titre}>{t('admin.coach')}</h3>
           <div className="flex flex-col gap-2 rounded-xl border border-border bg-card p-3">
@@ -514,7 +603,7 @@ function Fiche({ p, coachs, athletes, suivis, occupe, nomDeStructure, onRetour, 
 
       {/* L'ARCHIVAGE : une fiche archivée disparaît de tous les sélecteurs, y compris
           celui de l'athlète coach de lui-même. L'admin la voit et la rouvre ici. */}
-      {p.fiche && (
+      {plateforme && p.fiche && (
         <section className="flex flex-col gap-2">
           <h3 className={titre}>{t('admin.archivage')}</h3>
           <div className="flex flex-col gap-2 rounded-xl border border-border bg-card p-3">
@@ -541,7 +630,7 @@ function Fiche({ p, coachs, athletes, suivis, occupe, nomDeStructure, onRetour, 
 
       {/* L'ACCÈS SUPPORT (FRE-202) : un accès daté à CETTE fiche, avec les droits du
           coach et du kiné. Un lien qu'on prend, pas un rôle qu'on a. */}
-      {p.fiche && (
+      {plateforme && p.fiche && (
         <section className="flex flex-col gap-2">
           <h3 className={titre}>{t('admin.accesSupport')}</h3>
           <div className="flex flex-col gap-2 rounded-xl border border-border bg-card p-3">

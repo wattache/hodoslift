@@ -2,8 +2,9 @@
 
   - GET /athletes/mine : ceux que l'appelant gère (coach_uid = uid) ou EST
     (user_uid = uid), admin compris. Champs COMPLETS, PII de compte incluse.
-  - GET /athletes/annuaire : toutes les fiches, pour l'écran Admin — admin seul,
-    sept champs, ni programme ni mesure.
+  - GET /athletes/annuaire : toutes les fiches, pour l'écran Admin — l'admin de
+    la plateforme, ou celui d'une structure pour les siennes ; sept champs, ni
+    programme ni mesure.
   - GET /athletes/suivis : les athlètes suivis par le kiné appelant, SANS email
     ni linkedUserId.
 
@@ -20,7 +21,8 @@ from fastapi import APIRouter, Depends, Query, status
 from app.socle.erreurs import erreurs
 from app.socle.audit import log_write
 from app.socle.auth import verify_token
-from app.socle.authz import compte, require_admin, require_coach
+from app.socle.authz import compte, exiger_admin_de_structure, require_admin, require_coach
+from app.socle.structures import premiere_de
 from app.socle.db import get_session
 from app.personnes.identifiants import nouvel_identifiant
 from app.personnes.schemas_athlete_profile import (AccesSupportDemande, AthleteArchive, AthleteCoachReassign,
@@ -39,19 +41,28 @@ router = APIRouter(prefix="/athletes", tags=["athletes"])
 
 @router.post("", response_model=AthleteCree, responses=erreurs(401, 403))
 def create_athlete(payload: AthleteCreate, claims: dict = Depends(require_coach)) -> dict:
-    """Crée un athlète et son pointeur programme (coach-only).
+    """Crée un athlète et son pointeur programme (coach-only), dans la structure
+    que le coach nomme — la première où il coache, s'il n'en nomme aucune.
 
     L'arbre d'entraînement n'est PAS créé ici : macro, bloc et semaines viennent
     ensuite, par les routes de `routes_training_structure.py`. Les deux
     identifiants sont frappés par `app/personnes/identifiants.py`.
+
+    Raises:
+        ErreurMetier: `reserve_aux_coachs` (403) dans une structure où il ne
+            coache pas.
     """
     uid = claims["uid"]
     legacy_id = nouvel_identifiant()
     program_id = nouvel_identifiant()
 
     with get_session() as session:
+        ou = payload.structure or premiere_de(compte(uid, session).coach_structures)
         row = metier.inserer_la_fiche(session, legacy_id=legacy_id, first_name=payload.firstName,
-                                      email=payload.email, coach_uid=uid)
+                                      email=payload.email, coach_uid=uid, structure=ou)
+        if row is None:
+            raise ErreurMetier("reserve_aux_coachs", status.HTTP_403_FORBIDDEN,
+                               "on ne crée une fiche que dans une structure où l'on coache")
         athlete_uuid = row[0]
         metier.create_program(session, program_id=program_id, coach_uid=uid, athlete_uuid=athlete_uuid)
 
@@ -151,7 +162,7 @@ def list_my_athletes(
 
 @router.get("/annuaire", response_model=list[AthleteAnnuaire], responses=erreurs(401, 403))
 def list_athletes_annuaire(
-    claims: dict = Depends(require_admin),
+    claims: dict = Depends(verify_token),
     structure: str | None = Query(default=None, max_length=64,
                                   description="Borne la liste à une structure (FRE-13) ; absente = toutes"),
 ) -> list:
@@ -159,8 +170,14 @@ def list_athletes_annuaire(
 
     L'admin y réaffecte un coach, y voit qui est lié et qui suit qui : c'est
     l'annuaire, et c'est un acte d'administration — aucun lien ne le remplace.
+    L'admin d'une structure lit les fiches de la SIENNE ; toutes les structures
+    à la fois, l'admin de la plateforme seul.
+
+    Raises:
+        ErreurMetier: `reserve_aux_admins` (403).
     """
     with get_session() as session:
+        exiger_admin_de_structure(claims["uid"], structure, session)
         return metier.annuaire(session, uid=claims["uid"], structure=structure)
 
 

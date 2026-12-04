@@ -3,21 +3,30 @@ import { BROKKR, COACH_ATHLETE, colonne, jeton, seConnecter } from './aides';
 
 /** DEUX STRUCTURES, UN COMPTE — FRE-13, par le vrai chemin.
  *
- *  Le cas de Nico : coach chez SCAPPULIFT, athlète chez French Forge. On le
- *  fabrique avec le coach-athlète du harnais, le temps de la spec — sa ligne
- *  `coaches` passe SCAPPULIFT, sa fiche (« Double E2E ») reste French Forge.
+ *  Le cas de Nico : coach chez SCAPPULIFT, athlète chez French Forge sous un
+ *  autre coach. On le fabrique avec le coach-athlète du harnais, le temps de la
+ *  spec — il coache chez SCAPPULIFT SEULE, et sa fiche (« Double E2E ») reste
+ *  French Forge, confiée au coach E2E : une fiche est dans une structure où son
+ *  coach coache (`fiche_dans_une_structure_de_son_coach`).
  *
  *  ⚠️ CE QUE LE DEV-MOCK NE PEUT PAS PROUVER : que le front ENVOIE la structure,
  *  et que brokkr BORNE la liste avec. Le mock filtre lui-même ; ici, si le
  *  `?structure=` se perdait en route, sa fiche French Forge apparaîtrait chez
  *  SCAPPULIFT.
  *
- *  ⚠️ LA LIGNE EST REMISE, MÊME EN ÉCHEC (`afterEach`) : les autres specs du
- *  coach-athlète le veulent coach French Forge, et `fiche_dans_la_structure_de_
- *  son_coach` (make invariants) le veut aussi. */
+ *  ⚠️ TOUT EST REMIS, MÊME EN ÉCHEC (`afterEach`) : les autres specs du
+ *  coach-athlète le veulent coach French Forge, et coach de sa propre fiche. */
 
-const coacheDans = (structure: string) =>
-  colonne(`UPDATE coaches SET structure = '${structure}' WHERE uid = 'e2e-coach-athlete' RETURNING structure`);
+const coacheDans = (structure: 'scappulift' | 'french-forge') => {
+  const coachDeSaFiche = structure === 'french-forge' ? 'e2e-coach-athlete' : 'e2e-coach';
+  // L'ordre compte : la clé refuse de retirer une structure où il lui reste
+  // une fiche, et d'y poser une fiche avant qu'il y coache.
+  const confier = `UPDATE athletes SET coach_uid = '${coachDeSaFiche}' WHERE legacy_id = 'e2e-double';
+                   UPDATE programs SET coach_uid = '${coachDeSaFiche}' WHERE id = 'e2e-program-double'`;
+  const venir = `INSERT INTO coachs_de_structure (uid, structure) VALUES ('e2e-coach-athlete', '${structure}') ON CONFLICT DO NOTHING`;
+  const quitter = `DELETE FROM coachs_de_structure WHERE uid = 'e2e-coach-athlete' AND structure <> '${structure}'`;
+  colonne(`${venir}; ${confier}; ${quitter}`);
+};
 
 const ENTREE = 'E2E LEVER SCAPPULIFT';
 

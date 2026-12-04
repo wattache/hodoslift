@@ -918,13 +918,13 @@ export const mockWeightCategories: WeightCategories = {
 
 export const mockUsers: UserRow[] = [
   { uid: 'mock-coach', email: 'coach@frenchforge.dev', displayName: 'Coach Démo', isCoach: true, isKine: true, isAdmin: true,
-    coachStructure: 'french-forge', kineStructure: 'french-forge', athleteStructures: ['french-forge'], adminStructures: [] },
+    coachStructures: ['french-forge'], kineStructures: ['french-forge'], athleteStructures: ['french-forge'], adminStructures: [] },
   { uid: 'other-coach', email: 'autre@frenchforge.dev', displayName: 'Autre Coach', isCoach: true, isKine: false, isAdmin: false,
-    coachStructure: 'french-forge', athleteStructures: [], adminStructures: [] },
+    coachStructures: ['french-forge'], kineStructures: [], athleteStructures: [], adminStructures: [] },
   { uid: 'mock-kine', email: 'kine@frenchforge.dev', displayName: 'Kiné Démo', isCoach: false, isKine: true, isAdmin: false,
-    kineStructure: 'french-forge', athleteStructures: [], adminStructures: [] },
+    coachStructures: [], kineStructures: ['french-forge'], athleteStructures: [], adminStructures: [] },
   { uid: 'user-1', email: 'lea@frenchforge.dev', displayName: 'Léa Martin', isCoach: false, isKine: false, isAdmin: false,
-    athleteStructures: ['french-forge'], adminStructures: [] },
+    coachStructures: [], kineStructures: [], athleteStructures: ['french-forge'], adminStructures: [] },
 ];
 
 export const mockTracking: TrackingResponse = {
