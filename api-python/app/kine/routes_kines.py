@@ -8,11 +8,11 @@ suivis : « qui est suivi par un kiné » est une information de santé, servie 
 `/athletes/mine` au seul coach concerné (cf. `_MINE_*_SQL`).
 """
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy import text
 
 from app.socle.erreurs import erreurs
-from app.socle.authz import require_coach
+from app.socle.authz import porte_un_lien, require_coach
 from app.socle.db import get_session
 from app.kine.schemas_kine import KineLu
 
@@ -37,12 +37,39 @@ _LIST_KINES_SQL = text(
     """
 )
 
+# ⚠️ POUR UNE FICHE, ON PROPOSE LES KINÉS DE SA STRUCTURE — à l'admin comme aux
+# autres : la liste par appelant ci-dessus offre à l'admin tous les kinés, et au
+# coach de deux structures ceux de l'autre. Elle ne sert plus qu'au front qui
+# ne nomme pas la fiche. Le kiné déjà attitré reste proposé, d'où qu'il vienne :
+# le sélecteur doit pouvoir le montrer. Qui ne coache pas la fiche reçoit une
+# liste vide.
+_KINES_POUR_UNE_FICHE_SQL = text(
+    f"""
+    SELECT k.uid, u.display_name, u.email
+    FROM athletes a
+    JOIN kines k ON k.uid = a.kine_uid
+                 OR EXISTS(SELECT 1 FROM kines_de_structure ou
+                            WHERE ou.uid = k.uid AND ou.structure = a.structure)
+    JOIN users u ON u.uid = k.uid
+    WHERE a.legacy_id = :athlete AND {porte_un_lien('coach')}
+    ORDER BY u.display_name, u.email
+    """
+)
+
 
 @router.get("", response_model=list[KineLu], responses=erreurs(401, 403))
-def list_kines(claims: dict = Depends(require_coach)) -> list:
+def list_kines(
+    athlete: str | None = Query(
+        default=None, max_length=128,
+        description="La fiche à confier (`legacy_id`) : la liste se borne aux kinés de SA structure"),
+    claims: dict = Depends(require_coach),
+) -> list:
     """Les kinés déclarés, pour le sélecteur d'affectation du coach."""
     with get_session() as session:
-        rows = session.execute(_LIST_KINES_SQL, {"uid": claims["uid"]}).mappings().all()
+        rows = session.execute(
+            _KINES_POUR_UNE_FICHE_SQL if athlete else _LIST_KINES_SQL,
+            {"uid": claims["uid"], "athlete": athlete} if athlete else {"uid": claims["uid"]},
+        ).mappings().all()
     return [
         {"uid": r["uid"], "displayName": r["display_name"], "email": r["email"]}
         for r in rows

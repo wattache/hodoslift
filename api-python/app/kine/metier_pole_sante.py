@@ -4,8 +4,10 @@
 kiné garde ses accès, l'athlète peut encore lui signaler. Seule la liste où la
 fiche paraît change.
 
-⚠️ LE LIEN, PAS LE RÔLE : les patients de l'appelant sont ceux dont il porte le
-lien `kine`. Qui n'est le kiné de personne reçoit une liste vide.
+⚠️ SES PATIENTS SONT CEUX DONT IL EST LE KINÉ ATTITRÉ (`kine_uid`), et rien
+d'autre. Un accès support ouvre le lien `kine` sur une fiche sans faire de son
+porteur le kiné : la fiche d'un autre praticien paraîtrait dans sa liste. Qui
+n'est le kiné de personne reçoit une liste vide.
 """
 
 from fastapi import status
@@ -13,7 +15,6 @@ from sqlalchemy import text
 
 from app.entrainement.records import TRACE_ARBRE, travail_note_sans_ressenti
 from app.personnes import metier_roles
-from app.socle.authz import porte_un_lien
 from app.socle.erreurs import ErreurMetier
 
 # LES PATIENTS — une requête, quel que soit leur nombre.
@@ -67,17 +68,16 @@ _PATIENTS_SQL = text(f"""
                    WHERE s.week_id = sem.id AND x.kind = 'rehab' AND x.name IS NOT NULL
                    GROUP BY s.id) q
       ) k ON true
-     WHERE {porte_un_lien('kine')}
-       -- Un accès support ouvre le lien `kine` sur une fiche SANS kiné : ce
-       -- n'est pas un patient, il n'y a aucun suivi à ranger.
-       AND a.kine_uid IS NOT NULL
+     WHERE a.kine_uid = :uid
+       -- `:structure` NULL = toutes. Un FILTRE de vue, comme `/athletes/suivis`.
+       AND (CAST(:structure AS text) IS NULL OR a.structure = :structure)
        AND a.archive_le IS NULL
      ORDER BY dl.log_date DESC NULLS LAST, dl.intensite DESC NULLS LAST,
               a.first_name, a.last_name, a.legacy_id
 """)
 
 
-def patients(session, *, uid: str) -> list[dict]:
+def patients(session, *, uid: str, structure: str | None) -> list[dict]:
     """Les patients de l'appelant, au contrat `Patient`."""
     return [{
         "athleteId": r["legacy_id"],
@@ -90,7 +90,7 @@ def patients(session, *, uid: str) -> list[dict]:
         },
         # ⚠️ ZÉRO SÉANCE PRÉVUE N'EST PAS « 0 sur 0 » : c'est l'absence.
         "seancesKine": {"faites": r["faites"], "prevues": r["prevues"]} if r["prevues"] else None,
-    } for r in session.execute(_PATIENTS_SQL, {"uid": uid}).mappings().all()]
+    } for r in session.execute(_PATIENTS_SQL, {"uid": uid, "structure": structure}).mappings().all()]
 
 
 # ⚠️ `coalesce(…, clock_timestamp())` : ranger deux fois garde la PREMIÈRE date —

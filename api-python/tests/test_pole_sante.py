@@ -75,8 +75,8 @@ def _noter(pg, seance: str, *, kine: int, semaine: int = 1, squat: bool = False)
         {"l": f"w{semaine}-{seance}", "k": kine, "squat": squat})
 
 
-def _patients(uid: str = "kine-1") -> dict[str, dict]:
-    r = client_de(uid).get("/pole-sante/patients")
+def _patients(uid: str = "kine-1", structure: str | None = None) -> dict[str, dict]:
+    r = client_de(uid).get("/pole-sante/patients", params={"structure": structure} if structure else None)
     assert r.status_code == 200, r.text
     return {p["athleteId"]: p for p in r.json()}
 
@@ -90,12 +90,54 @@ def test_le_patient_porte_TOUS_ses_champs(monde):
         "athleteId", "firstName", "lastName", "programId", "suiviTermineLe", "douleur", "seancesKine"}
 
 
-def test_les_patients_sont_ceux_du_LIEN_pas_du_role(monde):
+def test_les_patients_sont_ceux_dont_il_est_LE_kine_pas_du_role(monde):
     """`kine-2` est un kiné déclaré, et ne suit personne ici ; le coach de Léa
     n'est pas son kiné."""
     assert set(_patients("kine-1")) == {"leg-1", "leg-2"}
     assert _patients("kine-2") == {}
     assert _patients("coach-1") == {}
+
+
+def test_un_acces_support_ne_fait_pas_un_patient(monde):
+    """L'admin qui s'ouvre un accès support sur la fiche de Léa la LIT comme son
+    kiné — c'est le support. Elle reste la patiente de `kine-1`, pas la sienne."""
+    monde.execute(text("INSERT INTO users (uid, email, display_name, is_admin) "
+                       "VALUES ('admin-1', 'adm@x.fr', 'Admin', true)"))
+    monde.execute(text("INSERT INTO acces_support (uid, athlete_id, fin) "
+                       "SELECT 'admin-1', id, now() + interval '1 day' FROM athletes WHERE legacy_id = 'leg-1'"))
+    assert client_de("admin-1").get("/athletes/leg-1/douleurs").status_code == 200
+    assert _patients("admin-1") == {}
+    assert set(_patients("kine-1")) == {"leg-1", "leg-2"}
+
+
+def _hugo_passe_ailleurs(pg) -> None:
+    """Hugo (`leg-2`) change de structure avec son coach ; `kine-1` reste son kiné."""
+    pg.execute(text("INSERT INTO coachs_de_structure (uid, structure) VALUES ('coach-1', 'ailleurs')"))
+    pg.execute(text("UPDATE athletes SET structure = 'ailleurs' WHERE legacy_id = 'leg-2'"))
+
+
+def test_les_patients_se_bornent_a_la_structure_demandee(monde):
+    _hugo_passe_ailleurs(monde)
+    assert set(_patients(structure="french-forge")) == {"leg-1"}
+    assert set(_patients(structure="ailleurs")) == {"leg-2"}
+    assert set(_patients()) == {"leg-1", "leg-2"}
+
+
+def test_les_signalements_se_bornent_a_la_structure_demandee(monde):
+    _hugo_passe_ailleurs(monde)
+    jour = monde.execute(text("SELECT current_date")).scalar().isoformat()
+    for uid, fiche in (("ath-1", "leg-1"), ("ath-2", "leg-2")):
+        d = client_de(uid).post(f"/athletes/{fiche}/douleurs",
+                                json={"nom": "Mon épaule", "zones": ["deltoids:droite"]}).json()["id"]
+        assert client_de(uid).put(f"/athletes/{fiche}/douleurs/{d}/logs/{jour}",
+                                  json={"intensite": 5}).status_code == 200
+
+    def lus(structure=None):
+        r = client_de("kine-1").get("/athletes/signalements", params={"structure": structure} if structure else None)
+        return sorted(s["athleteId"] for s in r.json())
+    assert lus("french-forge") == ["leg-1"]
+    assert lus("ailleurs") == ["leg-2"]
+    assert lus() == ["leg-1", "leg-2"]
 
 
 def test_une_seance_kine_compte_quand_TOUS_ses_exercices_sont_faits(monde):
@@ -283,3 +325,30 @@ def test_l_athlete_choisit_il_ne_CHANGE_pas(monde):
     r = ath.put("/athletes/leg-3/kine-choisi", json={"kineUid": "kine-2"})
     assert (r.status_code, r.json()["code"]) == (409, "kine_deja_attitre")
     assert _kine_de(monde, "leg-3") == "kine-1"
+
+
+# --------------------------------------------------------------------------- #
+# 4. Le sélecteur « Suivi kiné » du coach : les kinés de la structure DE LA FICHE
+# --------------------------------------------------------------------------- #
+
+def _kines(uid: str, fiche: str | None = None) -> list[str]:
+    r = client_de(uid).get("/kines", params={"athlete": fiche} if fiche else None)
+    assert r.status_code == 200, r.text
+    return sorted(k["uid"] for k in r.json())
+
+
+def test_pour_une_fiche_on_propose_les_kines_de_SA_structure_meme_a_l_admin(monde):
+    """L'admin de la plateforme voit tous les kinés déclarés ; pour la fiche de
+    Léa (french-forge), seul celui de french-forge se propose."""
+    monde.execute(text("UPDATE users SET is_admin = true WHERE uid = 'coach-1'"))
+    assert _kines("coach-1") == ["kine-1", "kine-2"]
+    assert _kines("coach-1", "leg-1") == ["kine-1"]
+
+
+def test_le_kine_deja_attitre_reste_propose_d_ou_qu_il_vienne(monde):
+    monde.execute(text("UPDATE athletes SET kine_uid = 'kine-2' WHERE legacy_id = 'leg-1'"))
+    assert _kines("coach-1", "leg-1") == ["kine-1", "kine-2"]
+
+
+def test_qui_ne_coache_pas_la_fiche_ne_recoit_aucun_kine(monde):
+    assert _kines("coach-4", "leg-1") == []

@@ -7,19 +7,29 @@ import {
 } from '@/api/mock';
 import type { KineChoisi, KinesDisponibles, Patient, SuiviKine } from '@/api/types';
 import { isFirebaseConfigured } from '@/firebase';
+import { useSlugCourant } from '@/api/hooks/use-structure-choisie';
 
 const isMock = !isFirebaseConfigured;
 
-/** GET /pole-sante/patients — ceux que JE suis comme kiné, suivis en cours ET
- *  terminés : `suiviTermineLe` les sépare.
+/** `?structure=` — la liste bornée à la structure sélectionnée (FRE-13). */
+const dans = (slug: string | null) => (slug ? `?structure=${encodeURIComponent(slug)}` : '');
+
+/** GET /pole-sante/patients — ceux dont JE suis le kiné attitré, suivis en cours
+ *  ET terminés : `suiviTermineLe` les sépare.
+ *
+ *  ⚠️ DANS LA STRUCTURE SÉLECTIONNÉE : un kiné de deux structures a deux listes,
+ *  et le patient de l'une ne paraît pas dans l'autre. C'est brokkr qui borne ;
+ *  le slug est dans la clé, donc changer de structure ne mélange rien.
  *
  *  ⚠️ L'ORDRE ET LE COMPTE DES SÉANCES VIENNENT DU SERVEUR. « 1/3 » veut dire
  *  une séance où TOUS les exercices kiné sont faits : la règle vit dans brokkr,
  *  on ne la refait pas ici. */
 export function usePatients() {
+  const { slug, pret } = useSlugCourant();
   return useQuery<Patient[]>({
-    queryKey: ['patients'],
-    queryFn: () => (isMock ? mockResolve(mockPatients()) : api.get<Patient[]>('/pole-sante/patients')),
+    queryKey: ['patients', slug],
+    enabled: pret,
+    queryFn: () => (isMock ? mockResolve(mockPatients()) : api.get<Patient[]>(`/pole-sante/patients${dans(slug)}`)),
     staleTime: 30_000,
   });
 }
@@ -37,12 +47,13 @@ export function useRangerLeSuivi() {
       : api.patch<unknown, SuiviKine>(`/athletes/${athleteId}/suivi-kine`, { termine })),
     onMutate: async ({ athleteId, termine }) => {
       await qc.cancelQueries({ queryKey: ['patients'] });
-      const avant = qc.getQueryData<Patient[]>(['patients']);
-      qc.setQueryData<Patient[]>(['patients'], liste => liste?.map(p => (p.athleteId === athleteId
+      // Par PRÉFIXE : la clé porte la structure, et le patient n'est que dans une.
+      const avant = qc.getQueriesData<Patient[]>({ queryKey: ['patients'] });
+      qc.setQueriesData<Patient[]>({ queryKey: ['patients'] }, liste => liste?.map(p => (p.athleteId === athleteId
         ? { ...p, suiviTermineLe: termine ? new Date().toISOString() : null } : p)));
       return { avant };
     },
-    onError: (_e, _v, contexte) => { qc.setQueryData(['patients'], contexte?.avant); },
+    onError: (_e, _v, contexte) => { contexte?.avant.forEach(([cle, liste]) => { qc.setQueryData(cle, liste); }); },
     onSettled: () => invalider(qc, [['patients'], ['signalements']]),
   });
 }

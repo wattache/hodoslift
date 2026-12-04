@@ -141,6 +141,7 @@ SIGNALEMENTS_SQL = text(f"""
     FROM signalements s
     JOIN athletes a ON a.id = s.athlete_id
     WHERE {porte_un_lien('coach', 'kine')}
+      AND (CAST(:structure AS text) IS NULL OR a.structure = :structure)
       AND a.archive_le IS NULL
       AND s.log_date >= :depuis
     ORDER BY s.log_date DESC, a.first_name, a.last_name
@@ -402,8 +403,9 @@ def suivis(session, *, uid, structure):
     return session.execute(SUIVIS_SQL, {"uid": uid, "structure": structure}).mappings().all()
 
 
-def signalements(session, *, uid, depuis):
-    return session.execute(SIGNALEMENTS_SQL, {"uid": uid, "depuis": depuis}).mappings().all()
+def signalements(session, *, uid, depuis, structure):
+    return session.execute(SIGNALEMENTS_SQL, {"uid": uid, "depuis": depuis,
+                                              "structure": structure}).mappings().all()
 
 
 def kine_exists(session, *, kine):

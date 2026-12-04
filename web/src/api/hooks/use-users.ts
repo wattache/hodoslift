@@ -3,7 +3,6 @@ import { api, ApiError } from '@/api/client';
 import { mockResolve, mockUsers } from '@/api/mock';
 import type { EquipeAjout, Kine, UserAdminStructureSet, UserCoachSet, UserKineSet, UserRow } from '@/api/types';
 import { isFirebaseConfigured } from '@/firebase';
-import { useSlugCourant } from '@/api/hooks/use-structure-choisie';
 
 const isMock = !isFirebaseConfigured;
 
@@ -26,15 +25,17 @@ export function useUsers(enabled: boolean, structure?: string) {
   });
 }
 
-/** GET /kines — les kinés déclarés, pour le sélecteur « Suivi kiné » (coach). */
-export function useKines(enabled: boolean) {
-  // Le slug dans la clé (FRE-13) : brokkr borne aux kinés de la structure du
-  // coach ; un coach qui change de structure ne doit pas relire l'autre liste.
-  const { slug, pret } = useSlugCourant();
+/** GET /kines?athlete= — les kinés qu'on peut attribuer à CETTE fiche : ceux de
+ *  sa structure, et son kiné attitré d'où qu'il vienne.
+ *
+ *  ⚠️ LA FICHE, PAS LA STRUCTURE AFFICHÉE : la fiche qu'on ouvre peut être d'une
+ *  autre structure que celle sélectionnée (accès support, admin), et lui offrir
+ *  les kinés d'ailleurs attribuerait un kiné qui n'y exerce pas. */
+export function useKines(athleteId: string, enabled: boolean) {
   return useQuery<Kine[]>({
-    queryKey: ['kines', slug],
-    queryFn: () => (isMock ? mockResolve([]) : api.get<Kine[]>('/kines')),
-    enabled: enabled && pret,
+    queryKey: ['kines', athleteId],
+    queryFn: () => (isMock ? mockResolve([]) : api.get<Kine[]>(`/kines?athlete=${encodeURIComponent(athleteId)}`)),
+    enabled,
     staleTime: 60_000,
   });
 }

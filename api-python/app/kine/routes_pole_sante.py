@@ -1,13 +1,13 @@
 """Le pôle santé : les patients du kiné, et le kiné que l'athlète se choisit.
 
 QUI FAIT QUOI
-  · le KINÉ de l'athlète lit ses patients et range un suivi — le LIEN `kine`,
-    pas le rôle : qui n'est le kiné de personne reçoit une liste vide ;
+  · le KINÉ ATTITRÉ lit ses patients (`kine_uid`, pas le rôle : qui n'est le
+    kiné de personne reçoit une liste vide) et range un suivi ;
   · l'ATHLÈTE sans kiné attitré choisit le sien dans une liste — mode `owner`.
     Son coach garde la main pour le changer ensuite (`PATCH /athletes/{id}/kine`).
 """
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 
 from app.kine import metier_pole_sante as metier
 from app.kine.schemas_pole_sante import (
@@ -24,15 +24,19 @@ router = APIRouter(tags=["pole-sante"])
 
 
 @router.get("/pole-sante/patients", response_model=list[Patient], responses=erreurs(401))
-def lister_les_patients(claims: dict = Depends(verify_token)) -> list[dict]:
-    """Les athlètes que l'appelant suit comme kiné, suivis en cours ET terminés.
+def lister_les_patients(
+    structure: str | None = Query(default=None, max_length=64,
+                                  description="Borne la liste à une structure (FRE-13) ; absente = toutes"),
+    claims: dict = Depends(verify_token),
+) -> list[dict]:
+    """Les athlètes dont l'appelant est le kiné attitré, suivis en cours ET terminés.
 
     ⚠️ LES DEUX LISTES EN UNE ROUTE : `suiviTermineLe` les sépare, et basculer un
     patient ne demande qu'une relecture. Les archivés n'y sont pas, comme dans
     les signalements.
     """
     with get_session() as session:
-        return metier.patients(session, uid=claims["uid"])
+        return metier.patients(session, uid=claims["uid"], structure=structure)
 
 
 @router.patch("/athletes/{athlete_id}/suivi-kine", response_model=SuiviKineEcrit,

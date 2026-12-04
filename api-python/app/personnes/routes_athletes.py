@@ -246,6 +246,9 @@ def list_athletes_suivis(
 
 @router.get("/signalements", response_model=list[Signalement], responses=erreurs(401))
 def list_signalements(jours: int = Query(default=30, ge=1, le=365),
+                      structure: str | None = Query(
+                          default=None, max_length=64,
+                          description="Borne la liste à une structure (FRE-13) ; absente = toutes"),
                       claims: dict = Depends(verify_token)) -> list:
     """Les signalements récents des athlètes que l'appelant staffe.
 
@@ -256,7 +259,7 @@ def list_signalements(jours: int = Query(default=30, ge=1, le=365),
     sommeil.
     """
     with get_session() as session:
-        rows = metier.signalements(session, uid=claims["uid"],
+        rows = metier.signalements(session, uid=claims["uid"], structure=structure,
                                    depuis=date_cls.today() - timedelta(days=jours - 1))
     return [{
         "athleteId": r["legacy_id"],

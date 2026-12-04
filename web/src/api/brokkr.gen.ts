@@ -2374,7 +2374,7 @@ export interface paths {
         };
         /**
          * Lister Les Patients
-         * @description Les athlètes que l'appelant suit comme kiné, suivis en cours ET terminés.
+         * @description Les athlètes dont l'appelant est le kiné attitré, suivis en cours ET terminés.
          *
          *     ⚠️ LES DEUX LISTES EN UNE ROUTE : `suiviTermineLe` les sépare, et basculer un
          *     patient ne demande qu'une relecture. Les archivés n'y sont pas, comme dans
@@ -9406,6 +9406,8 @@ export interface operations {
         parameters: {
             query?: {
                 jours?: number;
+                /** @description Borne la liste à une structure (FRE-13) ; absente = toutes */
+                structure?: string | null;
             };
             header?: never;
             path?: never;
@@ -13645,7 +13647,10 @@ export interface operations {
     };
     list_kines_kines_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description La fiche à confier (`legacy_id`) : la liste se borne aux kinés de SA structure */
+                athlete?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -13679,11 +13684,23 @@ export interface operations {
                     "application/json": components["schemas"]["Erreur"];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     lister_les_patients_pole_sante_patients_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Borne la liste à une structure (FRE-13) ; absente = toutes */
+                structure?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -13706,6 +13723,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

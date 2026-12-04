@@ -22,7 +22,7 @@ export function FicheAthlete({ athlete, canManage }: { athlete: Athlete; canMana
   const patchProfile = usePatchAthleteProfile();
   const setAthleteKine = useSetAthleteKine();
   // La liste ne se charge que si elle peut servir (coach gestionnaire).
-  const { data: kines = [] } = useKines(canManage);
+  const { data: kines = [] } = useKines(athlete.id, canManage);
 
   const num = (v: string) => parseFloat(v.replace(',', '.')) || 0;
   const patch = (p: AthleteProfilePatch) => {

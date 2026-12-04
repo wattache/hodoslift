@@ -2709,6 +2709,25 @@
               "default": 30,
               "title": "Jours"
             }
+          },
+          {
+            "name": "structure",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Borne la liste à une structure (FRE-13) ; absente = toutes",
+              "title": "Structure"
+            },
+            "description": "Borne la liste à une structure (FRE-13) ; absente = toutes"
           }
         ],
         "responses": {
@@ -8832,16 +8851,42 @@
         "summary": "List Kines",
         "description": "Les kinés déclarés, pour le sélecteur d'affectation du coach.",
         "operationId": "list_kines_kines_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "athlete",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "La fiche à confier (`legacy_id`) : la liste se borne aux kinés de SA structure",
+              "title": "Athlete"
+            },
+            "description": "La fiche à confier (`legacy_id`) : la liste se borne aux kinés de SA structure"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/KineLu"
                   },
-                  "type": "array",
                   "title": "Response List Kines Kines Get"
                 }
               }
@@ -8866,13 +8911,18 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
+        }
       }
     },
     "/pole-sante/patients": {
@@ -8881,18 +8931,44 @@
           "pole-sante"
         ],
         "summary": "Lister Les Patients",
-        "description": "Les athlètes que l'appelant suit comme kiné, suivis en cours ET terminés.\n\n⚠️ LES DEUX LISTES EN UNE ROUTE : `suiviTermineLe` les sépare, et basculer un\npatient ne demande qu'une relecture. Les archivés n'y sont pas, comme dans\nles signalements.",
+        "description": "Les athlètes dont l'appelant est le kiné attitré, suivis en cours ET terminés.\n\n⚠️ LES DEUX LISTES EN UNE ROUTE : `suiviTermineLe` les sépare, et basculer un\npatient ne demande qu'une relecture. Les archivés n'y sont pas, comme dans\nles signalements.",
         "operationId": "lister_les_patients_pole_sante_patients_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "structure",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Borne la liste à une structure (FRE-13) ; absente = toutes",
+              "title": "Structure"
+            },
+            "description": "Borne la liste à une structure (FRE-13) ; absente = toutes"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/Patient"
                   },
-                  "type": "array",
                   "title": "Response Lister Les Patients Pole Sante Patients Get"
                 }
               }
@@ -8907,13 +8983,18 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
+        }
       }
     },
     "/athletes/{athlete_id}/suivi-kine": {
