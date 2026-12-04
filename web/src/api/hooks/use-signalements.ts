@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { api } from '@/api/client';
-import { mockResolve, mockSignalements } from '@/api/mock';
+import { mockLesSignalements, mockResolve } from '@/api/mock';
 import { isFirebaseConfigured } from '@/firebase';
 import type { Signalement } from '@/api/types';
 
@@ -20,7 +20,7 @@ export function useSignalements(jours = 30) {
   return useQuery<Signalement[]>({
     queryKey: ['signalements', jours],
     queryFn: () => {
-      if (isMock) return mockResolve(mockSignalements);
+      if (isMock) return mockResolve(mockLesSignalements());
       return api.get<Signalement[]>(`/athletes/signalements?jours=${jours}`);
     },
     staleTime: 30_000,

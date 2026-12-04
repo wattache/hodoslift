@@ -388,6 +388,14 @@ CREATE TABLE athletes (
     -- sans savoir quand ne raconte rien, et on veut pouvoir dire « il a repris en
     -- mars ».
     archive_le timestamptz,
+    -- LE SUIVI KINÉ SE RANGE, IL NE SE COUPE PAS. NULL = suivi en cours. Une
+    -- date : le kiné a classé ce patient « suivi terminé », et c'est tout ce
+    -- qui change — `kine_uid` reste, donc ses accès, et l'athlète peut encore
+    -- lui signaler. Remise à NULL dès que `kine_uid` change : le rangement est
+    -- celui d'UN kiné, pas de la fiche.
+    suivi_kine_termine_le timestamptz,
+    CONSTRAINT suivi_termine_seulement_avec_un_kine
+        CHECK (suivi_kine_termine_le IS NULL OR kine_uid IS NOT NULL),
     -- ⚠️ UNE FICHE EST DANS UNE STRUCTURE OÙ SON COACH COACHE : la liste « mes
     -- athlètes » d'une structure montre tout ce que ce coach y suit. Et un coach
     -- ne quitte pas une structure où il lui reste une fiche.

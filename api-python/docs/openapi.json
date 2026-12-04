@@ -8875,6 +8875,311 @@
         ]
       }
     },
+    "/pole-sante/patients": {
+      "get": {
+        "tags": [
+          "pole-sante"
+        ],
+        "summary": "Lister Les Patients",
+        "description": "Les athlètes que l'appelant suit comme kiné, suivis en cours ET terminés.\n\n⚠️ LES DEUX LISTES EN UNE ROUTE : `suiviTermineLe` les sépare, et basculer un\npatient ne demande qu'une relecture. Les archivés n'y sont pas, comme dans\nles signalements.",
+        "operationId": "lister_les_patients_pole_sante_patients_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Patient"
+                  },
+                  "type": "array",
+                  "title": "Response Lister Les Patients Pole Sante Patients Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/athletes/{athlete_id}/suivi-kine": {
+      "patch": {
+        "tags": [
+          "pole-sante"
+        ],
+        "summary": "Ranger Le Suivi",
+        "description": "Range un patient en « suivi terminé », ou reprend son suivi. Son kiné seul.\n\n⚠️ RIEN N'EST RETIRÉ : le kiné garde ses accès, l'athlète peut encore lui\nsignaler. La fiche change de liste, c'est tout.",
+        "operationId": "ranger_le_suivi_athletes__athlete_id__suivi_kine_patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "athlete_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Athlete Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuiviKine"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuiviKineEcrit"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authentifié, mais hors de son périmètre.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/athletes/{athlete_id}/kines-disponibles": {
+      "get": {
+        "tags": [
+          "pole-sante"
+        ],
+        "summary": "Lister Les Kines Disponibles",
+        "description": "À qui l'athlète peut signaler : les kinés de sa structure, sinon son coach.\n\nTOUJOURS une liste, même d'un seul nom.",
+        "operationId": "lister_les_kines_disponibles_athletes__athlete_id__kines_disponibles_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "athlete_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Athlete Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KinesDisponibles"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authentifié, mais hors de son périmètre.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/athletes/{athlete_id}/kine-choisi": {
+      "put": {
+        "tags": [
+          "pole-sante"
+        ],
+        "summary": "Choisir Son Kine",
+        "description": "L'athlète sans kiné attitré choisit le sien : il devient son kiné attitré.\n\nRaises:\n    ErreurMetier: `pas_un_kine` (422), `kine_deja_attitre` (409).",
+        "operationId": "choisir_son_kine_athletes__athlete_id__kine_choisi_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "athlete_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Athlete Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KineChoisi"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KineAffecte"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authentifié, mais hors de son périmètre.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflit avec l'état existant (unicité, ou dépendance qui empêche).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/bilan-modeles": {
       "get": {
         "tags": [
@@ -15769,6 +16074,35 @@
         ],
         "title": "DouleurCreeeReponse"
       },
+      "DouleurDuPatient": {
+        "properties": {
+          "nom": {
+            "type": "string",
+            "title": "Nom",
+            "description": "Le nom que l'ATHLÈTE lui donne"
+          },
+          "intensite": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Intensite"
+          },
+          "date": {
+            "type": "string",
+            "title": "Date",
+            "description": "Le jour de la note, ISO `YYYY-MM-DD`"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "nom",
+          "intensite",
+          "date"
+        ],
+        "title": "DouleurDuPatient",
+        "description": "La dernière note d'une douleur que l'athlète n'a pas close."
+      },
       "DouleurLue": {
         "properties": {
           "id": {
@@ -16161,6 +16495,7 @@
               "objectif_introuvable",
               "coach_encore_reference",
               "kine_a_des_athletes",
+              "kine_deja_attitre",
               "bilan_deja_finalise",
               "bilan_incomplet",
               "mouvement_inconnu",
@@ -18068,6 +18403,49 @@
         "title": "KineAffecte",
         "description": "`null` quand le kiné est RETIRÉ : c'est le nouvel état, pas une absence."
       },
+      "KineChoisi": {
+        "properties": {
+          "kineUid": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Kineuid"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kineUid"
+        ],
+        "title": "KineChoisi",
+        "description": "Le kiné que l'athlète choisit dans la liste."
+      },
+      "KineDisponible": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "title": "Uid"
+          },
+          "displayName": {
+            "type": "string",
+            "title": "Displayname"
+          },
+          "estLeCoach": {
+            "type": "boolean",
+            "title": "Estlecoach",
+            "description": "La structure n'a aucun kiné : c'est son coach, qui deviendra aussi son kiné"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "uid",
+          "displayName",
+          "estLeCoach"
+        ],
+        "title": "KineDisponible",
+        "description": "Quelqu'un à qui l'athlète peut signaler."
+      },
       "KineLu": {
         "properties": {
           "uid": {
@@ -18092,6 +18470,37 @@
         ],
         "title": "KineLu",
         "description": "Un kiné déclaré. Le strict nécessaire pour le choisir dans une liste —\naucun lien vers ses athlètes suivis, qui ne regardent pas le coach."
+      },
+      "KinesDisponibles": {
+        "properties": {
+          "kineUid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kineuid",
+            "description": "Son kiné attitré ; NULL = il n'en a pas, il peut choisir"
+          },
+          "kines": {
+            "items": {
+              "$ref": "#/components/schemas/KineDisponible"
+            },
+            "type": "array",
+            "title": "Kines"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kineUid",
+          "kines"
+        ],
+        "title": "KinesDisponibles",
+        "description": "À qui signaler — TOUJOURS une liste, même d'un seul nom."
       },
       "LectureVideo": {
         "properties": {
@@ -20972,6 +21381,81 @@
         ],
         "title": "ParticipantLu"
       },
+      "Patient": {
+        "properties": {
+          "athleteId": {
+            "type": "string",
+            "title": "Athleteid",
+            "description": "`athletes.legacy_id`"
+          },
+          "firstName": {
+            "type": "string",
+            "title": "Firstname"
+          },
+          "lastName": {
+            "type": "string",
+            "title": "Lastname"
+          },
+          "programId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Programid",
+            "description": "Par où le front navigue vers l'athlète"
+          },
+          "suiviTermineLe": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suiviterminele",
+            "description": "NULL = suivi en cours ; sinon l'instant où le kiné l'a rangé"
+          },
+          "douleur": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DouleurDuPatient"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "NULL = aucune douleur ouverte"
+          },
+          "seancesKine": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SeancesKine"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "NULL = aucun exercice kiné dans sa semaine en cours"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "athleteId",
+          "firstName",
+          "lastName",
+          "suiviTermineLe",
+          "douleur",
+          "seancesKine"
+        ],
+        "title": "Patient",
+        "description": "Un athlète que l'appelant suit comme kiné."
+      },
       "PhotoCoachEcrite": {
         "properties": {
           "ok": {
@@ -22494,6 +22978,29 @@
         ],
         "title": "SeanceLue"
       },
+      "SeancesKine": {
+        "properties": {
+          "faites": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Faites"
+          },
+          "prevues": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Prevues",
+            "description": "Les séances de la semaine qui portent un exercice kiné"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "faites",
+          "prevues"
+        ],
+        "title": "SeancesKine",
+        "description": "Les séances kiné de la semaine que l'athlète a commencée en dernier.\n\n⚠️ UNE SÉANCE COMPTE QUAND TOUS SES EXERCICES KINÉ SONT FAITS. Deux\nexercices sur trois, ce n'est pas la séance."
+      },
       "SemaineAthlete": {
         "properties": {
           "week": {
@@ -23430,6 +23937,11 @@
             "type": "array",
             "title": "Douleurs",
             "description": "Ce qui a été noté ce jour-là, la plus forte en tête"
+          },
+          "suiviKineTermine": {
+            "type": "boolean",
+            "title": "Suivikinetermine",
+            "description": "Son kiné a rangé son suivi : il signale encore, et on le lit encore"
           }
         },
         "additionalProperties": false,
@@ -23439,7 +23951,8 @@
           "firstName",
           "lastName",
           "date",
-          "douleurs"
+          "douleurs",
+          "suiviKineTermine"
         ],
         "title": "Signalement",
         "description": "Une ligne du tableau : QUI, QUAND, et ce qui a été rapporté.\n\n⚠️ UN ATHLÈTE ET UN JOUR, PAS UNE DOULEUR. La coche du lecteur porte cette\nclé-là (`signalement_vu`), et un athlète peut noter deux douleurs le même\njour : les servir séparément ferait deux lignes qu'une seule coche ferait\ndisparaître ensemble."
@@ -23562,6 +24075,49 @@
         ],
         "title": "StructureLue",
         "description": "La charpente du programme : de quoi naviguer et dessiner la frise.\n\n⚠️ Elle ne remplace pas `ArbreLu` : elle sert les écrans qui n'ont pas besoin\ndu contenu (FRE-119). Le contenu se lit PAR BLOC (`ContenuDeBloc`) — pas par\nun champ de plus ici."
+      },
+      "SuiviKine": {
+        "properties": {
+          "termine": {
+            "type": "boolean",
+            "title": "Termine"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "termine"
+        ],
+        "title": "SuiviKine",
+        "description": "Ranger un patient en « suivi terminé », ou le reprendre.\n\n⚠️ UN BOOLÉEN ICI, UNE DATE EN BASE : le client dit l'intention, le serveur\npose l'horodatage."
+      },
+      "SuiviKineEcrit": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true,
+            "title": "Ok"
+          },
+          "suiviTermineLe": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suiviterminele"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ok",
+          "suiviTermineLe"
+        ],
+        "title": "SuiviKineEcrit",
+        "description": "`null` quand le suivi est REPRIS : c'est le nouvel état, pas une absence."
       },
       "SuiviLu": {
         "properties": {

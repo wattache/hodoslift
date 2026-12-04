@@ -1194,7 +1194,7 @@
     "passerEnModeClair": "Passer en mode clair",
     "passerEnModeSombre": "Passer en mode sombre",
     "sectionKine": "Kiné",
-    "signalements": "Signalements",
+    "signalements": "Pôle santé",
     "tracker": "Tracker",
     "tracking": "Tracking",
     "training": "Entraînement",
@@ -1637,6 +1637,10 @@
       "verdict_sans_charge": {
         "title": "Un essai jugé porte sa charge",
         "hint": "Annonce la charge de l'essai, puis juge-le."
+      },
+      "kine_deja_attitre": {
+        "title": "Tu as déjà un kiné",
+        "hint": "C’est ton coach qui peut le changer."
       }
     }
   },
@@ -2226,5 +2230,47 @@
     "echec": "Les disques n’ont pas pu être enregistrés.",
     "nonChargeableCourt": "Ne se charge pas avec ses disques",
     "sesDisques": "Ses disques :"
+  },
+  "poleSante": {
+    "titre": "Pôle santé",
+    "sections": "Sections du pôle santé",
+    "onglets": {
+      "signalements": "Signalements",
+      "signalementsCourt": "Signalés",
+      "enCours": "Suivis en cours",
+      "enCoursCourt": "En cours",
+      "termines": "Suivis terminés",
+      "terminesCourt": "Terminés"
+    },
+    "chercher": "Chercher un athlète",
+    "personne": "Personne à ce nom.",
+    "aucunEnCours": "Aucun suivi en cours.",
+    "aucunTermine": "Aucun suivi terminé.",
+    "colonnes": {
+      "athlete": "Athlète",
+      "douleur": "Douleur",
+      "seances": "Séances kiné cette semaine",
+      "suivi": "Suivi en cours"
+    },
+    "seancesCourt": "kiné {{faites}}/{{prevues}}",
+    "suiviTermine": "suivi terminé",
+    "termineLe": "Suivi terminé le {{date}}",
+    "suiviEnCoursPour": "Suivi en cours pour {{nom}}",
+    "aujourdhui": "aujourd’hui",
+    "hier": "hier",
+    "ilYA": "il y a {{count}} jours",
+    "choix": {
+      "titre": "À qui signaler ?",
+      "sansKine": "Tu n’as pas encore de kiné. Choisis qui reçoit ce signalement.",
+      "sansKineIci": "Ta structure n’a pas de kiné. Tu peux signaler à ton coach.",
+      "liste": "À qui signaler",
+      "kine": "Kiné",
+      "tonCoach": "Ton coach",
+      "devient": "{{nom}} devient ton kiné : tes douleurs et tes bilans lui seront visibles, et des exercices pourront s’ajouter à tes séances.",
+      "coachDevient": "{{nom}} devient aussi ton kiné : en plus de ton entraînement, tes bilans lui seront visibles.",
+      "signalerA": "Signaler à {{nom}}",
+      "pasMaintenant": "Pas maintenant",
+      "echec": "Le choix n’a pas été enregistré. Réessaie."
+    }
   }
 }

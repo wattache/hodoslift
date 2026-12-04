@@ -137,7 +137,7 @@ SUIVIS_SQL = text(
 SIGNALEMENTS_SQL = text(f"""
     SELECT a.legacy_id, a.first_name, a.last_name, s.log_date,
            (SELECT p.id FROM programs p WHERE p.athlete_id = a.id) AS program_id,
-           s.douleurs
+           s.douleurs, a.suivi_kine_termine_le IS NOT NULL AS suivi_kine_termine
     FROM signalements s
     JOIN athletes a ON a.id = s.athlete_id
     WHERE {porte_un_lien('coach', 'kine')}
@@ -210,7 +210,16 @@ ATHLETE_DU_COACH_SQL = text(
     "WHERE l.athlete_id = a.id AND l.uid = :coach AND l.lien = 'coach')"
 )
 KINE_EXISTS_SQL = text("SELECT 1 FROM kines WHERE uid = :kine")
-SET_KINE_SQL = text("UPDATE athletes SET kine_uid = :kine WHERE legacy_id = :legacy")
+# ⚠️ LE RANGEMENT « SUIVI TERMINÉ » EST CELUI D'UN KINÉ, pas de la fiche : il
+# repart de zéro dès que `kine_uid` change. Sans kiné, la contrainte
+# `suivi_termine_seulement_avec_un_kine` le refuserait de toute façon.
+SET_KINE_SQL = text("""
+    UPDATE athletes
+       SET kine_uid = :kine,
+           suivi_kine_termine_le = CASE WHEN kine_uid IS NOT DISTINCT FROM CAST(:kine AS text)
+                                        THEN suivi_kine_termine_le END
+     WHERE legacy_id = :legacy
+""")
 
 # ⚠️ ARCHIVER N'EST PAS DÉTACHER (FRE-127 contre FRE-128). Le lien coach reste
 # intact : l'athlète garde son programme, son historique et ses records, et son

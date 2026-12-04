@@ -59,7 +59,7 @@ export const CODES_TRADUITS = [
   // empêcher. C'est `tsc` qui l'a signalé, à la régénération des types.
   'photo_trop_lourde', 'photo_pas_png', 'pas_un_lift_de_competition',
   'categorie_exige_le_genre', 'categorie_invalide', 'jour_hors_competition',
-  'pas_un_kine', 'email_non_verifie', 'corps_invalide',
+  'pas_un_kine', 'kine_deja_attitre', 'email_non_verifie', 'corps_invalide',
   // ⚠️ LE FILET ET LE ROUTAGE (FRE-79). `erreur_interne` remplace le 500 texte
   // brut sans CORS, que `save-error` ne pouvait qu'attribuer à la connexion ;
   // les deux autres remplacent des codes qui MENTAIENT (`athlete_introuvable`

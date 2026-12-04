@@ -371,25 +371,26 @@ type AdminsDeStructure struct {
 }
 
 type Athlete struct {
-	ID                pgtype.UUID
-	LegacyID          *string
-	FirstName         string
-	LastName          string
-	Email             *string
-	HeightCm          pgtype.Numeric
-	WeightKg          pgtype.Numeric
-	BirthDate         pgtype.Date
-	PoidsDepartKg     pgtype.Numeric
-	PoidsDepartLe     pgtype.Date
-	DisquesTechniques []pgtype.Numeric
-	Gender            *Gender
-	Structure         string
-	CoachUid          string
-	UserUid           *string
-	KineUid           *string
-	CurrentOneRm      []byte
-	CreatedAt         pgtype.Timestamptz
-	ArchiveLe         pgtype.Timestamptz
+	ID                 pgtype.UUID
+	LegacyID           *string
+	FirstName          string
+	LastName           string
+	Email              *string
+	HeightCm           pgtype.Numeric
+	WeightKg           pgtype.Numeric
+	BirthDate          pgtype.Date
+	PoidsDepartKg      pgtype.Numeric
+	PoidsDepartLe      pgtype.Date
+	DisquesTechniques  []pgtype.Numeric
+	Gender             *Gender
+	Structure          string
+	CoachUid           string
+	UserUid            *string
+	KineUid            *string
+	CurrentOneRm       []byte
+	CreatedAt          pgtype.Timestamptz
+	ArchiveLe          pgtype.Timestamptz
+	SuiviKineTermineLe pgtype.Timestamptz
 }
 
 type AthleteGoal struct {

@@ -28,6 +28,12 @@ vi.mock('@/api/hooks/use-douleurs', async (importOriginal) => {
     useDeclarerEtNoter: () => ({ mutateAsync: appels.declarer, isPending: false }),
   };
 });
+// L'athlète de ces specs A un kiné : rien n'est demandé après la note. Le choix
+// du kiné a ses propres specs (`declarer-ou-noter.test.tsx`).
+vi.mock('@/api/hooks/use-pole-sante', () => ({
+  useKinesDisponibles: () => ({ data: { kineUid: 'k1', kines: [] } }),
+  useChoisirSonKine: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}));
 
 const douleurs: Douleur[] = [
   { id: 'dlr-1', nom: 'Mon épaule', zones: ['deltoid-anterior:droite'], debut: null, fin: null,

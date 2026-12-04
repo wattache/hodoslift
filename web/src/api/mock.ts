@@ -19,6 +19,8 @@ import type {
   RecordDeForce,
   NoteKine,
   Douleur,
+  KinesDisponibles,
+  Patient,
   ExerciceDeDouleur,
   LogLu,
   ObjectifTechnique,
@@ -631,22 +633,83 @@ export const mockSignalements: Signalement[] = [
   // modèle sait enfin dire, et ce que l'écran doit montrer comme UNE douleur qui
   // revient — d'où `recurrente` et le compte de logs.
   { athleteId: 'mock-lea', firstName: 'Léa', lastName: 'Martin',
-    programId: 'mock-prog-lea', date: iso(0),
+    programId: 'mock-prog-lea', date: iso(0), suiviKineTermine: false,
     douleurs: [{ id: 'dlr-1', nom: 'Genou droit', zones: ['knees:droite'],
                  intensite: 2, commentaire: 'Face externe, en fin de séance',
                  logs: 2, recurrente: true, exercices: [] }] },
   // Deux douleurs LE MÊME JOUR : une seule ligne, une seule coche.
   { athleteId: 'mock-theo', firstName: 'Théo', lastName: 'Bernard',
-    programId: 'mock-prog-theo', date: iso(0),
+    programId: 'mock-prog-theo', date: iso(0), suiviKineTermine: false,
     douleurs: [{ id: 'dlr-2', nom: 'Lombaires', zones: ['lower-back:droite'],
                  intensite: 8, commentaire: 'Depuis 2 semaines', logs: 1, recurrente: false, exercices: [] },
                { id: 'dlr-3', nom: 'Trapèze', zones: ['trapezius:gauche'],
                  intensite: 3, commentaire: null, logs: 1, recurrente: false, exercices: [] }] },
   { athleteId: 'mock-lea', firstName: 'Léa', lastName: 'Martin',
-    programId: 'mock-prog-lea', date: iso(-3),
+    programId: 'mock-prog-lea', date: iso(-3), suiviKineTermine: false,
     douleurs: [{ id: 'dlr-1', nom: 'Genou droit', zones: ['knees:droite'],
                  intensite: 5, commentaire: null, logs: 2, recurrente: true, exercices: [] }] },
 ];
+
+/** LES PATIENTS DU PÔLE SANTÉ — au VRAI volume : une quarantaine de suivis en
+ *  cours, une centaine de terminés. Avec quatre lignes l'écran ment : c'est à
+ *  cette taille qu'il se juge.
+ *
+ *  Théo et Léa sont les fiches du mock (on peut les ouvrir) ; les autres sont
+ *  des noms inventés, sans fiche derrière. */
+const _PRENOMS = ['Adèle', 'Bastien', 'Camille', 'Damien', 'Élise', 'Fabien', 'Gaëlle', 'Hadrien', 'Iris', 'Jules',
+  'Karim', 'Louise', 'Mathis', 'Nina', 'Oscar', 'Pauline', 'Quentin', 'Romane', 'Samuel', 'Thaïs'];
+const _NOMS = ['Arnaud', 'Blanc', 'Chevalier', 'Dupuis', 'Étienne', 'Fontaine', 'Garnier', 'Henry', 'Jacob', 'Klein',
+  'Lambert', 'Marchand', 'Noël', 'Olivier', 'Perrin', 'Renaud', 'Simon', 'Texier', 'Vidal', 'Weber'];
+
+function patientInvente(i: number, termine: boolean): Patient {
+  const prevues = [3, 2, 3, 4, 0][i % 5];
+  return {
+    athleteId: `mock-patient-${i}`, firstName: _PRENOMS[i % 20],
+    lastName: _NOMS[(i * 7 + Math.floor(i / 20) * 3) % 20], programId: null,
+    suiviTermineLe: termine ? `${iso(-(i % 200) - 5)}T10:00:00+00:00` : null,
+    douleur: null,
+    seancesKine: termine || prevues === 0 ? null : { faites: (i * 3) % (prevues + 1), prevues },
+  };
+}
+
+let _patients: Patient[] = [
+  { athleteId: 'mock-theo', firstName: 'Théo', lastName: 'Bernard', programId: 'mock-prog-theo',
+    suiviTermineLe: null, seancesKine: { faites: 1, prevues: 3 },
+    douleur: { nom: 'Lombaires', intensite: 8, date: iso(0) } },
+  { athleteId: 'mock-lea', firstName: 'Léa', lastName: 'Martin', programId: 'mock-prog-lea',
+    suiviTermineLe: null, seancesKine: { faites: 3, prevues: 3 },
+    douleur: { nom: 'Genou droit', intensite: 2, date: iso(0) } },
+  ...Array.from({ length: 38 }, (_, i) => patientInvente(i, false)),
+  ...Array.from({ length: 103 }, (_, i) => patientInvente(i + 38, true)),
+];
+
+export const mockPatients = (): Patient[] => _patients;
+
+/** Le signalement dit le rangement de SON patient, comme le serveur. */
+export const mockLesSignalements = (): Signalement[] => mockSignalements.map(s => ({
+  ...s,
+  suiviKineTermine: _patients.some(p => p.athleteId === s.athleteId && p.suiviTermineLe !== null),
+}));
+
+export function mockRangerLeSuivi(athleteId: string, termine: boolean) {
+  const suiviTermineLe = termine ? new Date().toISOString() : null;
+  _patients = _patients.map(p => (p.athleteId === athleteId ? { ...p, suiviTermineLe } : p));
+  return { ok: true as const, suiviTermineLe };
+}
+
+/** À QUI SIGNALER, en dev-mock : l'athlète A un kiné, donc rien n'est demandé.
+ *  La maquette n'écrit pas les douleurs ; le choix du kiné s'éprouve au harnais
+ *  réel (`e2e-reel/pole-sante.spec.ts`). */
+let _kineChoisi = 'mock-kine';
+
+export function mockKinesDisponibles(): KinesDisponibles {
+  return { kineUid: _kineChoisi, kines: [{ uid: 'mock-kine', displayName: 'Kiné Démo', estLeCoach: false }] };
+}
+
+export function mockChoisirSonKine(kineUid: string) {
+  _kineChoisi = kineUid;
+  return { ok: true as const, kineUid };
+}
 
 export const mockEvents: CalendarEvent[] = [
   { id: 'evt-1', type: 'competition', name: 'Open du club', startDate: iso(21), endDate: iso(22), emoji: '⚔️', canTrain: false },

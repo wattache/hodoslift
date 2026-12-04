@@ -2,6 +2,7 @@ import { History, Pencil, Plus } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useChoixDuKine } from '@/components/kine/choix-du-kine';
 import { DeclarerOuNoter, ZonesEnPuces } from '@/components/kine/declarer-ou-noter';
 import { FigureDuCorps } from '@/components/kine/figure-du-corps';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -36,6 +37,7 @@ export function DouleursSuivies({ athleteId, canWrite }: Props) {
   const { data: douleurs = [], isLoading } = useDouleurs(athleteId);
   const noter = useNoterDouleur(athleteId);
   const modifier = useModifierDouleur(athleteId);
+  const choixDuKine = useChoixDuKine(athleteId, canWrite);
 
   /** Les zones touchées sur la figure, pour déclarer ou noter. */
   const [selection, setSelection] = useState<string[]>([]);
@@ -176,9 +178,12 @@ export function DouleursSuivies({ athleteId, canWrite }: Props) {
                                   onAnnuler: () => setSujet(null),
                                 } : undefined}
                                 onModifierLesZones={sujet ? undefined : () => editer(d)}
-                                onNoter={(intensite, commentaire, entrainement) =>
-                                  noter.mutateAsync({ id: d.id, jour: todayIso(), intensite,
-                                                      commentaire, entrainement })}
+                                onNoter={async (intensite, commentaire, entrainement) => {
+                                  const note = await noter.mutateAsync({ id: d.id, jour: todayIso(), intensite,
+                                                                         commentaire, entrainement });
+                                  choixDuKine.apresLeSignalement();
+                                  return note;
+                                }}
                                 onClore={() => modifier.mutateAsync({ id: d.id, fin: todayIso() })} />
                 ))}
               </>
@@ -222,6 +227,8 @@ export function DouleursSuivies({ athleteId, canWrite }: Props) {
           </ul>
         </details>
       )}
+
+      {choixDuKine.feuille}
     </div>
   );
 }

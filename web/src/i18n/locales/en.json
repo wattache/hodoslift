@@ -1194,7 +1194,7 @@
     "passerEnModeClair": "Switch to light mode",
     "passerEnModeSombre": "Switch to dark mode",
     "sectionKine": "Physio",
-    "signalements": "Reports",
+    "signalements": "Health hub",
     "tracker": "Tracker",
     "tracking": "Tracking",
     "training": "Training",
@@ -1637,6 +1637,10 @@
       "verdict_sans_charge": {
         "title": "A judged attempt carries its load",
         "hint": "Declare the attempt’s load, then judge it."
+      },
+      "kine_deja_attitre": {
+        "title": "You already have a physio",
+        "hint": "Your coach is the one who can change it."
       }
     }
   },
@@ -2226,5 +2230,47 @@
     "echec": "The plates could not be saved.",
     "nonChargeableCourt": "Can’t be loaded with their plates",
     "sesDisques": "Their plates:"
+  },
+  "poleSante": {
+    "titre": "Health hub",
+    "sections": "Health hub sections",
+    "onglets": {
+      "signalements": "Reports",
+      "signalementsCourt": "Reports",
+      "enCours": "Ongoing follow-ups",
+      "enCoursCourt": "Ongoing",
+      "termines": "Ended follow-ups",
+      "terminesCourt": "Ended"
+    },
+    "chercher": "Search an athlete",
+    "personne": "No one by that name.",
+    "aucunEnCours": "No ongoing follow-up.",
+    "aucunTermine": "No ended follow-up.",
+    "colonnes": {
+      "athlete": "Athlete",
+      "douleur": "Pain",
+      "seances": "Physio sessions this week",
+      "suivi": "Ongoing follow-up"
+    },
+    "seancesCourt": "physio {{faites}}/{{prevues}}",
+    "suiviTermine": "follow-up ended",
+    "termineLe": "Follow-up ended on {{date}}",
+    "suiviEnCoursPour": "Ongoing follow-up for {{nom}}",
+    "aujourdhui": "today",
+    "hier": "yesterday",
+    "ilYA": "{{count}} days ago",
+    "choix": {
+      "titre": "Report to whom?",
+      "sansKine": "You don’t have a physio yet. Choose who receives this report.",
+      "sansKineIci": "Your organisation has no physio. You can report to your coach.",
+      "liste": "Report to",
+      "kine": "Physio",
+      "tonCoach": "Your coach",
+      "devient": "{{nom}} becomes your physio: they will see your pains and assessments, and exercises may be added to your sessions.",
+      "coachDevient": "{{nom}} also becomes your physio: on top of your training, they will see your assessments.",
+      "signalerA": "Report to {{nom}}",
+      "pasMaintenant": "Not now",
+      "echec": "Your choice was not saved. Try again."
+    }
   }
 }

@@ -265,6 +265,7 @@ def list_signalements(jours: int = Query(default=30, ge=1, le=365),
         "programId": r["program_id"],
         "date": r["log_date"].isoformat(),
         "douleurs": r["douleurs"],
+        "suiviKineTermine": r["suivi_kine_termine"],
     } for r in rows]
 
 

@@ -53,3 +53,5 @@ class Signalement(BaseModel):
     date: str = Field(description="Jour rapporté, ISO `YYYY-MM-DD`")
     douleurs: list[DouleurSignalee] = Field(
         description="Ce qui a été noté ce jour-là, la plus forte en tête")
+    suiviKineTermine: bool = Field(
+        description="Son kiné a rangé son suivi : il signale encore, et on le lit encore")

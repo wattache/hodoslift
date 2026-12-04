@@ -462,7 +462,7 @@ def test_le_signalement_porte_TOUS_ses_champs(monde):
     lu = _client("kine-1").get("/athletes/signalements", headers=_AUTH).json()
     assert len(lu) == 1
     assert set(lu[0]) == {"athleteId", "firstName", "lastName", "douleurs",
-                          "programId", "date"}
+                          "programId", "date", "suiviKineTermine"}
     # ⚠️ L'ENSEMBLE EXACT VAUT AUSSI POUR LA DOULEUR : c'est là que vivent
     # désormais les champs qu'un `response_model` peut faire disparaître.
     assert set(lu[0]["douleurs"][0]) == {"id", "nom", "zones", "intensite",
@@ -475,6 +475,7 @@ def test_le_signalement_porte_TOUS_ses_champs(monde):
         "athleteId": "ath-a", "firstName": "A", "lastName": "Un",
         "programId": "p1",
         "date": (date_cls.today() - timedelta(days=1)).isoformat(),
+        "suiviKineTermine": False,
     }
 
 

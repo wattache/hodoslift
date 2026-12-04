@@ -1,13 +1,15 @@
 import { expect, test } from '@playwright/test';
 
-/** LE TABLEAU DES SIGNALEMENTS — la réponse au « je voudrais une notification ».
+/** LE PÔLE SANTÉ — trois listes : les signalements, les suivis en cours, les
+ *  suivis terminés.
  *
- *  Ce qui se joue ici est un travail de TRIAGE : ouvrir l'écran, repérer d'un
- *  coup d'œil qui va mal, et l'ouvrir. Les specs visent donc ces trois gestes —
- *  pas les libellés du questionnaire, qui n'est pas arrêté.
+ *  Les signalements sont un travail de TRIAGE : ouvrir l'écran, repérer d'un
+ *  coup d'œil qui va mal, et l'ouvrir. Les specs visent ces trois gestes — pas
+ *  les libellés du questionnaire, qui n'est pas arrêté.
  *
  *  Fixture : Théo signale des lombaires à 8/10, Léa un genou à 2/10 le même jour
- *  puis 5/10 trois jours plus tôt. */
+ *  puis 5/10 trois jours plus tôt ; quarante suivis en cours, une centaine de
+ *  terminés — l'écran se juge à ce volume. */
 
 /** ⚠️ ATTENDRE LA DONNÉE, pas la page. Le mock répond en 150 ms et la vue affiche
  *  « aucun signalement » entre-temps : compter à cet instant rend zéro, donc un
@@ -19,7 +21,7 @@ const ouvrirLeTableau = async (page: import('@playwright/test').Page) => {
 
 test('l’entrée est dans la barre latérale et mène au tableau', async ({ page }) => {
   await page.goto('/dashboard');
-  await page.getByRole('link', { name: /Signalements|Reports/ }).click();
+  await page.getByRole('link', { name: /Pôle santé|Health hub/ }).click();
 
   await expect(page).toHaveURL(/\/signalements$/);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -41,7 +43,10 @@ test('une intensité FORTE se distingue d’une faible', async ({ page }) => {
 test('les jours sont groupés, du plus récent au plus ancien', async ({ page }) => {
   await ouvrirLeTableau(page);
 
-  const jours = await page.getByRole('heading', { level: 2 }).allTextContents();
+  // Le jour s'AFFICHE en clair (« ven. 4 décembre ») ; son ordre se lit dans
+  // l'attribut, qui reste une date ISO.
+  const jours = await page.getByRole('tabpanel').locator('time')
+    .evaluateAll(els => els.map(e => e.getAttribute('datetime')));
   expect(jours.length).toBeGreaterThan(1);
   expect([...jours].sort().reverse()).toEqual(jours);
 });
@@ -75,4 +80,48 @@ test('cliquer un athlète l’OUVRE, et mène à son suivi', async ({ page }) =>
   // suivi de l'athlète précédemment choisi. L'écran répondrait à côté, et c'est
   // le genre de décalage qu'on ne remarque qu'en production.
   await expect(page.getByRole('heading', { name: /Théo Bernard/ })).toBeVisible();
+});
+
+const onglet = (page: import('@playwright/test').Page, nom: RegExp) => page.getByRole('tab', { name: nom });
+const EN_COURS = /Suivis en cours|Ongoing follow-ups/;
+const TERMINES = /Suivis terminés|Ended follow-ups/;
+
+test('« suivis en cours » : les séances kiné faites sur prévues, au vrai volume', async ({ page }) => {
+  await ouvrirLeTableau(page);
+  await onglet(page, EN_COURS).click();
+
+  const lignes = page.getByRole('tabpanel').getByRole('listitem');
+  await expect(lignes).toHaveCount(40);
+  // Théo a fait UNE séance kiné entière sur les trois de sa semaine.
+  // Le texte VISIBLE : la ligne porte aussi le libellé du téléphone, masqué ici.
+  await expect(lignes.filter({ hasText: 'Théo Bernard' }).getByText('1/3', { exact: true })).toBeVisible();
+  await expect(lignes.filter({ hasText: 'Théo Bernard' })).toContainText('Lombaires');
+
+  // La recherche réduit la liste sans changer d'onglet.
+  await page.getByRole('searchbox').fill('theo');
+  await expect(lignes).toHaveCount(1);
+});
+
+test('ranger un suivi le change d’onglet, et son signalement garde une puce', async ({ page }) => {
+  await ouvrirLeTableau(page);
+  await onglet(page, EN_COURS).click();
+  const lignes = page.getByRole('tabpanel').getByRole('listitem');
+  const theo = lignes.filter({ hasText: 'Théo Bernard' });
+
+  await theo.getByRole('switch').click();
+  await expect(theo).toHaveCount(0);
+  await expect(onglet(page, EN_COURS)).toContainText('39');
+  await expect(onglet(page, TERMINES)).toContainText('104');
+
+  // ⚠️ RANGÉ, PAS RETIRÉ : il est dans l'autre liste, et il signale encore.
+  await onglet(page, TERMINES).click();
+  await expect(theo).toContainText(/Suivi terminé le|Follow-up ended on/);
+  await expect(theo.getByRole('switch')).toHaveAttribute('aria-checked', 'false');
+  await onglet(page, /Signalements|Reports/).click();
+  await expect(theo.first()).toContainText(/suivi terminé|follow-up ended/);
+
+  // Et l'interrupteur le REPREND.
+  await onglet(page, TERMINES).click();
+  await theo.getByRole('switch').click();
+  await expect(onglet(page, EN_COURS)).toContainText('40');
 });

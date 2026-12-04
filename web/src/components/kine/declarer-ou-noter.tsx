@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { NoteEchouee, useDeclarerEtNoter, useNoterDouleur } from '@/api/hooks/use-douleurs';
 import type { Douleur } from '@/api/types';
+import { useChoixDuKine } from '@/components/kine/choix-du-kine';
 import { SelecteurDIntensite } from '@/components/kine/selecteur-intensite';
 import { formatShort } from '@/lib/dates-ui';
 import { cleDIntensite, couleurDIntensite } from '@/lib/douleurs/intensite';
@@ -130,6 +131,7 @@ export function DeclarerOuNoter({ athleteId, zones, vivantes, jour, exercice, pr
   const declarer = useDeclarerEtNoter(athleteId);
   const noter = useNoterDouleur(athleteId);
   const idSel = useId();
+  const choixDuKine = useChoixDuKine(athleteId);
 
   const candidates = candidatesDe(vivantes, zones);
   const attendue = (prefere && candidates.some(d => d.id === prefere) ? prefere : candidates[0]?.id) ?? 'nouvelle';
@@ -169,7 +171,7 @@ export function DeclarerOuNoter({ athleteId, zones, vivantes, jour, exercice, pr
     try {
       if (douleur) await noter.mutateAsync({ id: douleur.id, jour, ...note });
       else await declarer.mutateAsync({ nom: nom.trim(), zones, jour, ...note });
-      onFini();
+      choixDuKine.apresLeSignalement(onFini);
     } catch (e) {
       // La douleur est créée, c'est la note qui n'est pas passée : on le dit tel
       // quel — recommencer créerait un doublon.
@@ -246,6 +248,8 @@ export function DeclarerOuNoter({ athleteId, zones, vivantes, jour, exercice, pr
       </div>
 
       {erreur && <p role="alert" className="text-xs text-destructive">{erreur}</p>}
+
+      {choixDuKine.feuille}
 
       {/* ⚠️ COLLÉS AU BAS DE LA FEUILLE AU TÉLÉPHONE : on valide sous le pouce,
           sans redescendre au bout du formulaire. */}

@@ -1277,7 +1277,7 @@
     "passerEnModeClair": "Przełącz na tryb jasny",
     "passerEnModeSombre": "Przełącz na tryb ciemny",
     "sectionKine": "Fizjo",
-    "signalements": "Zgłoszenia",
+    "signalements": "Strefa zdrowia",
     "tracker": "Dziennik",
     "tracking": "Śledzenie",
     "training": "Trening",
@@ -1752,6 +1752,10 @@
       "verdict_sans_charge": {
         "title": "Oceniona próba musi mieć obciążenie",
         "hint": "Zgłoś obciążenie próby, a potem ją oceń."
+      },
+      "kine_deja_attitre": {
+        "title": "Masz już fizjoterapeutę",
+        "hint": "Zmienić może go tylko twój trener."
       }
     }
   },
@@ -2389,5 +2393,47 @@
     "echec": "Nie udało się zapisać talerzy.",
     "nonChargeableCourt": "Nie da się załadować jego talerzami",
     "sesDisques": "Jego talerze:"
+  },
+  "poleSante": {
+    "titre": "Strefa zdrowia",
+    "sections": "Sekcje strefy zdrowia",
+    "onglets": {
+      "signalements": "Zgłoszenia",
+      "signalementsCourt": "Zgłoszenia",
+      "enCours": "Opieka w toku",
+      "enCoursCourt": "W toku",
+      "termines": "Opieka zakończona",
+      "terminesCourt": "Zakończone"
+    },
+    "chercher": "Szukaj zawodnika",
+    "personne": "Nikogo o tym nazwisku.",
+    "aucunEnCours": "Brak opieki w toku.",
+    "aucunTermine": "Brak zakończonej opieki.",
+    "colonnes": {
+      "athlete": "Zawodnik",
+      "douleur": "Ból",
+      "seances": "Sesje fizjo w tym tygodniu",
+      "suivi": "Opieka w toku"
+    },
+    "seancesCourt": "fizjo {{faites}}/{{prevues}}",
+    "suiviTermine": "opieka zakończona",
+    "termineLe": "Opieka zakończona {{date}}",
+    "suiviEnCoursPour": "Opieka w toku: {{nom}}",
+    "aujourdhui": "dzisiaj",
+    "hier": "wczoraj",
+    "ilYA": "{{count}} dni temu",
+    "choix": {
+      "titre": "Komu zgłosić?",
+      "sansKine": "Nie masz jeszcze fizjoterapeuty. Wybierz, kto otrzyma to zgłoszenie.",
+      "sansKineIci": "Twoja struktura nie ma fizjoterapeuty. Możesz zgłosić trenerowi.",
+      "liste": "Komu zgłosić",
+      "kine": "Fizjoterapeuta",
+      "tonCoach": "Twój trener",
+      "devient": "{{nom}} zostaje twoim fizjoterapeutą: zobaczy twoje bóle i oceny, a do twoich sesji mogą dojść ćwiczenia.",
+      "coachDevient": "{{nom}} zostaje także twoim fizjoterapeutą: oprócz treningu zobaczy twoje oceny.",
+      "signalerA": "Zgłoś do: {{nom}}",
+      "pasMaintenant": "Nie teraz",
+      "echec": "Wybór nie został zapisany. Spróbuj ponownie."
+    }
   }
 }

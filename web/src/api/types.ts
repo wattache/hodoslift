@@ -481,6 +481,13 @@ export type DailyLogPatch = components['schemas']['DailyLogPatch'];
  *  main, le 18/08 au matin. */
 export type Signalement = components['schemas']['Signalement'];
 
+/** LE PÔLE SANTÉ — les patients d'un kiné, et le kiné que l'athlète se choisit. */
+export type Patient = components['schemas']['Patient'];
+export type SuiviKine = components['schemas']['SuiviKine'];
+export type KinesDisponibles = components['schemas']['KinesDisponibles'];
+export type KineDisponible = components['schemas']['KineDisponible'];
+export type KineChoisi = components['schemas']['KineChoisi'];
+
 /** LE GUICHET DU COACH (12/09) — la file de travail, en une réponse, dans
  *  l'ordre où elle se traite. Le discriminant est `type`. */
 export type Guichet = components['schemas']['Guichet'];

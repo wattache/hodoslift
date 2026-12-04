@@ -20,7 +20,7 @@ from app.suivi import (routes_daily_logs, routes_douleurs, routes_guichet, route
 from app.competitions import routes_competitions, routes_weight_categories
 from app.kine import (
     routes_bilan_medias, routes_bilan_modeles, routes_bilan_videos, routes_bilans,
-    routes_kine_notes, routes_kines,
+    routes_kine_notes, routes_kines, routes_pole_sante,
 )
 from app.objectifs import routes_goals, routes_objectifs_techniques
 from app.bibliotheque import routes_library
@@ -116,6 +116,9 @@ app.include_router(routes_training_structure.router)
 app.include_router(routes_variantes_comptees.router)
 # Le répertoire des kinés (FRE-65) : une lecture, pour le sélecteur du coach.
 app.include_router(routes_kines.router)
+# Le pôle santé : les patients du kiné (suivis en cours et terminés), et le
+# kiné que l'athlète sans kiné attitré se choisit en signalant.
+app.include_router(routes_pole_sante.router)
 # Les MODÈLES de bilan — ce que la kiné compose. `require_kine` partout, lectures
 # comprises : décider quels tests cliniques existent est un acte de praticien.
 app.include_router(routes_bilan_modeles.router)
