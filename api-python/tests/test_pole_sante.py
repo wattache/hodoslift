@@ -331,18 +331,28 @@ def test_l_athlete_choisit_il_ne_CHANGE_pas(monde):
 # 4. Le sélecteur « Suivi kiné » du coach : les kinés de la structure DE LA FICHE
 # --------------------------------------------------------------------------- #
 
-def _kines(uid: str, fiche: str | None = None) -> list[str]:
-    r = client_de(uid).get("/kines", params={"athlete": fiche} if fiche else None)
+def _kines(uid: str, fiche: str) -> list[str]:
+    r = client_de(uid).get("/kines", params={"athlete": fiche})
     assert r.status_code == 200, r.text
     return sorted(k["uid"] for k in r.json())
 
 
 def test_pour_une_fiche_on_propose_les_kines_de_SA_structure_meme_a_l_admin(monde):
-    """L'admin de la plateforme voit tous les kinés déclarés ; pour la fiche de
-    Léa (french-forge), seul celui de french-forge se propose."""
+    """Deux kinés sont déclarés ; pour la fiche de Léa (french-forge), seul celui
+    de french-forge se propose — à l'admin de la plateforme comme aux autres."""
     monde.execute(text("UPDATE users SET is_admin = true WHERE uid = 'coach-1'"))
-    assert _kines("coach-1") == ["kine-1", "kine-2"]
+    assert monde.execute(text("SELECT count(*) FROM kines")).scalar() == 2
     assert _kines("coach-1", "leg-1") == ["kine-1"]
+
+
+def test_sans_fiche_nommee_personne_ne_recoit_de_kines_pas_meme_l_admin(monde):
+    """Une liste « par appelant » rendrait à l'admin les kinés de toutes les
+    structures : la route n'en sert aucune tant que la fiche n'est pas nommée."""
+    monde.execute(text("UPDATE users SET is_admin = true WHERE uid = 'coach-1'"))
+    for uid in ("coach-1", "coach-4"):
+        r = client_de(uid).get("/kines")
+        assert r.status_code == 422, r.text
+        assert r.json()["code"] == "corps_invalide"
 
 
 def test_le_kine_deja_attitre_reste_propose_d_ou_qu_il_vienne(monde):

@@ -213,11 +213,15 @@ def test_un_kine_voit_la_structure_de_l_athlete_qu_il_suit(auth_as, monde):
     assert [s["slug"] for s in _me(auth_as, "kenza")["structures"]] == [_SC]
 
 
-def test_le_coach_ne_se_voit_proposer_que_les_kines_de_sa_structure(auth_as, monde):
-    noms = lambda uid: sorted(k["uid"] for k in auth_as(uid=uid).get("/kines", headers=_AUTH).json())
-    assert noms("nico") == ["kenza"]
-    assert noms("aubin") == ["thomas", "william"]
-    assert noms("william") == ["kenza", "thomas", "william"]  # l'admin
+def _kines_pour(auth_as, uid: str, fiche: str) -> list[str]:
+    r = auth_as(uid=uid).get("/kines", params={"athlete": fiche}, headers=_AUTH)
+    assert r.status_code == 200, r.text
+    return sorted(k["uid"] for k in r.json())
+
+
+def test_le_coach_ne_se_voit_proposer_que_les_kines_de_la_structure_de_la_fiche(auth_as, monde):
+    assert _kines_pour(auth_as, "nico", "fiche-leo") == ["kenza"]
+    assert _kines_pour(auth_as, "aubin", "fiche-nico") == ["thomas", "william"]
 
 
 # --------------------------------------------------------------------------- #
@@ -497,9 +501,8 @@ def test_l_admin_d_une_structure_y_ajoute_par_email_un_kine_qui_le_reste_ailleur
     assert r.status_code == 200, r.text[:300]
     assert (r.json()["uid"], r.json()["kineStructures"], r.json()["isKine"]) == ("thomas", [_FF, _SC], True)
     assert {s["slug"]: s["isKine"] for s in _me(auth_as, "thomas")["structures"]} == {_FF: True, _SC: True}
-    kines = lambda uid: sorted(k["uid"] for k in auth_as(uid=uid).get("/kines", headers=_AUTH).json())
-    assert kines("nico") == ["kenza", "thomas"]
-    assert kines("aubin") == ["thomas", "william"]
+    assert _kines_pour(auth_as, "nico", "fiche-leo") == ["kenza", "thomas"]
+    assert _kines_pour(auth_as, "aubin", "fiche-nico") == ["thomas", "william"]
     # L'ajouter deux fois ne casse rien, et n'écrit rien de plus.
     assert _ajouter(auth_as, "nico", _SC, "t@x.fr", "kine").status_code == 200
     assert _ou(equipe, "kines_de_structure", "thomas") == [_FF, _SC]

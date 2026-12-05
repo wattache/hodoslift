@@ -8849,7 +8849,7 @@
           "kines"
         ],
         "summary": "List Kines",
-        "description": "Les kinés déclarés, pour le sélecteur d'affectation du coach.",
+        "description": "Les kinés qu'on peut attribuer à cette fiche, pour le sélecteur du coach.",
         "operationId": "list_kines_kines_get",
         "security": [
           {
@@ -8860,17 +8860,10 @@
           {
             "name": "athlete",
             "in": "query",
-            "required": false,
+            "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 128
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "string",
+              "maxLength": 128,
               "description": "La fiche à confier (`legacy_id`) : la liste se borne aux kinés de SA structure",
               "title": "Athlete"
             },

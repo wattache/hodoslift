@@ -2354,7 +2354,7 @@ export interface paths {
         };
         /**
          * List Kines
-         * @description Les kinés déclarés, pour le sélecteur d'affectation du coach.
+         * @description Les kinés qu'on peut attribuer à cette fiche, pour le sélecteur du coach.
          */
         get: operations["list_kines_kines_get"];
         put?: never;
@@ -13647,9 +13647,9 @@ export interface operations {
     };
     list_kines_kines_get: {
         parameters: {
-            query?: {
+            query: {
                 /** @description La fiche à confier (`legacy_id`) : la liste se borne aux kinés de SA structure */
-                athlete?: string | null;
+                athlete: string;
             };
             header?: never;
             path?: never;

@@ -372,17 +372,17 @@ def test_le_repertoire_des_kines_est_reserve_aux_coachs(monde):
     """`GET /kines` nourrit le sélecteur « Suivi kiné » du coach — personne
     d'autre n'en a l'usage, personne d'autre ne l'obtient. L'admin passe par
     l'annuaire (`GET /users`), qui rend déjà `isKine`."""
-    r = _client("coach-1").get("/kines", headers=_AUTH)
+    r = _client("coach-1").get("/kines?athlete=ath-a", headers=_AUTH)
     assert r.status_code == 200
     assert {k["uid"] for k in r.json()} == {"kine-1", "kine-2"}
     for uid in ("kine-1", "ath-1", "inconnu"):
-        assert _client(uid).get("/kines", headers=_AUTH).status_code == 403
+        assert _client(uid).get("/kines?athlete=ath-a", headers=_AUTH).status_code == 403
 
 
 def test_le_repertoire_des_kines_porte_TOUS_ses_champs(monde):
     """Figé AVANT le `response_model` (FRE-70) : un champ non déclaré
     disparaîtrait de la réponse sans erreur ni journal."""
-    k = _client("coach-1").get("/kines", headers=_AUTH).json()[0]
+    k = _client("coach-1").get("/kines?athlete=ath-a", headers=_AUTH).json()[0]
     assert set(k) == {"uid", "displayName", "email"}
 
 
