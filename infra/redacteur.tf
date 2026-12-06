@@ -18,13 +18,9 @@
 # Règle ou organisation VIDE = brique éteinte : la route refuse, et le front ne
 # montre pas la zone.
 #
-# ⚠️ S'APPLIQUE CIBLÉ : `terraform apply -target=google_cloud_run_v2_service.brokkr`.
-# Tant que la pile Scaleway (scaleway_*.tf) n'est pas appliquée, un `apply` sans
-# cible la créerait entière.
-#
-# ⚠️ PAS SUR SCALEWAY : hors de Google Cloud, brokkr n'a pas de jeton Google à
-# présenter. La pile Scaleway devra déclarer son propre émetteur, ou porter une
-# clé d'API (`ANTHROPIC_API_KEY`, qui l'emporte sur la fédération).
+# ⚠️ SEULEMENT SUR GOOGLE CLOUD : ailleurs, brokkr n'a pas de jeton Google à
+# présenter. Il lui faudrait un autre émetteur, ou une clé d'API
+# (`ANTHROPIC_API_KEY`, qui l'emporte sur la fédération).
 #
 # Le plafond de dépense se pose sur l'espace de travail, dans la console
 # Anthropic : pas de limiteur dans le code.
