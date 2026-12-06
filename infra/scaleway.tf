@@ -5,11 +5,8 @@
 # le 25/08 : la vie privée et l'hébergement européen priment, et la sortie de GCP
 # ne peut pas se faire si chaque besoin neuf s'y ancre encore.
 #
-# DEUX SEAUX, DEUX RÉGIMES, ET C'EST LE CŒUR DU FICHIER. `docs/bilan-kine.md`
-# §3.6 l'impose : un seul seau ferait basculer les médias de démonstration dans
-# le régime des données de santé, et annulerait la compartimentation. Le nom de
-# chaque seau DIT son régime, pour qu'on n'y dépose pas un jour ce qui n'y a pas
-# sa place.
+# UN SEAU, PRIVÉ, ET SON NOM DIT SON RÉGIME : les médias du kiné. Les photos de
+# coachs, publiques, vivent sur GCS (`public_media.tf`), pas ici.
 #
 # ⚠️ LE SECRET DE LA CLÉ ATTERRIT DANS LE STATE, et le state vit dans un bucket
 # GCS (`french-forge-600-tfstate`). Donc un identifiant Scaleway stocké chez GCP
@@ -55,30 +52,7 @@ provider "scaleway" {
 data "scaleway_account_project" "courant" {}
 
 # ----------------------------------------------------------------------------
-# 1. LE SEAU PUBLIC — photos de coachs
-#
-# Reprend ce que `google_storage_bucket.public_media` sert aujourd'hui : la photo
-# détourée de chaque coach, affichée à des visiteurs NON authentifiés du site
-# vitrine. Lisible par n'importe qui, par construction, parce que c'est l'usage.
-# ----------------------------------------------------------------------------
-
-resource "scaleway_object_bucket" "coachs_public" {
-  name   = "french-forge-coachs-public"
-  region = var.scaleway_region
-
-  # On ne détruit jamais un seau qui porte de la donnée par simple `apply` —
-  # même règle que côté GCS.
-  force_destroy = false
-}
-
-resource "scaleway_object_bucket_acl" "coachs_public" {
-  bucket = scaleway_object_bucket.coachs_public.id
-  region = var.scaleway_region
-  acl    = "public-read"
-}
-
-# ----------------------------------------------------------------------------
-# 2. LE SEAU PRIVÉ — médias du kiné
+# 1. LE SEAU PRIVÉ — médias du kiné
 #
 # ⚠️ PRIVÉ PAR CHOIX, PAS PAR OBLIGATION, et la nuance mérite d'être écrite. La
 # spec classe les médias de DÉMONSTRATION comme non sensibles (§3.6) : un seau
@@ -102,7 +76,7 @@ resource "scaleway_object_bucket" "kine_prive" {
 }
 
 # ----------------------------------------------------------------------------
-# 3. L'IDENTITÉ DE BROKKR
+# 2. L'IDENTITÉ DE BROKKR
 #
 # Une application IAM dédiée plutôt que la clé personnelle de William : une clé
 # nominative se révoque avec la personne, et se retrouve dans les journaux sous
@@ -207,10 +181,9 @@ output "scaleway_brokkr_secret_key" {
 }
 
 output "scaleway_buckets" {
-  description = "Les deux seaux médias, avec leur régime d'accès."
+  description = "Le seau privé des médias du kiné, et son point d'accès."
   value = {
-    coachs_public = scaleway_object_bucket.coachs_public.name
-    kine_prive    = scaleway_object_bucket.kine_prive.name
-    endpoint      = "https://s3.${var.scaleway_region}.scw.cloud"
+    kine_prive = scaleway_object_bucket.kine_prive.name
+    endpoint   = "https://s3.${var.scaleway_region}.scw.cloud"
   }
 }

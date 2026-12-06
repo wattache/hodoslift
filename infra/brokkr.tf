@@ -280,11 +280,7 @@ resource "google_cloud_run_v2_service" "brokkr" {
         name  = "SCALEWAY_REGION"
         value = var.scaleway_region
       }
-      # Les deux seaux, dont les régimes d'accès diffèrent — cf. scaleway.tf.
-      env {
-        name  = "SCALEWAY_BUCKET_PUBLIC"
-        value = scaleway_object_bucket.coachs_public.name
-      }
+      # Le seau privé des médias du kiné — cf. scaleway.tf.
       env {
         name  = "SCALEWAY_BUCKET_PRIVE"
         value = scaleway_object_bucket.kine_prive.name

@@ -81,7 +81,7 @@ variable "sentry_dsn" {
 # ============================================================================
 
 variable "scaleway_region" {
-  description = "Région Scaleway des seaux médias. Paris par défaut — l'hébergement européen est un critère explicite."
+  description = "Région Scaleway du seau des médias. Paris par défaut — l'hébergement européen est un critère explicite."
   type        = string
   default     = "fr-par"
 }

@@ -20,7 +20,7 @@ base Postgres chez Neon.
 | `monitoring.tf` | métriques sur les logs d'audit + tableau de bord brokkr — **pas d'alerte ni de canal à ce jour** (FRE-81) |
 | `storage.tf` | bucket Firebase Storage des avatars (privé, **plus utilisé** depuis le retrait des photos d'athlètes) |
 | `public_media.tf` | bucket GCS **public** des médias du site vitrine (photos coachs + témoignages) |
-| `scaleway.tf` | **hors GCP** : les deux seaux médias (public / kiné privé), l'application IAM `brokkr` et sa clé (→ Secret Manager) |
+| `scaleway.tf` | **hors GCP** : le seau privé des médias du kiné, l'application IAM `brokkr` et sa clé (→ Secret Manager) |
 | `scaleway_email.tf` | **hors GCP** : domaine expéditeur transactionnel + droit d'envoi SMTP de brokkr — les enregistrements DNS se posent chez **Cloudflare**, cf. ci-dessous |
 
 Ce qui n'est **pas** ici : le front (`eitri`) est sur **Firebase Hosting**,

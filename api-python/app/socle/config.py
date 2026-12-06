@@ -83,10 +83,8 @@ class Settings(BaseSettings):
     scaleway_secret_key: str = ""
     scaleway_endpoint: str = "https://s3.fr-par.scw.cloud"
     scaleway_region: str = "fr-par"
-    # ⚠️ DEUX SEAUX, DEUX RÉGIMES (spec §3.6) : le nom vient de
-    # l'infrastructure, jamais d'une constante ici — c'est ce qui rend
-    # l'hébergeur remplaçable sans réécrire de lignes.
-    scaleway_bucket_public: str = ""
+    # ⚠️ Le nom du seau vient de l'infrastructure, jamais d'une constante ici —
+    # c'est ce qui rend l'hébergeur remplaçable sans réécrire de lignes.
     scaleway_bucket_prive: str = ""
     # Seau GCS PRIVÉ des vidéos d'athlète (bilan kiné) — une donnée de santé.
     # Vide par défaut : en local comme en tests, rien ne part vers un vrai seau,
