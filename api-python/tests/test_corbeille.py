@@ -13,6 +13,7 @@ contraintes jamais revérifiées, la durée ignorée, le ménage retiré.
 """
 
 import copy
+from pathlib import Path
 
 import pytest
 from sqlalchemy import text
@@ -136,6 +137,26 @@ def _gardees(conn) -> int:
     return conn.execute(text("SELECT count(*) FROM corbeille")).scalar()
 
 
+_DROITS = Path(__file__).parents[2] / "infra/sql/brokkr_app.sql"
+
+
+@pytest.fixture
+def role_applicatif(monde):
+    """Le rôle sous lequel la production parle à la base, avec les droits que
+    `infra/sql/brokkr_app.sql` lui donne, et eux seuls.
+
+    ⚠️ La suite tourne en superutilisateur, pour qui un droit manquant n'existe
+    pas : seule une requête jouée sous ce rôle dit ce que la production refuse."""
+    corps = _DROITS.read_text(encoding="utf-8").split("\nBEGIN;", 1)[1].split("\nCOMMIT;", 1)[0]
+    ordres = " ".join(ligne for ligne in corps.splitlines() if not ligne.lstrip().startswith("--"))
+    monde.execute(text("CREATE ROLE brokkr_app NOLOGIN"))
+    for ordre in map(str.strip, ordres.split(";")):
+        # Le rôle est créé au-dessus, et la base du conteneur porte un autre nom.
+        if ordre.startswith(("GRANT", "REVOKE")) and " ON DATABASE " not in ordre:
+            monde.execute(text(ordre))
+    return "brokkr_app"
+
+
 # --------------------------------------------------------------------------- #
 # 1. Annuler remet la base telle qu'elle était
 # --------------------------------------------------------------------------- #
@@ -152,6 +173,20 @@ def test_annuler_remet_la_base_telle_qu_elle_etait(monde, quoi):
     assert r.status_code == 200, r.text
     assert _ecarts(avant, _photo(monde)) == {}
     assert _gardees(monde) == 0
+
+
+@pytest.mark.parametrize("quoi", list(_VISER))
+def test_supprimer_puis_annuler_tient_sous_le_role_applicatif(monde, role_applicatif, quoi):
+    """Chaque requête du geste et de son annulation passe avec les seuls droits
+    de l'application — `FOR UPDATE` compris, qui réclame le privilège UPDATE."""
+    avant = _photo(monde)
+    monde.execute(text(f"SET LOCAL ROLE {role_applicatif}"))
+    geste = _supprimer(monde, quoi)
+    r = _annuler(geste)
+    monde.execute(text("RESET ROLE"))
+
+    assert r.status_code == 200, r.text
+    assert _ecarts(avant, _photo(monde)) == {}
 
 
 def test_chaque_table_de_la_liste_porte_le_declencheur_et_reciproquement(monde):

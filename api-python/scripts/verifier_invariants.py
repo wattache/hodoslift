@@ -1024,6 +1024,25 @@ INVARIANTS: list[Invariant] = [
         ),
         tags=("schema",),
     ),
+    # ⚠️ `FOR UPDATE` RÉCLAME LE PRIVILÈGE UPDATE, et ni pytest ni le harnais ne
+    # le voient manquer : ils parlent à la base en superutilisateur. Sans lui,
+    # supprimer marche et l'annulation rend 500. Comme `privileges_du_role_applicatif`,
+    # il vaut zéro tant que le rôle n'existe pas.
+    Invariant(
+        cle="corbeille_verrouillable",
+        affirmation="le rôle applicatif peut verrouiller les lignes de la corbeille "
+                    "qu'il relit pour annuler (privilège UPDATE)",
+        source="app/corbeille/metier_corbeille.py — _GESTE_SQL ; infra/sql/brokkr_app.sql",
+        compte="""
+            SELECT count(*) FROM pg_class c
+              JOIN pg_namespace n ON n.oid = c.relnamespace
+              JOIN pg_roles r ON r.rolname = 'brokkr_app'
+             WHERE n.nspname = 'public' AND c.relname = 'corbeille'
+               AND NOT has_table_privilege(r.oid, c.oid, 'UPDATE')
+        """,
+        reparation="GRANT UPDATE ON corbeille TO brokkr_app;",
+        tags=("schema",),
+    ),
 ]
 
 

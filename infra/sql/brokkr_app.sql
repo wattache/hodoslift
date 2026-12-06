@@ -44,17 +44,19 @@ GRANT CONNECT ON DATABASE french_forge_trainer TO brokkr_app;
 GRANT USAGE ON SCHEMA public TO brokkr_app;
 REVOKE CREATE ON SCHEMA public FROM brokkr_app;
 
--- ─── LES 39 RELATIONS QUE L'APPLICATION ÉCRIT ────────────────────────────────
+-- ─── LES RELATIONS QUE L'APPLICATION ÉCRIT ───────────────────────────────────
 -- Ordre alphabétique, une par ligne : c'est ce qui rend l'ajout d'une table
 -- lisible dans un diff.
 GRANT SELECT, INSERT, UPDATE, DELETE ON
   acces_support,
+  admins_de_structure,
   athlete_goals,
   athlete_prs,
   athletes,
   bilan_medias_demo,
   bilan_modeles,
   bilan_resultat_medias,
+  bilan_resultat_videos,
   bilan_resultats,
   bilan_rubriques,
   bilan_test_medias,
@@ -64,20 +66,27 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON
   calendar_events,
   coach_profiles,
   coaches,
+  coachs_de_structure,
   competition_attempts,
   competition_coach_availability,
   competition_editors,
+  competition_flight_categories,
+  competition_flights,
   competition_movements,
   competition_participants,
   competitions,
   daily_logs,
+  douleur_log_exercices,
   douleur_logs,
+  douleur_zones,
   douleurs,
   kine_notes,
   kines,
+  kines_de_structure,
   library_entries,
   objectifs_techniques,
   programs,
+  regles_de_principe,
   signalement_vu,
   training_base_accessories,
   training_base_principles,
@@ -88,6 +97,8 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON
   training_sets,
   training_weeks,
   users,
+  variantes_comptees,
+  videos_d_exercice,
   weight_categories
 TO brokkr_app;
 
@@ -101,6 +112,9 @@ GRANT SELECT ON competition_scores TO brokkr_app;
 GRANT SELECT ON comptes, liens_athlete, signalements,
                 blocs_lus, semaines_lues, series_realisees, series_de_travail
 TO brokkr_app;
+-- `douleur_notes` : les notes d'une gêne avec les lignes de séance qu'elles
+-- désignent, telles qu'on les lit.
+GRANT SELECT ON douleur_notes TO brokkr_app;
 
 -- ⚠️ `norep_reasons` : 32 lignes de référentiel, qu'AUCUN code ne lit par son nom
 -- — le front porte les libellés, et c'est la clé étrangère de
@@ -121,8 +135,10 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON push_subscriptions TO brokkr_app;
 
 -- `corbeille` : ce qu'une suppression de l'arbre défait, gardé le temps de
 -- l'annuler. Écrite par son déclencheur, relue et vidée par `app/corbeille`.
--- Pas d'UPDATE : une ligne gardée ne se retouche pas.
-GRANT SELECT, INSERT, DELETE ON corbeille TO brokkr_app;
+-- ⚠️ UPDATE sert au VERROU, pas à l'écriture : l'annulation relit par
+-- `FOR UPDATE`, que Postgres refuse sans ce privilège. Aucune requête ne
+-- retouche une ligne gardée.
+GRANT SELECT, INSERT, UPDATE, DELETE ON corbeille TO brokkr_app;
 
 -- ─── CE QUI N'EST PAS DONNÉ, ET POURQUOI ─────────────────────────────────────
 -- `schema_migrations` : le registre de ce qui a été appliqué. Une application

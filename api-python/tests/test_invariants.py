@@ -825,3 +825,14 @@ def test_corbeille_couvre_la_cascade_voit_une_table_accrochee_sans_declencheur(p
     pg.execute(text("CREATE TRIGGER corbeille AFTER UPDATE OR DELETE ON annotations FOR EACH ROW "
                     "EXECUTE FUNCTION ff_garder_dans_la_corbeille('id')"))
     assert _compter(pg, "corbeille_couvre_la_cascade") == 0
+
+
+def test_corbeille_verrouillable_voit_le_droit_de_verrou_manquant(pg):
+    """La faute : le rôle garde et vide la corbeille, sans pouvoir la verrouiller.
+    Supprimer marche, annuler rend 500."""
+    assert _compter(pg, "corbeille_verrouillable") == 0, "sans le rôle, rien à juger"
+    pg.execute(text("CREATE ROLE brokkr_app NOLOGIN"))
+    pg.execute(text("GRANT SELECT, INSERT, DELETE ON corbeille TO brokkr_app"))
+    assert _compter(pg, "corbeille_verrouillable") == 1
+    pg.execute(text("GRANT UPDATE ON corbeille TO brokkr_app"))
+    assert _compter(pg, "corbeille_verrouillable") == 0
