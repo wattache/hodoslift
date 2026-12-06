@@ -59,41 +59,6 @@ api-python, puis le front.
 Les clés VAPID ne se tapent plus : la publique est une constante (`push.tf`), la
 privée se lit dans Secret Manager.
 
-## La base Postgres de Scaleway (FRE-213)
-
-`infra/scaleway_postgres.tf` crée la base `hodos` à Paris, à côté de Neon, que
-les API lisent toujours. Ce n'est pas du HDS : le périmètre HDS de Scaleway ne
-couvre pas le Postgres managé (Neon non plus).
-
-1. `scaleway_postgres_ips_autorisees` dans `infra/terraform.tfvars` : ton
-   adresse (`curl -s https://api.ipify.org`), suffixée `/32`. Sans elle, le
-   `plan` s'arrête.
-2. `terraform apply` dans `infra/`.
-3. La recopie : `./scripts/copier_la_base_vers_scaleway.sh`. Les mots de passe
-   se lisent dans Secret Manager (`hodos-db-password`, `hodos-app-db-password`),
-   jamais en sortie Terraform.
-
-## Le déménagement chez Scaleway, plus tard
-
-Tout est écrit et éprouvé, en sommeil (`infra/scaleway_applicatif.tf`,
-`scaleway.mk`, `web/Caddyfile`, `web/Dockerfile`) : trois conteneurs derrière
-une seule origine — `web` (Caddy) sert le front et route `/api/…` vers
-api-python, `/__/…` vers Firebase (et `/hodos.…` vers l'api Go, le jour où
-elle se réveille) —, une base Postgres
-16 managée et un réseau privé. Pas de CORS : le navigateur ne voit qu'une
-origine. Le domaine `hodos-trainer.com`, acheté chez Scaleway, se pose par
-`-var domaine_hodos=hodos-trainer.com` (un ALIAS au nu du domaine).
-
-Le jour venu : `-var pile_scaleway=true`, les images (`make -C … build` en visant
-`scaleway.mk`), puis la base — d'abord Neon (`base_scaleway = "neon"`, le
-défaut), ensuite la recopie (`scripts/copier_la_base_vers_scaleway.sh`, qui
-prouve lignes, droits et bornes) et `base_scaleway = "scaleway"`. Les photos
-de coachs passent alors dans le seau public Scaleway
-(`scripts/copier_les_photos_vers_scaleway.py`), avec api-python et le site
-vitrine. Côté Google,
-trois réglages à la main pour le nouveau domaine : domaines autorisés Firebase,
-origine JavaScript et URI de redirection `/__/auth/handler` du client OAuth.
-
 ## L'API Go, en sommeil
 
 proto + Connect + Go + sqlc, en strangler : `api/` sert la bibliothèque, que
