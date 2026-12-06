@@ -72,6 +72,19 @@ describe.each([...RENDUS])('le rendu « %s »', (rendu) => {
     const { container } = render(<ProgressionBloc points={ASSISTE} rendu={rendu} />);
     expect(texte(container, '[data-valeur-charge]')).toEqual(['RB30', 'RB20', 'RB15']);
   });
+
+  it('écrit le format de CHAQUE semaine dès qu’une seule en porte un', () => {
+    /** Le cas signalé (FRE-274) : la S3 en cluster se lisait comme un 1×3 ordinaire.
+     *  MUTATION QUI ROUGIT : retirer la rangée de l'un des deux rendus. */
+    const avecUnCluster = [BLOC[0], BLOC[1], { ...BLOC[2], formatEcrit: 'CLUSTER 1/1/1 - 30"' }, BLOC[3]];
+    const { container } = render(<ProgressionBloc points={avecUnCluster} rendu={rendu} />);
+    expect(texte(container, '[data-valeur-format]')).toEqual(['—', '—', 'CLUSTER 1/1/1 - 30"', '—']);
+  });
+
+  it('sans aucun format dans le bloc, la rangée n’existe pas', () => {
+    const { container } = render(<ProgressionBloc points={BLOC} rendu={rendu} />);
+    expect(container.querySelector('[data-valeur-format]')).toBeNull();
+  });
 });
 
 describe('les chiffres', () => {

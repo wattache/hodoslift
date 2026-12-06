@@ -1404,6 +1404,7 @@
     "enNSemaines_one": "over {{count}} week",
     "enNSemaines_other": "over {{count}} weeks",
     "volume": "Volume",
+    "format": "Format",
     "affichage": "Display",
     "seriesReps": "Sets × reps",
     "charge": "Load",

@@ -2,11 +2,12 @@ import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/lib/utils';
 import type { ProgressionPoint } from '../exercise-progression-data';
-import { chargeEcrite, ecartsDeCharge, pasEncoreFaite, rpeEcrit, signe, volumeEcrit } from './socle';
+import { aUnFormat, chargeEcrite, ecartsDeCharge, lireFormat, pasEncoreFaite, rpeEcrit, signe, volumeEcrit } from './socle';
 
 /** LE RENDU « CHIFFRES » — la grille, rien d'autre (brief progression, 27/09) :
  *  une colonne par semaine, séries × reps, charge, RPE, et la ligne « Écart »
- *  que la courbe fait deviner. Sans charge, c'est l'assistance qui s'écrit. */
+ *  que la courbe fait deviner. Sans charge, c'est l'assistance qui s'écrit.
+ *  Le format a sa rangée dès qu'une semaine du bloc en porte un. */
 export function RenduChiffres({ points, courante }: { points: ProgressionPoint[]; courante: number }) {
   const { t } = useTranslation();
   const ecarts = ecartsDeCharge(points);
@@ -23,6 +24,15 @@ export function RenduChiffres({ points, courante }: { points: ProgressionPoint[]
         const v = volumeEcrit(p);
         return <span key={i} data-valeur-volume className={cn(cellule, v.includes('→') && 'font-semibold text-gold')}>{v || '—'}</span>;
       })}
+      {aUnFormat(points) && (
+        <>
+          <span className={libelle}>{t('progression.format')}</span>
+          {points.map((p, i) => {
+            const f = lireFormat(p);
+            return <span key={i} data-valeur-format className={cn(cellule, f.ton)}>{f.reel}</span>;
+          })}
+        </>
+      )}
       <span className={libelle}>{t('progression.charge')}</span>
       {points.map((p, i) => {
         const c = chargeEcrite(p);

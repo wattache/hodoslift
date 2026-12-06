@@ -1519,6 +1519,7 @@
     "enNSemaines_many": "w {{count}} tygodni",
     "enNSemaines_other": "w {{count}} tygodni",
     "volume": "Objętość",
+    "format": "Format",
     "affichage": "Widok",
     "seriesReps": "Serie × powt.",
     "charge": "Obciążenie",

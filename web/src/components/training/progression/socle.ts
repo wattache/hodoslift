@@ -4,7 +4,7 @@ import type { TFunction } from 'i18next';
 import i18n from '@/i18n';
 import { rpeDotColor } from '@/lib/rpe';
 import { formatSeconds, parseSeconds } from '@/lib/time';
-import { formatRest } from '../format';
+import { formatMinute, formatRest } from '../format';
 import type { ProgressionPoint } from '../exercise-progression-data';
 
 /** LE SOCLE DES RENDUS — ce que tous lisent d'un `ProgressionPoint`, calculé
@@ -99,6 +99,21 @@ export function lireRepos(p: ProgressionPoint): Lecture {
   if (reel === prescrit) return { reel };
   return { reel, prescrit, ton: 'font-semibold text-gold' };
 }
+
+/** LE FORMAT — « CLUSTER 1/1/1 - 30" », écrit comme sur la ligne de séance :
+ *  bleu s'il est minuté, or sinon. Un 1×3 en cluster et un 1×3 ordinaire ne se
+ *  comparent pas ; sans format, le tiret dit « séries ordinaires ».
+ *
+ *  ⚠️ PLUS PETIT QUE LES AUTRES VALEURS, ET IL PASSE À LA LIGNE : « EMOM 10' -
+ *  60" » ne tient pas sur une colonne de huit semaines. */
+export function lireFormat(p: ProgressionPoint): Lecture {
+  if (!p.formatEcrit) return { reel: '—', ton: 'text-muted-foreground' };
+  const minute = formatMinute(p.formatEcrit.split(' ')[0]);
+  return { reel: p.formatEcrit, ton: `whitespace-normal text-[11px] leading-tight ${minute ? 'text-metric' : 'text-gold'}` };
+}
+
+/** La rangée du format ne s'affiche que si une semaine du bloc en porte un. */
+export const aUnFormat = (points: ProgressionPoint[]): boolean => points.some(p => p.formatEcrit !== '');
 
 /** Un prescrit à montrer à côté du réel : il existe, et le réel l'a quitté. */
 export const prescritQuitte = (p: ProgressionPoint): p is ProgressionPoint & { kg: number; kgDone: number } =>

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/lib/use-mobile';
 import type { ProgressionPoint } from '../exercise-progression-data';
-import { kg, lireRepos, lireRpe, lireVolume, prescritQuitte, type Lecture } from './socle';
+import { aUnFormat, kg, lireFormat, lireRepos, lireRpe, lireVolume, prescritQuitte, type Lecture } from './socle';
 
 /** LE RENDU « COURBE » — la carte telle qu'elle est, et le défaut : une courbe
  *  qui porte les charges, puis les rangées Volume, RPE et Repos en
@@ -191,9 +191,11 @@ function RangeeDeLecture({ libelle, points, lire, attribut }: {
 
 /** LES RANGÉES DE LECTURE — une donnée, pas des appels écrits à la main.
  *  La charge n'est PAS ici : elle vit dans la courbe, qui porte ses valeurs.
- *  Le repos ne s'affiche que si une semaine en porte un, prescrit ou pris. */
+ *  Le repos ne s'affiche que si une semaine en porte un, prescrit ou pris ;
+ *  le format, que si une semaine en porte un. */
 const LIGNES = [
   { cle: 'volume', libelle: 'progression.volume', lire: lireVolume, attribut: 'data-valeur-volume', montrer: () => true },
+  { cle: 'format', libelle: 'progression.format', lire: lireFormat, attribut: 'data-valeur-format', montrer: aUnFormat },
   { cle: 'rpe', libelle: 'base.rpe', lire: lireRpe, attribut: 'data-valeur-rpe', montrer: () => true },
   { cle: 'repos', libelle: 'progression.repos', lire: lireRepos, attribut: 'data-valeur-repos',
     montrer: (points: ProgressionPoint[]) => points.some(p => p.rest.trim() || p.restActual.trim()) },
