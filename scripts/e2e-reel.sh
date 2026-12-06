@@ -38,6 +38,12 @@ EITRI="$FORGE/web"
 BROKKR="$FORGE/api-python"
 EMULATEUR="127.0.0.1:9099"
 PORT_BROKKR=8082
+# ⚠️ UNE BRANCHE QUI PORTE UNE MIGRATION JOUE SUR SA COPIE (`E2E_BASE=…`), pas
+#    sur `ff` : le contrôle de schéma ci-dessous compare la base au dépôt de
+#    CELUI QUI LANCE. Une migration jouée sur `ff` avant d'être sur main arrête
+#    donc le harnais de tous les autres checkouts — `make livrer` compris.
+#    La copie : `CREATE DATABASE ff_x TEMPLATE ff`, puis `migrer --apply` dessus.
+BASE="${E2E_BASE:-ff}"
 LOGS="${TMPDIR:-/tmp}/e2e-reel"
 mkdir -p "$LOGS"
 
@@ -73,7 +79,7 @@ if [ "${1:-}" = "--arret" ]; then
 fi
 
 # ── 0. le bac à sable répond, sinon rien n'a de sens ─────────────────────────
-docker exec ff-training pg_isready -U postgres -d ff >/dev/null \
+docker exec ff-training pg_isready -U postgres -d "$BASE" >/dev/null \
   || { echo "⛔ le conteneur ff-training (port 55433) ne répond pas."; exit 1; }
 
 # ── 0 bis. LE BAC À SABLE DÉRIVE, ET IL LE DIRA (FRE-133) ────────────────────
@@ -98,7 +104,7 @@ docker exec ff-training pg_isready -U postgres -d ff >/dev/null \
 #    (`--strict` : Docker est déjà exigé plus haut), puis le registre, et le
 #    moindre écart arrête la campagne avant la première spec.
 echo "· schéma du bac à sable…"
-BAC="postgresql+psycopg://postgres:local@localhost:55433/ff"
+BAC="postgresql+psycopg://postgres:local@localhost:55433/$BASE"
 if ! (cd "$BROKKR" && DATABASE_URL="$BAC" uv run python scripts/verifier_schema.py --strict 2>&1 | sed 's/^/  /'); then
   echo "⛔ le bac à sable ne correspond pas à docs/postgres-schema.sql — rien n'est joué."
   exit 1
@@ -127,7 +133,7 @@ done
 # ── 2. les comptes et le terrain de jeu (idempotents) ────────────────────────
 (cd "$BROKKR" && FIREBASE_AUTH_EMULATOR_HOST="$EMULATEUR" \
     GOOGLE_CLOUD_PROJECT=french-forge-600 uv run python "$FORGE/seeds/e2e_auth.py")
-docker exec -i ff-training psql -v ON_ERROR_STOP=1 -U postgres -d ff \
+docker exec -i ff-training psql -v ON_ERROR_STOP=1 -U postgres -d "$BASE" \
   < "$FORGE/seeds/e2e.sql" >/dev/null
 echo "· comptes et terrain de jeu semés"
 
@@ -158,7 +164,7 @@ if ! ecoute "$PORT_BROKKR"; then
   echo "· démarrage de brokkr-e2e sur :${PORT_BROKKR}…"
   touch "$REPERE"
   (cd "$BROKKR" && \
-    DATABASE_URL="postgresql://postgres:local@localhost:55433/ff" \
+    DATABASE_URL="postgresql://postgres:local@localhost:55433/$BASE" \
     FIREBASE_AUTH_EMULATOR_HOST="$EMULATEUR" \
     GOOGLE_CLOUD_PROJECT="french-forge-600" \
     GOOGLE_APPLICATION_CREDENTIALS=.secrets/brokkr-sa.json \

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 
 import { api } from '@/api/client';
 import { auth } from '@/firebase';
-import type { BaseReplace, BlockBase, BlockCreate, ExerciseLineCreate, ExerciseMove, ExerciseOrder, MacroCreate, MacrocycleEditing, SessionCreate, SessionOrder } from '@/api/types';
+import type { BaseReplace, BlockBase, BlockCreate, ExerciseLineCreate, ExerciseMove, ExerciseOrder, MacroCreate, MacrocycleEditing, SessionCreate, SessionOrder, SuppressionAnnulable } from '@/api/types';
 import { createEmptyBlockBase, createEmptyExercise } from '@/lib/exercise';
 import { jamaisParvenueAuServeur } from '@/lib/save-error';
 
@@ -378,8 +378,11 @@ export function oublier(ids: Iterable<string>): Promise<void> {
 
 /** ENVOIE un geste au serveur — le seul endroit qui connaisse le chemin et le
  *  corps de chacun. Lève ce que le client HTTP lève : `ApiError` sur un refus,
- *  autre chose quand la requête n'est jamais partie. */
-export async function envoyer(e: Geste): Promise<void> {
+ *  autre chose quand la requête n'est jamais partie.
+ *
+ *  Rend l'identifiant d'ANNULATION quand le serveur garde ce que le geste a
+ *  défait — une suppression, aujourd'hui — et rien sinon. */
+export async function envoyer(e: Geste): Promise<string | undefined> {
   const racine = `/programs/${e.programId}`;
   switch (e.genre) {
     case 'patch':
@@ -393,8 +396,8 @@ export async function envoyer(e: Geste): Promise<void> {
       await api.put<unknown, BaseReplace>(`${racine}/blocks/${e.id}/base`, e.corps);
       return;
     case 'suppression':
-      await api.delete(`${racine}/${e.cible}/${e.id}`);
-      return;
+      // `Partial` : un serveur en retard d'une version supprime sans rien garder.
+      return (await api.delete<Partial<SuppressionAnnulable> | undefined>(`${racine}/${e.cible}/${e.id}`))?.annulation;
     case 'ordre':
       // On envoie la liste COMPLÈTE des ids : le serveur vérifie qu'il ne
       // manque ni n'entre personne, ce qu'un « déplace X en position 3 » ne

@@ -389,6 +389,8 @@ export type ExerciseMove = components['schemas']['ExerciseMove'];
  *  semaines, en UNE écriture atomique. */
 export type BaseReplace = components['schemas']['BaseReplace'];
 export type WeekGenerate = components['schemas']['WeekGenerate'];
+/** Ce qu'une suppression de l'arbre rend : de quoi l'annuler. */
+export type SuppressionAnnulable = components['schemas']['SuppressionAnnulable'];
 
 /** Le corps du `POST /blocks/{id}/base/week-diff` : la trame en brouillon, et
  *  celle à laquelle la comparer quand la semaine 1 ne peut pas servir de repère. */

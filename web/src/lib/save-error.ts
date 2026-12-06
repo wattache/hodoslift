@@ -89,6 +89,8 @@ export const CODES_TRADUITS = [
   // Le même refus sur le plateau d'une compétition (FRE-162) : deux coachs y
   // saisissaient le jour J, et le second effaçait les barres du premier.
   'competition_perimee',
+  // Le bandeau « Annuler » d'une suppression : passé le délai, ou la place prise.
+  'suppression_introuvable', 'annulation_impossible',
 ] as const satisfies readonly CodeErreur[];
 
 /** L'appel a-t-il seulement ATTEINT le serveur ?

@@ -283,6 +283,9 @@ CODES: dict[str, str] = {
     "objet_arbre_introuvable": "Macro, bloc ou semaine absent du programme visé.",
     "identifiant_pris": "L'identifiant fourni à la création désigne déjà un objet, ailleurs.",
     "objectif_introuvable": "Aucun objectif technique pour cet identifiant, chez cet athlète.",
+    "suppression_introuvable": (
+        "Rien à annuler pour ce geste : inconnu, d'un autre auteur, déjà annulé ou trop ancien."
+    ),
     # — Conflits avec l'état existant ———————————————————————————
     # ⚠️ Nommé LARGE (FRE-24) : quatre tables retiennent un coach, pas seulement
     # les athlètes. Un seul code, parce que la suite est la même — réattribuer —
@@ -342,6 +345,9 @@ CODES: dict[str, str] = {
     "slug_immuable": "Le slug d'un profil ne se change pas après création.",
     "entree_deja_existante": "Une entrée (catégorie, nom) identique existe déjà.",
     "dernier_bloc": "Un macrocycle garde au moins un bloc.",
+    "annulation_impossible": (
+        "L'arbre a changé depuis la suppression : ce qui est parti n'y a plus sa place."
+    ),
     "semaine_deja_remplie": (
         "La semaine porte déjà des séances : son contenu ne se remplace pas. "
         "Pour la régénérer, il faut la supprimer explicitement."

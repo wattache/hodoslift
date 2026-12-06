@@ -228,7 +228,18 @@ class EntreeCreee(BaseModel):
     id: str
 
 
-class LigneSupprimee(Confirmation):
+class SuppressionAnnulable(Confirmation):
+    """Une suppression de l'arbre d'entraînement, et de quoi la défaire.
+
+    `annulation` nomme le geste : le présenter à
+    `POST /programs/{id}/suppressions/{annulation}/annulation` remet ce qui est
+    parti, tant que la corbeille le garde (`app/corbeille`).
+    """
+
+    annulation: str
+
+
+class LigneSupprimee(SuppressionAnnulable):
     """La suppression d'une ligne, et l'effet de bord que dit `groupesNettoyes`.
 
     Supprimer un membre d'un groupe peut laisser son partenaire SEUL — un lien

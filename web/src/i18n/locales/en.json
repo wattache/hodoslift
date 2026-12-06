@@ -1641,6 +1641,14 @@
       "kine_deja_attitre": {
         "title": "You already have a physio",
         "hint": "Your coach is the one who can change it."
+      },
+      "suppression_introuvable": {
+        "title": "This deletion can no longer be undone",
+        "hint": "The delay has passed, or it has already been undone."
+      },
+      "annulation_impossible": {
+        "title": "Cannot undo",
+        "hint": "The program has changed since the deletion: its place is taken."
       }
     }
   },
@@ -2272,5 +2280,13 @@
       "pasMaintenant": "Not now",
       "echec": "Your choice was not saved. Try again."
     }
+  },
+  "suppression": {
+    "exercises": "Exercise deleted",
+    "sessions": "Session deleted",
+    "weeks": "Week deleted",
+    "blocks": "Block deleted",
+    "macros": "Macro deleted",
+    "annuler": "Undo"
   }
 }

@@ -5,6 +5,9 @@ import { expect, test, type Page } from '@playwright/test';
 export const BROKKR = process.env.E2E_BROKKR_URL ?? 'http://127.0.0.1:8082';
 export const EMULATEUR = process.env.E2E_AUTH_EMULATOR ?? '127.0.0.1:9099';
 export const PROGRAMME = 'e2e-program';
+/** La base du bac à sable où la campagne joue — `ff`, ou la copie qu'une
+ *  branche à migration s'est faite (`E2E_BASE`, cf. `scripts/e2e-reel.sh`). */
+export const BASE = process.env.E2E_BASE ?? 'ff';
 
 /** Les DEUX comptes du harnais : le coach qui programme, l'athlète qui saisit
  *  son réalisé. Deux rôles, parce qu'un refus d'autorisation (403 sur la méta)
@@ -100,7 +103,7 @@ export async function arbre(
  *  n'ajoute aucune dépendance au dépôt. */
 export function colonne(sql: string): string {
   return execFileSync(
-    'docker', ['exec', '-i', 'ff-training', 'psql', '-tAqc', sql, '-U', 'postgres', '-d', 'ff'],
+    'docker', ['exec', '-i', 'ff-training', 'psql', '-tAqc', sql, '-U', 'postgres', '-d', BASE],
     { encoding: 'utf8' },
   ).trim();
 }

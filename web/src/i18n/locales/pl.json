@@ -1756,6 +1756,14 @@
       "kine_deja_attitre": {
         "title": "Masz już fizjoterapeutę",
         "hint": "Zmienić może go tylko twój trener."
+      },
+      "suppression_introuvable": {
+        "title": "Tego usunięcia nie da się już cofnąć",
+        "hint": "Czas minął albo zostało już cofnięte."
+      },
+      "annulation_impossible": {
+        "title": "Nie można cofnąć",
+        "hint": "Program zmienił się od usunięcia: jego miejsce jest zajęte."
       }
     }
   },
@@ -2435,5 +2443,13 @@
       "pasMaintenant": "Nie teraz",
       "echec": "Wybór nie został zapisany. Spróbuj ponownie."
     }
+  },
+  "suppression": {
+    "exercises": "Ćwiczenie usunięte",
+    "sessions": "Sesja usunięta",
+    "weeks": "Tydzień usunięty",
+    "blocks": "Blok usunięty",
+    "macros": "Makro usunięte",
+    "annuler": "Cofnij"
   }
 }

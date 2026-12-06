@@ -82,8 +82,11 @@ function ToasterDuTheme() {
     obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     return () => obs.disconnect();
   }, []);
+  // Le bouton d'un toast est son seul geste (« Annuler », « Recharger ») : il
+  // se touche du pouce, celui de sonner fait 24 px de haut.
   return <Toaster richColors position="bottom-right" theme={theme}
-                  mobileOffset={{ bottom: 'calc(var(--barre-basse, 0px) + 16px)' }} />;
+                  mobileOffset={{ bottom: 'calc(var(--barre-basse, 0px) + 16px)' }}
+                  toastOptions={{ actionButtonStyle: { height: 40, paddingInline: 16, fontSize: 13 } }} />;
 }
 
 const queryClient = new QueryClient({

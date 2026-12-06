@@ -705,6 +705,18 @@ type Compte struct {
 	KineStructures    interface{}
 }
 
+type Corbeille struct {
+	ID           int64
+	Geste        pgtype.UUID
+	ProgramID    string
+	Uid          string
+	TableOrigine string
+	Effet        string
+	Cle          []byte
+	Ligne        []byte
+	GardeLe      pgtype.Timestamptz
+}
+
 type DailyLog struct {
 	AthleteID   pgtype.UUID
 	LogDate     pgtype.Date

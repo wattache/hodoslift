@@ -51,6 +51,12 @@ vi.mock('@/api/client', async () => ({
   api, ApiError: (await vi.importActual<typeof import('@/api/client')>('@/api/client')).ApiError,
 }));
 
+/** Le bandeau « Annuler » : on regarde ce que l'éditeur DEMANDE d'afficher, et
+ *  on clique son bouton — `annuler-suppression` lui-même n'est pas bouchonné. */
+type Bandeau = { id: string; duration: number; action: { label: string; onClick: () => void } };
+const toast = vi.hoisted(() => vi.fn<(message: string, options: Bandeau) => void>());
+vi.mock('sonner', () => ({ toast }));
+
 const toastSaveError = vi.fn();
 const { jamaisParvenueAuServeur } = await vi.importActual<typeof import('@/lib/save-error')>('@/lib/save-error');
 vi.mock('@/lib/save-error', () => ({ toastSaveError, jamaisParvenueAuServeur }));
@@ -141,6 +147,8 @@ vi.mock('@/api/hooks/use-block-content', () => ({
 }));
 
 const { useTrainingEditor } = await import('@/lib/training-editor');
+// Le bandeau se lit en français : jsdom, lui, annonce un navigateur anglais.
+await (await import('@/i18n')).default.changeLanguage('fr');
 const { createEmptyExercise, createEmptyBlockBase } = await import('@/lib/exercise');
 
 const DEBOUNCE = 400;
@@ -212,6 +220,7 @@ beforeEach(() => {
   vi.stubGlobal('localStorage', memoire());
   for (const espion of Object.values(api)) espion.mockClear();
   toastSaveError.mockClear();
+  toast.mockClear();
   // Le disque ne survit pas d'une spec à l'autre : ce qu'une suppression y
   // laisse ferait mentir la suivante.
   disque.clear();
@@ -523,6 +532,107 @@ describe('un geste structurel qui ÉCHOUE resynchronise', () => {
     expect(disque.get('eitri-file-ecritures')).toEqual([
       expect.objectContaining({ genre: 'suppression', cible: 'weeks', programId: 'prog-1' }),
     ]);
+  });
+
+  /** ⚠️ LE BANDEAU NE PARAÎT QUE SI LE SERVEUR A GARDÉ. C'est sa réponse qui
+   *  porte de quoi annuler : sans elle — serveur en retard d'une version, geste
+   *  qui attend le réseau — un bouton « Annuler » n'aurait rien à remettre. */
+  const garde = (annulation: string) => () => Promise.resolve({ ok: true, annulation });
+
+  it('une semaine supprimée se propose à l’annulation, et annuler la remet PUIS relit l’arbre', async () => {
+    const rafraichir = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
+    api.delete.mockImplementationOnce(garde('geste-1'));
+    const { result } = monter();
+
+    await act(async () => { await result.current.removeWeek(0); });
+
+    expect(toast).toHaveBeenCalledTimes(1);
+    const [message, bandeau] = toast.mock.calls[0];
+    expect(message).toBe('Semaine supprimée');
+    expect(bandeau.duration).toBe(8_000);
+
+    rafraichir.mockClear();
+    await act(async () => { bandeau.action.onClick(); await vi.advanceTimersByTimeAsync(0); });
+
+    expect(api.post).toHaveBeenCalledWith('/programs/prog-1/suppressions/geste-1/annulation');
+    // L'écran ne refabrique pas la semaine : il relit ce que le serveur a remis.
+    expect(rafraichir).toHaveBeenCalledWith({ queryKey: ['training', 'prog-1'] });
+    rafraichir.mockRestore();
+  });
+
+  /** ⚠️ LE DÉFAUT QUE LE HARNAIS RÉEL A TROUVÉ. Supprimer une séance ne relit
+   *  rien : le cache garde l'arbre d'AVANT — celui-là même que l'annulation
+   *  rétablit. La relecture rend donc la même référence, et un resync branché
+   *  sur l'identité de la réponse ne voit rien passer : le serveur avait remis
+   *  la séance, l'écran restait sans elle. */
+  it('⚠️ annuler une SÉANCE la réaffiche, même quand la relecture rend l’arbre déjà en cache', async () => {
+    api.delete.mockImplementationOnce(garde('geste-1'));
+    const { result } = monter();
+
+    await act(async () => { result.current.removeSession(0); await vi.advanceTimersByTimeAsync(0); });
+    expect(result.current.macros[0].blocks[0].weeks[0].sessions).toHaveLength(0);
+
+    await act(async () => { toast.mock.calls[0][1].action.onClick(); await vi.advanceTimersByTimeAsync(0); });
+
+    expect(result.current.macros[0].blocks[0].weeks[0].sessions).toHaveLength(1);
+  });
+
+  it('une ligne supprimée se propose à l’annulation, sous SA formule', async () => {
+    api.delete.mockImplementationOnce(garde('geste-2'));
+    const { result } = monter();
+
+    await act(async () => { result.current.removeExercise(0, 0); await vi.advanceTimersByTimeAsync(0); });
+
+    expect(toast.mock.calls.map(([message]) => message)).toEqual(['Exercice supprimé']);
+  });
+
+  it('⚠️ deux suppressions ne laissent qu’UN bandeau : celui de la dernière', async () => {
+    api.delete.mockImplementationOnce(garde('geste-1')).mockImplementationOnce(garde('geste-2'));
+    const { result } = monter();
+
+    await act(async () => { result.current.removeExercise(0, 0); await vi.advanceTimersByTimeAsync(0); });
+    await act(async () => { await result.current.removeWeek(0); });
+
+    // Le même identifiant : sonner REMPLACE le bandeau au lieu d'en empiler un second.
+    const [premier, second] = toast.mock.calls.map(([, bandeau]) => bandeau.id);
+    expect(premier).toBeTruthy();
+    expect(second).toBe(premier);
+    await act(async () => { toast.mock.calls[1][1].action.onClick(); await vi.advanceTimersByTimeAsync(0); });
+    expect(api.post).toHaveBeenCalledWith('/programs/prog-1/suppressions/geste-2/annulation');
+  });
+
+  it('un serveur qui supprime SANS garder ne propose rien', async () => {
+    api.delete.mockImplementationOnce(() => Promise.resolve({ ok: true }));
+    const { result } = monter();
+
+    await act(async () => { await result.current.removeWeek(0); });
+
+    expect(result.current.macros[0].blocks[0].weeks).toHaveLength(0);
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it('une suppression qui ATTEND le réseau ne propose rien : rien n’est encore supprimé', async () => {
+    api.delete.mockImplementationOnce(() => Promise.reject(new Error('Failed to fetch')));
+    const { result } = monter();
+
+    await act(async () => { await result.current.removeWeek(0); });
+
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it('une annulation REFUSÉE prévient et relit : l’écran ne garde pas ce qu’il espérait', async () => {
+    const rafraichir = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
+    api.delete.mockImplementationOnce(garde('geste-1'));
+    const { result } = monter();
+    await act(async () => { await result.current.removeWeek(0); });
+    api.post.mockImplementationOnce(() => Promise.reject(new ApiError(409, 'la place est prise', 'annulation_impossible')));
+    rafraichir.mockClear();
+
+    await act(async () => { toast.mock.calls[0][1].action.onClick(); await vi.advanceTimersByTimeAsync(0); });
+
+    expect(toastSaveError).toHaveBeenCalled();
+    expect(rafraichir).toHaveBeenCalledWith({ queryKey: ['training', 'prog-1'] });
+    rafraichir.mockRestore();
   });
 
   it('⚠️ une séance et une ligne créées SANS réseau attendent sur le disque, dans l’ordre, avec la frappe', async () => {

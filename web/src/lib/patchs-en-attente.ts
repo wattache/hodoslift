@@ -621,13 +621,18 @@ export function usePatchsEnAttente(programId: string | null | undefined) {
    *  serait un 404 pour un objet qui existe une seconde plus tard. */
   const creationsEnVol = useRef<Map<string, Promise<unknown>>>(new Map());
 
-  const ecrire = useCallback(async (geste: Geste, emporte: string[] = []): Promise<boolean> => {
+  const ecrire = useCallback(async (
+    geste: Geste, emporte: string[] = [], surGardee?: (annulation: string) => void,
+  ): Promise<boolean> => {
     if (isMock || !programId) return true;
     if (geste.genre === 'creation') enCreation.add(geste.id);
     const envoi = suivreEcritureDirecte(async () => {
       await creationsEnVol.current.get(geste.genre === 'creation' ? geste.parent : geste.id);
       try {
-        await envoyer(geste);
+        // ⚠️ SEULEMENT SUR LA RÉPONSE DU SERVEUR. Un geste gardé pour le retour
+        // du réseau n'a encore rien supprimé : il n'y a rien à annuler.
+        const annulation = await envoyer(geste);
+        if (annulation) surGardee?.(annulation);
         // Ce que le geste a fait disparaître n'a plus rien à recevoir : ce qui
         // le visait encore sur le disque sort — rejoué, ce ne serait qu'un 404.
         if (emporte.length) void oublier(emporte);

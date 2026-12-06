@@ -3,6 +3,8 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
+import { BASE } from './aides';
+
 /** UN SEUL HARNAIS RÉEL À LA FOIS.
  *
  *  ⚠️ DEUX CAMPAGNES SUR LE MÊME BAC À SABLE SE MENTENT L'UNE À L'AUTRE. Toutes
@@ -40,7 +42,7 @@ export default function poserLeVerrou(): void {
 function resemer(): void {
   // Le fichier est lancé par Playwright depuis `eitri/` : la racine forge est un cran au-dessus.
   const seed = join(process.cwd(), '..', 'seeds', 'e2e.sql');
-  execFileSync('docker', ['exec', '-i', 'ff-training', 'psql', '-v', 'ON_ERROR_STOP=1', '-U', 'postgres', '-d', 'ff'],
+  execFileSync('docker', ['exec', '-i', 'ff-training', 'psql', '-v', 'ON_ERROR_STOP=1', '-U', 'postgres', '-d', BASE],
                { input: readFileSync(seed), stdio: ['pipe', 'ignore', 'inherit'] });
 }
 

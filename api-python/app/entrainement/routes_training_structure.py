@@ -29,7 +29,7 @@ from app.entrainement.schemas_training_structure import (
     SessionCreate, SessionPatch, WeekContentReplace, WeekCreate, WeekGenerate, WeekPatch,
 )
 from app.socle.schemas_ecriture import (ArbreCree, ChampsEcrits, Confirmation, ContenuRealise,
-                               Denombrement, ObjectifsRemplaces, ObjetCree)
+                               Denombrement, ObjectifsRemplaces, ObjetCree, SuppressionAnnulable)
 # Le vocabulaire d'une ligne vit dans `prescription.py` (FRE-45), jamais ici.
 from app.entrainement.arbre_creation import (
     creer_bloc, creer_seances, creer_semaine, exiger_la_liste_complete, ids_des_enfants,
@@ -48,6 +48,7 @@ from app.entrainement.alignement_semaine import (
     seances_voulues, semaine_d_accueil, semaine_du_domaine,
 )
 from app.entrainement import metier_training_structure as metier
+from app.corbeille import metier_corbeille as corbeille
 from app.notifications.metier_push import notifier_nouvelle_semaine
 
 
@@ -118,7 +119,7 @@ def get_contenu_realise(
         return metier.contenu_realise(conn, niveau, program_id, objet_id)
 
 
-@router.delete("/macros/{macro_id}", response_model=Confirmation, responses=erreurs(401, 403, 404))
+@router.delete("/macros/{macro_id}", response_model=SuppressionAnnulable, responses=erreurs(401, 403, 404))
 def delete_macro(program_id: str, macro_id: str,
                  access: ProgramAccess = Depends(_coach_seul)) -> dict:
     """Supprime un macro et tout ce qu'il porte.
@@ -130,12 +131,14 @@ def delete_macro(program_id: str, macro_id: str,
         # ⚠️ Compté AVANT d'effacer : le journal est le seul endroit où une
         # suppression massive reste constatable (FRE-130).
         detruit = metier.contenu_realise(conn, "macro", program_id, macro_id)
-        metier.supprimer_l_objet(conn, "macro", macro_id)
-        metier.recompacter(conn, "macro", program_id)
+        with corbeille.geste_annulable(conn, program_id=program_id,
+                                       uid=access.claims["uid"]) as annulation:
+            metier.supprimer_l_objet(conn, "macro", macro_id)
+            metier.recompacter(conn, "macro", program_id)
     log_write(uid=access.claims["uid"], resource="training_macro",
               doc_path=f"programs/{program_id}/macros/{macro_id}", fields=["delete"],
               count=detruit["lignes"])
-    return {"ok": True}
+    return {"ok": True, "annulation": annulation}
 
 
 # --------------------------------------------------------------------------- #
@@ -164,7 +167,7 @@ def create_block(program_id: str, macro_id: str, payload: BlockCreate,
     return {"ok": True, "ids": ids}
 
 
-@router.delete("/blocks/{block_id}", response_model=Confirmation, responses=erreurs(401, 403, 404, 409))
+@router.delete("/blocks/{block_id}", response_model=SuppressionAnnulable, responses=erreurs(401, 403, 404, 409))
 def delete_block(program_id: str, block_id: str,
                  access: ProgramAccess = Depends(_coach_seul)) -> dict:
     """Supprime un bloc, sauf le DERNIER de son macro.
@@ -182,12 +185,14 @@ def delete_block(program_id: str, block_id: str,
         # ⚠️ Compté AVANT d'effacer : le journal est le seul endroit où une
         # suppression massive reste constatable (FRE-130).
         detruit = metier.contenu_realise(conn, "bloc", program_id, block_id)
-        metier.supprimer_l_objet(conn, "bloc", block_id)
-        metier.recompacter(conn, "bloc", bloc["macro_id"])
+        with corbeille.geste_annulable(conn, program_id=program_id,
+                                       uid=access.claims["uid"]) as annulation:
+            metier.supprimer_l_objet(conn, "bloc", block_id)
+            metier.recompacter(conn, "bloc", bloc["macro_id"])
     log_write(uid=access.claims["uid"], resource="training_block",
               doc_path=f"programs/{program_id}/blocks/{block_id}", fields=["delete"],
               count=detruit["lignes"])
-    return {"ok": True}
+    return {"ok": True, "annulation": annulation}
 
 
 @router.put("/blocks/{block_id}/base", response_model=Confirmation, responses=erreurs(401, 403, 404, 409))
@@ -697,7 +702,7 @@ def create_next_week(program_id: str, block_id: str, payload: WeekGenerate | Non
     return lue
 
 
-@router.delete("/weeks/{week_id}", response_model=Confirmation, responses=erreurs(401, 403, 404))
+@router.delete("/weeks/{week_id}", response_model=SuppressionAnnulable, responses=erreurs(401, 403, 404))
 def delete_week(program_id: str, week_id: str,
                 access: ProgramAccess = Depends(_coach_seul)) -> dict:
     with get_session() as conn:
@@ -705,12 +710,14 @@ def delete_week(program_id: str, week_id: str,
         # ⚠️ Compté AVANT d'effacer : le journal est le seul endroit où une
         # suppression massive reste constatable (FRE-130).
         detruit = metier.contenu_realise(conn, "semaine", program_id, week_id)
-        metier.supprimer_l_objet(conn, "semaine", week_id)
-        metier.recompacter(conn, "semaine", semaine["block_id"])
+        with corbeille.geste_annulable(conn, program_id=program_id,
+                                       uid=access.claims["uid"]) as annulation:
+            metier.supprimer_l_objet(conn, "semaine", week_id)
+            metier.recompacter(conn, "semaine", semaine["block_id"])
     log_write(uid=access.claims["uid"], resource="training_week",
               doc_path=f"programs/{program_id}/weeks/{week_id}", fields=["delete"],
               count=detruit["lignes"])
-    return {"ok": True}
+    return {"ok": True, "annulation": annulation}
 
 
 # --------------------------------------------------------------------------- #
@@ -748,7 +755,7 @@ def create_session(program_id: str, week_id: str, payload: SessionCreate,
     return {"ok": True, "id": str(session_id)}
 
 
-@router.delete("/sessions/{session_id}", response_model=Confirmation, responses=erreurs(401, 403, 404))
+@router.delete("/sessions/{session_id}", response_model=SuppressionAnnulable, responses=erreurs(401, 403, 404))
 def delete_session(program_id: str, session_id: str,
                    access: ProgramAccess = Depends(_coach_seul)) -> dict:
     with get_session() as conn:
@@ -756,12 +763,14 @@ def delete_session(program_id: str, session_id: str,
         # ⚠️ Compté AVANT d'effacer : le journal est le seul endroit où une
         # suppression massive reste constatable (FRE-130).
         detruit = metier.contenu_realise(conn, "seance", program_id, session_id)
-        metier.supprimer_l_objet(conn, "seance", session_id)
-        repositionner(conn, "training_sessions", "week_id", seance["week_id"])
+        with corbeille.geste_annulable(conn, program_id=program_id,
+                                       uid=access.claims["uid"]) as annulation:
+            metier.supprimer_l_objet(conn, "seance", session_id)
+            repositionner(conn, "training_sessions", "week_id", seance["week_id"])
     log_write(uid=access.claims["uid"], resource="training_session",
               doc_path=f"programs/{program_id}/sessions/{session_id}", fields=["delete"],
               count=detruit["lignes"])
-    return {"ok": True}
+    return {"ok": True, "annulation": annulation}
 
 
 @router.put("/weeks/{week_id}/sessions/order", response_model=Denombrement, responses=erreurs(401, 403, 404))

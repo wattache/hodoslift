@@ -6451,7 +6451,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Confirmation"
+                  "$ref": "#/components/schemas/SuppressionAnnulable"
                 }
               }
             }
@@ -6832,7 +6832,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Confirmation"
+                  "$ref": "#/components/schemas/SuppressionAnnulable"
                 }
               }
             }
@@ -7343,7 +7343,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Confirmation"
+                  "$ref": "#/components/schemas/SuppressionAnnulable"
                 }
               }
             }
@@ -8429,7 +8429,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Confirmation"
+                  "$ref": "#/components/schemas/SuppressionAnnulable"
                 }
               }
             }
@@ -8658,6 +8658,104 @@
           },
           "404": {
             "description": "La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/programs/{program_id}/suppressions/{geste}/annulation": {
+      "post": {
+        "tags": [
+          "training"
+        ],
+        "summary": "Annuler La Suppression",
+        "description": "Remet ce que la suppression `geste` a emporté et retouché.\n\nMode `coach`, le plus large de ceux qui suppriment (le kiné retire ses\nlignes) : c'est l'AUTEUR du geste qui l'annule, et lui seul.\n\nRaises:\n    ErreurMetier: `suppression_introuvable` (404), `annulation_impossible` (409).",
+        "operationId": "annuler_la_suppression_programs__program_id__suppressions__geste__annulation_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "program_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Program Id"
+            }
+          },
+          {
+            "name": "geste",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Geste"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Confirmation"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authentifié, mais hors de son périmètre.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflit avec l'état existant (unicité, ou dépendance qui empêche).",
             "content": {
               "application/json": {
                 "schema": {
@@ -16567,6 +16665,7 @@
               "objet_arbre_introuvable",
               "identifiant_pris",
               "objectif_introuvable",
+              "suppression_introuvable",
               "coach_encore_reference",
               "kine_a_des_athletes",
               "kine_deja_attitre",
@@ -16589,6 +16688,7 @@
               "slug_immuable",
               "entree_deja_existante",
               "dernier_bloc",
+              "annulation_impossible",
               "semaine_deja_remplie",
               "semaine_non_alignable",
               "bloc_du_kine_non_demarre",
@@ -19286,6 +19386,10 @@
             "const": true,
             "title": "Ok"
           },
+          "annulation": {
+            "type": "string",
+            "title": "Annulation"
+          },
           "groupesNettoyes": {
             "type": "integer",
             "title": "Groupesnettoyes"
@@ -19295,6 +19399,7 @@
         "type": "object",
         "required": [
           "ok",
+          "annulation",
           "groupesNettoyes"
         ],
         "title": "LigneSupprimee",
@@ -24299,6 +24404,27 @@
         ],
         "title": "SuiviLu",
         "description": "La réponse entière du suivi.\n\nLes séries ne se déduisent pas l'une de l'autre : `weeks` porte le mouvement\nchoisi ENTIER, `courbes` le même mouvement découpé par combinaison (FRE-182),\n`athleteWeeks` le RPE global, `rpeBlocks` le calibrage par bloc, et\n`setsByMovement` les séries de TOUS les lifts de compétition.\n\n⚠️ Seules `weeks` et `courbes` dépendent de `exercise`. `setsByMovement` pose\nla question inverse de `weeks` : comparer tous les lifts sur une seule\nmétrique, plutôt que creuser un mouvement sur toutes."
+      },
+      "SuppressionAnnulable": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true,
+            "title": "Ok"
+          },
+          "annulation": {
+            "type": "string",
+            "title": "Annulation"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ok",
+          "annulation"
+        ],
+        "title": "SuppressionAnnulable",
+        "description": "Une suppression de l'arbre d'entraînement, et de quoi la défaire.\n\n`annulation` nomme le geste : le présenter à\n`POST /programs/{id}/suppressions/{annulation}/annulation` remet ce qui est\nparti, tant que la corbeille le garde (`app/corbeille`)."
       },
       "TestCree": {
         "properties": {

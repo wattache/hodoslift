@@ -1641,6 +1641,14 @@
       "kine_deja_attitre": {
         "title": "Tu as déjà un kiné",
         "hint": "C’est ton coach qui peut le changer."
+      },
+      "suppression_introuvable": {
+        "title": "Cette suppression ne s’annule plus",
+        "hint": "Le délai est passé, ou elle a déjà été annulée."
+      },
+      "annulation_impossible": {
+        "title": "Annulation impossible",
+        "hint": "Le programme a changé depuis la suppression : sa place est prise."
       }
     }
   },
@@ -2272,5 +2280,13 @@
       "pasMaintenant": "Pas maintenant",
       "echec": "Le choix n’a pas été enregistré. Réessaie."
     }
+  },
+  "suppression": {
+    "exercises": "Exercice supprimé",
+    "sessions": "Séance supprimée",
+    "weeks": "Semaine supprimée",
+    "blocks": "Bloc supprimé",
+    "macros": "Macro supprimé",
+    "annuler": "Annuler"
   }
 }

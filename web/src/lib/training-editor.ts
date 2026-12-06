@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/api/client';
@@ -17,6 +17,7 @@ import { feltRPEFromSets } from '@/lib/rpe-scale';
 import { moyenneDesSeries, seriesDeLaLigne } from '@/lib/par-serie';
 import { datesEnchainees, useProgramSelection, type ProgramSelection } from '@/lib/program-selection';
 import { toastSaveError } from '@/lib/save-error';
+import { proposerDAnnuler } from '@/lib/annuler-suppression';
 import { estEnCreation, nouvelleIdentite, usePatchsEnAttente, type EtatEnregistrement } from '@/lib/patchs-en-attente';
 // ⚠️ LA RÈGLE DES GROUPES VIT DANS `groupe.ts` (FRE-45), avec sa lecture :
 // `nettoyerGroupesSeuls` et `blocDe` étaient enfermées dans le corps de ce
@@ -395,6 +396,15 @@ export function useTrainingEditor(
   /** Le bloc dont le contenu est DÉJÀ posé dans `macros`. */
   const blocFusionne = useRef<string | null>(null);
 
+  /** Une relecture à ADOPTER même si elle rend ce que le cache tenait déjà.
+   *
+   *  ⚠️ LE RESYNC SE DÉCLENCHE SUR L'IDENTITÉ DE LA RÉPONSE, et TanStack rend la
+   *  MÊME référence quand la donnée relue est égale à celle du cache. Or
+   *  supprimer une ligne ou une séance ne relit rien : le cache garde l'arbre
+   *  d'avant — celui-là même qu'une annulation rétablit. Sans ce compteur, le
+   *  serveur a remis la séance et l'écran reste sans elle. */
+  const [relecture, adopterLaRelecture] = useReducer((n: number) => n + 1, 0);
+
   // Resync serveur → local, sauf édition locale non persistée.
   useEffect(() => {
     if (!structure) return;
@@ -410,7 +420,7 @@ export function useTrainingEditor(
     blocFusionne.current = contenu ? blocId : null;
     setMacros(suivant);
     macrosRef.current = deepClone(suivant);
-  }, [hasPendingWrites, structure, contenu, blocId, fileHorsLigne]);
+  }, [hasPendingWrites, structure, contenu, blocId, fileHorsLigne, relecture]);
 
   const commit = useCallback((next: MacrocycleEditing[]) => {
     macrosRef.current = next;
@@ -462,21 +472,38 @@ export function useTrainingEditor(
    *  supprimé, c'est la réponse qui se perd, pas l'effet. L'écran gardait alors
    *  un objet fantôme jusqu'au prochain focus, et chaque frappe dedans partait
    *  sur un identifiant mort. */
-  const ecrireOuRattraper = useCallback(async (geste: Geste, emporte: string[] = []): Promise<boolean> => {
+  const ecrireOuRattraper = useCallback(async (
+    geste: Geste, emporte: string[] = [], surGardee?: (annulation: string) => void,
+  ): Promise<boolean> => {
     if (isMock || !programId) return true;
-    if (await ecrire(geste, emporte)) return true;
+    if (await ecrire(geste, emporte, surGardee)) return true;
     // `invalider` directement et non `invalidate`, déclaré plus bas : les
     // deux font le même appel, et `appelStructurel` procède déjà ainsi.
     invalider(qc, programId);
     return false;
   }, [ecrire, programId, qc]);
 
+  /** Remet ce qu'une suppression a emporté, puis RELIT l'arbre : le serveur
+   *  seul sait ce qu'il a remis — l'objet, ce qu'il entraînait, et la place de
+   *  ses voisins. Refusée, `appelStructurel` relit aussi.
+   *
+   *  ⚠️ ET L'ÉCRAN ADOPTE CETTE RELECTURE D'OFFICE (`adopterLaRelecture`) : elle
+   *  rend souvent l'arbre que le cache tenait déjà. */
+  const annulerLaSuppression = useCallback(async (annulation: string) => {
+    const remise = await appelStructurel(() =>
+      api.post<unknown>(`/programs/${programId}/suppressions/${annulation}/annulation`));
+    if (!remise) return;
+    await Promise.all(clesDeLArbre(programId).map(queryKey => qc.invalidateQueries({ queryKey })));
+    adopterLaRelecture();
+  }, [appelStructurel, programId, qc]);
+
   /** Une suppression. `emporte` : ce que l'objet entraîne avec lui — ses
    *  patchs en attente meurent avec, sur le disque comme en mémoire. */
   const supprimer = useCallback(async (cible: CibleSupprimable, id: string, emporte: string[]): Promise<boolean> => {
     if (!programId) return true;
-    return ecrireOuRattraper({ genre: 'suppression', programId, cible, id }, emporte);
-  }, [ecrireOuRattraper, programId]);
+    return ecrireOuRattraper({ genre: 'suppression', programId, cible, id }, emporte,
+      annulation => proposerDAnnuler(cible, () => { void annulerLaSuppression(annulation); }));
+  }, [annulerLaSuppression, ecrireOuRattraper, programId]);
 
   /* ----- Mutations de contenu ----- */
 

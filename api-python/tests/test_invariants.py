@@ -813,3 +813,15 @@ def test_ligne_du_kine_dans_un_bloc_du_kine_voit_une_ligne_hors_bloc(pg):
     pg.execute(text("UPDATE training_weeks SET debut_de_bloc_kine = true WHERE id = :w"),
                {"w": ids["semaine"]})
     assert _compter(pg, "ligne_du_kine_dans_un_bloc_du_kine") == 0
+
+
+def test_corbeille_couvre_la_cascade_voit_une_table_accrochee_sans_declencheur(pg):
+    """La faute : une table neuve, emportée par la suppression d'une ligne de
+    séance, que la corbeille ne garde pas. L'annulation ne la remettrait pas."""
+    assert _compter(pg, "corbeille_couvre_la_cascade") == 0
+    pg.execute(text("CREATE TABLE annotations (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), "
+                    "exercise_id uuid REFERENCES training_exercises(id) ON DELETE CASCADE)"))
+    assert _compter(pg, "corbeille_couvre_la_cascade") == 1
+    pg.execute(text("CREATE TRIGGER corbeille AFTER UPDATE OR DELETE ON annotations FOR EACH ROW "
+                    "EXECUTE FUNCTION ff_garder_dans_la_corbeille('id')"))
+    assert _compter(pg, "corbeille_couvre_la_cascade") == 0

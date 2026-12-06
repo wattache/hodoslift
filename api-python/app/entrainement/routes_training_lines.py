@@ -36,6 +36,7 @@ from app.entrainement.arbre_creation import (
     exiger_la_liste_complete, ids_des_enfants, poser_l_ordre, repositionner,
 )
 from app.entrainement import metier_training_lines as metier
+from app.corbeille import metier_corbeille as corbeille
 
 router = APIRouter(prefix="/programs/{program_id}", tags=["training"])
 
@@ -245,15 +246,17 @@ def delete_exercise(
         ligne = metier.exercice(conn, program_id, exercise_id)
         refuser_la_nature(access, [
             ligne["kind"], *metier.natures_du_groupe(conn, ligne["session_id"], ligne["group_id"])])
-        metier.supprimer_la_ligne(conn, exercise_id)
-        orphelins = metier.nettoyer_groupe(conn, ligne["session_id"], ligne["group_id"])
-        repositionner(conn, "training_exercises", "session_id", ligne["session_id"])
-        metier.ranger_les_liens(conn, ligne["session_id"])
-        marquer_modifiee(conn, ligne["session_id"], access.claims["uid"])
+        with corbeille.geste_annulable(conn, program_id=program_id,
+                                       uid=access.claims["uid"]) as annulation:
+            metier.supprimer_la_ligne(conn, exercise_id)
+            orphelins = metier.nettoyer_groupe(conn, ligne["session_id"], ligne["group_id"])
+            repositionner(conn, "training_exercises", "session_id", ligne["session_id"])
+            metier.ranger_les_liens(conn, ligne["session_id"])
+            marquer_modifiee(conn, ligne["session_id"], access.claims["uid"])
     log_write(uid=access.claims["uid"], resource="training_line",
               doc_path=f"programs/{program_id}/exercises/{exercise_id}",
               fields=["delete"], count=orphelins)
-    return {"ok": True, "groupesNettoyes": orphelins}
+    return {"ok": True, "groupesNettoyes": orphelins, "annulation": annulation}
 
 
 @router.put("/sessions/{session_id}/exercises/order", response_model=Denombrement, responses=erreurs(401, 403, 404))

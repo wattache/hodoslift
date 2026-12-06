@@ -987,6 +987,43 @@ INVARIANTS: list[Invariant] = [
         ),
         tags=("donnee",),
     ),
+    # ⚠️ LA CORBEILLE NE REMET QUE CE QU'ELLE A GARDÉ, et elle ne garde que les
+    # tables qui portent son déclencheur. Une table neuve accrochée à l'arbre par
+    # une clé étrangère part avec sa suppression — et ne reviendrait pas à
+    # l'annulation, sans erreur. Celui-ci lit le CATALOGUE, pas la donnée.
+    Invariant(
+        cle="corbeille_couvre_la_cascade",
+        affirmation="toute table qu'une suppression gardée emporte ou délie "
+                    "(clé étrangère `CASCADE`, `SET NULL`, `SET DEFAULT` vers une "
+                    "table à déclencheur `corbeille`) porte ce déclencheur elle aussi",
+        source="app/corbeille/metier_corbeille.py — TABLES ; "
+               "docs/migrations/2026-12-06_corbeille.sql",
+        compte="""
+            SELECT count(*) FROM pg_constraint c
+             WHERE c.contype = 'f' AND c.confdeltype IN ('c', 'n', 'd')
+               AND EXISTS (SELECT 1 FROM pg_trigger t
+                            WHERE t.tgrelid = c.confrelid AND t.tgname = 'corbeille')
+               AND NOT EXISTS (SELECT 1 FROM pg_trigger t
+                                WHERE t.tgrelid = c.conrelid AND t.tgname = 'corbeille')
+        """,
+        exemples="""
+            SELECT c.conrelid::regclass AS table_sans_declencheur,
+                   c.confrelid::regclass AS emportee_avec, c.conname
+              FROM pg_constraint c
+             WHERE c.contype = 'f' AND c.confdeltype IN ('c', 'n', 'd')
+               AND EXISTS (SELECT 1 FROM pg_trigger t
+                            WHERE t.tgrelid = c.confrelid AND t.tgname = 'corbeille')
+               AND NOT EXISTS (SELECT 1 FROM pg_trigger t
+                                WHERE t.tgrelid = c.conrelid AND t.tgname = 'corbeille')
+        """,
+        reparation=(
+            "Poser le déclencheur sur la table (une migration, sur le modèle de\n"
+            "   `2026-12-06_corbeille.sql`, avec sa clé primaire en argument), et\n"
+            "   l'ajouter à `TABLES` dans `app/corbeille/metier_corbeille.py`, après\n"
+            "   son parent."
+        ),
+        tags=("schema",),
+    ),
 ]
 
 

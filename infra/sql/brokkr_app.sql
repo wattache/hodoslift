@@ -119,6 +119,11 @@ GRANT SELECT ON structures TO brokkr_app;
 -- déclare partis.
 GRANT SELECT, INSERT, UPDATE, DELETE ON push_subscriptions TO brokkr_app;
 
+-- `corbeille` : ce qu'une suppression de l'arbre défait, gardé le temps de
+-- l'annuler. Écrite par son déclencheur, relue et vidée par `app/corbeille`.
+-- Pas d'UPDATE : une ligne gardée ne se retouche pas.
+GRANT SELECT, INSERT, DELETE ON corbeille TO brokkr_app;
+
 -- ─── CE QUI N'EST PAS DONNÉ, ET POURQUOI ─────────────────────────────────────
 -- `schema_migrations` : le registre de ce qui a été appliqué. Une application
 -- capable de le réécrire pourrait faire rejouer — ou faire sauter — n'importe
