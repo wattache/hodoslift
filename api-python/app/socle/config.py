@@ -67,7 +67,7 @@ class Settings(BaseSettings):
     db_user: str = ""
     db_password: str = ""
     db_name: str = ""
-    # Absent = 5432. Le point PUBLIC de la base Scaleway sert sur un autre port.
+    # Absent = 5432.
     db_port: int | None = None
 
     # Bucket GCS des médias PUBLICS du site vitrine (photos de coachs — FRE-30).

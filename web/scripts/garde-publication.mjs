@@ -53,8 +53,8 @@ if (!url) {
           "Sans elle, le front n'a aucune API à appeler.");
 }
 
-// Un CHEMIN (`/api`) désigne la même origine que le front : Caddy le route
-// (`Caddyfile`). Rien à refuser — ni machine locale, ni texte en clair.
+// Un CHEMIN (`/api`) désigne la même origine que le front. Rien à refuser —
+// ni machine locale, ni texte en clair.
 const memeOrigine = (u) => u.startsWith('/');
 
 let cible;

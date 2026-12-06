@@ -32,7 +32,7 @@ carte: ## Écrit docs/carte-de-brokkr.html — le schéma par domaine ; à rég�
 
 
 # brokkr vérifie les jetons sans identité Google (`app/socle/firebase_admin_app.py`) :
-# aucune clé de compte de service n'est nécessaire, ni ici ni sur Scaleway.
+# aucune clé de compte de service n'est nécessaire.
 dev: ## Lance en local (http://localhost:8080), sur la base du `.env`
 	uv run uvicorn app.main:app --reload --port 8080
 

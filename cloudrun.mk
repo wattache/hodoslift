@@ -9,9 +9,6 @@
 #
 # ⚠️ LA VERSION EST LE DERNIER COMMIT QUI TOUCHE LE DOSSIER DU SERVICE, pas la
 # tête du dépôt : un commit d'un autre dossier ne change rien à ce qu'il sert.
-#
-# La pile Scaleway, écrite pour le déménagement, a son équivalent :
-# `scaleway.mk`.
 
 PROJECT_ID = french-forge-600
 # europe-west4 : la région du dépôt Artifact Registry et des services Cloud Run.

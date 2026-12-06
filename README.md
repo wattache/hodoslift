@@ -36,7 +36,7 @@ dans `api-python/` ne bloque pas `make -C web hosting`.
 
 | où | ce qui porte la règle |
 |---|---|
-| `cloudrun.mk` | `SHA ?=` des deux API (le `?=` garde le retour arrière : `make deploy SHA=abc1234`) et le refus d'un arbre modifié ; `scaleway.mk` en est le jumeau pour le déménagement |
+| `cloudrun.mk` | `SHA ?=` des deux API (le `?=` garde le retour arrière : `make deploy SHA=abc1234`) et le refus d'un arbre modifié |
 | `web/scripts/version.mjs` | la source unique de la version du front (`VITE_GIT_SHA`, cache du service worker, release Sentry) |
 | `web/Makefile` | `REFUSER_ARBRE_SALE` |
 
@@ -48,7 +48,7 @@ que le premier `make livrer` n'est pas passé. C'est attendu.
 
 ⚠️ **L'ÉTAT TERRAFORM EST CELUI DE L'ANCIEN `nidavellir`** (même backend GCS).
 L'infrastructure ne s'applique plus que d'ici : un `apply` depuis l'ancien dépôt
-détruirait ce qu'il ne connaît pas (le registre et la base Scaleway).
+détruirait ce qu'il ne connaît pas.
 
 La production depuis hodos est la MÊME qu'avant, sur GCP : api-python sur le
 service Cloud Run `brokkr` (même nom, même URL), le front sur Firebase Hosting,
@@ -65,7 +65,7 @@ proto + Connect + Go + sqlc, en strangler : `api/` sert la bibliothèque, que
 api-python sert toujours (`/library`). Rien ne l'appelle aujourd'hui : ni le
 front, ni `make livrer`, ni le harnais réel. Le code reste compilable
 (`make -C api test`, `make contrat`). Pour la réveiller : le client Connect du
-front, le service `api` (Cloud Run ou Scaleway), l'étape dans `make livrer`, et
+front, le service `api` (Cloud Run), l'étape dans `make livrer`, et
 l'oracle (`scripts/oracle_bibliotheque.py`) dans le harnais réel, qui compare
 ses réponses à celles d'api-python.
 

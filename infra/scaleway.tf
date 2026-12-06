@@ -214,23 +214,3 @@ output "scaleway_buckets" {
     endpoint      = "https://s3.${var.scaleway_region}.scw.cloud"
   }
 }
-
-# ----------------------------------------------------------------------------
-# 4. LE REGISTRE D'IMAGES — vide, sans coût
-#
-# ⚠️ IL RESTE DÉCLARÉ PARCE QU'IL EXISTE : le retirer d'ici le DÉTRUIRAIT au
-# prochain `apply`. Rien ne tourne chez Scaleway ; Hodos vit sur Cloud Run
-# (`brokkr.tf`) et Firebase Hosting.
-# ----------------------------------------------------------------------------
-
-resource "scaleway_registry_namespace" "hodos" {
-  name        = "hodos"
-  description = "Images de web, api-python et api, taguées par le SHA du dernier commit de leur dossier"
-  region      = var.scaleway_region
-  is_public   = false
-}
-
-output "scaleway_registre" {
-  description = "Le registre des images."
-  value       = scaleway_registry_namespace.hodos.endpoint
-}
