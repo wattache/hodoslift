@@ -145,6 +145,6 @@ gcloud storage cp profil.png gs://$(terraform output -raw public_media_bucket)/<
 
 ## Sauvegardes et restauration
 
-Deux filets : le **PITR Neon** (6 h, free tier) et les **dumps horaires** dans
+Deux filets : le **PITR Neon** (6 h) et les **dumps horaires** dans
 `gs://french-forge-600-db-backups` (`pg_dump -Fc`, 90 jours). La restauration
 n'a pas encore été répétée ni écrite — c'est FRE-82.

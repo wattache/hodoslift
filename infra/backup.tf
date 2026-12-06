@@ -3,8 +3,8 @@
 #
 # POURQUOI : depuis les bascules sèches (identité, athlètes, biblio, logs,
 # goals, events) PUIS celle de l'ARBRE D'ENTRAÎNEMENT (FRE-12, 16/08/2026),
-# Postgres est la SOURCE VIVANTE de tout — or le free tier Neon ne garde que
-# quelques heures d'historique, contre le PITR 7 jours de Firestore qu'on a
+# Postgres est la SOURCE VIVANTE de tout — or Neon ne garde ici que
+# quelques heures d'historique (`history_retention_seconds`), contre le PITR 7 jours de Firestore qu'on a
 # quitté. Ce dump redonne un filet de 90 jours à tous les domaines migrés.
 #
 # CE QUE CE FILET DONNE, ET CE QU'IL NE DONNE PAS. Il assure la DURABILITÉ
@@ -288,12 +288,6 @@ resource "google_cloud_scheduler_job" "neon_backup_nightly" {
   # ⚠️ Le nom de la ressource et du job dit encore « nightly ». Le corriger force
   # un remplacement du Cloud Scheduler (le `name` est immuable) : à faire au
   # prochain passage qui touche déjà cette ressource, pas pour un libellé.
-  #
-  # ⚠️ SURVEILLER LES COMPUTE-HOURS NEON. Chaque dump réveille le compute, qui
-  # s'auto-suspend ensuite. En journée c'est sans effet — brokkr le tient déjà
-  # éveillé — mais la nuit ça ajoute une dizaine de réveils. Si le quota du free
-  # tier devient juste, la première chose à relâcher est la cadence NOCTURNE
-  # (ex. `0 * * * *` en journée, moins la nuit), pas la rétention.
   schedule  = "10 * * * *"
   time_zone = "Europe/Paris"
 

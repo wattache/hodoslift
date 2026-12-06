@@ -121,6 +121,23 @@ resource "google_cloud_run_v2_service" "brokkr" {
         container_port = 8080
       }
 
+      # ⚠️ LE PROCESSEUR SERT AU DÉMARRAGE, PAS AUX REQUÊTES. Une requête en
+      # consomme presque rien ; une instance neuve, elle, met des dizaines de
+      # secondes à importer l'application, et c'est ce que `startup_cpu_boost`
+      # raccourcit. Une page coach lance une dizaine de requêtes à la fois —
+      # le plafond de concurrence —, donc une instance neuve démarre souvent.
+      #
+      # `cpu_idle = true` est explicite parce que poser `resources` change son
+      # défaut : sans lui, le CPU resterait alloué (et facturé) hors requête.
+      resources {
+        limits = {
+          cpu    = "1"
+          memory = "512Mi"
+        }
+        cpu_idle          = true
+        startup_cpu_boost = true
+      }
+
       env {
         name  = "PROJECT_ID"
         value = var.project_id
@@ -340,7 +357,10 @@ resource "google_cloud_run_v2_service" "brokkr" {
         initial_delay_seconds = 2
         period_seconds        = 3
         timeout_seconds       = 3
-        failure_threshold     = 10 # ~30 s pour démarrer, large pour un cold start
+        # ~60 s pour démarrer : à 30 s, une instance saine encore en plein
+        # import est tuée. La sonde ne doit écarter qu'une révision qui ne
+        # répond JAMAIS.
+        failure_threshold = 20
       }
     }
   }

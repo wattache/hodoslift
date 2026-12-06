@@ -139,8 +139,8 @@ resource "google_cloud_scheduler_job" "training_analytics_refresh" {
   name    = "training-analytics-refresh"
   project = var.project_id
   region  = "europe-west1" # Cloud Scheduler n'est pas dans toutes les régions
-  # Une fois par nuit, 20 min après le backup Neon (03h10) : pas deux réveils du
-  # compute à la même minute. Les courbes sont hebdomadaires, une séance saisie
+  # Une fois par nuit, 20 min après le backup Neon (03h10) : les deux jobs ne
+  # lisent pas la base en même temps. Les courbes sont hebdomadaires, une séance saisie
   # aujourd'hui apparaît demain matin — et le front affiche jusqu'où va la donnée.
   # Pour un rafraîchissement immédiat : `gcloud run jobs execute
   # training-analytics-refresh --region europe-west4`.

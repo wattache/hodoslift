@@ -1,4 +1,5 @@
-# Postgres serverless Neon (free tier), entièrement géré en Terraform.
+# Postgres serverless Neon (offre Launch, facturée à l'usage), entièrement géré
+# en Terraform.
 #
 # Clé API : dans GCP Secret Manager (secret `neon-api-key`, conteneur possédé par
 # TF, valeur déposée à la main). ⚠️ Doit être une clé ACCOUNT-WIDE (pas scoppée
@@ -25,7 +26,8 @@ resource "neon_project" "ff" {
   name       = "french-forge-trainer"
   region_id  = "aws-eu-central-1" # Frankfurt, au plus près de brokkr
   pg_version = 16
-  # Free tier : max 6h de rétention d'historique (le défaut provider = 24h dépasse).
+  # 6 h d'historique : l'historique gardé est facturé au volume, et les dumps
+  # horaires (`backup.tf`) portent la durée. Le défaut du provider est 24 h.
   history_retention_seconds = 21600
 
   # ⚠️ CE PROJET CONTIENT LA TOTALITÉ DE LA DONNÉE (FRE-135). Deux à trois ans
@@ -37,6 +39,33 @@ resource "neon_project" "ff" {
   #    `prevent_destroy` fait échouer le plan AVANT d'agir. Pour détruire
   #    volontairement, il faut retirer ce bloc — c'est-à-dire un commit, donc une
   #    trace et une intention.
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+# ⚠️ LE COMPUTE NE SE MET JAMAIS EN VEILLE (`-1`). Un compute qui se réveille
+# fait attendre TOUTES les requêtes de la page qui l'a réveillé — la veille par
+# défaut tombe après 5 minutes sans requête, soit à chaque pause d'un coach. Le
+# prix : le compute minimal facturé en continu. L'offre gratuite de Neon refuse
+# ce réglage.
+#
+# ⚠️ C'EST CETTE RESSOURCE QUI LE RÈGLE, PAS `default_endpoint_settings` du
+# projet : le provider n'y pousse que les réglages des computes créés ENSUITE.
+# Le compute est celui que le projet a créé ; l'`import` le rattache à l'état.
+#
+# `prevent_destroy` : retirer ce bloc de la config DÉTRUIRAIT le compute, et son
+# hôte avec lui — celui de `DATABASE_URL`.
+import {
+  to = neon_endpoint.principal
+  id = "${neon_project.ff.id}/${neon_project.ff.default_endpoint_id}"
+}
+
+resource "neon_endpoint" "principal" {
+  project_id              = neon_project.ff.id
+  branch_id               = neon_project.ff.default_branch_id
+  suspend_timeout_seconds = -1
+
   lifecycle {
     prevent_destroy = true
   }
