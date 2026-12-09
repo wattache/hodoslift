@@ -203,6 +203,45 @@ def test_un_endpoint_parti_est_retire(monde, monkeypatch):
     assert _abonnements(monde["pg"], "laura") == []
 
 
+def test_chaque_envoi_a_une_echeance(monde, vapid):
+    """L'envoi part avant la réponse au coach : sans échéance, un service de push
+    qui ne répond pas fige « semaine suivante », et le coach qui reclique crée une
+    seconde semaine. MUTATION QUI ROUGIT : appeler `webpush` sans `timeout`."""
+    _lier_un_compte(monde["pg"], "laura")
+    _client("laura").post("/users/me/push", json=_ABONNEMENT, headers=_AUTH)
+    _poser_la_base(monde, _base(principles=[_principe("SQUAT", 1)]))
+
+    assert _generer(monde).status_code == 201
+    assert 0 < vapid[0].get("timeout", 0) <= 10
+
+
+def test_un_appareil_injoignable_n_empeche_pas_les_autres(monde, monkeypatch):
+    """Une échéance dépassée lève `requests.Timeout`, pas `WebPushException`.
+    MUTATION QUI ROUGIT : ne rattraper que `WebPushException` — le premier
+    appareil muet prive tous les suivants de leur notification."""
+    import requests
+
+    monkeypatch.setattr(settings, "vapid_private_key", "privee")
+    monkeypatch.setattr(settings, "vapid_public_key", "publique")
+    recus: list[str] = []
+
+    def envoyer(**kw):
+        if kw["subscription_info"]["endpoint"] == _ENDPOINT:
+            raise requests.Timeout("muet")
+        recus.append(kw["subscription_info"]["endpoint"])
+    monkeypatch.setattr(metier_push, "_envoyer", envoyer)
+    _lier_un_compte(monde["pg"], "laura")
+    autre = {**_ABONNEMENT, "endpoint": "https://push.example.test/abonnement/2"}
+    _client("laura").post("/users/me/push", json=_ABONNEMENT, headers=_AUTH)
+    _client("laura").post("/users/me/push", json=autre, headers=_AUTH)
+    _poser_la_base(monde, _base(principles=[_principe("SQUAT", 1)]))
+
+    assert _generer(monde).status_code == 201
+    assert recus == [autre["endpoint"]]
+    # Muet n'est pas parti : l'abonnement reste.
+    assert set(_abonnements(monde["pg"], "laura")) == {_ENDPOINT, autre["endpoint"]}
+
+
 def test_sans_cles_vapid_rien_ne_part(monde, monkeypatch):
     monkeypatch.setattr(settings, "vapid_private_key", "")
     monkeypatch.setattr(settings, "vapid_public_key", "")

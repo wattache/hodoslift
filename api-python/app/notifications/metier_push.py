@@ -4,14 +4,19 @@
 l'acte ; prévenir l'athlète est un effet. Un service de push injoignable, une
 clé absente, un endpoint mort : ça se journalise, ça ne remonte pas.
 
-⚠️ PAS FCM, bien que `firebase-admin` soit déjà là : la sortie de GCP est
-décidée, et Web Push + VAPID parle directement au service de push de chaque
-navigateur — la clé privée est à nous, le jour où brokkr change d'hébergeur
-rien ne bouge.
+⚠️ L'ENVOI EST BORNÉ (`_ECHEANCE_S`). Il part avant la réponse au coach, et
+il y reste : hors requête, Cloud Run retire le CPU (`cpu_idle`), une tâche de
+fond n'aurait aucune garantie de partir. Sans échéance, un service de push muet
+fige « semaine suivante », et le coach qui reclique crée une seconde semaine.
+
+⚠️ PAS FCM, bien que `firebase-admin` soit déjà là : Web Push + VAPID parle
+directement au service de push de chaque navigateur, et la clé privée est à
+nous — aucun fournisseur n'est requis.
 """
 import json
 import logging
 
+import requests
 from pywebpush import WebPushException, webpush
 from sqlalchemy import text
 
@@ -22,6 +27,9 @@ logger = logging.getLogger(__name__)
 
 #: L'envoi lui-même, séparé pour que les tests le remplacent.
 _envoyer = webpush
+
+#: Connexion et lecture, par appareil.
+_ECHEANCE_S = 5
 
 _POSER_SQL = text(
     "INSERT INTO push_subscriptions (endpoint, uid, p256dh, auth) "
@@ -98,8 +106,13 @@ def envoyer(uid: str, *, titre: str, corps: str, url: str) -> int:
                 vapid_private_key=settings.vapid_private_key,
                 vapid_claims={"sub": settings.vapid_contact},
                 ttl=24 * 3600,
+                timeout=_ECHEANCE_S,
             )
             envoyes += 1
+        except requests.RequestException as exc:
+            # Muet ou injoignable n'est pas parti : l'abonnement reste, les
+            # appareils suivants reçoivent quand même.
+            logger.warning("push : service injoignable — %s", exc)
         except WebPushException as exc:
             code = getattr(getattr(exc, "response", None), "status_code", None)
             if code in (404, 410):
