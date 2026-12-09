@@ -597,6 +597,46 @@ describe('l’état publié pour la vignette', () => {
     expect(result.current.etatEnregistrement).toBe('enregistre');
   });
 
+  /** ⚠️ L'ÉCHEC NE S'EFFACE QUE PAR LA CIBLE QUI L'A SUBI. Le RPE de la ligne 3
+   *  refusé, l'athlète note la ligne 4 : la ligne 3 n'est toujours pas en base,
+   *  et la vignette ne doit pas dire « Enregistré » pour autant.
+   *  MUTATION QUI ROUGIT : effacer l'échec à chaque départ (`publier`). */
+  it('une AUTRE ligne enregistrée ne fait pas oublier celle qui a été refusée', async () => {
+    api.patch.mockRejectedValue(refus());
+    const { result } = monter();
+    act(() => { result.current.schedulePatch('exercises', 'ex-3', { rpe: '8' }); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(DEBOUNCE + TOUS_LES_REESSAIS + SONDE); });
+    expect(result.current.etatEnregistrement).toBe('echec');
+    api.patch.mockReset();
+    api.patch.mockImplementation(async () => ({}));
+
+    act(() => { result.current.schedulePatch('exercises', 'ex-4', { rpe: '9' }); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(DEBOUNCE + SONDE); });
+    expect(result.current.etatEnregistrement).toBe('echec');
+
+    // Réécrite, la ligne refusée passe : là, tout est en base.
+    act(() => { result.current.schedulePatch('exercises', 'ex-3', { rpe: '8' }); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(DEBOUNCE + SONDE); });
+    expect(result.current.etatEnregistrement).toBe('enregistre');
+  });
+
+  /** Une ligne refusée puis SUPPRIMÉE n'a plus rien à enregistrer : la garder en
+   *  échec laisserait « Non enregistré » jusqu'au rechargement.
+   *  MUTATION QUI ROUGIT : ne pas retirer l'échec dans `oublierPatchs`. */
+  it('la ligne refusée puis supprimée ne tient plus la vignette en échec', async () => {
+    api.patch.mockRejectedValue(refus());
+    const { result } = monter();
+    act(() => { result.current.schedulePatch('exercises', 'ex-3', { rpe: '8' }); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(DEBOUNCE + TOUS_LES_REESSAIS + SONDE); });
+    api.patch.mockReset();
+    api.patch.mockImplementation(async () => ({}));
+
+    act(() => { result.current.oublierPatchs(['ex-3']); });
+    act(() => { result.current.schedulePatch('exercises', 'ex-4', { rpe: '9' }); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(DEBOUNCE + SONDE); });
+    expect(result.current.etatEnregistrement).toBe('enregistre');
+  });
+
   /** ⚠️ « Enregistré » PERSISTE, il ne s'efface pas après un délai. Un indicateur
    *  qui disparaît ne se distingue pas d'un indicateur jamais apparu — or c'est
    *  lui, et pas le sablier, qui dit qu'on peut fermer l'onglet. */

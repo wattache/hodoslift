@@ -233,8 +233,15 @@ export function usePatchsEnAttente(programId: string | null | undefined) {
    *  retard sont invisibles à côté des 400 ms de debounce. */
   const [etatEnregistrement, setEtatEnregistrement] = useState<EtatEnregistrement>('repos');
   const sonde = useRef<ReturnType<typeof setInterval> | null>(null);
-  /** Un refus depuis le dernier départ : la sonde retombera sur « échec ». */
+  /** Un refus depuis le dernier départ : la sonde retombera sur « échec ». Pour
+   *  les gestes qui relisent l'arbre sur refus (structure, objectifs) : l'écran
+   *  montre alors ce que le serveur a, le départ suivant peut l'effacer. */
   const echec = useRef(false);
+  /** Les cibles dont le patch a été ABANDONNÉ. Rien ne relit leur valeur : elles
+   *  restent en échec jusqu'à ce qu'un patch sur la MÊME cible passe, ou que
+   *  l'écran se recharge — une autre ligne enregistrée ne les met pas en base.
+   *  Clé de la cible → identité de l'objet, pour `oublierPatchs`. */
+  const ciblesRefusees = useRef<Map<string, string>>(new Map());
   const signalerEchec = useCallback(() => { echec.current = true; }, []);
   const saveFailed = useCallback((e: unknown) => { signalerEchec(); toastSaveError(e); }, [signalerEchec]);
 
@@ -274,7 +281,7 @@ export function usePatchsEnAttente(programId: string | null | undefined) {
       if (hasPendingWrites()) return;
       if (sonde.current) clearInterval(sonde.current);
       sonde.current = null;
-      setEtatEnregistrement(echec.current ? 'echec' : 'enregistre');
+      setEtatEnregistrement(echec.current || ciblesRefusees.current.size > 0 ? 'echec' : 'enregistre');
     }, SONDE_MS);
   }, [hasPendingWrites, toutAttendLeReseau]);
 
@@ -382,6 +389,7 @@ export function usePatchsEnAttente(programId: string | null | undefined) {
     api.patch<unknown, Record<string, unknown>>(`/programs/${programId}/${entry.cible}/${entry.id}`, entry.patch)
       .then(() => {
         if (!perime()) vol.delete(key);
+        ciblesRefusees.current.delete(key);
         void oublier([entry.id]);
         perimerLesDerivees(entry.cible === 'macros' || entry.cible === 'blocks' || entry.cible === 'weeks');
       })
@@ -405,6 +413,7 @@ export function usePatchsEnAttente(programId: string | null | undefined) {
           // Abandon : libérer la cible, sinon `hasPendingWrites` resterait vrai
           // pour toujours et la resynchronisation ne repasserait jamais.
           vol.delete(key);
+          ciblesRefusees.current.set(key, entry.id);
           saveFailed(e);
           return;
         }
@@ -537,6 +546,10 @@ export function usePatchsEnAttente(programId: string | null | undefined) {
       if (!vises.has(entry.id)) continue;
       if (entry.timer) clearTimeout(entry.timer);
       pendingPatches.current.delete(key);
+    }
+    // Un objet détruit n'a plus rien à enregistrer : son refus ne tient plus.
+    for (const [key, id] of ciblesRefusees.current) {
+      if (vises.has(id)) ciblesRefusees.current.delete(key);
     }
   }, []);
 
