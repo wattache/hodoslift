@@ -99,12 +99,22 @@ export function formatAverageRPE(value: number | null): string {
 export type EcartSeance = 'echec' | 'depasse' | 'tenu' | 'sans-cible';
 
 export function ecartDeLaSeance(session: SessionEditing): EcartSeance {
+  return ecartDesRessentis(session.exercises);
+}
+
+/** Ce qu'une ligne, une séance ou une semaine compare : ce qui était visé, ce
+ *  qui a été ressenti. */
+type Ressenti = Pick<ExerciseEditing, 'aimedRPE' | 'feltRPE'>;
+
+/** L'écart de n'importe quelle suite de ressentis — une ligne, une séance, une
+ *  semaine. C'est la même question, donc la même règle. */
+export function ecartDesRessentis(exercises: readonly Ressenti[]): EcartSeance {
   // ⚠️ L'ÉCHEC PASSE AVANT LE RESTE, et il se lit sur le RESSENTI BRUT. Une fois
   // converti, `FAIL` vaut 10 : il devient un dépassement comme un autre, alors
   // qu'une barre ratée n'est pas « un peu trop lourd ».
-  if (session.exercises.some((e) => e.feltRPE === 'FAIL')) return 'echec';
+  if (exercises.some((e) => e.feltRPE === 'FAIL')) return 'echec';
 
-  const verdict = verdictDesSemainesRPE(session.exercises.map((e) => ({
+  const verdict = verdictDesSemainesRPE(exercises.map((e) => ({
     cible: rpeToNumber(e.aimedRPE),
     ressenti: rpeToNumber(e.feltRPE),
   })));
@@ -120,4 +130,14 @@ export function couleurDeLEcart(ecart: EcartSeance): string | undefined {
   if (ecart === 'depasse') return 'var(--warning)';
   if (ecart === 'tenu') return 'var(--success)';
   return undefined;
+}
+
+/** ⚠️ LA COULEUR D'UN RESSENTI, PARTOUT OÙ IL FAIT FACE À UNE CIBLE : celle de
+ *  son écart. Un 9 pour 9 visés est vert sur la ligne, dans la séance, dans la
+ *  semaine. `rpeDotColor` colore une VALEUR seule (une cible, la progression) ;
+ *  appliqué à un ressenti, il peignait en rouge ce que la carte d'en dessous
+ *  peignait en vert. `undefined` sans cible : rien ne dit comment ça s'est
+ *  passé. */
+export function couleurDuRessenti(exercises: readonly Ressenti[]): string | undefined {
+  return couleurDeLEcart(ecartDesRessentis(exercises));
 }

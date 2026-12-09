@@ -6,7 +6,7 @@ import { cleMouvement } from "@/api/hooks/use-objectifs-techniques";
 import { ObjectifsPastille } from "@/components/training/objectifs-pastille";
 import { chargeEtAssistance } from "@/lib/weight";
 import { EtiquetteElastique } from "@/components/training/etiquette-elastique";
-import { rpeDotColor, RPE_OPTIONS } from "@/lib/rpe";
+import { couleurDuRessenti, rpeDotColor, RPE_OPTIONS } from "@/lib/rpe";
 import { ExerciseProgression } from "./exercise-progression";
 import { isFreeRest } from "./rest";
 import { champsDuGroupe, formatBadgeSuffix, formatReps, formatRest, talonDuGroupe } from "./format";
@@ -279,7 +279,7 @@ export function SessionTable(props: SessionTableProps) {
             );
             // Exercice TENU, pas compté : la ligne est prescrite en secondes.
             const auChrono = ex.repsUnit === "sec";
-                  const feltRPEColor = ex.feltRPE ? rpeDotColor(ex.feltRPE) : undefined;
+                  const feltRPEColor = ex.feltRPE ? couleurDuRessenti([ex]) : undefined;
                   const aimedRPEColor = ex.aimedRPE ? rpeDotColor(ex.aimedRPE) : undefined;
                   const mt = ex.mechano ?? null;
                   // ⚠️ UNE ÉTIQUETTE, PLUS UNE GÉLULE. Un fond et un cadre
@@ -325,6 +325,9 @@ export function SessionTable(props: SessionTableProps) {
                   const setRpeValue = parSerieOuvert
                     ? (rpeBySet[effectiveSet - 1] ?? "")
                     : (ex.feltRPE ?? "");
+                  const couleurDeLaSerie = setRpeValue
+                    ? couleurDuRessenti([{ aimedRPE: ex.aimedRPE, feltRPE: setRpeValue }])
+                    : undefined;
                   // ⚠️ CE QUI MANQUE POUR QUE LE SUIVI VOIE LA LIGNE (FRE-156).
                   // Les tableaux BRUTS, pas ceux de `seriesDeLaLigne` : ce
                   // dernier promeut un scalaire en tableau d'un élément, et une
@@ -724,7 +727,7 @@ export function SessionTable(props: SessionTableProps) {
                                       {/* La valeur déjà saisie se lit SUR la pastille :
                                           sans ça, comparer deux séries obligeait à les
                                           sélectionner l'une après l'autre. */}
-                                      <span style={valeur ? { color: rpeDotColor(valeur) } : undefined}>
+                                      <span style={valeur ? { color: couleurDuRessenti([{ aimedRPE: ex.aimedRPE, feltRPE: valeur }]) } : undefined}>
                                         {valeur || "·"}
                                       </span>
                                     </button>
@@ -781,7 +784,7 @@ export function SessionTable(props: SessionTableProps) {
                                 else onFeltRPEGlobal?.(i, v);
                               }}
                               className="h-11 w-full rounded-lg border border-border bg-muted px-3 font-mono text-base font-semibold outline-none focus:border-gold sm:h-10 sm:w-48"
-                              style={setRpeValue ? { color: rpeDotColor(setRpeValue), boxShadow: `inset 4px 0 0 0 ${rpeDotColor(setRpeValue)}` } : undefined}
+                              style={couleurDeLaSerie ? { color: couleurDeLaSerie, boxShadow: `inset 4px 0 0 0 ${couleurDeLaSerie}` } : undefined}
                             >
                               {RPE_OPTIONS.map((o) => (
                                 <option key={o || "vide"} value={o}>{o || "—"}</option>
@@ -796,7 +799,7 @@ export function SessionTable(props: SessionTableProps) {
                           ex.feltRPE ? (
                             <span
                               className="inline-flex h-[52px] min-w-[52px] items-center justify-center rounded-lg px-2.5 font-mono text-base font-bold text-gold-foreground"
-                              style={{ backgroundColor: rpeDotColor(ex.feltRPE) }}
+                              style={{ backgroundColor: couleurDuRessenti([ex]) ?? 'var(--muted-foreground)' }}
                             >
                               {ex.feltRPE}
                             </span>

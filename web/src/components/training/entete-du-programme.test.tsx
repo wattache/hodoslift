@@ -174,3 +174,33 @@ describe('la navigation EST l’en-tête de la semaine (1b, 13/09)', () => {
     expect(rangee.className).not.toMatch(/overflow-x/);
   });
 });
+
+/** UNE SEULE RÈGLE DE COULEUR POUR UN RESSENTI : son écart à la cible
+ *  (`couleurDuRessenti`, `@/lib/rpe`). La carte de séance la suivait déjà ; l'en-
+ *  tête colorait la VALEUR, et une semaine tenue à 9 pour 9 visés s'y lisait en
+ *  rouge au-dessus de séances vertes.
+ *  MUTATION QUI ROUGIT : revenir à `rpeDotColor` sur la moyenne de la semaine. */
+describe('le RPE de la semaine dit l’écart à la cible, pas la valeur', () => {
+  const avecRessentis = (lignes: Array<[vise: string, ressenti: string]>) => {
+    const m = macros();
+    const w = m[0].blocks[0].weeks[0];
+    w.sessions = [{ id: 's', exercises: lignes.map(([aimedRPE, feltRPE], i) => ({ id: `e${i}`, aimedRPE, feltRPE })) }] as never;
+    return w;
+  };
+  const valeur = () => screen.getByText('9') as HTMLElement;
+
+  it('9 ressenti pour 9 visé : tenu, donc vert', () => {
+    barre({ week: avecRessentis([['9', '9']]) });
+    expect(valeur().style.color).toBe('var(--success)');
+  });
+
+  it('9 ressenti pour 8 visé : dépassé, donc ambre', () => {
+    barre({ week: avecRessentis([['8', '9']]) });
+    expect(valeur().style.color).toBe('var(--warning)');
+  });
+
+  it('sans cible, pas de couleur : rien ne dit comment ça s’est passé', () => {
+    barre({ week: avecRessentis([['', '9']]) });
+    expect(valeur().style.color).toBe('');
+  });
+});

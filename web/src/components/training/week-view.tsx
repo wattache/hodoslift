@@ -6,7 +6,7 @@ import { formatLong, todayISO } from "@/lib/dates-ui";
 import { sessionTonnage, formatKg } from "@/lib/tonnage";
 import { avancementDeLaSeance, seanceAOuvrir, seanceEstCompletee } from "@/lib/realise";
 import { lireSeanceEnCours, noterSeanceEnCours } from "@/lib/seance-en-cours";
-import { couleurDeLEcart, ecartDeLaSeance, formatAverageRPE, rpeDotColor, sessionAverageRPE } from "@/lib/rpe";
+import { couleurDeLEcart, couleurDuRessenti, ecartDeLaSeance, formatAverageRPE, sessionAverageRPE } from "@/lib/rpe";
 import { SessionTable } from "./session-table";
 import { LignesDeLAutre } from "./lignes-de-l-autre";
 import { partDuVisiteur, TOUTES_LES_NATURES } from "@/lib/natures";
@@ -428,7 +428,7 @@ function BandeauDesSeances({ seances, ouverte, onChoisir, coach }: {
               <span>{faits}/{s.exercises.length}</span>
               {moyenne !== null ? (
                 <span className="rounded px-1.5 py-0.5 font-semibold text-gold-foreground"
-                      style={{ backgroundColor: rpeDotColor(String(moyenne)) }}>
+                      style={{ backgroundColor: couleurDuRessenti(s.exercises) ?? 'var(--muted-foreground)' }}>
                   {formatAverageRPE(moyenne)}
                 </span>
               ) : (

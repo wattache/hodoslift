@@ -14,7 +14,7 @@ import { naviguerAuClavier } from "@/lib/navigation-clavier";
 import { seriesDeLaLigne } from "@/lib/par-serie";
 import { ciblesDeRecopie, type ChampRecopiable } from "@/lib/recopie";
 import { useEnLigne } from '@/lib/reseau';
-import { couleurDeLEcart, ecartDeLaSeance, rpeDotColor, RPE_OPTIONS } from "@/lib/rpe";
+import { couleurDuRessenti, rpeDotColor, RPE_OPTIONS } from "@/lib/rpe";
 import { ecrituresDePrescription } from "@/lib/saisie-coach";
 import { exerciseTonnage, formatKg } from "@/lib/tonnage";
 import { cn } from "@/lib/utils";
@@ -682,10 +682,10 @@ function ChampRepos({ ex, i, suiteDuGroupe, natureDuGroupe, recopiable, ecrire }
                                            placeholder={t("session.reposLibre")} label={t("session.repos")} className={CASE} onCommit={(v) => ecrire(i, "rest", v)} />)}</>;
 }
 
-/** Le RPE noté par l'athlète, sur la couleur de son ÉCART à la cible — la règle
- *  de la séance (`ecartDeLaSeance`), appliquée à la seule ligne. */
+/** Le RPE noté par l'athlète, sur la couleur de son ÉCART à la cible
+ *  (`couleurDuRessenti`), la règle de la séance appliquée à la seule ligne. */
 function PastilleDuReel({ ex }: { ex: SessionEditing['exercises'][number] }) {
-  const couleur = couleurDeLEcart(ecartDeLaSeance({ exercises: [ex] } as SessionEditing));
+  const couleur = couleurDuRessenti([ex]);
   return (
     <span className="flex h-6 min-w-[34px] items-center justify-center rounded-md px-1.5"
           style={couleur
@@ -821,7 +821,7 @@ export function DepliDeLaLigne({
                     <span className="text-muted-foreground">{k + 1} · </span>
                     {parSerie.reps[k] || "—"}{ex.repsUnit === "sec" ? " s" : ""}
                     {parSerie.charge[k] ? ` · ${parSerie.charge[k]} kg` : ""}
-                    {parSerie.rpe[k] ? <span style={{ color: rpeDotColor(parSerie.rpe[k]) }}> · RPE {parSerie.rpe[k]}</span> : ""}
+                    {parSerie.rpe[k] ? <span style={{ color: couleurDuRessenti([{ aimedRPE: ex.aimedRPE, feltRPE: parSerie.rpe[k] }]) }}> · RPE {parSerie.rpe[k]}</span> : ""}
                   </span>
                 ))}
               </div>

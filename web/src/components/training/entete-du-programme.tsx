@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { MacrocycleEditing, WeekEditing } from "@/api/types";
 import { cn } from "@/lib/utils";
 import { formatLong } from "@/lib/dates-ui";
-import { formatAverageRPE, rpeDotColor, weekAverageRPE } from "@/lib/rpe";
+import { couleurDuRessenti, formatAverageRPE, weekAverageRPE } from "@/lib/rpe";
 import { formatKg, sessionTonnage } from "@/lib/tonnage";
 import { blocAMontrer } from "@/lib/program-selection";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -374,7 +374,8 @@ function EnteteDeSemaine({ week, coachMode, onChangerLaFin }: {
   const { t } = useTranslation();
   const totalTon = (week.sessions ?? []).reduce((total, s) => total + sessionTonnage(s), 0);
   const averageRPE = weekAverageRPE(week);
-  const weekRPEColor = averageRPE === null ? undefined : rpeDotColor(String(averageRPE));
+  const weekRPEColor = averageRPE === null ? undefined
+    : couleurDuRessenti((week.sessions ?? []).flatMap(s => s.exercises));
   return (
     <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 px-3.5 py-4">
       <div className="min-w-0">
