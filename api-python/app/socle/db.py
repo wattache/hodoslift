@@ -16,7 +16,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from functools import lru_cache
 
-from sqlalchemy import Engine, URL, create_engine
+from sqlalchemy import Engine, URL, create_engine, make_url
 from sqlalchemy.orm import Session
 
 from app.socle.config import settings
@@ -118,6 +118,18 @@ BORNES_DU_ROLE: dict[str, str] = {
 }
 
 
+#: Secondes pour ouvrir une connexion neuve (voir `get_engine`).
+_ECHEANCE_D_OUVERTURE_S = 5
+
+
+def _avec_echeance_d_ouverture(url: str | URL) -> URL:
+    """L'URL, avec `connect_timeout` si elle vise Postgres."""
+    url = make_url(url)
+    if url.get_backend_name() != "postgresql":
+        return url
+    return url.update_query_dict({"connect_timeout": str(_ECHEANCE_D_OUVERTURE_S)})
+
+
 @lru_cache(maxsize=1)
 def get_engine() -> Engine:
     """L'engine, singleton, construit au 1er appel.
@@ -134,9 +146,15 @@ def get_engine() -> Engine:
     ⚠️ `hide_parameters=True` (FRE-258) : sans lui, le message d'une erreur SQL
     porte les VALEURS liées — antécédents, notes du kiné, résultats de bilan —,
     et ce message part chez Sentry, qui n'est pas un hébergeur de santé.
+
+    ⚠️ `connect_timeout` borne l'AUTRE moitié : `pool_timeout` n'attend qu'une
+    connexion libre du pool, pas l'ouverture d'une neuve. Vers un hôte qui ne
+    répond plus, cette ouverture attendrait le délai TCP du système, plusieurs
+    minutes. C'est libpq qui l'applique de son côté : rien ne part au serveur,
+    le pooler ne le voit pas (≠ `options`, ci-dessus).
     """
     return create_engine(
-        _resolve_url(),
+        _avec_echeance_d_ouverture(_resolve_url()),
         pool_pre_ping=True,
         pool_recycle=300,
         pool_size=5,

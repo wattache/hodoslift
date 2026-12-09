@@ -65,6 +65,38 @@ def test_la_constante_refusee_reste_documentee():
     assert "POOLER" in inspect.getsource(app.socle.db)
 
 
+def test_une_base_injoignable_echoue_en_quelques_secondes(monkeypatch):
+    """`pool_timeout` ne borne que l'attente d'une connexion LIBRE dans le pool ;
+    l'ouverture d'une connexion neuve vers un hôte qui ne répond plus attend le
+    délai TCP du système, plusieurs minutes.
+
+    10.255.255.1 ne répond pas : les paquets s'y perdent, comme vers un hôte
+    tombé. MUTATION QUI ROUGIT : retirer `connect_timeout` de l'URL — la
+    connexion est encore en attente à l'échéance du test."""
+    import threading
+    import time
+
+    monkeypatch.setattr(app.socle.db.settings, "database_url", "postgresql://u:p@10.255.255.1:5432/db")
+    get_engine.cache_clear()
+    duree: list[float] = []
+
+    def ouvrir():
+        debut = time.monotonic()
+        try:
+            get_engine().connect()
+        except Exception:  # noqa: BLE001 — seule la durée de l'échec compte ici
+            duree.append(time.monotonic() - debut)
+
+    try:
+        fil = threading.Thread(target=ouvrir, daemon=True)
+        fil.start()
+        fil.join(15)
+        assert not fil.is_alive(), "l'ouverture attend encore après 15 s"
+        assert duree and duree[0] < 10
+    finally:
+        get_engine.cache_clear()
+
+
 # --------------------------------------------------------------------------- #
 # LE CORS NE PARLE PLUS DE LOCALHOST EN PRODUCTION (FRE-135)
 # --------------------------------------------------------------------------- #
