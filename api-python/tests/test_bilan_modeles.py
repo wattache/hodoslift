@@ -258,8 +258,13 @@ def test_le_catalogue_COMPTE_les_tests_illustrés_et_les_bilans(auth_as, roles):
     autre = _modele(client, "Cycliste")
     _test(client, autre["id"], _rubrique(client, autre["id"])["id"], "Genou")
     for jour, modele in (("2026-08-21", m), ("2026-09-21", m), ("2026-10-21", autre)):
-        assert client.post("/athletes/a1/bilans", headers=_AUTH, json={
-            "date": jour, "modeleId": modele["id"]}).status_code == 201
+        cree = client.post("/athletes/a1/bilans", headers=_AUTH, json={
+            "date": jour, "modeleId": modele["id"]})
+        assert cree.status_code == 201
+        # Un bilan vierge serait rouvert au lieu d'en compter un second.
+        bilan = cree.json()
+        client.patch(f"/athletes/a1/bilans/{bilan['id']}/resultats/"
+                     f"{bilan['resultats'][0]['id']}", headers=_AUTH, json={"ressenti": "ras"})
 
     catalogue = {x["id"]: x for x in client.get("/bilan-modeles", headers=_AUTH).json()}
     ligne = catalogue[m["id"]]

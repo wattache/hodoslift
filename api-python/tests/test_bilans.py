@@ -282,6 +282,8 @@ def test_un_test_RETIRÉ_du_modèle_n_entre_pas_dans_les_NOUVEAUX_bilans(auth_as
     client = auth_as(uid="kine-1")
     ancien = _creer(client, monde, date="2026-01-10")
     assert ancien["testsTotal"] == 3
+    # Un bilan passé porte du contenu : vierge, il serait rouvert.
+    _ecrire(client, ancien, _resultat(ancien, "Grip")["id"], ressenti="ras")
 
     monde["pg"].execute(text(
         "UPDATE bilan_tests SET retire = true WHERE id = CAST(:t AS uuid)"),
@@ -358,7 +360,10 @@ def test_les_ANTÉCÉDENTS_se_pre_remplissent_depuis_le_précédent(auth_as, mon
     alors. Le report évite de tout ressaisir ; l'athlète corrige."""
     client = auth_as(uid="kine-1")
     premier = _creer(client, monde, date="2026-01-10", antecedents="entorse cheville 2024")
+    _ecrire(client, premier, _resultat(premier, "Grip")["id"], ressenti="ras")
     second = _creer(client, monde, date="2026-08-21")
+
+    assert second["id"] != premier["id"]
 
     assert second["antecedents"] == "entorse cheville 2024"
     assert client.get(f"/athletes/a1/bilans/{premier['id']}", headers=_AUTH).json()[
@@ -367,9 +372,67 @@ def test_les_ANTÉCÉDENTS_se_pre_remplissent_depuis_le_précédent(auth_as, mon
 
 def test_des_antécédents_FOURNIS_l_emportent_sur_le_report(auth_as, monde):
     client = auth_as(uid="kine-1")
-    _creer(client, monde, date="2026-01-10", antecedents="ancien")
+    premier = _creer(client, monde, date="2026-01-10", antecedents="ancien")
+    _ecrire(client, premier, _resultat(premier, "Grip")["id"], ressenti="ras")
     second = _creer(client, monde, date="2026-08-21", antecedents="corrigé par l'athlète")
+    assert second["id"] != premier["id"]
     assert second["antecedents"] == "corrigé par l'athlète"
+
+
+def test_un_second_NOUVEAU_BILAN_sur_un_bilan_VIERGE_rend_le_MÊME(auth_as, monde):
+    """⚠️ UN CLIC NE DOIT PAS EMPILER DES DOSSIERS MÉDICAUX VIDES. « Nouveau bilan »
+    crée au premier clic : revenir sur l'écran et recliquer en ouvrait un second,
+    vide, daté du jour. Tant que le précédent n'a rien reçu, c'est lui qu'on rouvre
+    — à la date demandée."""
+    client = auth_as(uid="uid-1")
+    premier = _creer(client, monde, date="2026-08-20")
+    second = _creer(client, monde, date="2026-08-21")
+
+    assert second["id"] == premier["id"], "un second bilan vide a été créé"
+    assert second["date"] == "2026-08-21"
+    assert len(client.get("/athletes/a1/bilans", headers=_AUTH).json()) == 1
+
+
+@pytest.mark.parametrize("trace", ["ressenti", "notes", "commentaire_kine", "video"])
+def test_un_bilan_qui_porte_QUELQUE_CHOSE_n_est_pas_repris(auth_as, monde, trace):
+    """Le pendant : dès qu'un humain y a laissé une trace — fût-ce une note, un
+    commentaire du kiné ou une vidéo, que le compteur ne voit pas —, le bilan est
+    un travail en cours, et « Nouveau bilan » en ouvre bien un nouveau."""
+    client = auth_as(uid="kine-1")
+    premier = _creer(client, monde, date="2026-08-20")
+    rid = _resultat(premier, "Grip")["id"]
+    if trace == "ressenti":
+        _ecrire(client, premier, rid, ressenti="ras")
+    elif trace == "notes":
+        client.patch(f"/athletes/a1/bilans/{premier['id']}", headers=_AUTH,
+                     json={"notes": "à reprendre"})
+    elif trace == "commentaire_kine":
+        _ecrire(client, premier, rid, commentaireKine="surveiller")
+    else:
+        monde["pg"].execute(text(
+            "INSERT INTO bilan_resultat_videos (resultat_id, vue, chemin, content_type, "
+            "cree_par) VALUES (CAST(:r AS uuid), 'face', 'v/1.mp4', 'video/mp4', "
+            "'uid-1')"), {"r": rid})
+
+    second = _creer(client, monde, date="2026-08-21")
+    assert second["id"] != premier["id"], f"un bilan portant {trace} a été repris"
+
+
+def test_un_bilan_vierge_d_un_AUTRE_modèle_n_est_pas_repris(auth_as, monde):
+    """Le bilan rouvert doit être celui qu'on demande : un autre modèle porte
+    d'autres tests."""
+    autre = monde["pg"].execute(text(
+        "INSERT INTO bilan_modeles (nom) VALUES ('Autre') RETURNING id")).scalar()
+    rub = monde["pg"].execute(text(
+        "INSERT INTO bilan_rubriques (modele_id, libelle, ordre) "
+        "VALUES (:m, 'R', 0) RETURNING id"), {"m": autre}).scalar()
+    monde["pg"].execute(text(
+        "INSERT INTO bilan_tests (rubrique_id, libelle, ordre) VALUES (:r, 'T', 0)"),
+        {"r": rub})
+    client = auth_as(uid="kine-1")
+    premier = _creer(client, monde)
+    second = _creer(client, monde, modeleId=str(autre))
+    assert second["id"] != premier["id"]
 
 
 def test_un_modèle_VIDE_est_refusé(auth_as, monde):

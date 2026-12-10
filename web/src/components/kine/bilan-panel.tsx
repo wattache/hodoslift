@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { ClipboardList, Lock, Plus, Trash2 } from 'lucide-react';
+import { ClipboardList, Loader2, Lock, Plus, Trash2 } from 'lucide-react';
 
 import {
   useBilanModelesDisponibles, useBilans, useCreerBilan, useSupprimerBilan,
@@ -38,6 +38,7 @@ export function BilanPanel({ athleteId, lectureSeule }: {
   const [choix, setChoix] = useState(false);
 
   const ouvrir = (modeleId: string) => {
+    if (creer.isPending) return;
     setChoix(false);
     creer.mutate({ modeleId, date: todayISO(), antecedents: null }, {
       onError: toastSaveError,
@@ -62,9 +63,14 @@ export function BilanPanel({ athleteId, lectureSeule }: {
           <button
             type="button"
             onClick={() => (modeles.length === 1 ? ouvrir(modeles[0].id) : setChoix(v => !v))}
-            className="inline-flex h-12 items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+            disabled={creer.isPending}
+            aria-busy={creer.isPending}
+            className="inline-flex h-12 items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
           >
-            <Plus className="h-4 w-4" /> {traduire('suiviKine.nouveauBilan')}
+            {creer.isPending
+              ? <Loader2 className="h-4 w-4 animate-spin" />
+              : <Plus className="h-4 w-4" />}
+            {traduire('suiviKine.nouveauBilan')}
           </button>
         )}
         {/* Aucun modèle : on le DIT, plutôt que de masquer le bouton sans motif —

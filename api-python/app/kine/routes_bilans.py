@@ -117,6 +117,10 @@ def create_bilan(athlete_id: str, payload: BilanCree,
     ⚠️ Un modèle VIDE est refusé : un bilan sans test se finaliserait aussitôt
     et entrerait dans les comparaisons sans rien mesurer.
 
+    ⚠️ Un bilan `en_cours` VIERGE du même modèle est rouvert à la date demandée
+    au lieu d'en créer un autre : sans cela, chaque clic sur « Nouveau bilan »
+    empile un dossier médical vide. Il garde l'instantané de son ouverture.
+
     Les antécédents se pré-remplissent depuis le bilan précédent (§3.7), et
     l'athlète corrige : chaque bilan garde ce qui était connu à SA date.
     `kine_uid` vaut l'appelant s'il est le kiné de l'athlète, NULL sinon — il dit
@@ -131,24 +135,29 @@ def create_bilan(athlete_id: str, payload: BilanCree,
 
         modele = metier.modele_a_copier_ou_404(session, payload.modeleId)
         kine = metier.kine_de_l_athlete(session, aid)
-        antecedents = payload.antecedents
-        if antecedents is None:
-            antecedents = metier.derniers_antecedents(session, aid)
+        kine_uid = uid if uid == kine else None
 
-        bilan_id = metier.ouvrir_un_bilan(
-            session, aid=aid, modele_id=payload.modeleId, modele_nom=modele["nom"],
-            date=payload.date, kine_uid=uid if uid == kine else None,
-            antecedents=antecedents)
+        bilan_id = metier.bilan_vierge(session, aid, payload.modeleId)
+        if bilan_id is not None:
+            metier.rouvrir_un_bilan(session, bilan_id, date=payload.date,
+                                    kine_uid=kine_uid, antecedents=payload.antecedents)
+        else:
+            antecedents = payload.antecedents
+            if antecedents is None:
+                antecedents = metier.derniers_antecedents(session, aid)
+            bilan_id = str(metier.ouvrir_un_bilan(
+                session, aid=aid, modele_id=payload.modeleId, modele_nom=modele["nom"],
+                date=payload.date, kine_uid=kine_uid, antecedents=antecedents))
 
-        copies = metier.copier_les_tests(session, str(bilan_id), payload.modeleId)
-        if not copies:
-            # La transaction est annulée par l'exception : aucun bilan fantôme.
-            raise ErreurMetier("modele_vide", status.HTTP_409_CONFLICT,
-                               "ce modèle ne contient aucun test")
-        metier.copier_les_medias(session, str(bilan_id))
+            copies = metier.copier_les_tests(session, bilan_id, payload.modeleId)
+            if not copies:
+                # La transaction est annulée par l'exception : aucun bilan fantôme.
+                raise ErreurMetier("modele_vide", status.HTTP_409_CONFLICT,
+                                   "ce modèle ne contient aucun test")
+            metier.copier_les_medias(session, bilan_id)
 
-        ligne = metier.bilan_ou_404(session, str(bilan_id), aid)
-        resultats = metier.resultats_de(session, str(bilan_id))
+        ligne = metier.bilan_ou_404(session, bilan_id, aid)
+        resultats = metier.resultats_de(session, bilan_id)
 
     log_write(uid=uid, resource="bilan", doc_path=f"athletes/{athlete_id}/bilans/{bilan_id}",
               fields=["create"])

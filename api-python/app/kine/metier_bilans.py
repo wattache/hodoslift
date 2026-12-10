@@ -266,6 +266,47 @@ def derniers_antecedents(session, aid: str):
     return session.execute(DERNIERS_ANTECEDENTS_SQL, {"aid": aid}).scalar()
 
 
+# ⚠️ « VIERGE » est plus strict que « zéro renseigné » : le compteur ignore les
+# notes, la part du kiné et les vidéos, qui sont pourtant une trace humaine. Un
+# bilan qui en porte une est un travail en cours, jamais réutilisé.
+_VIERGE_SQL = text(
+    f"""
+    SELECT b.id FROM bilans b
+    WHERE b.athlete_id = :aid AND b.modele_id = CAST(:mid AS uuid)
+      AND b.statut = 'en_cours'
+      AND b.notes IS NULL AND b.objectif_kine IS NULL AND b.objectif_echeance IS NULL
+      AND NOT EXISTS (
+        SELECT 1 FROM bilan_resultats r
+        WHERE r.bilan_id = b.id
+          AND ({_PORTE_QUELQUE_CHOSE} OR r.commentaire_kine IS NOT NULL
+               OR EXISTS (SELECT 1 FROM bilan_resultat_videos v
+                          WHERE v.resultat_id = r.id)))
+    ORDER BY b.cree_le DESC
+    LIMIT 1
+    """
+)
+
+
+def bilan_vierge(session, aid: str, modele_id: str) -> str | None:
+    """Le bilan `en_cours` de ce modèle sur lequel personne n'a rien laissé."""
+    bid = session.execute(_VIERGE_SQL, {"aid": aid, "mid": modele_id}).scalar()
+    return None if bid is None else str(bid)
+
+
+def rouvrir_un_bilan(session, bilan_id: str, *, date, kine_uid: str | None,
+                     antecedents) -> None:
+    """Remet un bilan vierge à la date demandée, comme s'il venait d'être ouvert.
+
+    Le kiné qui rouvre devient celui qui conduit ; l'athlète qui rouvre ne retire
+    pas le kiné déjà nommé. Des antécédents absents gardent ceux du report.
+    """
+    session.execute(text(
+        "UPDATE bilans SET bilan_date = :d, kine_uid = COALESCE(:kine, kine_uid), "
+        "antecedents = COALESCE(:ant, antecedents), modifie_le = now() "
+        "WHERE id = CAST(:bid AS uuid)"),
+        {"bid": bilan_id, "d": date, "kine": kine_uid, "ant": antecedents})
+
+
 def ouvrir_un_bilan(session, *, aid: str, modele_id: str, modele_nom: str, date,
                     kine_uid: str | None, antecedents):
     """Insère le bilan, SANS ses résultats : `copier_les_tests` les fait naître."""
