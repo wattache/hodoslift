@@ -390,11 +390,15 @@ export function TrainingView() {
       {/* ⚠️ CE BANDEAU N'EST PLUS RÉSERVÉ AU COACH. La vignette doit s'afficher
           pour tout le monde : un athlète écrit aussi — RPE ressenti, série
           réalisée — et par la même file. Le bascule athlète/coach, lui, reste
-          conditionné. */}
-      <div className="mb-4 flex min-h-7 items-center gap-3">
+          conditionné.
+          ⚠️ COLLANT SOUS L'EN-TÊTE SUR TÉLÉPHONE : l'athlète note son RPE bien
+          plus bas que le haut de page, et une vignette restée en haut ne lui
+          dit jamais si c'est parti. Le bandeau laisse passer les touches : seuls
+          ses éléments visibles les captent. */}
+      <div className="pointer-events-none mb-4 flex min-h-7 items-center gap-3 *:pointer-events-auto max-md:sticky max-md:top-[calc(3.5rem+env(safe-area-inset-top)+0.5rem)] max-md:z-10">
         <VignetteEnregistrement etat={editor.etatEnregistrement} horsLigne={disponibleHorsLigne} />
         {canUseCoachMode && (
-          <div className="ml-auto flex rounded-md border border-border/80 bg-card/80 p-0.5 shadow-[0_10px_28px_rgba(0,0,0,0.20)]">
+          <div className="ml-auto flex rounded-md border border-border/80 bg-card/80 p-0.5 backdrop-blur-md shadow-[0_10px_28px_rgba(0,0,0,0.20)]">
             <Button
               size="sm"
               variant="ghost"

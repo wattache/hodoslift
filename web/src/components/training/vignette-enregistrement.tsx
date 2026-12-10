@@ -64,7 +64,7 @@ export function VignetteEnregistrement(
       // la seule qui dise si la frappe est partie — mais elle ne doit pas couper
       // la lecture en cours, puisqu'elle change à chaque saisie.
       aria-live="polite"
-      className="flex items-center gap-1.5 rounded-md border border-border/80 bg-card/80 px-2 py-1 text-[11px] text-muted-foreground"
+      className="flex items-center gap-1.5 rounded-md border border-border/80 bg-card/80 px-2 py-1 text-[11px] text-muted-foreground backdrop-blur-md"
     >
       {etat !== 'repos' && (
         <>

@@ -868,7 +868,9 @@ function FormRating({ value, onChange }: { value: number | null; onChange: (v: n
                premier `button[aria-pressed]` de la page, et ces cinq-là le lui
                volaient (12/09). */
             className={cn(
-              "h-[30px] w-[30px] rounded-md border font-mono text-[12px] tabular-nums transition-colors",
+              // Le plancher tactile (`index.css`) garantit la hauteur, pas la largeur :
+              // 44 px de large au téléphone, où les cinq tiennent sur une ligne.
+              "h-[30px] w-11 rounded-md border font-mono text-[12px] tabular-nums transition-colors sm:w-[30px]",
               value === n
                 ? "border-gold bg-gold/15 text-gold"
                 : "border-border text-muted-foreground hover:bg-accent hover:text-foreground",
