@@ -129,6 +129,29 @@ def test_la_boucle_s_arrete_au_plafond_de_tours(modele):
     assert len(recu) == redacteur.TOURS_MAX
 
 
+def test_un_echange_trop_long_s_arrete_a_l_echeance(modele, monkeypatch):
+    """Chaque tour peut durer deux minutes (délai du client, plus une reprise),
+    et il y en a `TOURS_MAX`. Sans échéance d'ensemble, la boucle tourne encore
+    après que Cloud Run a coupé la requête, et consomme pour personne.
+    MUTATION QUI ROUGIT : retirer le contrôle de l'échéance dans la boucle."""
+    horloge = [0.0]
+    monkeypatch.setattr(redacteur.time, "monotonic", lambda: horloge[0])
+    lent = _gestes(("modifier_ligne", {"etiquette": "A7", "champs": {"rest": "90"}}))
+
+    recu = modele(*[lent] * redacteur.TOURS_MAX)
+    repondre = redacteur._demander
+
+    def en_50_s(systeme, messages):
+        horloge[0] += 50
+        return repondre(systeme, messages)
+
+    monkeypatch.setattr(redacteur, "_demander", en_50_s)
+    with pytest.raises(ErreurMetier) as refus:
+        redacteur.proposer(base_avant(), "repos plus courts", _BIBLIOTHEQUE)
+    assert refus.value.code == "redacteur_indisponible" and refus.value.status_code == 503
+    assert len(recu) < redacteur.TOURS_MAX
+
+
 def test_un_service_qui_ne_repond_pas_est_un_redacteur_indisponible(modele):
     modele(anthropic.APIConnectionError(request=httpx2.Request("POST", "https://api.anthropic.com/v1/messages")))
     with pytest.raises(ErreurMetier) as refus:

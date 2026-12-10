@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import functools
 import logging
+import time
 from typing import Any
 
 import anthropic
@@ -37,6 +38,11 @@ logger = logging.getLogger(__name__)
 #: Une retouche de dix-sept gestes en demande neuf au modèle réglé, conclusion
 #: comprise (`scripts/eprouver_redacteur.py`).
 TOURS_MAX = 12
+#: Secondes au-delà desquelles l'échange n'entame plus de tour. Un tour peut durer
+#: jusqu'à deux minutes (délai du client et une reprise) : l'échéance plus un tour
+#: tiennent sous les 300 s où Cloud Run coupe la requête — au-delà, la boucle
+#: tournerait pour personne.
+ECHEANCE_S = 120
 
 _CONSIGNE = """\
 Tu aides un coach de force à retoucher la TRAME d'un bloc d'entraînement.
@@ -341,7 +347,8 @@ def proposer(base: dict[str, Any], texte: str, vocabulaire: dict[str, list[str]]
 
     Raises:
         ErreurMetier: `redacteur_indisponible` (503), sans clé ni fédération, ou
-            quand le service ne répond pas ; `proposition_inapplicable` (422), quand le modèle
+            quand le service ne répond pas ou que l'échange dépasse `ECHEANCE_S` ;
+            `proposition_inapplicable` (422), quand le modèle
             refuse, se coupe ou ne conclut pas en `TOURS_MAX` tours.
     """
     if not configure():
@@ -355,7 +362,12 @@ def proposer(base: dict[str, Any], texte: str, vocabulaire: dict[str, list[str]]
                    f"CE QUE LE COACH DEMANDE\n{texte}",
     }]
     gestes = 0
+    fin = time.monotonic() + ECHEANCE_S
     for _ in range(TOURS_MAX):
+        if time.monotonic() >= fin:
+            logger.warning("rédacteur : échéance atteinte après %d gestes", gestes)
+            raise ErreurMetier("redacteur_indisponible", status.HTTP_503_SERVICE_UNAVAILABLE,
+                               "la rédaction a pris trop de temps")
         try:
             reponse = _demander(systeme, messages)
         # Sous fédération, deux pannes de plus précèdent l'appel, et ce sont les
