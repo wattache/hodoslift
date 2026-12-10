@@ -416,6 +416,24 @@ describe('FRE-86 — les pertes silencieuses', () => {
     expect(result.current.macros[0].blocks[0].weeks.map(w => w.id)).toEqual(['sem-1', 'srv-neuf']);
   });
 
+  it('un second « + Semaine » pendant que le premier est en vol ne part pas', async () => {
+    /** `next-week` n'est pas idempotent : chaque appel prolonge d'une semaine.
+     *  Le coach qui reclique parce que la réponse tarde en créait une seconde.
+     *  MUTATION QUI ROUGIT : retirer la garde `semaineEnVol`. */
+    const { result } = monter();
+    let repondre: (w: unknown) => void = () => {};
+    api.post.mockImplementationOnce(() => new Promise(r => { repondre = r; }));
+    let premier: Promise<void> | undefined;
+    act(() => { premier = result.current.addWeek(); });
+    await act(async () => { await result.current.addWeek(); });
+    expect(api.post.mock.calls.filter(([url]) => url.endsWith('/next-week'))).toHaveLength(1);
+
+    await act(async () => { repondre({ id: 'sem-1', weekNumber: 1, sessions: [] }); await premier; });
+    // La réponse arrivée, le geste se refait.
+    await act(async () => { await result.current.addWeek(); });
+    expect(api.post.mock.calls.filter(([url]) => url.endsWith('/next-week'))).toHaveLength(2);
+  });
+
   it('générer la semaine 1 annonce le domaine où l’on travaille', async () => {
     // Qui porte les deux rôles a droit aux trois natures : sans le domaine,
     // brokkr poserait aussi les lignes de l'autre mode.

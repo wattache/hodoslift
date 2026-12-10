@@ -1037,6 +1037,10 @@ export function useTrainingEditor(
    *
    *  ⚠️ ET LE 1RM N'EST PLUS TRANSMIS, il est LU. C'est ce qui fait enfin
    *  fonctionner l'incrément en pourcentage : il porte sur la Table RM du jour. */
+  /** ⚠️ UN SEUL « + SEMAINE » EN VOL. `next-week` n'est pas idempotent : chaque
+   *  appel prolonge d'une semaine, et un second clic pendant que la réponse
+   *  tarde en créait une seconde. */
+  const semaineEnVol = useRef(false);
   const addWeek = useCallback(async (natures?: ExerciseKind[]) => {
     const { macroIndex, blockIndex } = selectionRef.current;
     const macro = macrosRef.current[macroIndex];
@@ -1044,6 +1048,7 @@ export function useTrainingEditor(
     if (!macro || !block) return;
 
     if (isMock || !programId) return;
+    if (semaineEnVol.current) return;
 
     // ⚠️ `Week` ET NON `WeekEditing` (FRE-144) : le serveur rend une semaine
     // ENREGISTRÉE, donc son `id` est garanti. Le type d'édition le donnait
@@ -1053,9 +1058,10 @@ export function useTrainingEditor(
     // CHACUN PROLONGE SES LIGNES (`natures`) : brokkr crée la semaine, ou les
     // ajoute dans celle que l'autre a créée le premier — la réponse la rend.
     const chemin = `/programs/${programId}/blocks/${block.id}/next-week`;
+    semaineEnVol.current = true;
     const res = await appelStructurel(() => natures
       ? api.post<Week, WeekGenerate>(chemin, { natures })
-      : api.post<Week>(chemin));
+      : api.post<Week>(chemin)).finally(() => { semaineEnVol.current = false; });
     if (!res) return;
 
     const next = deepClone(macrosRef.current);
