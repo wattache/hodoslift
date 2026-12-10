@@ -32,5 +32,11 @@ class _SansIdentite(credentials.Base):
         return AnonymousCredentials()
 
 
+#: Secondes pour aller chercher les clés publiques de Google (défaut du SDK :
+#: 120). Elles sont en cache des heures ; on ne les attend qu'à froid ou à leur
+#: expiration, et toute requête attend avec.
+_ECHEANCE_DES_CLES_S = 5
+
 if not firebase_admin._apps:
-    firebase_admin.initialize_app(_SansIdentite(), options={"projectId": settings.project_id})
+    firebase_admin.initialize_app(_SansIdentite(), options={
+        "projectId": settings.project_id, "httpTimeout": _ECHEANCE_DES_CLES_S})
