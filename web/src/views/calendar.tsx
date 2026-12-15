@@ -10,7 +10,7 @@ import { useCoachAvailability, useCompetitions } from '@/api/hooks/use-competiti
 import { useProgramStructure } from '@/api/hooks/use-structure';
 import { useAthleteSelection } from '@/lib/athlete-selection';
 import { athleteCompetitions } from '@/lib/athlete';
-import { todayISO } from '@/lib/dates-ui';
+import { formatShort, todayISO } from '@/lib/dates-ui';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -331,8 +331,18 @@ function EventsManager({ athleteId, events, canEdit, draft, setDraft }: {
               <div className="min-w-0 flex-1">
                 <div className="truncate text-sm font-medium">{eventTitle(ev)}</div>
                 <div className="text-[11px] text-muted-foreground tabular-nums">
-                  {ev.startDate}{ev.endDate && ev.endDate !== ev.startDate ? ` → ${ev.endDate}` : ''}
+                  {formatShort(ev.startDate)}{ev.endDate && ev.endDate !== ev.startDate ? ` → ${formatShort(ev.endDate)}` : ''}
                 </div>
+                {/* ⚠️ UNE COMPÉTITION HÉRITÉE SE LIT ET SE SUPPRIME, ELLE NE
+                    S'ÉDITE PLUS : le serveur refuse ce type à l'écriture, et
+                    l'ouvrir « en autre » réécrirait ce que l'athlète a noté.
+                    Sous la date, et non en voisine de rangée : à côté, la
+                    mention prend la largeur du titre sur un téléphone. */}
+                {canEdit && !estModifiable(ev) && (
+                  <div className="text-[11px] text-muted-foreground">
+                    {t('calendar.competitionDansSonOnglet')}
+                  </div>
+                )}
               </div>
               <span
                 title={ev.canTrain === false ? t('misc.noTraining') : t('misc.canTrain')}
@@ -344,14 +354,6 @@ function EventsManager({ athleteId, events, canEdit, draft, setDraft }: {
                 <Dumbbell className="h-3.5 w-3.5" />
                 {ev.canTrain === false ? t('session.repos') : null}
               </span>
-              {/* ⚠️ UNE COMPÉTITION HÉRITÉE SE LIT ET SE SUPPRIME, ELLE NE
-                  S'ÉDITE PLUS : le serveur refuse ce type à l'écriture, et
-                  l'ouvrir « en autre » réécrirait ce que l'athlète a noté. */}
-              {canEdit && !estModifiable(ev) && (
-                <span className="min-w-0 truncate text-[11px] text-muted-foreground" title={t('calendar.competitionDansSonOnglet')}>
-                  {t('calendar.competitionDansSonOnglet')}
-                </span>
-              )}
               {canEdit && (
                 <>
                   {estModifiable(ev) && (

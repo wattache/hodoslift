@@ -264,11 +264,11 @@ export function TrackerView() {
       {sel.canView && athleteId && (
         <section className="flex flex-col gap-3">
           <div role="tablist" aria-label={t('tracker.sousOnglets')}
-               className="inline-flex w-fit items-center gap-1 rounded-full border border-border bg-card p-1">
+               className="flex w-fit max-w-full flex-wrap items-center gap-1 rounded-2xl border border-border bg-card p-1 sm:rounded-full">
             {SOUS_ONGLETS.map((o) => (
               <button key={o} type="button" role="tab" aria-selected={onglet === o}
                 onClick={() => setOnglet(o)}
-                className={cn('rounded-full px-3 py-1.5 text-xs font-medium transition-colors',
+                className={cn('whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors',
                   onglet === o ? 'bg-gold text-gold-foreground' : 'text-muted-foreground hover:text-foreground')}>
                 {t(`tracker.onglet.${o}`)}
               </button>
