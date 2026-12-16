@@ -18,6 +18,7 @@ import { isFreeRest } from '@/components/training/rest';
 
 import {
   Alerte, ChevronBas, ChevronDroite, ChevronGauche, ChevronHaut, Cible, Coche, Croix, Horloge, Lecture, NuageBarre,
+  TroisPoints,
 } from './icones';
 import {
   bilanDeLaSeance, compteDeLaSeance, compteDeLaSemaine, couleurRPE, decalagePour, deltaLu, enMinutes, estNotee,
@@ -26,7 +27,7 @@ import {
 } from './lecture';
 import { useMinuteur, type MinuteurDeLEcran } from './use-minuteur';
 import { Volet } from './volet';
-import { VoletGene, VoletHistorique, VoletMot, VoletRepos, VoletValeur } from './volets';
+import { VoletGene, VoletGestes, VoletHistorique, VoletMot, VoletRepos, VoletValeur } from './volets';
 import './seance-athlete.css';
 
 /** L'ÉCRAN DE SÉANCE DE L'ATHLÈTE, AU TÉLÉPHONE (maquettes du 15 et du 16/12).
@@ -75,7 +76,7 @@ export interface SeanceAthleteProps {
 }
 
 type VoletOuvert =
-  | { genre: 'gene' | 'mot' | 'repos' | 'historique'; ei: number }
+  | { genre: 'gene' | 'mot' | 'repos' | 'historique' | 'gestes'; ei: number }
   | { genre: 'valeur'; ei: number; champ: 'reps' | 'weight'; serie: number | null }
   | { genre: 'semaine' }
   | null;
@@ -139,7 +140,8 @@ export function SeanceAthlete(props: SeanceAthleteProps) {
 
       <VoletSemaine {...props} ouvert={volet?.genre === 'semaine'} onFermer={fermerVolet} />
       {volet && volet.genre !== 'semaine' && session.exercises[volet.ei] && (
-        <VoletDeLaLigne {...props} session={session} si={si} volet={volet} minuteur={minuteur} onFermer={fermerVolet} />
+        <VoletDeLaLigne {...props} session={session} si={si} volet={volet} minuteur={minuteur} onFermer={fermerVolet}
+                        onVolet={setVolet} />
       )}
     </div>
   );
@@ -466,8 +468,6 @@ function LigneOuverte(props: SeanceAthleteProps & {
   const aLancer = minuteurDeLaLigne(ex, ctx.dansUnChrono ? null : reposDuGroupe);
   const format = formatDeLaLigne(ex);
   const elastique = (ex.assistance ?? '').trim();
-  const restActual = parseSeconds(ex.restActual);
-  const prescritRepos = parseSeconds(ctx.dans ? reposDuGroupe : ex.rest);
 
   const choisirRPE = (v: string) => {
     if (enSeries) {
@@ -548,6 +548,12 @@ function LigneOuverte(props: SeanceAthleteProps & {
           <button type="button" className="histo" onClick={() => onVolet({ genre: 'historique', ei })}>
             {t('seanceAthlete.historique')}<ChevronDroite />
           </button>
+          <button type="button" className="gestes" onClick={() => onVolet({ genre: 'gestes', ei })}
+                  aria-label={t('seanceAthlete.autresGestes')} aria-haspopup="dialog">
+            <TroisPoints />
+            {gene ? <i aria-label={t('seanceAthlete.geneNotee')} />
+              : (ex.athleteFeedback ?? '').trim() && <i className="point-or" aria-label={t('seanceAthlete.motLaisse')} />}
+          </button>
           {(ex.tempo ?? '').trim() && <span>{t('seanceAthlete.tempo', { tempo: ex.tempo!.trim() })}</span>}
           {(ex.video || ex.link) && (
             <a className="histo" href={(ex.video || ex.link)!} target="_blank" rel="noreferrer">{t('seanceAthlete.video')}<ChevronDroite /></a>
@@ -590,18 +596,6 @@ function LigneOuverte(props: SeanceAthleteProps & {
         </div>
       )}
 
-      <div className="plus">
-        <button type="button" className="lien" onClick={() => onVolet({ genre: 'gene', ei })} disabled={!ex.id}>
-          {gene && <i aria-label={t('seanceAthlete.geneNotee')} />}{t('seanceAthlete.gene')}
-        </button>
-        <button type="button" className="lien" onClick={() => onVolet({ genre: 'mot', ei })}>
-          {(ex.athleteFeedback ?? '').trim() && <i className="point-or" aria-label={t('seanceAthlete.motLaisse')} />}{t('seanceAthlete.unMot')}
-        </button>
-        <button type="button" className="lien" onClick={() => onVolet({ genre: 'repos', ei })}>
-          {t('seanceAthlete.reposPris')}
-          {restActual > 0 && restActual !== prescritRepos && <b>{enMinutes(restActual)}</b>}
-        </button>
-      </div>
     </>
   );
 }
@@ -685,12 +679,19 @@ function BarreDuMinuteur({ m }: { m: MinuteurDeLEcran }) {
 
 function VoletDeLaLigne(props: SeanceAthleteProps & {
   session: SessionEditing; si: number; volet: Exclude<VoletOuvert, null | { genre: 'semaine' }>;
-  minuteur: MinuteurDeLEcran; onFermer: () => void;
+  minuteur: MinuteurDeLEcran; onFermer: () => void; onVolet: (v: VoletOuvert) => void;
 }) {
   const { session, si, volet, ecrire, onFermer } = props;
   const { t } = useTranslation();
   const ex = session.exercises[volet.ei];
+  const { data: douleurs = [] } = useDouleurs(props.athleteId);
+  const gene = !!ex?.id && douleurs.some(d => d.derniere?.exercices.some(e => e.exerciseId === ex.id));
   const ei = volet.ei;
+  if (volet.genre === 'gestes') {
+    return <VoletGestes ouvert onFermer={onFermer} ligne={ex} gene={gene}
+                        onChoisir={v => props.onVolet(v === 'reps' || v === 'weight'
+                          ? { genre: 'valeur', ei, champ: v, serie: null } : { genre: v, ei })} />;
+  }
   if (volet.genre === 'gene') {
     return <VoletGene ouvert onFermer={onFermer} athleteId={props.athleteId} ligne={ex} jour={session.sessionDate ?? todayIso()} />;
   }

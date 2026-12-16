@@ -12,7 +12,7 @@ import { usePreferenceStyleHistorique } from '@/lib/preference-style-historique'
 import { parseSeconds } from '@/lib/time';
 import { afficherVariantes } from '@/lib/variantes';
 
-import { Calendrier } from './icones';
+import { Bulle, Calendrier, Disques, PointDeGene, Repetitions, Sablier } from './icones';
 import { BoutonStyle, Chiffres, ChoixDuStyle, Courbe, Lecture } from './historique';
 import { enMinutes, historiqueDuVolet, touchesDuRepos } from './lecture';
 import { Volet } from './volet';
@@ -122,6 +122,54 @@ export function VoletGene({ ouvert, onFermer, athleteId, ligne, jour }: {
       </Volet>
       {choixDuKine.feuille}
     </>
+  );
+}
+
+/* ── Les gestes de la ligne ──────────────────────────────────────────────── */
+
+export type GesteDeLaLigne = 'reps' | 'weight' | 'repos' | 'gene' | 'mot';
+
+/** LE MENU « ⋯ » : les gestes rares de la ligne, chacun avec sa valeur, à un
+ *  toucher de son volet. Le RPE et l'historique restent sur la carte.
+ *
+ *  Corriger reps et charge n'y figure que pour la ligne ENTIÈRE : notée série
+ *  par série, chaque chiffre se corrige dans sa série. */
+export function VoletGestes({ ouvert, onFermer, ligne, gene, onChoisir }: {
+  ouvert: boolean; onFermer: () => void; ligne: ExerciseEditing; gene: boolean;
+  onChoisir: (geste: GesteDeLaLigne) => void;
+}) {
+  const { t } = useTranslation();
+  const parSerie = ligne.repsDoneBySet.length > 0 || ligne.weightDoneBySet.length > 0;
+  const lu = (fait: string | null | undefined, prevu: string | null | undefined, unite = '') => {
+    const f = (fait ?? '').trim();
+    const p = (prevu ?? '').trim();
+    if (f) return <b>{f}{unite}</b>;
+    return p ? <>{t('seanceAthlete.prevuCourt')} <b>{p}{unite}</b></> : null;
+  };
+  const repos = parseSeconds(ligne.restActual);
+  const mot = (ligne.athleteFeedback ?? '').trim();
+  const lignes: { geste: GesteDeLaLigne; icone: React.ReactNode; libelle: string; valeur: React.ReactNode; classe?: string; inactif?: boolean }[] = [];
+  if (!parSerie && ((ligne.reps ?? '').trim() || (ligne.repsDone ?? '').trim())) {
+    lignes.push({ geste: 'reps', icone: <Repetitions />, libelle: t('seanceAthlete.repsReelles'), valeur: lu(ligne.repsDone, ligne.reps) });
+  }
+  if (!parSerie && ((ligne.weight ?? '').trim() || (ligne.weightDone ?? '').trim())) {
+    lignes.push({ geste: 'weight', icone: <Disques />, libelle: t('seanceAthlete.chargeReelle'), valeur: lu(ligne.weightDone, ligne.weight, ' kg') });
+  }
+  lignes.push({ geste: 'repos', icone: <Sablier />, libelle: t('seanceAthlete.reposPris'), valeur: repos > 0 ? <b>{enMinutes(repos)}</b> : null });
+  lignes.push({ geste: 'gene', icone: <PointDeGene />, libelle: t('seanceAthlete.gene'), classe: 'gene', inactif: !ligne.id,
+                valeur: gene ? t('seanceAthlete.geneNotee') : null });
+  lignes.push({ geste: 'mot', icone: <Bulle />, libelle: t('seanceAthlete.unMotAuCoach'), valeur: mot ? t('seanceAthlete.motLaisse') : null });
+  return (
+    <Volet ouvert={ouvert} onFermer={onFermer} titre={ligne.name || t('seanceAthlete.autresGestes')}>
+      <div className="gestes-liste">
+        {lignes.map(l => (
+          <button key={l.geste} type="button" className={`l${l.classe ? ` ${l.classe}` : ''}`} disabled={l.inactif}
+                  onClick={() => onChoisir(l.geste)}>
+            {l.icone}<span className="lib">{l.libelle}</span>{l.valeur && <span className="v">{l.valeur}</span>}
+          </button>
+        ))}
+      </div>
+    </Volet>
   );
 }
 

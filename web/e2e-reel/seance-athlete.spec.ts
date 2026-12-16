@@ -19,7 +19,8 @@ import {
  *  retour, la gêne détachée de sa ligne, le refus tu ou « Réessayer » muet, la
  *  moyenne fausse, le style d'historique choisi sans être écrit ou pas appliqué,
  *  le RPE de la semaine pris sur sa première série, l'écart de charge faux, la
- *  séance ouverte passée en tête des jours, le volet des semaines sans style —
+ *  séance ouverte passée en tête des jours, le volet des semaines sans style,
+ *  la gêne notée invisible sur « ⋯ », un geste du menu qui ouvre le mauvais volet —
  *  chacune rougit son scénario. */
 
 /** ⚠️ LA CONNEXION SE FAIT EN LARGEUR BUREAU, l'écran se regarde au téléphone :
@@ -71,6 +72,12 @@ async function ouvrirLaSeance(page: Page) {
 
 const clavier = (page: Page) => page.getByRole('radiogroup', { name: 'Ton RPE' });
 const volet = (page: Page) => page.getByRole('dialog');
+
+/** Un geste rare de la ligne ouverte : il vit derrière « ⋯ ». */
+async function geste(page: Page, nom: RegExp) {
+  await page.getByRole('button', { name: 'Plus', exact: true }).click();
+  await volet(page).getByRole('button', { name: nom }).click();
+}
 
 test('l’interrupteur du profil ouvre l’écran à l’athlète, et pas au coach qui le regarde', async ({ page, browser }) => {
   /** ⚠️ LE LIEN, PAS LE RÔLE. L'écran est celui de qui S'ENTRAÎNE sur ce
@@ -213,7 +220,7 @@ test('le repos compte pendant qu’on est ailleurs, et pré-remplit « Repos pri
   await expect(page.getByRole('timer')).toContainText(/\+0:[34]\d/, { timeout: 15_000 });
 
   await page.getByRole('button', { name: 'Arrêter le minuteur' }).click();
-  await page.getByRole('button', { name: /^Repos pris/ }).click();
+  await geste(page, /^Repos pris/);
   await expect(volet(page)).toContainText("Le chrono a compté 3'4");
   await volet(page).getByRole('button', { name: /^Enregistrer · 3'4\d$/ }).click();
   await expect.poll(async () => Number((await lignes())[0]?.restActual),
@@ -225,7 +232,7 @@ test('un mot au coach arrive sur la ligne', async ({ page }) => {
   await poserUnMacro([{ name: 'SQUAT', sets: '3', reps: '5', weight: '80' }]);
   await ouvrirLaSeance(page);
 
-  await page.getByRole('button', { name: 'Un mot', exact: true }).click();
+  await geste(page, /^Un mot au coach/);
   await volet(page).getByLabel('Un mot').fill('Dernière série lente');
   await volet(page).getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await expect.poll(async () => (await lignes())[0]?.athleteFeedback,
@@ -238,7 +245,7 @@ test('une gêne notée depuis la ligne se rattache à CETTE ligne', async ({ pag
   const [squat] = await lignes();
   await ouvrirLaSeance(page);
 
-  await page.getByRole('button', { name: 'Gêne', exact: true }).click();
+  await geste(page, /^Gêne/);
   await volet(page).getByRole('button', { name: /^Deltoïde antérieur droite/ }).first().click();
   await volet(page).getByRole('radio', { name: '4', exact: true }).click();
   await volet(page).getByLabel('Son nom').fill('Épaule droite');
@@ -255,6 +262,9 @@ test('une gêne notée depuis la ligne se rattache à CETTE ligne', async ({ pag
         AND d.athlete_id = (SELECT id FROM athletes WHERE legacy_id = 'e2e-athlete')`),
   { timeout: 10_000, message: 'la gêne n’est pas arrivée rattachée à la ligne' })
     .toBe(`4|${jourLocal()}|${squat.id}`);
+
+  // La gêne notée se voit sur la carte, sans rouvrir le menu.
+  await expect(page.getByRole('button', { name: 'Plus', exact: true }).getByLabel('gêne notée')).toBeVisible();
 });
 
 test('un RPE refusé se dit sur la ligne, et « Réessayer » le fait partir', async ({ page }) => {
