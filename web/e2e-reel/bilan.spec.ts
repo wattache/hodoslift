@@ -166,6 +166,11 @@ test('un test AJOUTÉ ou RETIRÉ après coup ne change pas un bilan ouvert', asy
   const { modele, test: grip } = await modeleAvecUnTest('E2E composition');
   const { corps: bilan } = await ouvrirBilan(modele.id);
   expect(bilan.testsTotal).toBe(1);
+  // Un bilan où rien n'est saisi se ROUVRE au lieu d'en créer un autre : sans
+  // trace, le « prochain » bilan plus bas serait celui-ci.
+  await api(`/athletes/e2e-athlete/bilans/${bilan.id}/resultats/${bilan.resultats[0].id}`, {
+    methode: 'PATCH', corps: { ressenti: 'gene' },
+  });
 
   const rubriqueId = modele.rubriques[0].id;
   await ajouterTest(modele, rubriqueId, {

@@ -8,6 +8,9 @@ node_modules/
 .claude/worktrees/
 # Rapports Playwright, déposés là où la commande est lancée (racine, eitri, brokkr).
 test-results/
+# Vite compile sa config dans ce fichier le temps de la charger ; tué au
+# démarrage, il le laisse derrière, et la publication refuse un arbre sale.
+web/vite.config.*.timestamp-*
 schema-erd/
 
 # --- api-python -------------------------------------------------------------------

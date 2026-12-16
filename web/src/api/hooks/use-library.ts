@@ -48,12 +48,28 @@ export function useCreateLibraryEntry() {
   });
 }
 
+/** ⚠️ LA FICHE CHANGE AVANT LA RÉPONSE : le domaine se bascule pastille par
+ *  pastille, et chaque bascule part de la valeur affichée. Sans écriture
+ *  immédiate dans le cache, un second toucher avant la relecture repartait de
+ *  l'ancien domaine et n'écrivait rien. Un refus rend la fiche d'avant. */
 export function usePatchLibraryEntry() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, patch }: { id: string; patch: LibraryEntryPatch }) =>
       isMock ? mockResolve({ ok: true, id }) : api.patch<unknown, LibraryEntryPatch>(`/library/entries/${id}`, patch),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ['library'] }),
+    onMutate: async ({ id, patch }) => {
+      await qc.cancelQueries({ queryKey: ['library'] });
+      const avant = qc.getQueriesData<Library>({ queryKey: ['library'] });
+      // `null` dans un patch veut dire « inchangé » : seuls les champs posés s'appliquent.
+      const poses = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== null && v !== undefined));
+      qc.setQueriesData<Library>({ queryKey: ['library'] }, lib => lib && (Object.fromEntries(
+        Object.entries(lib).map(([categorie, entrees]) => [categorie, Array.isArray(entrees)
+          ? entrees.map((e: LibraryEntry) => (e.id === id ? { ...e, ...poses } : e)) : entrees]),
+      ) as Library));
+      return { avant };
+    },
+    onError: (_e, _v, ctx) => { for (const [cle, data] of ctx?.avant ?? []) qc.setQueryData(cle, data); },
+    onSettled: () => void qc.invalidateQueries({ queryKey: ['library'] }),
   });
 }
 
