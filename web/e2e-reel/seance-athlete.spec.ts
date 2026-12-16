@@ -1,0 +1,271 @@
+import { expect, test, type Page } from '@playwright/test';
+import {
+  ATHLETE, COACH, arbre, colonne, jourLocal, nettoyer, poserUnMacro, seConnecter,
+} from './aides';
+
+/** LE NOUVEL ÉCRAN DE SÉANCE DE L'ATHLÈTE, AU TÉLÉPHONE (bêta, maquettes du 15
+ *  et du 16/12). Un scénario par geste de l'écran, contre la vraie pile : ce que
+ *  l'athlète touche doit ARRIVER en base — le dev-mock n'écrit rien, et n'écrit
+ *  pas du tout les douleurs.
+ *
+ *  ⚠️ LA BÊTA SE POSE EN COLONNE, PAR PERSONNE. `users.preferences.nouvelleSeance`
+ *  est la seule porte : le premier scénario l'ouvre par l'interrupteur du profil,
+ *  les autres la posent directement, et chacun la referme.
+ *
+ *  ÉPROUVÉE fautes à l'appui, une par scénario : la porte branchée sur le rôle,
+ *  un RPE, une série, un mot ou la forme qui ne partent pas, le prévu ressaisi
+ *  gardé comme écart, « + » qui n'accumule pas, le repos qui repart de zéro au
+ *  retour, la gêne détachée de sa ligne, le refus tu ou « Réessayer » muet, la
+ *  moyenne fausse — chacune rougit son scénario. */
+
+/** ⚠️ LA CONNEXION SE FAIT EN LARGEUR BUREAU, l'écran se regarde au téléphone :
+ *  `seConnecter` reconnaît l'entrée dans l'app au bouton « Déconnexion » de la
+ *  barre latérale, que le téléphone replie. */
+const TELEPHONE = { width: 375, height: 812 };
+async function connecterAuTelephone(page: Page, compte: { sub: string; email: string }) {
+  await seConnecter(page, compte);
+  await page.setViewportSize(TELEPHONE);
+}
+
+const UID_ATHLETE = 'e2e-athlete-user';
+const UID_COACH = 'e2e-coach';
+
+const beta = (uid: string, valeur: boolean | null) => colonne(
+  valeur === null
+    ? `UPDATE users SET preferences = preferences - 'nouvelleSeance' WHERE uid = '${uid}'`
+    : `UPDATE users SET preferences = coalesce(preferences, '{}'::jsonb) || '{"nouvelleSeance": ${valeur}}'::jsonb WHERE uid = '${uid}'`);
+
+/** Les douleurs de l'athlète E2E : elles survivent aux macros (cf. `suivi-kine`). */
+const effacerLesDouleurs = () => colonne(
+  "DELETE FROM douleurs WHERE athlete_id = (SELECT id FROM athletes WHERE legacy_id = 'e2e-athlete')");
+
+test.afterEach(async () => {
+  beta(UID_ATHLETE, null);
+  beta(UID_COACH, null);
+  effacerLesDouleurs();
+  await nettoyer();
+});
+
+/** Les lignes de la séance, telles que brokkr les relit. */
+async function lignes() {
+  return (await arbre()).macros[0]?.blocks[0]?.weeks[0]?.sessions?.[0]?.exercises ?? [];
+}
+
+/** Un champ de la ligne LU EN COLONNE : `NULL` s'y distingue de `''`, ce que
+ *  la lecture par l'API efface. */
+const enColonne = (id: unknown, champ: string) =>
+  colonne(`SELECT coalesce(${champ}::text, 'NULL') FROM training_exercises WHERE id = '${String(id)}'`);
+
+/** L'athlète, la bêta ouverte, sur sa séance. */
+async function ouvrirLaSeance(page: Page) {
+  beta(UID_ATHLETE, true);
+  await connecterAuTelephone(page, ATHLETE);
+  await page.goto('/training');
+  await expect(page.locator('[data-seance-athlete]')).toBeVisible({ timeout: 15_000 });
+}
+
+const clavier = (page: Page) => page.getByRole('radiogroup', { name: 'Ton RPE' });
+const volet = (page: Page) => page.getByRole('dialog');
+
+test('l’interrupteur du profil ouvre l’écran à l’athlète, et pas au coach qui le regarde', async ({ page, browser }) => {
+  /** ⚠️ LE LIEN, PAS LE RÔLE. L'écran est celui de qui S'ENTRAÎNE sur ce
+   *  programme : un coach qui a la bêta, et qui regarde son athlète en mode
+   *  Athlète, garde l'écran d'avant — il n'y écrit pas de RPE. */
+  await poserUnMacro([{ name: 'SQUAT', sets: '5', reps: '3', weight: '100' }]);
+
+  await connecterAuTelephone(page, ATHLETE);
+  await page.goto('/profil');
+  const interrupteur = page.getByRole('switch', { name: 'Nouvel écran de séance' });
+  await expect(interrupteur).toHaveAttribute('aria-checked', 'false');
+  await interrupteur.click();
+  await expect.poll(() => colonne(
+    `SELECT coalesce(preferences ->> 'nouvelleSeance', 'NULL') FROM users WHERE uid = '${UID_ATHLETE}'`),
+  { message: 'le choix n’est jamais arrivé en base' }).toBe('true');
+
+  await page.goto('/training');
+  await expect(page.locator('[data-seance-athlete]')).toBeVisible({ timeout: 15_000 });
+
+  beta(UID_COACH, true);
+  const autre = await browser.newContext();
+  const coach = await autre.newPage();
+  try {
+    await connecterAuTelephone(coach, COACH);
+    await coach.goto('/training');
+    await expect(coach.getByText(/^Lundi/).first()).toBeVisible({ timeout: 15_000 });
+    await expect(coach.locator('[data-seance-athlete]')).toHaveCount(0);
+  } finally {
+    await autre.close();
+  }
+});
+
+test('un RPE d’un toucher arrive en base, replie la ligne et ouvre la suivante', async ({ page }) => {
+  await poserUnMacro([
+    { name: 'SQUAT', sets: '5', reps: '3', weight: '100', aimedRPE: '8' },
+    { name: 'DIPS', sets: '4', reps: '6' },
+  ]);
+  const [squat, dips] = await lignes();
+  await ouvrirLaSeance(page);
+
+  // La première ligne à noter est ouverte d'office, la prescription en gros.
+  await expect(page.locator(`[data-ligne-ouverte="${squat.id}"]`)).toBeVisible();
+  await clavier(page).getByRole('radio', { name: '8.5', exact: true }).click();
+
+  await expect.poll(async () => (await lignes())[0]?.feltRPE,
+    { timeout: 10_000, message: 'le RPE n’est jamais arrivé en base' }).toBe('8.5');
+  await expect(page.getByLabel('1 exercices notés sur 2')).toBeVisible();
+  // Repliée sur son RPE, et la suivante s'ouvre.
+  await expect(page.locator(`[data-ligne="${squat.id}"]`)).toContainText('8.5');
+  await expect(page.locator(`[data-ligne-ouverte="${dips.id}"]`)).toBeVisible();
+});
+
+test('série par série : le RPE va à la série en cours, puis à la suivante', async ({ page }) => {
+  await poserUnMacro([{ name: 'SQUAT', sets: '3', reps: '5', weight: '100', aimedRPE: '8' }]);
+  await ouvrirLaSeance(page);
+
+  await page.getByRole('button', { name: 'série par série', exact: true }).click();
+  await clavier(page).getByRole('radio', { name: '8', exact: true }).click();
+  await expect.poll(async () => (await lignes())[0]?.feltRPEBySet,
+    { timeout: 10_000 }).toEqual(['8']);
+  await clavier(page).getByRole('radio', { name: '9', exact: true }).click();
+  await expect.poll(async () => (await lignes())[0]?.feltRPEBySet,
+    { timeout: 10_000, message: 'la deuxième note n’est pas allée à la série 2' }).toEqual(['8', '9']);
+});
+
+test('corriger un chiffre : l’écart s’écrit, le prévu ressaisi redevient vide', async ({ page }) => {
+  await poserUnMacro([{ name: 'SQUAT', sets: '3', reps: '5', weight: '100' }]);
+  const [squat] = await lignes();
+  await ouvrirLaSeance(page);
+
+  await page.getByRole('button', { name: 'Charge faite : 100 kg. Corriger' }).click();
+  await volet(page).getByRole('button', { name: '102.5', exact: true }).click();
+  await volet(page).getByRole('button', { name: 'Enregistrer · 102.5 kg' }).click();
+  await expect.poll(async () => (await lignes())[0]?.weightDone,
+    { timeout: 10_000, message: 'la charge faite n’est jamais arrivée' }).toBe('102.5');
+
+  // ⚠️ RESSAISIR LE PRÉVU N'EST PAS UN ÉCART. La case redevient vide en base :
+  // sinon la ligne se lirait « 100 → 100 kg » pour toujours.
+  await page.getByRole('button', { name: 'Charge faite : 102.5 kg. Corriger' }).click();
+  await volet(page).getByRole('button', { name: '100', exact: true }).click();
+  await volet(page).getByRole('button', { name: 'Enregistrer · 100 kg' }).click();
+  await expect.poll(() => enColonne(squat.id, 'weight_done'),
+    { timeout: 10_000, message: 'le prévu ressaisi est resté écrit comme un écart' }).toBe('NULL');
+});
+
+test('la forme du jour et les tours d’un AMRAP arrivent en base', async ({ page }) => {
+  await poserUnMacro([
+    { name: 'SQUAT', reps: '15', groupId: 'g-amrap', groupKind: 'amrap', clusterMode: '600' },
+    { name: 'DIPS', reps: '10', groupId: 'g-amrap', groupKind: 'amrap', clusterMode: '600' },
+  ]);
+  await ouvrirLaSeance(page);
+
+  await page.getByRole('radiogroup', { name: 'Forme du jour' }).getByRole('radio', { name: '4' }).click();
+  await page.getByRole('button', { name: 'Un tour de plus' }).click();
+  await page.getByRole('button', { name: 'Un tour de plus' }).click();
+
+  await expect.poll(async () => {
+    const seance = (await arbre()).macros[0]?.blocks[0]?.weeks[0]?.sessions?.[0];
+    return { forme: seance?.formOfTheDay, tours: seance?.exercises.map(e => e.toursRealises ?? null) };
+    // Les tours appartiennent au GROUPE : brokkr les porte sur chaque membre.
+  }, { timeout: 10_000 }).toEqual({ forme: 4, tours: [2, 2] });
+});
+
+test('le repos compte pendant qu’on est ailleurs, et pré-remplit « Repos pris »', async ({ page }) => {
+  /** ⚠️ L'APP QUITTÉE POUR UNE VIDÉO OU SPOTIFY. Le système peut la décharger :
+   *  on recharge la page, avec un départ reculé de 3'40 sur le disque — le
+   *  temps passé ailleurs. Au retour, le repos de 3' est DÉPASSÉ, pas reparti
+   *  de zéro ni figé où on l'avait laissé. */
+  await poserUnMacro([{ name: 'SQUAT', sets: '5', reps: '3', weight: '100', rest: '180' }]);
+  await ouvrirLaSeance(page);
+
+  await page.getByRole('button', { name: "repos 3'", exact: true }).click();
+  await expect(page.getByRole('timer')).toContainText('Repos');
+  await page.evaluate(() => {
+    const m = JSON.parse(localStorage.getItem('eitri-minuteur') ?? 'null');
+    m.enMarcheDepuis = Date.now() - 220_000;
+    localStorage.setItem('eitri-minuteur', JSON.stringify(m));
+  });
+  await page.reload();
+  await expect(page.getByRole('timer')).toContainText(/\+0:[34]\d/, { timeout: 15_000 });
+
+  await page.getByRole('button', { name: 'Arrêter le minuteur' }).click();
+  await page.getByRole('button', { name: /^Repos pris/ }).click();
+  await expect(volet(page)).toContainText("Le chrono a compté 3'4");
+  await volet(page).getByRole('button', { name: /^Enregistrer · 3'4\d$/ }).click();
+  await expect.poll(async () => Number((await lignes())[0]?.restActual),
+    { timeout: 10_000, message: 'le repos mesuré n’est jamais arrivé' }).toBeGreaterThanOrEqual(220);
+  expect((await lignes())[0]?.rest, 'la consigne du coach est intacte').toBe('180');
+});
+
+test('un mot au coach arrive sur la ligne', async ({ page }) => {
+  await poserUnMacro([{ name: 'SQUAT', sets: '3', reps: '5', weight: '80' }]);
+  await ouvrirLaSeance(page);
+
+  await page.getByRole('button', { name: 'Un mot', exact: true }).click();
+  await volet(page).getByLabel('Un mot').fill('Dernière série lente');
+  await volet(page).getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  await expect.poll(async () => (await lignes())[0]?.athleteFeedback,
+    { timeout: 10_000, message: 'le mot n’est jamais arrivé' }).toBe('Dernière série lente');
+});
+
+test('une gêne notée depuis la ligne se rattache à CETTE ligne', async ({ page }) => {
+  effacerLesDouleurs();
+  await poserUnMacro([{ name: 'SQUAT', sets: '3', reps: '5', weight: '80' }]);
+  const [squat] = await lignes();
+  await ouvrirLaSeance(page);
+
+  await page.getByRole('button', { name: 'Gêne', exact: true }).click();
+  await volet(page).getByRole('button', { name: /^Deltoïde antérieur droite/ }).first().click();
+  await volet(page).getByRole('radio', { name: '4', exact: true }).click();
+  await volet(page).getByLabel('Son nom').fill('Épaule droite');
+  await volet(page).getByRole('button', { name: 'Enregistrer · 4/10' }).click();
+  // Sans kiné attitré, « À qui signaler » peut suivre : ce n'est pas l'objet ici.
+  const pasMaintenant = page.getByRole('button', { name: 'Pas maintenant' });
+  await pasMaintenant.click({ timeout: 3_000 }).catch(() => {});
+
+  await expect.poll(() => colonne(
+    `SELECT l.intensite || '|' || l.log_date || '|' || coalesce(e.exercise_id::text, 'NULL')
+       FROM douleur_logs l JOIN douleurs d ON d.id = l.douleur_id
+       LEFT JOIN douleur_log_exercices e ON e.log_id = l.id
+      WHERE d.nom = 'Épaule droite'
+        AND d.athlete_id = (SELECT id FROM athletes WHERE legacy_id = 'e2e-athlete')`),
+  { timeout: 10_000, message: 'la gêne n’est pas arrivée rattachée à la ligne' })
+    .toBe(`4|${jourLocal()}|${squat.id}`);
+});
+
+test('un RPE refusé se dit sur la ligne, et « Réessayer » le fait partir', async ({ page }) => {
+  await poserUnMacro([{ name: 'SQUAT', sets: '5', reps: '3', weight: '100', aimedRPE: '8' }]);
+  const [squat] = await lignes();
+  await ouvrirLaSeance(page);
+
+  await page.route('**/exercises/**', route =>
+    route.request().method() === 'PATCH' ? route.fulfill({ status: 500, body: 'panne' }) : route.fallback());
+  await clavier(page).getByRole('radio', { name: '8', exact: true }).click();
+  // Trois réessais (1 s, 3 s, 8 s), puis le refus se dit — là où on a noté.
+  await expect(page.getByText('Pas enregistré. Ton RPE reste ici.')).toBeVisible({ timeout: 25_000 });
+  expect(enColonne(squat.id, 'felt_rpe')).toBe('NULL');
+
+  await page.unroute('**/exercises/**');
+  await page.getByRole('button', { name: 'Réessayer' }).click();
+  await expect.poll(async () => (await lignes())[0]?.feltRPE,
+    { timeout: 10_000, message: '« Réessayer » n’a rien renvoyé' }).toBe('8');
+  await expect(page.getByText('Pas enregistré. Ton RPE reste ici.')).toHaveCount(0);
+  await expect(page.locator(`[data-ligne="${squat.id}"]`)).toContainText('8');
+});
+
+test('fin de séance : le constat face au visé', async ({ page }) => {
+  await poserUnMacro([
+    { name: 'SQUAT', sets: '5', reps: '3', weight: '100', aimedRPE: '8' },
+    { name: 'DIPS', sets: '4', reps: '6', aimedRPE: '8' },
+  ]);
+  const [, dips] = await lignes();
+  await ouvrirLaSeance(page);
+
+  await clavier(page).getByRole('radio', { name: '8', exact: true }).click();
+  await expect(page.locator(`[data-ligne-ouverte="${dips.id}"]`)).toBeVisible();
+  await page.locator(`[data-ligne-ouverte="${dips.id}"]`).getByRole('radiogroup', { name: 'Ton RPE' }).getByRole('radio', { name: '9', exact: true }).click();
+
+  await expect(page.getByRole('heading', { name: 'Séance faite' })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText('8.5 · visé 8')).toBeVisible();
+  await expect.poll(async () => (await lignes()).map(e => e.feltRPE), { timeout: 10_000 }).toEqual(['8', '9']);
+});
+

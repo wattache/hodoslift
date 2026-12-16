@@ -729,9 +729,21 @@ export function usePatchsEnAttente(programId: string | null | undefined) {
   // appelant qui en dépend se recrée, et la mémoïsation de tout l'éditeur tombe.
   // Séparer un module ne doit rien coûter au rendu — sinon on a déplacé le
   // problème au lieu de le résoudre.
+  /** Où en est UNE ligne : refusée, gardée pour le réseau, ou rien à dire.
+   *
+   *  ⚠️ LU À L'AFFICHAGE, SANS RENDU PROPRE : les deux sources sont des `ref`.
+   *  C'est le changement de `etatEnregistrement` — qui suit chaque refus et
+   *  chaque mise en attente — qui fait relire l'écran. */
+  const etatDeLaCible = useCallback((cible: Cible, id: string | undefined): 'echec' | 'en-attente' | null => {
+    if (!id) return null;
+    const key = `${cible}/${id}`;
+    if (ciblesRefusees.current.has(key)) return 'echec';
+    return pendingPatches.current.get(key)?.attente === 'reseau' ? 'en-attente' : null;
+  }, []);
+
   return useMemo(() => ({
     schedulePatch, envoyerMaintenant, oublierPatchs, hasPendingWrites,
-    planifierObjectifs, suivreEcritureDirecte, ecrire, signalerEchec, etatEnregistrement,
+    planifierObjectifs, suivreEcritureDirecte, ecrire, signalerEchec, etatEnregistrement, etatDeLaCible,
   }), [schedulePatch, envoyerMaintenant, oublierPatchs, hasPendingWrites,
-       planifierObjectifs, suivreEcritureDirecte, ecrire, signalerEchec, etatEnregistrement]);
+       planifierObjectifs, suivreEcritureDirecte, ecrire, signalerEchec, etatEnregistrement, etatDeLaCible]);
 }

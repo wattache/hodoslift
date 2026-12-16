@@ -69,33 +69,54 @@ export function verdictRPE(points: ProgressionPoint[]): VerdictRPE {
 const exKey = (e: ExerciseEditing | undefined): string =>
   `${(e?.name ?? "").trim().toLowerCase()}|${cleVariantes(e?.variant).toLowerCase()}|${e?.tier ?? ""}`;
 
-export function buildExerciseProgressionPoints(session: SessionEditing, exerciseIndex: number, blockWeeks: WeekEditing[]): ProgressionPoint[] {
+/** L'identité d'un exercice DANS sa séance : son identité, et son rang parmi
+ *  ceux de même identité (deux squats dans la même séance). Sans nom, la
+ *  position en tient lieu.
+ *
+ *  ⚠️ C'EST AUSSI LA CLÉ DU CRÉNEAU de l'historique (`movement-history.tsx`).
+ *  Les points se retrouvent par identité : un créneau clé par position
+ *  apparaissait une fois par rang occupé dès qu'un exercice s'insérait devant. */
+export function identiteDansLaSeance(session: SessionEditing, exerciseIndex: number): string {
+  const ex = session.exercises[exerciseIndex];
+  if ((ex?.name ?? "").trim() === "") return `#${exerciseIndex}`;
+  const cle = exKey(ex);
+  const rang = session.exercises.slice(0, exerciseIndex).filter((e) => exKey(e) === cle).length;
+  return `${cle}#${rang}`;
+}
+
+/** La MÊME ligne dans chaque semaine du bloc : la séance par son nom (stable),
+ *  sinon par son id ; puis l'exercice par son IDENTITÉ — la n-ième ligne de même
+ *  nom, variantes et tier —, pas par sa place. Sans nom, la place. */
+export function lignesCorrespondantes(session: SessionEditing, exerciseIndex: number, blockWeeks: WeekEditing[]):
+  { semaine: WeekEditing; ligne: ExerciseEditing | undefined }[] {
   const targetName = (session.name ?? "").trim().toLowerCase();
   const targetId = session.id ?? "";
   const targetEx = session.exercises[exerciseIndex];
   const targetKey = exKey(targetEx);
-  // Sans nom, l'identité n'a pas de sens → on garde le repli par position.
   const hasIdentity = (targetEx?.name ?? "").trim() !== "";
-  // Rang de cet exo parmi ceux de MÊME identité dans la séance (gère les doublons).
   const targetOcc = hasIdentity
     ? session.exercises.slice(0, exerciseIndex).filter((e) => exKey(e) === targetKey).length
     : 0;
 
-  return blockWeeks.map((w) => {
-    // Retrouve la séance équivalente : par nom (stable), sinon par id.
+  return blockWeeks.map((semaine) => {
     const match =
-      (w.sessions ?? []).find((s) => (s.name ?? "").trim().toLowerCase() === targetName && targetName !== "") ??
-      (w.sessions ?? []).find((s) => (s.id ?? "") === targetId);
-    // Puis l'exercice PAR IDENTITÉ (n-ième de même nom/variante/tier), pas par index.
-    let ex: ExerciseEditing | undefined;
+      (semaine.sessions ?? []).find((s) => (s.name ?? "").trim().toLowerCase() === targetName && targetName !== "") ??
+      (semaine.sessions ?? []).find((s) => (s.id ?? "") === targetId);
+    let ligne: ExerciseEditing | undefined;
     if (match) {
       if (hasIdentity) {
         let seen = 0;
-        ex = match.exercises.find((e) => exKey(e) === targetKey && seen++ === targetOcc);
+        ligne = match.exercises.find((e) => exKey(e) === targetKey && seen++ === targetOcc);
       } else {
-        ex = match.exercises[exerciseIndex];
+        ligne = match.exercises[exerciseIndex];
       }
     }
+    return { semaine, ligne };
+  });
+}
+
+export function buildExerciseProgressionPoints(session: SessionEditing, exerciseIndex: number, blockWeeks: WeekEditing[]): ProgressionPoint[] {
+  return lignesCorrespondantes(session, exerciseIndex, blockWeeks).map(({ semaine: w, ligne: ex }) => {
     return {
       label: `S${w.weekNumber}`,
       sets: ex?.sets ?? "",

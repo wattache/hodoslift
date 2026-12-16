@@ -103,6 +103,9 @@ class Preferences(BaseModel):
 
     progression: RenduProgression | None = None
     langue: Langue | None = None
+    #: Le nouvel écran de séance de l'athlète au téléphone, en essai : chacun
+    #: l'active ou revient à l'ancien depuis son profil (William, 16/12).
+    nouvelleSeance: bool | None = None
 
 
 class PreferencesPatch(BaseModel):
@@ -112,6 +115,7 @@ class PreferencesPatch(BaseModel):
 
     progression: RenduProgression | None = None
     langue: Langue | None = None
+    nouvelleSeance: bool | None = None
 
 
 class MoiLu(BaseModel):

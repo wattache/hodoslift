@@ -194,6 +194,10 @@ export interface TrainingEditor {
   /** Décocher « par série » : efface les trois tableaux et leurs moyennes. */
   effacerLeDetailParSerie: (si: number, ei: number) => void;
   updateSessionForm: (si: number, value: number | null) => void;
+  /** Où en est l'écriture d'UNE ligne : refusée, gardée pour le réseau, ou rien. */
+  etatDeLaLigne: (id: string | undefined) => 'echec' | 'en-attente' | null;
+  /** « Réessayer » sur une ligne refusée : renvoie ce que l'athlète y a noté. */
+  reessayerLaLigne: (si: number, ei: number) => void;
   addExercise: (si: number, kind?: ExerciseKind) => void;
   /** Rend l'identité de la copie, ou `null` si rien n'a été copié. */
   duplicateExercise: (si: number, ei: number) => Promise<string | null>;
@@ -378,7 +382,7 @@ export function useTrainingEditor(
    *  contenu d'une semaine. C'est ce qui le rend testable sans monter d'écran. */
   const {
     schedulePatch, envoyerMaintenant, oublierPatchs, hasPendingWrites,
-    planifierObjectifs, suivreEcritureDirecte, ecrire, signalerEchec, etatEnregistrement,
+    planifierObjectifs, suivreEcritureDirecte, ecrire, signalerEchec, etatEnregistrement, etatDeLaCible,
   } = usePatchsEnAttente(programId);
   // Un refus se dit deux fois : le toast, qui passe, et la vignette, qui reste.
   const saveFailed = useCallback((e: unknown) => { signalerEchec(); toastSaveError(e); }, [signalerEchec]);
@@ -721,6 +725,24 @@ export function useTrainingEditor(
     });
     schedulePatch('sessions', id, { formOfTheDay: value });
   }, [updateWeek, schedulePatch]);
+
+  const etatDeLaLigne = useCallback((id: string | undefined) => etatDeLaCible('exercises', id), [etatDeLaCible]);
+
+  /** ⚠️ LE DÉTAIL PAR SÉRIE ET LE SCALAIRE NE PARTENT JAMAIS ENSEMBLE : avec un
+   *  tableau, brokkr dérive le scalaire ; sans, la paire `{tableau: [],
+   *  scalaire}` est le retour au global (`training_lines.derivations`). */
+  const reessayerLaLigne = useCallback((si: number, ei: number) => {
+    const ex = semaineCourante()?.sessions?.[si]?.exercises[ei];
+    if (!ex) return;
+    const parSerie = ex.feltRPEBySet.length > 0 || ex.repsDoneBySet.length > 0 || ex.weightDoneBySet.length > 0;
+    schedulePatch('exercises', ex.id, {
+      restActual: ex.restActual, athleteFeedback: ex.athleteFeedback, toursRealises: ex.toursRealises,
+      ...(parSerie
+        ? { feltRPEBySet: ex.feltRPEBySet, repsDoneBySet: ex.repsDoneBySet, weightDoneBySet: ex.weightDoneBySet }
+        : { feltRPE: ex.feltRPE, feltRPEBySet: [], repsDone: ex.repsDone, weightDone: ex.weightDone }),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [schedulePatch]);
 
   const renameSession = useCallback((si: number, name: string) => {
     let id: string | undefined;
@@ -1470,6 +1492,8 @@ export function useTrainingEditor(
     updateExerciseSetValue,
     effacerLeDetailParSerie,
     updateSessionForm,
+    etatDeLaLigne,
+    reessayerLaLigne,
     addExercise,
     duplicateExercise,
     removeExercise,

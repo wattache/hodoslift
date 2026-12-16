@@ -4,6 +4,7 @@ import { UserRound } from 'lucide-react';
 import { DisquesTechniques } from '@/components/dashboard/disques-techniques';
 import { FicheAthlete } from '@/components/dashboard/fiche-athlete';
 import { NotificationsPush } from '@/components/dashboard/notifications-push';
+import { ReglageNouvelleSeance } from '@/components/dashboard/reglage-nouvelle-seance';
 import { ReglageProgression } from '@/components/dashboard/reglage-progression';
 import { useAthleteSelection } from '@/lib/athlete-selection';
 
@@ -33,6 +34,8 @@ export function ProfilAthleteView() {
       {/* La suite que l'onglet devait accueillir : le rendu de la progression,
           au choix de la personne qui regarde — deux rangées, pas un écran. */}
       <ReglageProgression />
+      {/* L'essai du nouvel écran de séance au téléphone (16/12), aller et retour. */}
+      <ReglageNouvelleSeance />
       {/* « Me prévenir quand mon coach génère une semaine » (28/09) — par appareil. */}
       <NotificationsPush />
     </div>

@@ -2720,6 +2720,10 @@ export interface paths {
          *     ⚠️ Un modèle VIDE est refusé : un bilan sans test se finaliserait aussitôt
          *     et entrerait dans les comparaisons sans rien mesurer.
          *
+         *     ⚠️ Un bilan `en_cours` VIERGE du même modèle est rouvert à la date demandée
+         *     au lieu d'en créer un autre : sans cela, chaque clic sur « Nouveau bilan »
+         *     empile un dossier médical vide. Il garde l'instantané de son ouverture.
+         *
          *     Les antécédents se pré-remplissent depuis le bilan précédent (§3.7), et
          *     l'athlète corrige : chaque bilan garde ce qui était connu à SA date.
          *     `kine_uid` vaut l'appelant s'il est le kiné de l'athlète, NULL sinon — il dit
@@ -6326,6 +6330,8 @@ export interface components {
             progression?: ("courbe" | "chiffres") | null;
             /** Langue */
             langue?: ("fr" | "en" | "pl") | null;
+            /** Nouvelleseance */
+            nouvelleSeance?: boolean | null;
         };
         /**
          * PreferencesPatch
@@ -6336,6 +6342,8 @@ export interface components {
             progression?: ("courbe" | "chiffres") | null;
             /** Langue */
             langue?: ("fr" | "en" | "pl") | null;
+            /** Nouvelleseance */
+            nouvelleSeance?: boolean | null;
         };
         /**
          * PrincipeDeBase

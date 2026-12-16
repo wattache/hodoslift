@@ -1,6 +1,6 @@
 # Entraînement — mode athlète (téléphone)
 
-**Fichier unique de ce chantier.** Besoin, mesures, décisions, ce qui reste ouvert. Écrit le 15/12/2026. Rien n'est codé.
+**Fichier unique de ce chantier.** Besoin, mesures, décisions, ce qui reste ouvert. Écrit le 15/12/2026, compléments le 16/12. Codé le 16/12 en bêta : `web/src/components/seance-athlete/`, activé par athlète (préférence `nouvelleSeance`, réglage dans le profil), au téléphone, en mode Athlète, sur son propre programme.
 
 Visuels, dans ce dossier :
 
@@ -8,6 +8,8 @@ Visuels, dans ce dossier :
 |---|---|
 | `athlete-phone.png` | Les cinq écrans côte à côte : arrivée, entre deux séries, série par série, historique, fin |
 | `maquette-athlete-telephone.html` | La même planche, en HTML statique (les polices viennent de `web/node_modules`) |
+| `athlete-phone-complements.png` | Douze écrans de plus (6 à 17) : ce que la première planche ne dessinait pas (§6) |
+| `maquette-athlete-complements.html` | La même planche, générée avec les styles de la première |
 
 ⚠️ Maquette jetable : elle dit l'ordre, la hiérarchie et les couleurs, pas la façon de coder. Elle n'est pas cliquable et n'a pas été essayée au pouce sur un vrai téléphone.
 
@@ -65,14 +67,32 @@ Sur 17 453 lignes programmées et 2 793 séances :
 - Pas de « Un mot au coach » en fin de séance : le mot reste par exercice, sans champ nouveau côté serveur.
 - La carte d'identité et le panneau « Objectifs techniques » sortent de cet écran ; la pastille d'objectif reste sur l'exercice.
 
-## 6. Pas dessiné
+## 6. Compléments (16/12, à relire)
 
-- L'exercice sans charge prescrite (plus d'une ligne sur deux).
-- Les formats : EMOM, AMRAP, dropset, circuit, tours bouclés.
-- Le contenu des volets « Gêne », « Un mot », « Repos pris », et le choix de semaine.
-- Le bouton Athlète / Coach des comptes doubles.
-- Dans le volet d'historique : un bloc long (jusqu'à onze semaines, il défile) et une ligne de six séries ou plus (la grille passe sur deux rangées).
-- Les états vide (aucun historique), chargement et erreur ; l'anglais.
+Dessinés sur `athlete-phone-complements.png`. Les cas sont choisis d'après la production (60 jours, lecture seule, relevé le 16/12) : 19 453 lignes, dont 56 % sans charge (90 % d'entre elles avec un RPE visé), 801 tenues en secondes, 239 avec élastique, des fourchettes de reps (« 10-12 », « 8/10 ») parmi les plus fréquentes ; formats de ligne EMOM 313, cluster 95, E1'30MOM 29, AMRAP 16 ; groupes bi-set 922, circuit 168, EMOM en rotation 108, aucun dropset ni AMRAP de groupe.
+
+| Écran | Ce qu'il propose |
+|---|---|
+| 6 · Sans charge | la prescription en gros sans « à … kg » ; l'élastique à la place de la charge, en or ; une fourchette se corrige comme un chiffre |
+| 7 · EMOM et cluster | pastille bleue pour le minuté ; « lancer l'EMOM » remplace « repos » et la barre compte les tours ; le cluster garde son motif |
+| 8 · Groupes chronométrés | l'en-tête commande : durée et compteur de tours bouclés (AMRAP), MIN 1/2/3 (EMOM en rotation), tours et repos (circuit) |
+| 9 · Gêne | volet : où (face, dos), combien sur 10, à quelle gêne suivie rattacher |
+| 10 · Un mot | volet bas : un champ, « Enregistrer » ; un point or sur la ligne ensuite |
+| 11 · Repos pris | volet bas : dix touches centrées sur le prescrit, pré-rempli par le chrono |
+| 12 · Choix de semaine | volet : semaines du bloc avec dates et lignes notées, autres blocs ; la bascule Athlète / Coach y vit, comptes doubles seulement |
+| 13 · Historique long | le volet monte et défile ; cinq séries ou plus passent sur deux rangées de quatre |
+| 14 · Historique vide | « Première fois sur ce bloc », et le lien vers les blocs précédents s'il y en a |
+| 15 · Chargement | haut de page tout de suite, lignes en gris à leur hauteur |
+| 16 · Hors ligne, puis échec | le badge d'enregistrement quitte le bandeau flottant pour la ligne du titre : coche or, nuage barré or, alerte rouge ; la ligne refusée le dit sur place avec « Réessayer » |
+| 17 · En anglais | l'arrivée traduite tient à 375 px |
+
+À trancher par William :
+
+- **La bascule Athlète / Coach dans le volet de semaine** (écran 12) : deux touchers au lieu d'un, mais plus rien ne flotte sur le contenu.
+- **Le badge d'enregistrement sur la ligne du titre** (écran 16) : il remplace le bandeau collant posé le 10/12 (`3dfac26`), que ce chantier retire.
+- **Le compte à rebours qui pré-remplit « Repos pris »** (écran 11) : nouveau, rien ne le fait aujourd'hui.
+
+Toujours pas dessiné : le volet « À qui signaler » d'un athlète sans kiné (il existe déjà), le dropset (aucun en production sur 60 jours), les lignes kiné et d'échauffement dans la séance de l'athlète.
 
 ## 7. Pour coder
 
@@ -81,4 +101,4 @@ Sur 17 453 lignes programmées et 2 793 séances :
 - Les couleurs de RPE sont celles de `rpeDotColor` (`web/src/lib/rpe.ts`).
 - Sur la maquette, les boutons « repos » et « Historique » font 30 px de haut : dans l'app, le plancher du doigt est de 44 px.
 - Au téléphone, une rangée ne défile pas de côté et ne cache rien : elle passe à la ligne.
-- La barre flottante qui recouvre le contenu (badge d'enregistrement, bascule Athlète / Coach) se règle dans ce chantier.
+- La barre flottante qui recouvre le contenu (badge d'enregistrement, bascule Athlète / Coach, rendue collante au téléphone par `3dfac26`) se retire dans ce chantier : voir les écrans 12 et 16.
