@@ -18,7 +18,8 @@ import {
  *  gardé comme écart, « + » qui n'accumule pas, le repos qui repart de zéro au
  *  retour, la gêne détachée de sa ligne, le refus tu ou « Réessayer » muet, la
  *  moyenne fausse, le style d'historique choisi sans être écrit ou pas appliqué,
- *  le RPE de la semaine pris sur sa première série, l'écart de charge faux —
+ *  le RPE de la semaine pris sur sa première série, l'écart de charge faux, la
+ *  séance ouverte passée en tête des jours, le volet des semaines sans style —
  *  chacune rougit son scénario. */
 
 /** ⚠️ LA CONNEXION SE FAIT EN LARGEUR BUREAU, l'écran se regarde au téléphone :
@@ -100,6 +101,26 @@ test('l’interrupteur du profil ouvre l’écran à l’athlète, et pas au coa
   } finally {
     await autre.close();
   }
+});
+
+test('les jours restent dans l’ordre de la semaine, et le volet des semaines garde sa forme', async ({ page }) => {
+  /** La séance ouverte ne passe pas en tête : on cherche « Mardi » entre Lundi
+   *  et Jeudi, pas ailleurs. Le volet des semaines se voit à sa semaine
+   *  courante, posée sur un fond, pas en texte brut. */
+  const ligne = [{ name: 'SQUAT', sets: '3', reps: '5', weight: '100' }];
+  await poserUnMacro(ligne, { sessions: ['Lundi', 'Mardi', 'Jeudi'].map(name => ({ name, exercises: ligne })) });
+  await ouvrirLaSeance(page);
+
+  const onglets = page.getByRole('tablist', { name: 'Séances de la semaine' }).getByRole('tab');
+  await onglets.filter({ hasText: 'Jeudi' }).click();
+  await expect(onglets.filter({ hasText: 'Jeudi' })).toHaveAttribute('aria-selected', 'true');
+  await expect(onglets).toHaveText([/^Lundi/, /^Mardi/, /^Jeudi/]);
+
+  await page.locator('[data-seance-athlete] button[aria-haspopup="dialog"]').first().click();
+  const courante = volet(page).locator('.semaines .w[aria-current="true"]');
+  await expect(courante).toBeVisible();
+  expect(await courante.evaluate(e => getComputedStyle(e).backgroundColor),
+    'la semaine ouverte n’a plus de fond : le volet a perdu sa feuille de style').not.toBe('rgba(0, 0, 0, 0)');
 });
 
 test('un RPE d’un toucher arrive en base, replie la ligne et ouvre la suivante', async ({ page }) => {

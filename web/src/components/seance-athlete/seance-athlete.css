@@ -73,6 +73,9 @@
     text-align: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent;
   }
   :where(.sa) :where(button):disabled { cursor: default; }
+  /* Les composants de l'app (la figure du corps) comptent sur le centrage par
+   * défaut d'un bouton : sans lui, « − » et « + » du zoom collent à gauche. */
+  :where(.sa .corps) :where(button) { text-align: center; }
 }
 .sa button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .sa svg.ic { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
@@ -275,6 +278,13 @@
 .sa .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--surface-2); border-radius: 999px; padding: 4px; gap: 4px; margin-top: 10px; flex: none; }
 .sa .seg button { height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 999px; font-size: 15px; font-weight: 500; color: var(--muted-foreground); }
 .sa .seg button.ici { background: var(--surface-3); color: var(--foreground); font-weight: 600; box-shadow: 0 1px 3px oklch(0 0 0 / .35); }
+.sa .semaines { display: flex; flex-direction: column; gap: 2px; }
+.sa .semaines .w { display: grid; grid-template-columns: 1fr auto; align-items: center; min-height: 58px; padding: 6px 14px; border-radius: 14px; width: 100%; }
+.sa .semaines .w .t { font-size: 16px; font-weight: 600; }
+.sa .semaines .w .d { font-size: 13px; color: var(--muted-foreground); margin-top: 2px; }
+.sa .semaines .w .p { font-size: 14px; font-weight: 500; color: var(--muted-foreground); text-align: right; }
+.sa .semaines .w.ici { background: var(--gold-wash); }
+.sa .semaines .w.ici .t { color: var(--gold); }
 .sa .vide-etat { text-align: center; padding: 26px 12px 8px; }
 .sa .vide-etat svg { width: 32px; height: 32px; color: var(--faint); margin: 0 auto; }
 .sa .vide-etat p { font-size: 15px; color: var(--muted-foreground); margin-top: 10px; line-height: 1.5; }

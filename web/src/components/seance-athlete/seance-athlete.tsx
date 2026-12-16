@@ -181,14 +181,11 @@ function Onglets({ seances, ici, onChoisir, forme, onForme }: {
 }) {
   const { t } = useTranslation();
   const [changerLaForme, setChangerLaForme] = useState(false);
-  // La séance ouverte vient en tête ; les autres gardent leur ordre.
-  const ordre = [ici, ...seances.map((_, i) => i).filter(i => i !== ici)];
   const formeNotee = forme !== null && forme !== undefined;
   return (
     <>
       <div className="seances" role="tablist" aria-label={t('seanceAthlete.seancesDeLaSemaine')}>
-        {ordre.map(i => {
-          const s = seances[i];
+        {seances.map((s, i) => {
           const c = compteDeLaSeance(s);
           return (
             <button key={s.id ?? i} type="button" role="tab" aria-selected={i === ici}
