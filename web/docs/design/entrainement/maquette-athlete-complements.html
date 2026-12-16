@@ -1,0 +1,398 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Entraînement — mode athlète, compléments</title><style>@font-face { font-family: "Barlow"; font-weight: 400; src: url("../../../node_modules/@fontsource/barlow/files/barlow-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 500; src: url("../../../node_modules/@fontsource/barlow/files/barlow-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 600; src: url("../../../node_modules/@fontsource/barlow/files/barlow-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url("../../../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; src: url("../../../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2") format("woff2"); }
+:root {
+  --background: oklch(0.165 0.008 265);
+  --surface: oklch(0.205 0.009 265);
+  --surface-2: oklch(0.245 0.010 265);
+  --surface-3: oklch(0.285 0.011 265);
+  --foreground: oklch(0.965 0.004 265);
+  --muted-foreground: oklch(0.755 0.012 265);
+  --faint: oklch(0.62 0.012 265);
+  --hairline: oklch(1 0 0 / 0.07);
+  --border: oklch(1 0 0 / 0.10);
+  --destructive: oklch(0.68 0.19 25);
+  --gold: oklch(0.80 0.13 82);
+  --gold-ink: oklch(0.22 0.03 82);
+  --gold-wash: oklch(0.80 0.13 82 / 0.14);
+  --success: oklch(0.76 0.15 155);
+  --warning: oklch(0.80 0.14 70);
+  --bleu: oklch(0.76 0.11 240);
+  --bleu-wash: oklch(0.76 0.11 240 / 0.14);
+  --sans: "Barlow", system-ui, sans-serif;
+  --display: "Barlow Condensed", "Barlow", sans-serif;
+  --mono: "Barlow", system-ui, sans-serif;
+  --ombre: 0 10px 30px -8px oklch(0 0 0 / 0.55), 0 2px 6px oklch(0 0 0 / 0.25);
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: oklch(0.11 0.006 265); color: var(--foreground); font-family: var(--sans); padding: 40px; width: max-content;
+  font-feature-settings: "tnum"; -webkit-font-smoothing: antialiased; }
+h1 { font-family: var(--display); font-weight: 700; font-size: 34px; letter-spacing: .005em; text-transform: uppercase; }
+.sous { color: var(--muted-foreground); font-size: 16px; margin: 6px 0 32px; max-width: 900px; line-height: 1.5; }
+.planche { display: flex; gap: 36px; align-items: flex-start; }
+.cas { width: 375px; }
+.cas > .titre { font-family: var(--sans); font-weight: 600; font-size: 18px; letter-spacing: -.005em; }
+.cas > .legende { font-size: 14px; line-height: 1.5; color: var(--muted-foreground); margin: 6px 0 16px; height: 84px; }
+svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.mono { font-variant-numeric: tabular-nums; }
+.muet { color: var(--muted-foreground); } .or { color: var(--gold); }
+.vert { color: var(--success); } .orange { color: var(--warning); } .rouge { color: var(--destructive); }
+
+/* ── Le téléphone ─────────────────────────────────────────────────────────── */
+.tel { width: 375px; height: 812px; background: var(--background); border-radius: 44px; overflow: hidden; display: flex; flex-direction: column; position: relative;
+  box-shadow: 0 0 0 1px var(--border), 0 30px 60px -20px oklch(0 0 0 / .6); }
+.haut { padding: 22px 20px 0; }
+.haut .l1 { display: flex; align-items: center; gap: 10px; }
+.haut h2 { font-family: var(--display); font-weight: 700; font-size: 32px; letter-spacing: .005em; text-transform: uppercase; line-height: 1; }
+.haut .compte { font-size: 15px; font-weight: 600; color: var(--muted-foreground); margin-left: auto; background: var(--surface); border-radius: 999px; height: 30px; padding: 0 12px; display: inline-flex; align-items: center; }
+.haut .compte b { color: var(--foreground); font-weight: 600; }
+.haut .ou { display: flex; align-items: center; gap: 4px; font-size: 14px; color: var(--muted-foreground); margin-top: 8px; height: 22px; }
+.haut .ou svg { width: 15px; height: 15px; }
+.avance { height: 3px; background: var(--surface-2); margin-top: 10px; border-radius: 2px; } .avance i { display: block; height: 3px; background: var(--gold); border-radius: 2px; }
+.seances { display: flex; align-items: center; gap: 4px; padding: 14px 14px 12px; overflow: hidden; }
+.seances span { font-family: var(--sans); font-weight: 500; font-size: 14px; color: var(--muted-foreground); height: 36px; padding: 0 10px; border-radius: 999px; background: var(--surface); display: flex; align-items: center; gap: 6px; white-space: nowrap; flex: none; }
+.seances span.ici { color: var(--gold-ink); background: var(--gold); font-weight: 600; }
+.seances span small { font-size: 11.5px; font-weight: 500; opacity: 1; color: var(--faint); }
+.seances span.ici small { color: var(--gold-ink); }
+.seances .forme { margin-left: auto; background: transparent !important; padding: 0 4px !important; font-size: 13px !important; }
+.seances .forme b { color: var(--success); font-weight: 600; margin-left: 3px; }
+
+.formeq { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 2px 16px 14px 20px; }
+.formeq .q { font-size: 15px; font-weight: 500; flex: 1 0 100%; margin-bottom: 2px; }
+.formeq .touche { flex: 1; }
+.touche { font-size: 16px; font-weight: 600; width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: var(--surface-2); }
+
+/* ── La liste ─────────────────────────────────────────────────────────────── */
+.liste { flex: 1; overflow: hidden; padding-bottom: 8px; }
+.ex { display: grid; grid-template-columns: 24px 1fr auto; column-gap: 10px; align-items: center; padding: 11px 20px; min-height: 60px; position: relative; }
+.ex::after { content: ""; position: absolute; left: 54px; right: 20px; bottom: 0; height: 1px; background: var(--hairline); }
+.ex .rang { font-size: 13px; font-weight: 500; color: var(--faint); align-self: start; padding-top: 3px; }
+.ex .nom { font-family: var(--sans); font-weight: 600; font-size: 17px; letter-spacing: -.01em; line-height: 1.2; display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; }
+.ex .nom small { font-family: var(--display); font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+.ex .nom .cible { color: var(--gold); display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 600; }
+.ex .nom .cible svg { width: 13px; height: 13px; }
+.ex .presc { font-size: 14.5px; color: var(--muted-foreground); margin-top: 4px; }
+.ex .presc b { color: var(--gold); font-weight: 600; }
+.ex .etat { font-size: 13px; color: var(--muted-foreground); text-align: right; }
+.ex .etat.fait { font-size: 17px; font-weight: 600; min-width: 42px; height: 34px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; padding: 0 8px; }
+.ex .etat.vert { color: var(--success); background: oklch(0.76 0.15 155 / .14); }
+.ex .etat.orange { color: var(--warning); background: oklch(0.80 0.14 70 / .14); }
+.ex .etat.rouge { color: var(--destructive); background: oklch(0.68 0.19 25 / .15); }
+.groupe { display: flex; align-items: baseline; gap: 10px; padding: 18px 20px 4px 54px; font-family: var(--display); font-weight: 700; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
+.groupe small { font-family: var(--sans); font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--muted-foreground); }
+.ex.dans::before { content: ""; position: absolute; left: 31px; top: 10px; bottom: 10px; width: 2px; border-radius: 2px; background: oklch(0.80 0.13 82 / .45); }
+
+/* ── L'exercice ouvert : une surface levée, le reste de la liste derrière. ── */
+.ouvert { background: var(--surface); border-radius: 22px; margin: 4px 10px 10px; padding-bottom: 12px; box-shadow: var(--ombre), inset 0 0 0 1px var(--hairline); }
+.ouvert .ex { padding: 16px 12px 4px 10px; min-height: 0; }
+.ouvert .ex::after { display: none; }
+.ouvert .ex .etat svg { width: 20px; height: 20px; color: var(--muted-foreground); }
+.ouvert .groupe { padding-left: 44px; }
+.ouvert .ex.dans::before { left: 21px; }
+.auj { padding: 6px 16px 2px 44px; }
+.auj .gros { font-family: var(--sans); font-size: 38px; font-weight: 600; letter-spacing: -.025em; display: flex; align-items: baseline; gap: 8px; line-height: 1.05; flex-wrap: wrap; }
+.auj .gros .x { font-size: 20px; color: var(--faint); font-weight: 500; letter-spacing: 0; }
+.auj .gros .val { text-decoration: underline dotted oklch(1 0 0 / .28); text-decoration-thickness: 2px; text-underline-offset: 7px; }
+.auj .gros .kg { color: var(--gold); }
+.auj .gros .u { font-size: 18px; color: var(--muted-foreground); font-weight: 500; margin-left: -5px; letter-spacing: 0; }
+.auj .prevu { font-size: 14px; color: var(--muted-foreground); margin-top: 6px; }
+.auj .sousl { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 14px; color: var(--muted-foreground); margin-top: 14px; min-height: 38px; }
+.auj .sousl > span:not(.repos):not(.histo):not(.lancer) { padding-left: 4px; }
+.auj .sousl .repos, .auj .sousl .histo { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 0 14px; height: 38px; font-size: 14px; font-weight: 600; }
+.auj .sousl .repos { color: var(--bleu); background: var(--bleu-wash); }
+.auj .sousl .repos svg { width: 15px; height: 15px; }
+.auj .sousl .histo { color: var(--foreground); background: var(--surface-2); padding-right: 10px; }
+.auj .sousl .histo svg { width: 15px; height: 15px; color: var(--muted-foreground); }
+.rpe { padding: 18px 16px 0 44px; }
+.rpe .tete { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+.rpe .tete .lab { font-family: var(--sans); font-weight: 600; font-size: 15px; color: var(--foreground); }
+.rpe .tete .vise { font-size: 14px; color: var(--muted-foreground); }
+.rpe .tete .lien { margin-left: auto; }
+.lien { font-size: 14px; font-weight: 500; color: var(--gold); }
+.clavier { display: flex; gap: 5px; margin-left: -34px; }
+.clavier .touche { width: auto; height: 50px; flex: 1; font-size: 16px; }
+.clavier .touche.bord { flex: none; width: 22px; background: transparent; color: var(--faint); }
+.clavier .touche.bord svg { width: 15px; height: 15px; }
+.clavier .touche.visee { box-shadow: inset 0 0 0 2px oklch(0.80 0.13 82 / .8); color: var(--gold); }
+.clavier .touche.choisie { background: var(--gold); color: var(--gold-ink); }
+.plus { display: flex; gap: 8px; padding: 16px 16px 2px 44px; align-items: center; flex-wrap: wrap; }
+.plus .lien { color: var(--muted-foreground); display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 999px; background: var(--surface-2); font-size: 14px; font-weight: 500; }
+.plus .lien i { width: 7px; height: 7px; border-radius: 50%; background: var(--warning); display: inline-block; }
+
+/* ── Série par série ─────────────────────────────────────────────────────── */
+.series { padding: 4px 16px 0 44px; }
+.series .s { display: grid; grid-template-columns: 22px 56px 84px 1fr; align-items: center; height: 46px; font-size: 18px; font-weight: 500; border-top: 1px solid var(--hairline); }
+.series .s:first-child { border-top: 0; }
+.series .s > span { text-align: right; }
+.series .s > .n { text-align: left; font-size: 13px; color: var(--faint); }
+.series .s .r { font-weight: 600; }
+.series .s .att { font-size: 13px; color: var(--muted-foreground); font-weight: 500; }
+.series .en-tete { height: 26px; font-size: 12px; font-weight: 500; color: var(--faint); border-top: 0; }
+.series .active { padding: 4px 0 10px; }
+
+.repos-barre { margin: 0 10px 8px; border-radius: 18px; background: var(--surface-2); padding: 0 8px 0 18px; height: 60px; display: flex; align-items: center; gap: 12px; position: relative; overflow: hidden; box-shadow: var(--ombre); flex: none; }
+.repos-barre::before { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: var(--fait); background: var(--bleu); }
+.repos-barre .lab { font-size: 13px; font-weight: 600; color: var(--muted-foreground); }
+.repos-barre .t { font-size: 28px; font-weight: 600; color: var(--bleu); letter-spacing: -.02em; }
+.repos-barre .sur { font-size: 13px; color: var(--muted-foreground); }
+.repos-barre .b { font-size: 14px; font-weight: 600; background: var(--surface-3); border-radius: 999px; height: 44px; min-width: 44px; padding: 0 14px; display: flex; align-items: center; justify-content: center; }
+.repos-barre .b:first-of-type { margin-left: auto; }
+.repos-barre .b svg { width: 16px; height: 16px; }
+
+.nav { display: grid; grid-template-columns: repeat(5, 1fr); height: 74px; padding-bottom: 12px; flex: none; background: oklch(0.145 0.008 265); box-shadow: 0 -1px 0 var(--hairline); }
+.nav span { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11.5px; font-weight: 500; color: var(--faint); }
+.nav span.ici { color: var(--gold); }
+.nav svg { width: 22px; height: 22px; }
+
+.fin { padding: 14px 20px 0; }
+.fin h3 { font-family: var(--display); font-weight: 700; font-size: 26px; text-transform: uppercase; letter-spacing: .005em; }
+.fin .bilan { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; row-gap: 8px; margin-top: 12px; font-size: 15px; }
+.fin .bilan .k { color: var(--muted-foreground); }
+.fin .bilan .val { text-align: right; font-weight: 500; }
+.fin .actions { display: flex; gap: 10px; margin-top: 18px; }
+.bouton { height: 52px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 16px; padding: 0 18px; background: var(--surface-2); }
+.bouton.principal { background: var(--gold); color: var(--gold-ink); flex: 1; }
+
+/* ── Volets ──────────────────────────────────────────────────────────────── */
+.ouvert .auj { padding-top: 6px; }
+.series .s .ecart { color: var(--gold); }
+.voile { position: absolute; inset: 0; background: oklch(0.07 0.005 265 / .62);  }
+.feuille { position: absolute; left: 0; right: 0; bottom: 0; background: var(--surface); border-radius: 28px 28px 0 0; padding: 10px 20px 26px; box-shadow: 0 -20px 50px -10px oklch(0 0 0 / .6), inset 0 1px 0 var(--hairline); }
+.feuille .poignee { width: 40px; height: 5px; border-radius: 3px; background: var(--surface-3); margin: 0 auto 12px; }
+.feuille .tete { display: flex; align-items: center; gap: 8px; }
+.feuille h3 { font-family: var(--sans); font-weight: 600; font-size: 21px; letter-spacing: -.015em; }
+.feuille .tete small { font-family: var(--display); font-size: 12px; font-weight: 600; letter-spacing: .08em; color: var(--faint); text-transform: uppercase; }
+.feuille .fermer { margin-left: auto; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; background: var(--surface-2); border-radius: 999px; }
+.feuille .fermer svg { width: 15px; height: 15px; }
+.feuille .soustitre { font-size: 14px; color: var(--muted-foreground); margin: 2px 0 10px; line-height: 1.45; }
+.sem { display: grid; grid-template-columns: 48px 1fr; padding: 14px 0; border-top: 1px solid var(--hairline); align-items: start; }
+.sem .s { font-family: var(--sans); font-weight: 600; font-size: 16px; color: var(--muted-foreground); line-height: 1.3; }
+.sem .res { font-size: 15px; font-weight: 500; }
+.sem .g { font-size: 15px; display: grid; grid-template-columns: 38px repeat(var(--n), 56px); row-gap: 4px; margin-top: 8px; align-items: baseline; }
+.sem .g span { text-align: right; }
+.sem .g .k { text-align: left; font-size: 12px; color: var(--faint); }
+.sem .g .r { font-weight: 600; }
+.feuille .pied { border-top: 1px solid var(--hairline); padding-top: 16px; }
+
+.planche { flex-wrap: wrap; row-gap: 56px; width: 2480px; }
+.haut .statut { margin-left: auto; align-self: center; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 5px; }
+.haut .statut + .compte { margin-left: 10px; }
+.haut .statut svg { width: 14px; height: 14px; }
+.statut.ok { color: var(--muted-foreground); } .statut.ok svg { color: var(--success); }
+.statut.attente { color: var(--warning); }
+.statut.echec { color: var(--destructive); font-weight: 600; }
+.fmt { font-size: 12.5px; font-weight: 600; color: var(--bleu); background: var(--bleu-wash); border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
+.fmt.or { color: var(--gold); background: var(--gold-wash); }
+.ex .presc .fmt { margin-right: 4px; }
+.ex .presc .bleu, .bleu { color: var(--bleu); }
+.auj .prevu .or { color: var(--gold); font-weight: 600; }
+.auj .sousl .lancer { display: inline-flex; align-items: center; gap: 6px; color: oklch(0.2 0.04 240); background: var(--bleu); border-radius: 999px; padding: 0 16px; height: 38px; font-weight: 600; font-size: 14px; }
+.auj .sousl .lancer svg { width: 13px; height: 13px; fill: currentColor; stroke: none; }
+.groupe .temps { color: var(--bleu); font-weight: 600; }
+.groupe.bleu { color: var(--bleu); }
+.ex .min { font-size: 12px; font-weight: 600; color: var(--bleu); margin-bottom: 2px; }
+.tours { display: flex; align-items: center; gap: 8px; padding: 6px 16px 8px 44px; }
+.tours .lab { font-size: 15px; font-weight: 600; margin-right: auto; }
+.tours .touche { width: 48px; border-radius: 999px; font-size: 20px; font-weight: 500; }
+.tours .n { font-size: 30px; font-weight: 600; width: 46px; text-align: center; letter-spacing: -.02em; }
+.feuille.haute { top: 64px; display: flex; flex-direction: column; }
+.feuille .q { font-size: 14px; font-weight: 600; color: var(--muted-foreground); margin: 18px 0 10px; }
+.corps { display: flex; justify-content: center; gap: 40px; background: var(--surface-2); border-radius: 18px; padding: 14px 0 10px; }
+.corps svg { width: 70px; height: 142px; color: var(--faint); stroke-width: 1.4; }
+.corps .zone { fill: oklch(0.80 0.13 82 / .5); stroke: var(--gold); }
+.corps .leg { font-size: 12px; color: var(--muted-foreground); text-align: center; margin-top: 4px; }
+.pave { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.pave .touche { width: auto; height: 48px; }
+.pave .touche.choisie { background: var(--gold); color: var(--gold-ink); }
+.choix { display: flex; flex-direction: column; gap: 6px; }
+.choix .c { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px; background: var(--surface-2); border-radius: 14px; font-size: 15px; font-weight: 500; }
+.choix .c.oui { box-shadow: inset 0 0 0 1.5px oklch(0.80 0.13 82 / .8); }
+.choix .c .rond { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--faint); flex: none; }
+.choix .c.oui .rond { box-shadow: inset 0 0 0 5.5px var(--gold); }
+.choix .c small { margin-left: auto; font-size: 13px; font-weight: 400; color: var(--muted-foreground); }
+.champ { border-radius: 16px; background: var(--surface-2); padding: 14px 16px; font-size: 16px; min-height: 104px; line-height: 1.45; }
+.champ .curseur { display: inline-block; width: 2px; height: 19px; background: var(--gold); vertical-align: -4px; border-radius: 1px; }
+.feuille .bas { display: flex; gap: 10px; margin-top: 16px; }
+.feuille .bas .bouton { flex: 1; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--surface-2); border-radius: 999px; padding: 4px; gap: 4px; }
+.seg span { height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 999px; font-size: 15px; font-weight: 500; color: var(--muted-foreground); }
+.seg span.ici { background: var(--surface-3); color: var(--foreground); font-weight: 600; box-shadow: 0 1px 3px oklch(0 0 0 / .35); }
+.semaines { display: flex; flex-direction: column; gap: 2px; }
+.semaines .w { display: grid; grid-template-columns: 1fr auto; align-items: center; min-height: 58px; padding: 6px 14px; border-radius: 14px; }
+.semaines .w .t { font-size: 16px; font-weight: 600; }
+.semaines .w .d { font-size: 13px; color: var(--muted-foreground); margin-top: 2px; }
+.semaines .w .p { font-size: 14px; font-weight: 500; color: var(--muted-foreground); text-align: right; }
+.semaines .w.ici { background: var(--gold-wash); }
+.semaines .w.ici .t { color: var(--gold); }
+.feuille .defile { flex: 1; overflow: hidden; position: relative; }
+.feuille .defile::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 64px; background: linear-gradient(transparent, var(--surface)); }
+.barre-defil { position: absolute; right: 5px; top: 150px; width: 3px; height: 70px; border-radius: 2px; background: var(--surface-3); }
+.sem .g.deux { grid-template-columns: 38px repeat(4, 56px); }
+.sem .g .vide { visibility: hidden; }
+.vide-etat { text-align: center; padding: 26px 12px 8px; }
+.vide-etat svg { width: 32px; height: 32px; color: var(--faint); }
+.vide-etat p { font-size: 15px; color: var(--muted-foreground); margin-top: 10px; line-height: 1.5; }
+.vide-etat p b { color: var(--foreground); font-weight: 600; }
+.os { background: var(--surface-2); border-radius: 8px; }
+.squel .ex { min-height: 64px; }
+.erreur-ligne { display: flex; align-items: center; gap: 8px; margin: 4px 10px 0 10px; padding: 0 6px 0 14px; height: 48px; border-radius: 14px; background: oklch(0.68 0.19 25 / .13); font-size: 14px; font-weight: 500; color: oklch(0.80 0.12 25); }
+.erreur-ligne svg { width: 16px; height: 16px; flex: none; }
+.erreur-ligne .lien { margin-left: auto; color: var(--foreground); background: oklch(0.68 0.19 25 / .3); height: 36px; padding: 0 14px; border-radius: 999px; display: inline-flex; align-items: center; font-weight: 600; }
+.ex .etat.attente { color: var(--warning); background: oklch(0.80 0.14 70 / .14); }
+.ex .etat.echec { color: var(--destructive); background: oklch(0.68 0.19 25 / .15); }
+.ex .etat.attente, .ex .etat.echec { font-size: 17px; font-weight: 600; height: 34px; border-radius: 11px; padding: 0 9px; display: inline-flex; align-items: center; gap: 4px; }
+.ex .etat.attente svg, .ex .etat.echec svg { width: 14px; height: 14px; }
+.note-plan { font-size: 14px; line-height: 1.5; color: var(--muted-foreground); background: oklch(0.15 0.006 265); border-radius: 14px; padding: 12px 14px; margin-top: 14px; }
+.note-plan b { color: var(--foreground); font-weight: 600; }
+</style></head><body>
+<h1>Ce que la première planche ne dessinait pas</h1>
+<p class="sous">Téléphone de 375 × 812, mode Athlète. Mêmes règles que la planche du 15/12 (numérotée 1 à 5) ; les cas sont choisis sur la production des 60 derniers jours : 56 % des lignes sans charge, 801 en secondes, 239 avec élastique, 453 en EMOM, cluster ou AMRAP de ligne, 276 dans un EMOM en rotation ou un circuit, aucun dropset.</p>
+<div class="planche"><section class="cas"><div class="titre">6 · Sans charge</div><p class="legende">Plus d'une ligne sur deux n'a pas de charge. La prescription garde sa place en gros, sans « à … kg » ; l'élastique s'écrit dessous, en petit : il qualifie la prescription, il ne la remplace pas. Une fourchette se lit telle quelle.</p><div class="tel"><div class="haut">
+      <div class="l1"><h2>Séance 2</h2><span class="statut ok"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg>enregistré</span><span class="compte"><b>1</b>/5</span></div>
+      <div class="ou">Prépa FNSL · Intensification · Semaine 4 <svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></div>
+    </div>
+    <div class="seances"><span class="ici">Séance 2</span><span>Séance 1 <small>6/6</small></span><span>Séance 3 <small>0/5</small></span><span class="forme">forme<b>4/5</b></span></div><div class="liste"><div class="ex faite"><span class="rang">1</span>
+      <div><div class="nom">Gainage latéral <small></small></div><div class="presc">3 × 45 s · repos 1'</div></div><span class="etat fait vert">7</span></div><div class="ouvert">
+      <div class="ex"><span class="rang">2</span>
+      <div><div class="nom">Traction <small>STRICT</small></div><div class="presc"></div></div><span class="etat"><svg viewBox="0 0 16 16"><path d="M4 10l4-4 4 4"/></svg></span></div>
+      <div class="auj"><div class="gros"><span class="val">4</span><span class="x">×</span><span class="val">6-8</span></div><div class="prevu">avec élastique <span class="or">RB15</span></div><div class="sousl" style="gap: 10px"><span class="repos"><svg viewBox="0 0 16 16"><circle cx="8" cy="9" r="5"/><path d="M8 6.5V9l1.6 1.2M6.5 2h3"/></svg>repos 2'</span><span class="histo">Historique<svg viewBox="0 0 16 16"><path d="M6 4l4 4-4 4"/></svg></span></div></div>
+      <div class="rpe"><div class="tete"><span class="lab">Ton RPE</span><span class="vise">visé 8</span><span class="lien">série par série</span></div><div class="clavier"><span class="touche bord"><svg viewBox="0 0 16 16"><path d="M10 4L6 8l4 4"/></svg></span><span class="touche">6.5</span><span class="touche">7</span><span class="touche">7.5</span><span class="touche visee">8</span><span class="touche">8.5</span><span class="touche">9</span><span class="touche">9.5</span><span class="touche bord"><svg viewBox="0 0 16 16"><path d="M6 4l4 4-4 4"/></svg></span></div></div><div class="plus"><span class="lien">Gêne</span><span class="lien">Un mot</span><span class="lien">Repos pris</span></div>
+    </div><div class="ex"><span class="rang">3</span>
+      <div><div class="nom">Push ups <small></small></div><div class="presc">3 × 10-12 · repos 1'30</div></div><span class="etat "></span></div><div class="ex"><span class="rang">4</span>
+      <div><div class="nom">Hollow hold <small></small></div><div class="presc">3 × 30 s</div></div><span class="etat "></span></div><div class="ex"><span class="rang">5</span>
+      <div><div class="nom">Back extension <small></small></div><div class="presc">3×15</div></div><span class="etat "></span></div></div><div class="nav"><span><svg viewBox="0 0 20 20"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/></svg>Tableau</span><span class="ici"><svg viewBox="0 0 20 20"><path d="M3 8v4M5.5 6v8M14.5 6v8M17 8v4M5.5 10h9"/></svg>Séance</span><span><svg viewBox="0 0 20 20"><path d="M2 10h4l2-5 4 10 2-5h4"/></svg>Tracker</span><span><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2v4M13 2v4"/></svg>Calendrier</span><span><svg viewBox="0 0 20 20"><path d="M10 16.5S3.5 12.6 3.5 8A3.5 3.5 0 0110 6a3.5 3.5 0 016.5 2c0 4.6-6.5 8.5-6.5 8.5z"/></svg>Kiné</span></div></div><p class="note-plan">Une fourchette se corrige comme un chiffre : toucher « 6-8 » propose 6, 7, 8 et un pavé. Sans RPE visé (10 % des lignes sans charge), les touches se centrent sur 7.</p></section><section class="cas"><div class="titre">7 · EMOM et cluster de ligne</div><p class="legende">Un format minuté porte sa pastille bleue. « repos » devient « lancer » : le compte à rebours suit les tours de l'EMOM. Le cluster garde son motif et son repos court, en or.</p><div class="tel"><div class="haut">
+      <div class="l1"><h2>Séance 1</h2><span class="statut ok"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg>enregistré</span><span class="compte"><b>1</b>/6</span></div>
+      <div class="ou">Prépa FNSL · Intensification · Semaine 4 <svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></div>
+    </div>
+    <div class="seances"><span class="ici">Séance 1</span><span>Séance 2 <small>0/9</small></span><span>Séance 3 <small>0/5</small></span><span class="forme">forme<b>4/5</b></span></div><div class="liste"><div class="ex faite"><span class="rang">1</span>
+      <div><div class="nom">Squat <small>COMP</small></div><div class="presc"><span class="fmt or">Cluster 1/1/1 · 15"</span> 3×3 · <b>140 kg</b></div></div><span class="etat fait orange">8.5</span></div><div class="ouvert">
+      <div class="ex"><span class="rang">2</span>
+      <div><div class="nom">Power clean <small></small></div><div class="presc"></div></div><span class="etat"><svg viewBox="0 0 16 16"><path d="M4 10l4-4 4 4"/></svg></span></div>
+      <div class="auj"><div class="gros"><span class="val">8</span><span class="x">×</span><span class="val">1</span><span class="x">à</span><span class="val kg">70</span><span class="u">kg</span></div><div class="prevu"><span class="fmt">EMOM 8' · toutes les minutes</span></div><div class="sousl" style="gap: 10px"><span class="lancer"><svg viewBox="0 0 16 16"><path d="M5 3.5v9l7-4.5z"/></svg>lancer l'EMOM</span><span class="histo">Historique<svg viewBox="0 0 16 16"><path d="M6 4l4 4-4 4"/></svg></span></div></div>
+      <div class="rpe"><div class="tete"><span class="lab">Ton RPE</span><span class="vise">visé 7</span><span class="lien">série par série</span></div><div class="clavier"><span class="touche bord"><svg viewBox="0 0 16 16"><path d="M10 4L6 8l4 4"/></svg></span><span class="touche">5.5</span><span class="touche">6</span><span class="touche">6.5</span><span class="touche visee">7</span><span class="touche">7.5</span><span class="touche">8</span><span class="touche">8.5</span><span class="touche bord"><svg viewBox="0 0 16 16"><path d="M6 4l4 4-4 4"/></svg></span></div></div><div class="plus"><span class="lien">Gêne</span><span class="lien">Un mot</span><span class="lien">Repos pris</span></div>
+    </div><div class="ex"><span class="rang">3</span>
+      <div><div class="nom">Snatch pull <small></small></div><div class="presc"><span class="fmt">E1'30MOM</span> 6×2 · <b>80 kg</b></div></div><span class="etat "></span></div><div class="ex"><span class="rang">4</span>
+      <div><div class="nom">Front squat <small></small></div><div class="presc">4×4 · <b>100 kg</b> · repos 2'30</div></div><span class="etat "></span></div></div><div class="repos-barre" style="--fait: 33%"><span class="lab">EMOM</span><span class="t">0:42</span><span class="sur">tour 3/8</span><span class="b">pause</span><span class="b"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></span></div><div class="nav"><span><svg viewBox="0 0 20 20"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/></svg>Tableau</span><span class="ici"><svg viewBox="0 0 20 20"><path d="M3 8v4M5.5 6v8M14.5 6v8M17 8v4M5.5 10h9"/></svg>Séance</span><span><svg viewBox="0 0 20 20"><path d="M2 10h4l2-5 4 10 2-5h4"/></svg>Tracker</span><span><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2v4M13 2v4"/></svg>Calendrier</span><span><svg viewBox="0 0 20 20"><path d="M10 16.5S3.5 12.6 3.5 8A3.5 3.5 0 0110 6a3.5 3.5 0 016.5 2c0 4.6-6.5 8.5-6.5 8.5z"/></svg>Kiné</span></div></div><p class="note-plan">L'EMOM n'a pas de « +30 s » : on ne rallonge pas une minute. Un tour se lit sur la barre, pas dans la liste.</p></section><section class="cas"><div class="titre">8 · AMRAP, EMOM en rotation, circuit</div><p class="legende">L'en-tête du groupe commande : durée et tours bouclés pour l'AMRAP, minute de chaque mouvement pour l'EMOM en rotation, tours et repos pour le circuit. Chaque mouvement se note comme une ligne.</p><div class="tel"><div class="haut">
+      <div class="l1"><h2>Séance 3</h2><span class="statut ok"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg>enregistré</span><span class="compte"><b>0</b>/9</span></div>
+      <div class="ou">Prépa FNSL · Intensification · Semaine 4 <svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></div>
+    </div>
+    <div class="seances"><span class="ici">Séance 3</span><span>Séance 1 <small>6/6</small></span><span>Séance 2 <small>5/9</small></span></div><div class="liste"><div class="ouvert" style="padding-bottom:0"><div class="groupe bleu" style="padding-top:12px">AMRAP <small class="temps">12'</small> <small>pas de repos</small></div><div class="tours"><span class="lab">Tours bouclés</span><span class="touche">−</span><span class="n">4</span><span class="touche">+</span></div><div class="ex dans faite"><span class="rang">1</span>
+      <div><div class="nom">Wall ball <small></small></div><div class="presc">15 reps · <b>9 kg</b></div></div><span class="etat fait orange">8</span></div><div class="ex dans"><span class="rang">2</span>
+      <div><div class="nom">Burpee <small></small></div><div class="presc">10 reps</div></div><span class="etat "></span></div><div class="ex dans"><span class="rang">3</span>
+      <div><div class="nom">Row <small></small></div><div class="presc">250 m</div></div><span class="etat "></span></div></div><div class="groupe bleu">EMOM en rotation <small>3 tours · 1'/mouv · 9' total</small></div><div class="ex dans"><span class="rang">4</span>
+      <div><div class="min">Minute 1</div><div class="nom">Muscle up <small></small></div><div class="presc">2 reps</div></div><span class="etat "></span></div><div class="ex dans"><span class="rang">5</span>
+      <div><div class="min">Minute 2</div><div class="nom">Thruster <small></small></div><div class="presc">5 reps · <b>40 kg</b></div></div><span class="etat "></span></div><div class="ex dans"><span class="rang">6</span>
+      <div><div class="min">Minute 3</div><div class="nom">Toes to bar <small></small></div><div class="presc">8 reps</div></div><span class="etat "></span></div><div class="groupe">Circuit <small>3 tours · repos 2' en fin de tour</small></div><div class="ex dans"><span class="rang">7</span>
+      <div><div class="nom">Fente marchée <small></small></div><div class="presc">3×12 · <b>2×16 kg</b></div></div><span class="etat "></span></div></div><div class="nav"><span><svg viewBox="0 0 20 20"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/></svg>Tableau</span><span class="ici"><svg viewBox="0 0 20 20"><path d="M3 8v4M5.5 6v8M14.5 6v8M17 8v4M5.5 10h9"/></svg>Séance</span><span><svg viewBox="0 0 20 20"><path d="M2 10h4l2-5 4 10 2-5h4"/></svg>Tracker</span><span><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2v4M13 2v4"/></svg>Calendrier</span><span><svg viewBox="0 0 20 20"><path d="M10 16.5S3.5 12.6 3.5 8A3.5 3.5 0 0110 6a3.5 3.5 0 016.5 2c0 4.6-6.5 8.5-6.5 8.5z"/></svg>Kiné</span></div></div><p class="note-plan">Pas de dropset ni d'AMRAP de groupe en production sur 60 jours : le dropset se lit comme le bi-set, « 1 série · sans repos » dans l'en-tête, les descentes en dessous.</p></section><section class="cas"><div class="titre">9 · Gêne</div><p class="legende">« Gêne » ouvre un volet sur la ligne touchée : où, combien, et à quelle gêne déjà suivie la rattacher. Elle part au kiné de l'athlète, comme aujourd'hui.</p><div class="tel"><div class="haut">
+      <div class="l1"><h2>Séance 1</h2><span class="statut ok"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg>enregistré</span><span class="compte"><b>1</b>/6</span></div>
+      <div class="ou">Prépa FNSL · Intensification · Semaine 4 <svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></div>
+    </div>
+    <div class="seances"><span class="ici">Séance 1</span><span>Séance 2 <small>0/9</small></span><span>Séance 3 <small>0/5</small></span><span class="forme">forme<b>4/5</b></span></div><div class="liste"><div class="ex faite"><span class="rang">1</span>
+      <div><div class="nom">Bench press <small>COMP</small></div><div class="presc">3×5 · <b>102.5 kg</b></div></div><span class="etat fait rouge">9</span></div><div class="ex"><span class="rang">2</span>
+      <div><div class="nom">Dips <small>LESTÉ</small></div><div class="presc">4×6 · <b>30 kg</b> · repos 3'</div></div><span class="etat "></span></div><div class="ex"><span class="rang">3</span>
+      <div><div class="nom">Row horizontal <small></small></div><div class="presc">3×10 · <b>47.5 kg</b></div></div><span class="etat "></span></div></div><div class="nav"><span><svg viewBox="0 0 20 20"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/></svg>Tableau</span><span class="ici"><svg viewBox="0 0 20 20"><path d="M3 8v4M5.5 6v8M14.5 6v8M17 8v4M5.5 10h9"/></svg>Séance</span><span><svg viewBox="0 0 20 20"><path d="M2 10h4l2-5 4 10 2-5h4"/></svg>Tracker</span><span><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2v4M13 2v4"/></svg>Calendrier</span><span><svg viewBox="0 0 20 20"><path d="M10 16.5S3.5 12.6 3.5 8A3.5 3.5 0 0110 6a3.5 3.5 0 016.5 2c0 4.6-6.5 8.5-6.5 8.5z"/></svg>Kiné</span></div><div class="voile"></div><div class="feuille haute">
+      <div class="poignee"></div>
+      <div class="tete"><h3>Gêne</h3><small>BENCH PRESS</small><span class="fermer" aria-label="Fermer"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></span></div>
+      <div class="q">Où as-tu mal ?</div>
+      <div class="corps"><div><svg viewBox="0 0 74 150"><circle cx="37" cy="14" r="10"/><path d="M22 32h30l5 42h-8l-3-28v34l4 62h-9l-4-50-4 50h-9l4-62V46l-3 28h-8z"/><circle class="zone" cx="52" cy="35" r="6"/></svg><div class="leg">face</div></div><div><svg viewBox="0 0 74 150"><circle cx="37" cy="14" r="10"/><path d="M22 32h30l5 42h-8l-3-28v34l4 62h-9l-4-50-4 50h-9l4-62V46l-3 28h-8z"/></svg><div class="leg">dos</div></div></div>
+      <div class="q">Combien, sur 10 ?</div>
+      <div class="pave"><span class="touche">1</span><span class="touche">2</span><span class="touche">3</span><span class="touche choisie">4</span><span class="touche">5</span><span class="touche">6</span><span class="touche">7</span><span class="touche">8</span><span class="touche">9</span><span class="touche">10</span></div>
+      <div class="q">Rattacher à</div>
+      <div class="choix"><div class="c oui"><span class="rond"></span>Épaule droite<small>notée 3 fois</small></div>
+        <div class="c"><span class="rond"></span>Une nouvelle gêne</div></div>
+      <div class="bas"><span class="bouton principal">Enregistrer · 4/10</span></div>
+    </div></div><p class="note-plan">Sans kiné attitré, une ligne « À qui signaler » s'ajoute au-dessus du bouton, comme aujourd'hui.</p></section><section class="cas"><div class="titre">10 · Un mot</div><p class="legende">Un mot par exercice, lu par le coach sur la ligne. Le volet ne prend que le bas de l'écran : la ligne reste visible au-dessus.</p><div class="tel"><div class="haut">
+      <div class="l1"><h2>Séance 1</h2><span class="statut ok"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg>enregistré</span><span class="compte"><b>1</b>/6</span></div>
+      <div class="ou">Prépa FNSL · Intensification · Semaine 4 <svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></div>
+    </div>
+    <div class="seances"><span class="ici">Séance 1</span><span>Séance 2 <small>0/9</small></span><span>Séance 3 <small>0/5</small></span><span class="forme">forme<b>4/5</b></span></div><div class="liste"><div class="ex faite"><span class="rang">1</span>
+      <div><div class="nom">Bench press <small>COMP</small></div><div class="presc">3×5 · <b>102.5 kg</b></div></div><span class="etat fait rouge">9</span></div><div class="ex"><span class="rang">2</span>
+      <div><div class="nom">Dips <small>LESTÉ</small></div><div class="presc">4×6 · <b>30 kg</b> · repos 3'</div></div><span class="etat "></span></div><div class="ex"><span class="rang">3</span>
+      <div><div class="nom">Row horizontal <small></small></div><div class="presc">3×10 · <b>47.5 kg</b></div></div><span class="etat "></span></div></div><div class="nav"><span><svg viewBox="0 0 20 20"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/></svg>Tableau</span><span class="ici"><svg viewBox="0 0 20 20"><path d="M3 8v4M5.5 6v8M14.5 6v8M17 8v4M5.5 10h9"/></svg>Séance</span><span><svg viewBox="0 0 20 20"><path d="M2 10h4l2-5 4 10 2-5h4"/></svg>Tracker</span><span><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2v4M13 2v4"/></svg>Calendrier</span><span><svg viewBox="0 0 20 20"><path d="M10 16.5S3.5 12.6 3.5 8A3.5 3.5 0 0110 6a3.5 3.5 0 016.5 2c0 4.6-6.5 8.5-6.5 8.5z"/></svg>Kiné</span></div><div class="voile"></div><div class="feuille">
+      <div class="poignee"></div>
+      <div class="tete"><h3>Un mot</h3><small>BENCH PRESS</small><span class="fermer" aria-label="Fermer"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></span></div>
+      <p class="soustitre" style="margin-top:2px">Ton coach le lira sur la ligne.</p>
+      <div class="champ">Dernière série lente, la barre a décollé de la poitrine<span class="curseur"></span></div>
+      <div class="bas"><span class="bouton principal">Enregistrer</span></div>
+    </div></div><p class="note-plan">Après coup, la ligne repliée porte un petit point or près de « Un mot », comme celui de la gêne.</p></section><section class="cas"><div class="titre">11 · Repos pris</div><p class="legende">Le repos réellement pris, en un toucher, centré sur le prescrit. Le compte à rebours, quand il a tourné, le pré-remplit.</p><div class="tel"><div class="haut">
+      <div class="l1"><h2>Séance 1</h2><span class="statut ok"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg>enregistré</span><span class="compte"><b>1</b>/6</span></div>
+      <div class="ou">Prépa FNSL · Intensification · Semaine 4 <svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></div>
+    </div>
+    <div class="seances"><span class="ici">Séance 1</span><span>Séance 2 <small>0/9</small></span><span>Séance 3 <small>0/5</small></span><span class="forme">forme<b>4/5</b></span></div><div class="liste"><div class="ex faite"><span class="rang">1</span>
+      <div><div class="nom">Bench press <small>COMP</small></div><div class="presc">3×5 · <b>102.5 kg</b></div></div><span class="etat fait rouge">9</span></div><div class="ex"><span class="rang">2</span>
+      <div><div class="nom">Dips <small>LESTÉ</small></div><div class="presc">4×6 · <b>30 kg</b> · repos 3'</div></div><span class="etat "></span></div><div class="ex"><span class="rang">3</span>
+      <div><div class="nom">Row horizontal <small></small></div><div class="presc">3×10 · <b>47.5 kg</b></div></div><span class="etat "></span></div></div><div class="nav"><span><svg viewBox="0 0 20 20"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/></svg>Tableau</span><span class="ici"><svg viewBox="0 0 20 20"><path d="M3 8v4M5.5 6v8M14.5 6v8M17 8v4M5.5 10h9"/></svg>Séance</span><span><svg viewBox="0 0 20 20"><path d="M2 10h4l2-5 4 10 2-5h4"/></svg>Tracker</span><span><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2v4M13 2v4"/></svg>Calendrier</span><span><svg viewBox="0 0 20 20"><path d="M10 16.5S3.5 12.6 3.5 8A3.5 3.5 0 0110 6a3.5 3.5 0 016.5 2c0 4.6-6.5 8.5-6.5 8.5z"/></svg>Kiné</span></div><div class="voile"></div><div class="feuille">
+      <div class="poignee"></div>
+      <div class="tete"><h3>Repos pris</h3><small>BENCH PRESS</small><span class="fermer" aria-label="Fermer"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></span></div>
+      <p class="soustitre" style="margin-top:2px">Prescrit 3'. Le chrono a compté 3'40.</p>
+      <div class="pave"><span class="touche" style="font-size:14px">2'</span><span class="touche" style="font-size:14px">2'30</span><span class="touche" style="font-size:14px">3'</span><span class="touche choisie" style="font-size:14px">3'40</span><span class="touche" style="font-size:14px">4'</span><span class="touche" style="font-size:14px">4'30</span><span class="touche" style="font-size:14px">5'</span><span class="touche" style="font-size:14px">6'</span><span class="touche" style="font-size:14px">8'</span><span class="touche" style="font-size:14px">autre</span></div>
+      <div class="bas"><span class="bouton principal">Enregistrer · 3'40</span></div>
+    </div></div><p class="note-plan">« autre » ouvre le pavé numérique. Un repos égal au prescrit ne s'affiche pas sur la ligne : seul l'écart se lit.</p></section><section class="cas"><div class="titre">12 · Choix de semaine</div><p class="legende">La ligne « programme · bloc · semaine » ouvre un volet : les semaines du bloc avec leurs dates et ce qui est noté, puis les autres blocs. La bascule Athlète / Coach y vit, pour les seuls comptes doubles.</p><div class="tel"><div class="haut">
+      <div class="l1"><h2>Séance 1</h2><span class="statut ok"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg>enregistré</span><span class="compte"><b>0</b>/6</span></div>
+      <div class="ou">Prépa FNSL · Intensification · Semaine 4 <svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></div>
+    </div>
+    <div class="seances"><span class="ici">Séance 1</span><span>Séance 2 <small>0/9</small></span><span>Séance 3 <small>0/5</small></span></div><div class="liste"><div class="ex"><span class="rang">1</span>
+      <div><div class="nom">Bench press <small>COMP</small></div><div class="presc">3×5 · <b>102.5 kg</b></div></div><span class="etat "></span></div><div class="ex"><span class="rang">2</span>
+      <div><div class="nom">Dips <small>LESTÉ</small></div><div class="presc">4×6 · <b>30 kg</b></div></div><span class="etat "></span></div></div><div class="nav"><span><svg viewBox="0 0 20 20"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/></svg>Tableau</span><span class="ici"><svg viewBox="0 0 20 20"><path d="M3 8v4M5.5 6v8M14.5 6v8M17 8v4M5.5 10h9"/></svg>Séance</span><span><svg viewBox="0 0 20 20"><path d="M2 10h4l2-5 4 10 2-5h4"/></svg>Tracker</span><span><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2v4M13 2v4"/></svg>Calendrier</span><span><svg viewBox="0 0 20 20"><path d="M10 16.5S3.5 12.6 3.5 8A3.5 3.5 0 0110 6a3.5 3.5 0 016.5 2c0 4.6-6.5 8.5-6.5 8.5z"/></svg>Kiné</span></div><div class="voile"></div><div class="feuille haute">
+      <div class="poignee"></div>
+      <div class="tete"><h3>Prépa FNSL</h3><span class="fermer" aria-label="Fermer"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></span></div>
+      <div class="seg" style="margin-top:10px"><span class="ici">Athlète</span><span>Coach</span></div>
+      <div class="q">Intensification · bloc 2 sur 3</div>
+      <div class="semaines"><div class="w "><div><div class="t">Semaine 5</div><div class="d">lun 22 → dim 28 déc</div></div><div class="p">à venir</div></div><div class="w ici"><div><div class="t">Semaine 4</div><div class="d">lun 15 → dim 21 déc · cette semaine</div></div><div class="p">0/20</div></div><div class="w "><div><div class="t">Semaine 3</div><div class="d">lun 8 → dim 14 déc</div></div><div class="p">19/20</div></div><div class="w "><div><div class="t">Semaine 2</div><div class="d">lun 1 → dim 7 déc</div></div><div class="p">20/20</div></div><div class="w "><div><div class="t">Semaine 1</div><div class="d">lun 24 → dim 30 nov</div></div><div class="p">18/20</div></div></div>
+      <div class="q">Autres blocs</div>
+      <div class="choix"><div class="c">Accumulation<small>terminé</small></div><div class="c">Pic<small>à venir</small></div></div>
+    </div></div><p class="note-plan">La bascule sort du bandeau flottant : elle ne recouvre plus rien. <b>À confirmer</b> : un coach-athlète qui bascule souvent la voudrait peut-être à un toucher.</p></section><section class="cas"><div class="titre">13 · Historique d'un bloc long</div><p class="legende">Jusqu'à onze semaines : le volet monte presque en haut et défile. Six séries ou plus passent sur deux rangées de quatre, sans défilement de côté.</p><div class="tel"><div class="haut">
+      <div class="l1"><h2>Séance 1</h2><span class="statut ok"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg>enregistré</span><span class="compte"><b>1</b>/6</span></div>
+      <div class="ou">Prépa FNSL · Intensification · Semaine 4 <svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></div>
+    </div>
+    <div class="seances"><span class="ici">Séance 1</span><span>Séance 2 <small>0/9</small></span><span>Séance 3 <small>0/5</small></span><span class="forme">forme<b>4/5</b></span></div><div class="liste"><div class="ex faite"><span class="rang">1</span>
+      <div><div class="nom">Bench press <small>COMP</small></div><div class="presc">3×5 · <b>102.5 kg</b></div></div><span class="etat fait rouge">9</span></div><div class="ex"><span class="rang">2</span>
+      <div><div class="nom">Dips <small>LESTÉ</small></div><div class="presc">4×6 · <b>30 kg</b> · repos 3'</div></div><span class="etat "></span></div><div class="ex"><span class="rang">3</span>
+      <div><div class="nom">Row horizontal <small></small></div><div class="presc">3×10 · <b>47.5 kg</b></div></div><span class="etat "></span></div></div><div class="nav"><span><svg viewBox="0 0 20 20"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/></svg>Tableau</span><span class="ici"><svg viewBox="0 0 20 20"><path d="M3 8v4M5.5 6v8M14.5 6v8M17 8v4M5.5 10h9"/></svg>Séance</span><span><svg viewBox="0 0 20 20"><path d="M2 10h4l2-5 4 10 2-5h4"/></svg>Tracker</span><span><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2v4M13 2v4"/></svg>Calendrier</span><span><svg viewBox="0 0 20 20"><path d="M10 16.5S3.5 12.6 3.5 8A3.5 3.5 0 0110 6a3.5 3.5 0 016.5 2c0 4.6-6.5 8.5-6.5 8.5z"/></svg>Kiné</span></div><div class="voile"></div><div class="feuille haute">
+      <div class="poignee"></div>
+      <div class="tete"><h3>Squat</h3><small>COMP</small><span class="fermer" aria-label="Fermer"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></span></div>
+      <p class="soustitre">Sur ce bloc · 11 semaines, de la plus récente à la plus ancienne</p>
+      <div class="defile"><div class="sem"><span class="s">S11</span><div><div class="res">6×3 · 120 kg</div><div class="g deux" style="row-gap:3px"><span class="k">RPE</span><span class="r vert">7</span><span class="r vert">7.5</span><span class="r vert">7.5</span><span class="r orange">8</span><span class="k">RPE</span><span class="r orange">8</span><span class="r orange">8.5</span><span class="vide">·</span><span class="vide">·</span></div></div></div><div class="sem"><span class="s">S10</span><div><div class="res">5×3</div><div class="g deux" style="row-gap:3px"><span class="k">kg</span><span>115</span><span>115</span><span>117.5</span><span>117.5</span><span class="k">RPE</span><span class="r vert">7</span><span class="r vert">7.5</span><span class="r orange">8</span><span class="r orange">8.5</span><span class="k">kg</span><span>120</span><span class="vide">·</span><span class="vide">·</span><span class="vide">·</span><span class="k">RPE</span><span class="r rouge">9</span><span class="vide">·</span><span class="vide">·</span><span class="vide">·</span></div></div></div><div class="sem"><span class="s">S9</span><div><div class="res">4×4 · 115 kg</div><div class="g" style="--n:4"><span class="k">RPE</span><span class="r vert">7.5</span><span class="r orange">8</span><span class="r orange">8</span><span class="r orange">8.5</span></div></div></div><div class="sem"><span class="s">S8</span><div><div class="res">4×4 · 112.5 kg</div><div class="g" style="--n:1"><span class="k">RPE</span><span class="r vert">7.5</span></div></div></div><div class="sem"><span class="s">S7</span><div><div class="res">4×5 · 110 kg</div><div class="g" style="--n:4"><span class="k">RPE</span><span class="r vert">7</span><span class="r vert">7.5</span><span class="r orange">8</span><span class="r orange">8</span></div></div></div></div><span class="barre-defil"></span>
+      <div class="pied"><span class="lien">Voir la courbe</span></div>
+    </div></div><p class="note-plan">« Voir la courbe » reste collé en bas du volet, hors du défilement.</p></section><section class="cas"><div class="titre">14 · Historique vide</div><p class="legende">Première semaine du bloc, ou exercice nouveau : le volet le dit, et dit d'où viendra la suite. Pas de bouton « Historique » grisé : il s'ouvre quand même.</p><div class="tel"><div class="haut">
+      <div class="l1"><h2>Séance 1</h2><span class="statut ok"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg>enregistré</span><span class="compte"><b>1</b>/6</span></div>
+      <div class="ou">Prépa FNSL · Intensification · Semaine 4 <svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></div>
+    </div>
+    <div class="seances"><span class="ici">Séance 1</span><span>Séance 2 <small>0/9</small></span><span>Séance 3 <small>0/5</small></span><span class="forme">forme<b>4/5</b></span></div><div class="liste"><div class="ex faite"><span class="rang">1</span>
+      <div><div class="nom">Bench press <small>COMP</small></div><div class="presc">3×5 · <b>102.5 kg</b></div></div><span class="etat fait rouge">9</span></div><div class="ex"><span class="rang">2</span>
+      <div><div class="nom">Dips <small>LESTÉ</small></div><div class="presc">4×6 · <b>30 kg</b> · repos 3'</div></div><span class="etat "></span></div><div class="ex"><span class="rang">3</span>
+      <div><div class="nom">Row horizontal <small></small></div><div class="presc">3×10 · <b>47.5 kg</b></div></div><span class="etat "></span></div></div><div class="nav"><span><svg viewBox="0 0 20 20"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/></svg>Tableau</span><span class="ici"><svg viewBox="0 0 20 20"><path d="M3 8v4M5.5 6v8M14.5 6v8M17 8v4M5.5 10h9"/></svg>Séance</span><span><svg viewBox="0 0 20 20"><path d="M2 10h4l2-5 4 10 2-5h4"/></svg>Tracker</span><span><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2v4M13 2v4"/></svg>Calendrier</span><span><svg viewBox="0 0 20 20"><path d="M10 16.5S3.5 12.6 3.5 8A3.5 3.5 0 0110 6a3.5 3.5 0 016.5 2c0 4.6-6.5 8.5-6.5 8.5z"/></svg>Kiné</span></div><div class="voile"></div><div class="feuille">
+      <div class="poignee"></div>
+      <div class="tete"><h3>Dips</h3><small>LESTÉ</small><span class="fermer" aria-label="Fermer"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></span></div>
+      <div class="vide-etat"><svg viewBox="0 0 32 32"><rect x="5" y="7" width="22" height="20" rx="3"/><path d="M5 13h22M11 4v6M21 4v6"/></svg>
+        <p><b>Première fois sur ce bloc.</b><br>Chaque semaine notée s'ajoutera ici, série par série.</p></div>
+      <div class="pied" style="margin-top:14px"><span class="lien">Voir les blocs précédents</span></div>
+    </div></div><p class="note-plan">« Voir les blocs précédents » n'apparaît que si l'exercice a été fait dans un autre bloc.</p></section><section class="cas"><div class="titre">15 · Chargement</div><p class="legende">Le haut de page s'affiche dès qu'il est connu ; les lignes gardent leur place et leur hauteur, en gris. Rien ne saute quand elles arrivent.</p><div class="tel"><div class="haut">
+      <div class="l1"><h2>Séance 1</h2><span class="compte"><b>·</b>/·</span></div>
+      <div class="ou">Prépa FNSL · Intensification · Semaine 4 <svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></div>
+    </div>
+    <div class="seances"><span class="ici">Séance 1</span><span>Séance 2</span><span>Séance 3</span></div>
+    <div class="liste squel"><div class="ex"><span class="rang">1</span><div><div class="os" style="width:150px;height:18px"></div><div class="os" style="width:120px;height:12px;margin-top:7px"></div></div><span></span></div><div class="ex"><span class="rang">2</span><div><div class="os" style="width:90px;height:18px"></div><div class="os" style="width:140px;height:12px;margin-top:7px"></div></div><span></span></div><div class="ex"><span class="rang">3</span><div><div class="os" style="width:170px;height:18px"></div><div class="os" style="width:100px;height:12px;margin-top:7px"></div></div><span></span></div><div class="ex"><span class="rang">4</span><div><div class="os" style="width:110px;height:18px"></div><div class="os" style="width:70px;height:12px;margin-top:7px"></div></div><span></span></div><div class="ex"><span class="rang">5</span><div><div class="os" style="width:130px;height:18px"></div><div class="os" style="width:150px;height:12px;margin-top:7px"></div></div><span></span></div><div class="ex"><span class="rang">6</span><div><div class="os" style="width:160px;height:18px"></div><div class="os" style="width:60px;height:12px;margin-top:7px"></div></div><span></span></div></div><div class="nav"><span><svg viewBox="0 0 20 20"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/></svg>Tableau</span><span class="ici"><svg viewBox="0 0 20 20"><path d="M3 8v4M5.5 6v8M14.5 6v8M17 8v4M5.5 10h9"/></svg>Séance</span><span><svg viewBox="0 0 20 20"><path d="M2 10h4l2-5 4 10 2-5h4"/></svg>Tracker</span><span><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2v4M13 2v4"/></svg>Calendrier</span><span><svg viewBox="0 0 20 20"><path d="M10 16.5S3.5 12.6 3.5 8A3.5 3.5 0 0110 6a3.5 3.5 0 016.5 2c0 4.6-6.5 8.5-6.5 8.5z"/></svg>Kiné</span></div></div><p class="note-plan">Hors ligne au premier chargement, la séance vient du téléphone si elle y est gardée ; sinon le même gris, avec « Pas de réseau, la séance arrivera dès qu'il revient ».</p></section><section class="cas"><div class="titre">16 · Hors ligne, puis échec</div><p class="legende">Le badge d'enregistrement quitte le bandeau flottant et rejoint la ligne du programme, sans rien recouvrir. Hors ligne, c'est gardé et ça partira ; refusé, la ligne fautive le dit sur place.</p><div class="tel"><div class="haut">
+      <div class="l1"><h2>Séance 1</h2><span class="statut echec"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 5v3.5M8 11h.01"/></svg>non enregistré</span><span class="compte"><b>2</b>/6</span></div>
+      <div class="ou">Prépa FNSL · Intensification · Semaine 4 <svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></div>
+    </div>
+    <div class="seances"><span class="ici">Séance 1</span><span>Séance 2 <small>0/9</small></span><span>Séance 3 <small>0/5</small></span><span class="forme">forme<b>4/5</b></span></div><div class="liste"><div class="ex faite"><span class="rang">1</span>
+      <div><div class="nom">Bench press <small>COMP</small></div><div class="presc">3×5 · <b>102.5 kg</b></div></div><span class="etat attente"><svg viewBox="0 0 16 16"><path d="M4.5 12h7a3 3 0 00.4-6 4 4 0 00-7.6-1M2 2l12 12"/></svg>9</span></div><div class="ouvert" style="padding-bottom:0"><div class="ex faite"><span class="rang">2</span>
+      <div><div class="nom">Dips <small>LESTÉ</small></div><div class="presc">4×6 · <b>27.5 kg</b> <span class='muet'>prévu 30</span></div></div><span class="etat echec"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 5v3.5M8 11h.01"/></svg>8</span></div><div class="erreur-ligne"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 5v3.5M8 11h.01"/></svg>Pas enregistré. Ton RPE reste ici.<span class="lien">Réessayer</span></div></div><div class="ex"><span class="rang">3</span>
+      <div><div class="nom">Row horizontal <small></small></div><div class="presc">3×10 · <b>47.5 kg</b></div></div><span class="etat "></span></div><div class="ex"><span class="rang">4</span>
+      <div><div class="nom">Push ups <small></small></div><div class="presc">3×12</div></div><span class="etat "></span></div></div><div class="nav"><span><svg viewBox="0 0 20 20"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/></svg>Tableau</span><span class="ici"><svg viewBox="0 0 20 20"><path d="M3 8v4M5.5 6v8M14.5 6v8M17 8v4M5.5 10h9"/></svg>Séance</span><span><svg viewBox="0 0 20 20"><path d="M2 10h4l2-5 4 10 2-5h4"/></svg>Tracker</span><span><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2v4M13 2v4"/></svg>Calendrier</span><span><svg viewBox="0 0 20 20"><path d="M10 16.5S3.5 12.6 3.5 8A3.5 3.5 0 0110 6a3.5 3.5 0 016.5 2c0 4.6-6.5 8.5-6.5 8.5z"/></svg>Kiné</span></div></div><p class="note-plan">Trois états du même endroit : <b>enregistré</b> (coche verte), <b>hors ligne · partira</b> (orange, nuage barré), <b>non enregistré</b> (rouge). Sur la ligne, le RPE en attente porte le nuage ; le refusé, l'alerte.</p></section><section class="cas"><div class="titre">17 · En anglais</div><p class="legende">La même arrivée en anglais, pour vérifier que les libellés tiennent à 375 px. Les plus longs : « set by set », « Rest taken », « Discomfort ».</p><div class="tel"><div class="haut">
+      <div class="l1"><h2>Session 1</h2><span class="statut ok"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg>saved</span><span class="compte"><b>0</b>/6</span></div>
+      <div class="ou">FNSL prep · Intensification · Week 4 <svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></div>
+    </div>
+    <div class="seances"><span class="ici">Session 1</span><span>Session 2 <small>0/9</small></span><span>Session 3 <small>0/5</small></span></div>
+    <div class="formeq"><span class="q">Today's form</span><span class="touche">1</span><span class="touche">2</span><span class="touche">3</span><span class="touche">4</span><span class="touche">5</span></div>
+    <div class="liste"><div class="ouvert">
+      <div class="ex"><span class="rang">1</span><div><div class="nom">Bench press <small>COMP</small></div><div class="presc"></div></div><span class="etat"><svg viewBox="0 0 16 16"><path d="M4 10l4-4 4 4"/></svg></span></div>
+      <div class="auj"><div class="gros"><span class="val">3</span><span class="x">×</span><span class="val">5</span><span class="x">at</span><span class="val kg">102.5</span><span class="u">kg</span></div>
+        <div class="sousl" style="gap: 10px"><span class="repos"><svg viewBox="0 0 16 16"><circle cx="8" cy="9" r="5"/><path d="M8 6.5V9l1.6 1.2M6.5 2h3"/></svg>rest 3'</span><span class="histo">History<svg viewBox="0 0 16 16"><path d="M6 4l4 4-4 4"/></svg></span><span>tempo 30X0</span></div></div>
+      <div class="rpe"><div class="tete"><span class="lab">Your RPE</span><span class="vise">target 8.5</span><span class="lien">set by set</span></div><div class="clavier"><span class="touche bord"><svg viewBox="0 0 16 16"><path d="M10 4L6 8l4 4"/></svg></span><span class="touche">7</span><span class="touche">7.5</span><span class="touche">8</span><span class="touche visee">8.5</span><span class="touche">9</span><span class="touche">9.5</span><span class="touche">10</span><span class="touche bord"><svg viewBox="0 0 16 16"><path d="M6 4l4 4-4 4"/></svg></span></div></div><div class="plus"><span class="lien">Discomfort</span><span class="lien">A note</span><span class="lien">Rest taken</span></div>
+    </div><div class="ex"><span class="rang">2</span>
+      <div><div class="nom">Dips <small>WEIGHTED</small></div><div class="presc">4×6 · <b>30 kg</b> · rest 3'</div></div><span class="etat "></span></div><div class="groupe">Superset <small>3 rounds · rest 2' after each round</small></div><div class="ex dans"><span class="rang">3</span>
+      <div><div class="nom">Row horizontal <small></small></div><div class="presc">3×10 · <b>47.5 kg</b></div></div><span class="etat "></span></div></div><div class="nav"><span><svg viewBox="0 0 20 20"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/></svg>Dashboard</span><span class="ici"><svg viewBox="0 0 20 20"><path d="M3 8v4M5.5 6v8M14.5 6v8M17 8v4M5.5 10h9"/></svg>Session</span><span><svg viewBox="0 0 20 20"><path d="M2 10h4l2-5 4 10 2-5h4"/></svg>Tracker</span><span><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2v4M13 2v4"/></svg>Calendar</span><span><svg viewBox="0 0 20 20"><path d="M10 16.5S3.5 12.6 3.5 8A3.5 3.5 0 0110 6a3.5 3.5 0 016.5 2c0 4.6-6.5 8.5-6.5 8.5z"/></svg>Physio</span></div></div><p class="note-plan">Les noms d'exercice ne se traduisent pas : ce sont ceux de la bibliothèque.</p></section></div></body></html>
