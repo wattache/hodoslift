@@ -245,4 +245,21 @@ describe('MovementHistory', () => {
     expect(ligne.textContent).toContain('85 → 82,5 kg');
     expect(ligne.textContent).toContain('−2,5 kg');
   });
+  /** Le mouvement change de RANG dans la séance d'une semaine à l'autre (un
+   *  exercice ajouté devant lui). Ses points se retrouvent par identité ; le
+   *  créneau doit l'être aussi, sinon il apparaît une fois par rang occupé.
+   *  MUTATION QUI ROUGIT : reprendre la position comme clé de créneau. */
+  it('un mouvement qui change de rang dans la séance reste UN créneau', () => {
+    const autre = exo({ name: 'BENCH PRESS' });
+    const semaines = [0, 1, 2, 3].map(i => ({
+      id: `w-9-${i}`, weekNumber: i + 1,
+      sessions: [{ id: `s-9-${i}`, name: 'Lundi',
+        exercises: i < 2 ? [exo({ weight: String(100 + i * 5) }), autre]
+                         : [autre, exo({ weight: String(100 + i * 5) })] }],
+    }));
+    monter([{ id: 'b-9', blockNumber: 9, name: 'Force', weeks: semaines } as unknown as BlockEditing]);
+    const ligne = screen.getByRole('button', { name: /Force/ });
+    expect(ligne.textContent).not.toContain('créneaux');
+    expect(ligne.textContent).toContain('100 → 115 kg');
+  });
 });

@@ -6,7 +6,7 @@ import type { BlockEditing, SessionEditing } from "@/api/types";
 import { cn } from "@/lib/utils";
 import i18n from "@/i18n";
 import { formatMinute } from "./format";
-import { buildExerciseProgressionPoints, verdictRPE, type ProgressionPoint } from "./exercise-progression-data";
+import { buildExerciseProgressionPoints, identiteDansLaSeance, verdictRPE, type ProgressionPoint } from "./exercise-progression-data";
 import { bornesDeCharge, chargeEcrite, kg, lireRepos, pasEncoreFaite, rpeEcrit, trajectoireEnMots, volumeEcrit } from "./progression/socle";
 
 /** L'HISTORIQUE D'UN MOUVEMENT SUR LES BLOCS PRÉCÉDENTS, dans la BASE (FRE-167).
@@ -250,7 +250,7 @@ export function MovementHistory({ movement, pastBlocks }: Props) {
           const sessionKey = normalize(session.name) || session.id || `session-${sessionIndex}`;
           session.exercises.forEach((exercise, exerciseIndex) => {
             if ((exercise.name ?? "").trim().toUpperCase() !== target) return;
-            const slotKey = `${sessionKey}:${exerciseIndex}`;
+            const slotKey = `${sessionKey}:${identiteDansLaSeance(session, exerciseIndex)}`;
             if (seenSlots.has(slotKey)) return;
             seenSlots.add(slotKey);
 
