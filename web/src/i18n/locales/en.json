@@ -2317,9 +2317,7 @@
     "combienSur10": "How much, out of 10?",
     "compteAria": "{{notees}} of {{total}} exercises logged",
     "corrigerLaCharge": "Load done: {{valeur}} kg. Correct",
-    "corrigerLaChargeSerie": "Set {{n}}, load {{valeur}}. Correct",
     "corrigerLesReps": "Reps done: {{valeur}}. Correct",
-    "corrigerLesRepsSerie": "Set {{n}}, {{valeur}} reps. Correct",
     "dropsetDetail": "no rest between loads",
     "ecartsAuPrevu": "Off plan",
     "enCours": "in progress",
@@ -2404,6 +2402,8 @@
     "unMotAuCoach": "A note to your coach",
     "prevuCourt": "planned",
     "voletHistorique": {
+      "pasNotee": "not logged",
+      "prevu": "planned",
       "chiffres": "Numbers",
       "courbe": "Chart",
       "cetteSemaine": "this week",

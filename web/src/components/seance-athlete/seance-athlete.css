@@ -212,6 +212,10 @@
 .sa .series .s .r { font-weight: 600; }
 .sa .series .s .att { font-size: 13px; color: var(--muted-foreground); font-weight: 500; }
 .sa .series .s .ecart { color: var(--gold); }
+.sa .series .s .case { justify-self: end; width: calc(100% - 8px); height: 36px; padding: 0 8px; text-align: right; font: inherit; color: var(--foreground); background: var(--surface-2); border: 1px solid transparent; border-radius: 10px; }
+.sa .series .s .case::placeholder { color: var(--faint); }
+.sa .series .s .case:focus { outline: none; border-color: var(--gold); }
+.sa .series .s .case.ecart { color: var(--gold); }
 .sa .series .s .ici { text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 5px; text-decoration-thickness: 2px; }
 .sa .series .en-tete { height: 26px; font-size: 12px; font-weight: 500; color: var(--faint); border-top: 0; }
 .sa .series .active { padding: 4px 0 10px; }

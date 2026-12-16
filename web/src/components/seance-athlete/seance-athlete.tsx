@@ -10,6 +10,7 @@ import { estChronometre, grouperExercices, libelleGroupe, tempsDuGroupe, type Gr
 import type { EtatEnregistrement } from '@/lib/patchs-en-attente';
 import { seanceAOuvrir } from '@/lib/realise';
 import { rpeToNumber } from '@/lib/rpe';
+import { chargeSaisie } from '@/lib/weight';
 import { lireSeanceEnCours, noterSeanceEnCours } from '@/lib/seance-en-cours';
 import { parseSeconds } from '@/lib/time';
 import { afficherVariantes } from '@/lib/variantes';
@@ -18,7 +19,7 @@ import { isFreeRest } from '@/components/training/rest';
 
 import {
   Alerte, ChevronBas, ChevronDroite, ChevronGauche, ChevronHaut, Cible, Coche, Croix, Horloge, Lecture, NuageBarre,
-  TroisPoints,
+  PlusDeGestes,
 } from './icones';
 import {
   bilanDeLaSeance, compteDeLaSeance, compteDeLaSemaine, couleurRPE, decalagePour, deltaLu, enMinutes, estNotee,
@@ -389,6 +390,25 @@ function EtatDeLaLigne({ ex, etat }: { ex: ExerciseEditing; etat: 'echec' | 'en-
   return <span className={`etat fait ${couleurRPE(rpe) ?? ''}`} aria-label={t('seanceAthlete.rpeNote', { rpe })}>{rpe}</span>;
 }
 
+/** Une case de série qu'on TAPE : vide, elle montre le prévu en gris, et rien
+ *  n'est écrit ; seul ce que l'athlète saisit devient un réalisé. */
+function CaseDeSerie({ valeur, prevu, label, onEcrire }: {
+  valeur: string; prevu: string; label: string; onEcrire: (v: string | null) => void;
+}) {
+  const [saisie, setSaisie] = useState(valeur);
+  useEffect(() => { setSaisie(valeur); }, [valeur]);
+  const valider = () => {
+    const v = saisie.trim().replace(',', '.');
+    if (v !== valeur) onEcrire(v || null);
+  };
+  return (
+    <input className={`case${valeur && valeur !== prevu ? ' ecart' : ''}`} inputMode="decimal" enterKeyHint="done"
+           value={saisie} placeholder={prevu || '—'} aria-label={label}
+           onChange={e => setSaisie(e.target.value)} onBlur={valider}
+           onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
+  );
+}
+
 function ErreurDeLaLigne({ onReessayer }: { onReessayer: () => void }) {
   const { t } = useTranslation();
   return (
@@ -550,7 +570,7 @@ function LigneOuverte(props: SeanceAthleteProps & {
           </button>
           <button type="button" className="gestes" onClick={() => onVolet({ genre: 'gestes', ei })}
                   aria-label={t('seanceAthlete.autresGestes')} aria-haspopup="dialog">
-            <TroisPoints />
+            <PlusDeGestes />
             {gene ? <i aria-label={t('seanceAthlete.geneNotee')} />
               : (ex.athleteFeedback ?? '').trim() && <i className="point-or" aria-label={t('seanceAthlete.motLaisse')} />}
           </button>
@@ -579,10 +599,12 @@ function LigneOuverte(props: SeanceAthleteProps & {
           {series.map((s, i) => (
             <div className="s" key={i}>
               <span className="n">{i + 1}</span>
-              <button type="button" className={s.repsEcart ? 'ecart' : undefined} onClick={() => valeur('reps', i + 1)}
-                      aria-label={t('seanceAthlete.corrigerLesRepsSerie', { n: i + 1, valeur: s.reps })}>{s.reps}</button>
-              <button type="button" className={s.chargeEcart ? 'ecart' : undefined} onClick={() => valeur('weight', i + 1)}
-                      aria-label={t('seanceAthlete.corrigerLaChargeSerie', { n: i + 1, valeur: s.charge || '—' })}>{s.charge || '—'}</button>
+              <CaseDeSerie valeur={(ex.repsDoneBySet[i] ?? '').trim()} prevu={(ex.reps ?? '').trim()}
+                           label={t('seanceAthlete.repsSerieN', { n: i + 1 })}
+                           onEcrire={v => ecrire.valeurSerie(si, ei, i + 1, 'reps', v)} />
+              <CaseDeSerie valeur={(ex.weightDoneBySet[i] ?? '').trim()} prevu={chargeSaisie(ex.weight) ? nombre(chargeSaisie(ex.weight)!) : ''}
+                           label={t('seanceAthlete.chargeSerieN', { n: i + 1 })}
+                           onEcrire={v => ecrire.valeurSerie(si, ei, i + 1, 'weight', v)} />
               <button type="button" onClick={() => setSerieChoisie(i)} aria-pressed={i === active}
                       aria-label={t('seanceAthlete.rpeDeLaSerie', { n: i + 1 })}
                       className={s.rpe ? `r ${couleurRPE(s.rpe) ?? ''}${i === active ? ' ici' : ''}` : i === active ? 'att' : 'att'}>

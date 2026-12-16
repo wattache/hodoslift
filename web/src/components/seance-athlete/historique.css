@@ -112,6 +112,8 @@
 .hs-ln .rs span, .hs-tableau .trs span { font-size: 14px; color: var(--hs-r-txt, var(--hs-r)); min-width: 22px; text-align: right; }
 .hs-ln .rs .fort, .hs-tableau .trs .fort { color: var(--hs-fort, var(--hs-fg)); font-weight: 600; }
 .hs-ln .vi { font-size: 11px; color: var(--hs-v-txt, var(--hs-mut)); justify-content: flex-end; }
+.hs-ln.pas-notee > span { opacity: .55; }
+.hs-ln.pas-notee .q { grid-column: span 4; font-size: 12px; font-style: italic; color: var(--hs-mut); }
 
 /* ── Les chiffres en tableau (Noir & or) ─────────────────────────────────── */
 
@@ -136,6 +138,7 @@
 .hs-legende i.c { border-color: var(--hs-c); }
 .hs-legende i.r { border-color: var(--hs-r); }
 .hs-legende i.v { border-top-style: dotted; border-color: var(--hs-v); }
+.hs-legende i.p { border-top-style: dashed; border-color: var(--hs-c); opacity: .8; }
 
 .hs-dv { width: 100%; height: auto; display: block; overflow: visible; }
 .hs-dv text { font-family: var(--hs-num); font-variant-numeric: tabular-nums; stroke: none; }
@@ -165,6 +168,8 @@
 .hs-dv .prevu { opacity: .6; }
 .hs-dv .sem { font-size: 11px; fill: var(--hs-mut); }
 .hs-dv .sem.ici { fill: var(--hs-fg); font-weight: 600; }
+.hs-dv .sem.pas-notee { opacity: .45; }
+.hs-tableau .th.pas-notee { opacity: .45; }
 
 .hs-lecture { margin: 0; font: 400 15px/1.5 var(--hs-ui); color: var(--hs-mut); }
 .hs-lecture b { color: var(--hs-c-txt, var(--hs-c)); font-weight: 600; }

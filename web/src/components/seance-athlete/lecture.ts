@@ -310,6 +310,10 @@ export function deltaLu(delta: number): string {
  *  des chiffres. */
 export interface SemaineDuVolet {
   label: string;
+  numero: number;
+  /** Faux pour une semaine passée où la ligne existe sans trace : elle tient
+   *  sa place sur l'axe, sans point ni chiffre. */
+  notee: boolean;
   /** « 4×3 », « 3 × 10-12 ». */
   volume: string;
   /** La charge de travail : la plus lourde des séries. */
@@ -327,7 +331,12 @@ export interface SemaineDuVolet {
 
 const auDixieme = (n: number) => Math.floor(n * 10 + 0.5) / 10;
 
-function semaineDuVolet(label: string, ligne: ExerciseEditing, courante: boolean): SemaineDuVolet {
+function semaineDuVolet(numero: number, ligne: ExerciseEditing, courante: boolean, notee = true): SemaineDuVolet {
+  const label = `S${numero}`;
+  if (!notee) {
+    return { label, numero, notee, volume: seriesFoisReps(ligne.sets, repsLues(ligne.reps, ligne.repsUnit)),
+             charge: null, chargeLue: null, rpes: [], rpe: null, vise: rpeToNumber(texte(ligne.aimedRPE)), courante };
+  }
   const notes = ligne.feltRPEBySet.some(v => texte(v)) ? ligne.feltRPEBySet : [ligne.feltRPE];
   const rpes = notes.map(v => rpeToNumber(texte(v))).filter((n): n is number => n !== null);
   const charges = chargesEffectives(ligne).filter(c => c > 0);
@@ -335,6 +344,8 @@ function semaineDuVolet(label: string, ligne: ExerciseEditing, courante: boolean
   const haut = charges.length ? Math.max(...charges) : null;
   return {
     label,
+    numero,
+    notee,
     volume: seriesFoisReps(ligne.sets, repsLues(ligne.repsDone || ligne.reps, ligne.repsUnit)),
     charge: haut,
     chargeLue: haut === null ? null : bas !== haut ? `${nombre(bas!)}–${nombre(haut)}` : nombre(haut),
@@ -349,20 +360,22 @@ function semaineDuVolet(label: string, ligne: ExerciseEditing, courante: boolean
  *  puis la semaine en cours. Aucune semaine passée : rien du tout.
  *
  *  ⚠️ LE SUIVI N'AFFICHE QUE CE QUI PORTE UNE TRACE : une semaine passée où la
- *  ligne n'a ni RPE ni charge notée se tait. La semaine en cours, elle, dit ce
- *  qui est prévu — elle se lit comme telle, jamais comme un réalisé. */
+ *  ligne n'a ni RPE ni charge notée ne montre aucun chiffre. Entre deux semaines
+ *  notées, elle garde sa place (« pas notée ») : sans elle, deux semaines d'écart
+ *  se liraient comme une. La semaine en cours dit ce qui est prévu — elle se lit
+ *  comme telle, jamais comme un réalisé. */
 export function historiqueDuVolet(session: SessionEditing, exerciseIndex: number,
   blockWeeks: WeekEditing[], semaineCourante: number): SemaineDuVolet[] {
   const avant = blockWeeks.filter(w => w.weekNumber < semaineCourante);
-  const passees = lignesCorrespondantes(session, exerciseIndex, avant).flatMap(({ semaine, ligne }) => {
+  const toutes = lignesCorrespondantes(session, exerciseIndex, avant).flatMap(({ semaine, ligne }) => {
     if (!ligne) return [];
     const traceDeCharge = texte(ligne.weightDone) !== '' || ligne.weightDoneBySet.some(v => texte(v));
-    if (!estNotee(ligne) && !traceDeCharge) return [];
-    return [semaineDuVolet(`S${semaine.weekNumber}`, ligne, false)];
+    return [semaineDuVolet(semaine.weekNumber, ligne, false, estNotee(ligne) || traceDeCharge)];
   });
+  const premiere = toutes.findIndex(s => s.notee);
   const ici = session.exercises[exerciseIndex];
-  if (!passees.length || !ici) return [];
-  return [...passees, semaineDuVolet(`S${semaineCourante}`, ici, true)];
+  if (premiere < 0 || !ici) return [];
+  return [...toutes.slice(premiere), semaineDuVolet(semaineCourante, ici, true)];
 }
 
 /* ── Le repos pris ────────────────────────────────────────────────────────── */

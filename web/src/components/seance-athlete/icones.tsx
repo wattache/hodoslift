@@ -18,9 +18,7 @@ export const Lecture = () => <Svg><path d="M5 3.5v9l7-4.5z" /></Svg>;
 export const Calendrier = () => (
   <Svg vue={32}><rect x="5" y="7" width="22" height="20" rx="3" /><path d="M5 13h22M11 4v6M21 4v6" /></Svg>
 );
-export const TroisPoints = () => (
-  <Svg><circle cx="3.5" cy="8" r="1" fill="currentColor" /><circle cx="8" cy="8" r="1" fill="currentColor" /><circle cx="12.5" cy="8" r="1" fill="currentColor" /></Svg>
-);
+export const PlusDeGestes = () => <Svg><path d="M8 3.5v9M3.5 8h9" /></Svg>;
 export const Repetitions = () => <Svg><path d="M3 4.5h10M3 8h10M3 11.5h6" /></Svg>;
 export const Disques = () => <Svg><path d="M2 8h12M4 5v6M6 4v8M10 4v8M12 5v6" /></Svg>;
 export const Sablier = () => <Svg><path d="M5 2h6M5 14h6M5.8 2c0 3.2 4.4 3.6 4.4 6s-4.4 2.8-4.4 6M10.2 2c0 3.2-4.4 3.6-4.4 6s4.4 2.8 4.4 6" /></Svg>;

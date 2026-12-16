@@ -37,6 +37,9 @@ const DESSIN: Record<StyleHistorique, { forme: Forme; point: Point; lueur?: numb
 export const chiffresEnTableau = (style: StyleHistorique) => DESSIN[style].chiffres === 'tableau';
 
 const ecart = (a: number | null, b: number | null) => (a === null || b === null ? null : Math.round((a - b) * 100) / 100);
+/** La dernière semaine NOTÉE avant la i-ème : l'écart se compte contre elle. */
+const precedenteNotee = (semaines: SemaineDuVolet[], i: number) =>
+  semaines.slice(0, i).reverse().find(s => s.notee && s.charge !== null);
 const signe = (n: number) => `${n > 0 ? '+' : '−'}${nombre(Math.abs(n))}`;
 
 /* ── Les chiffres ─────────────────────────────────────────────────────────── */
@@ -57,13 +60,14 @@ export function Chiffres({ semaines, style }: { semaines: SemaineDuVolet[]; styl
 }
 
 function Liste({ semaines }: { semaines: SemaineDuVolet[] }) {
+  const { t } = useTranslation();
   const courante = semaines[semaines.length - 1];
   const passees = semaines.slice(0, -1);
   return (
     <div className="hs-panneau">
       <CetteSemaine s={courante} />
       <div className="hs-liste">
-        {passees.map((s, i) => ({ s, gain: ecart(s.charge, passees[i - 1]?.charge ?? null) })).reverse().map(({ s, gain }) => (
+        {passees.map((s, i) => ({ s, gain: ecart(s.charge, precedenteNotee(passees, i)?.charge ?? null) })).reverse().map(({ s, gain }) => s.notee ? (
           <div className="hs-ln" key={s.label} data-semaine={s.label}>
             <span className="s">{s.label}</span>
             <span className="v">{s.volume}</span>
@@ -73,6 +77,12 @@ function Liste({ semaines }: { semaines: SemaineDuVolet[] }) {
               {s.rpes.map((r, j) => <span key={j} className={s.vise !== null && r > s.vise ? 'fort' : undefined}>{nombre(r)}</span>)}
             </span>
             <span className="vi">{s.vise !== null ? nombre(s.vise) : ''}</span>
+          </div>
+        ) : (
+          <div className="hs-ln pas-notee" key={s.label} data-semaine={s.label}>
+            <span className="s">{s.label}</span>
+            <span className="v">{s.volume}</span>
+            <span className="q">{t('seanceAthlete.voletHistorique.pasNotee')}</span>
           </div>
         ))}
       </div>
@@ -87,13 +97,13 @@ function Tableau({ semaines }: { semaines: SemaineDuVolet[] }) {
     <div className="hs-panneau hs-tableau-defile">
       <div className="hs-tableau" style={style}>
         <span />
-        {semaines.map(s => <span key={s.label} className={`th${s.courante ? ' ici' : ''}`}>{s.label}</span>)}
+        {semaines.map(s => <span key={s.label} className={`th${s.courante ? ' ici' : ''}${s.notee ? '' : ' pas-notee'}`}>{s.label}</span>)}
         <span className="tl">{t('seanceAthlete.voletHistorique.series')}</span>
         {semaines.map(s => <span key={s.label} className="tv">{s.volume}</span>)}
         <span className="tl">kg</span>
         {semaines.map(s => <span key={s.label} className={`tk${s.courante ? ' prevu' : ''}`} data-semaine={s.label}>{s.charge !== null ? nombre(s.charge) : '—'}</span>)}
         <span className="tl">{t('seanceAthlete.voletHistorique.ecart')}</span>
-        {semaines.map((s, i) => { const g = ecart(s.charge, semaines[i - 1]?.charge ?? null); return <span key={s.label} className="te">{g ? signe(g) : '·'}</span>; })}
+        {semaines.map((s, i) => { const g = ecart(s.charge, precedenteNotee(semaines, i)?.charge ?? null); return <span key={s.label} className="te">{g ? signe(g) : '·'}</span>; })}
         <span className="tl">RPE</span>
         {semaines.map(s => (
           <span key={s.label} className={`trs${s.courante ? ' prevu' : ''}`}>
@@ -172,10 +182,12 @@ export function Courbe({ semaines, style }: { semaines: SemaineDuVolet[]; style:
 
   const iFaits = semaines.map((s, i) => (s.courante ? -1 : i)).filter(i => i >= 0);
   const ptsC = iFaits.filter(i => semaines[i].charge !== null).map(i => [xs[i], yc(semaines[i].charge!)] as XY);
-  const ptsR = iFaits.filter(i => semaines[i].rpe !== null).map(i => [xs[i], yr(semaines[i].rpe!)] as XY);
+  // Le RPE de la semaine en cours, une fois noté, est un réalisé : la courbe le rejoint.
+  const ptsR = semaines.flatMap((s, i) => (s.rpe !== null ? [[xs[i], yr(s.rpe)] as XY] : []));
   const ptsV = semaines.map((s, i) => (s.vise !== null ? [xs[i], yr(s.vise)] as XY : null)).filter((p): p is XY => p !== null);
   const ici = n - 1;
   const courante = semaines[ici];
+  const versLePrevu = ptsC.length > 0 && courante.charge !== null;
   const filtre = lueur ? `url(#lu${id})` : undefined;
   // Au-delà de sept semaines, les valeurs ne s'écrivent qu'aux deux bouts et
   // sur la semaine en cours ; la bande des séries, qu'où elles changent.
@@ -187,12 +199,15 @@ export function Courbe({ semaines, style }: { semaines: SemaineDuVolet[]; style:
       <div className="hs-legende" aria-hidden>
         {charges.length > 0 && <span><i className="c" />{t('seanceAthlete.voletHistorique.charge')}</span>}
         <span><i className="r" />{t('seanceAthlete.voletHistorique.rpeRessenti')}</span>
-        <span><i className="v" />{t('seanceAthlete.voletHistorique.rpeVise')}</span>
+        {ptsV.length > 0 && <span><i className="v" />{t('seanceAthlete.voletHistorique.rpeVise')}</span>}
+        {versLePrevu && <span><i className="p" />{t('seanceAthlete.voletHistorique.prevu')}</span>}
       </div>
       <svg className="hs-dv" viewBox={`0 0 ${W} ${bas + 28}`} role="img" aria-label={t('seanceAthlete.voletHistorique.courbeDecrite')}>
         <defs>
           {lueur && (
-            <filter id={`lu${id}`} x="-30%" y="-30%" width="160%" height="160%">
+            // ⚠️ EN COORDONNÉES DU DESSIN : réglée sur la boîte du trait, la lueur
+            // d'un trait horizontal (deux RPE égaux) a zéro de haut, et l'efface.
+            <filter id={`lu${id}`} filterUnits="userSpaceOnUse" x={0} y={0} width={W} height={bas + 28}>
               <feGaussianBlur stdDeviation={lueur} result="b" />
               <feMerge><feMergeNode in="b" /><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
             </filter>
@@ -224,8 +239,8 @@ export function Courbe({ semaines, style }: { semaines: SemaineDuVolet[]; style:
         <path d={chemin(ptsV, forme === 'main' ? 'droite' : forme)} className="lv" />
         <path d={chemin(ptsC, forme)} className="lc" filter={filtre} />
         <path d={chemin(ptsR, forme)} className="lr" filter={filtre} />
-        {ptsC.length > 0 && courante.charge !== null && (
-          <path d={`M${ptsC[ptsC.length - 1][0]},${ptsC[ptsC.length - 1][1]} L${xs[ici]},${yc(courante.charge)}`} className="lc prevu" />
+        {versLePrevu && (
+          <path d={`M${ptsC[ptsC.length - 1][0]},${ptsC[ptsC.length - 1][1]} L${xs[ici]},${yc(courante.charge!)}`} className="lc prevu" />
         )}
         {semaines.map((s, i) => {
           const c = s.charge, r = rpeDe(s);
@@ -245,7 +260,7 @@ export function Courbe({ semaines, style }: { semaines: SemaineDuVolet[]; style:
               {ecrite(i) && b !== null && (
                 <text x={xs[i]} y={chargeEnHaut ? b + 19 : b - 11} textAnchor="middle" className={`vr${prevu && s.rpe === null ? ' prevu' : ''}`}>{nombre(r!)}</text>
               )}
-              <text x={xs[i]} y={bas + 20} textAnchor="middle" className={`sem${prevu ? ' ici' : ''}`}>{s.label}</text>
+              <text x={xs[i]} y={bas + 20} textAnchor="middle" className={`sem${prevu ? ' ici' : ''}${s.notee ? '' : ' pas-notee'}`}>{s.label}</text>
             </g>
           );
         })}
@@ -263,7 +278,7 @@ export function Lecture({ semaines }: { semaines: SemaineDuVolet[] }) {
   const avecRpe = passees.filter(s => s.rpe !== null);
   const premiere = avecCharge[0], derniere = avecCharge[avecCharge.length - 1];
   const gain = premiere && derniere && premiere !== derniere ? ecart(derniere.charge, premiere.charge) : null;
-  const n = premiere && derniere ? passees.indexOf(derniere) - passees.indexOf(premiere) : 0;
+  const n = premiere && derniere ? derniere.numero - premiere.numero : 0;
   const rpe = avecRpe.length > 1
     ? t('seanceAthlete.voletHistorique.rpeDeA', { de: nombre(avecRpe[0].rpe!), a: nombre(avecRpe[avecRpe.length - 1].rpe!) })
     : avecRpe.length === 1 ? t('seanceAthlete.voletHistorique.rpeUn', { rpe: nombre(avecRpe[0].rpe!) }) : null;

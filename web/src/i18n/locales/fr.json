@@ -2317,9 +2317,7 @@
     "combienSur10": "Combien, sur 10 ?",
     "compteAria": "{{notees}} exercices notés sur {{total}}",
     "corrigerLaCharge": "Charge faite : {{valeur}} kg. Corriger",
-    "corrigerLaChargeSerie": "Série {{n}}, charge {{valeur}}. Corriger",
     "corrigerLesReps": "Reps faites : {{valeur}}. Corriger",
-    "corrigerLesRepsSerie": "Série {{n}}, {{valeur}} reps. Corriger",
     "dropsetDetail": "sans repos entre les charges",
     "ecartsAuPrevu": "Écarts au prévu",
     "enCours": "en cours",
@@ -2404,6 +2402,8 @@
     "unMotAuCoach": "Un mot au coach",
     "prevuCourt": "prévu",
     "voletHistorique": {
+      "pasNotee": "pas notée",
+      "prevu": "prévu",
       "chiffres": "Chiffres",
       "courbe": "Courbe",
       "cetteSemaine": "cette semaine",

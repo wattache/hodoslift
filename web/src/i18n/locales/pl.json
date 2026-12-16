@@ -2480,9 +2480,7 @@
     "combienSur10": "Jak bardzo, w skali do 10?",
     "compteAria": "Zapisano {{notees}} z {{total}} ćwiczeń",
     "corrigerLaCharge": "Wykonany ciężar: {{valeur}} kg. Popraw",
-    "corrigerLaChargeSerie": "Seria {{n}}, ciężar {{valeur}}. Popraw",
     "corrigerLesReps": "Wykonane powtórzenia: {{valeur}}. Popraw",
-    "corrigerLesRepsSerie": "Seria {{n}}, {{valeur}} powt. Popraw",
     "dropsetDetail": "bez przerwy między ciężarami",
     "ecartsAuPrevu": "Odstępstwa od planu",
     "enCours": "w toku",
@@ -2573,6 +2571,8 @@
     "unMotAuCoach": "Słowo do trenera",
     "prevuCourt": "plan",
     "voletHistorique": {
+      "pasNotee": "nie zapisano",
+      "prevu": "plan",
       "chiffres": "Liczby",
       "courbe": "Wykres",
       "cetteSemaine": "ten tydzień",

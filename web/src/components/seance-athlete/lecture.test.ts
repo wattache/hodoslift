@@ -123,6 +123,20 @@ describe("l'écran de séance de l'athlète", () => {
     expect(historiqueDuVolet(semaines[0].sessions![0], 0, semaines, 1)).toEqual([]);
   });
 
+  it("une semaine sans trace ENTRE deux notées garde sa place, sans chiffre ; l'écart se compte en semaines", () => {
+    const semaines = [
+      semaine(1, [ligne({ weight: '1.25', feltRPE: '7.5' })]),
+      semaine(2, [ligne({ weight: '2.5' })]),
+      semaine(3, [ligne({ weight: '3.75', feltRPE: '7.5' })]),
+      semaine(4, [ligne({ weight: '5' })]),
+    ];
+    const h = historiqueDuVolet(semaines[3].sessions![0], 0, semaines, 4);
+    expect(h.map(s => [s.label, s.notee, s.charge, s.rpe])).toEqual([
+      ['S1', true, 1.25, 7.5], ['S2', false, null, null], ['S3', true, 3.75, 7.5], ['S4', true, 5, null],
+    ]);
+    expect(h[2].numero - h[0].numero).toBe(2);
+  });
+
   it('le repos pris : le prescrit au milieu, la mesure du minuteur à sa place', () => {
     expect(touchesDuRepos(180, 220).map(enMinutes)).toEqual(["2'", "2'30", "3'", "3'40", "4'", "4'30", "5'", "6'", "8'"]);
     expect(touchesDuRepos(210, null)).toContain(210);

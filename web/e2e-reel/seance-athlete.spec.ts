@@ -163,6 +163,24 @@ test('série par série : le RPE va à la série en cours, puis à la suivante',
     { timeout: 10_000, message: 'la deuxième note n’est pas allée à la série 2' }).toEqual(['8', '9']);
 });
 
+test('série par série : la charge se tape, et le prévu n’est jamais écrit à sa place', async ({ page }) => {
+  await poserUnMacro([{ name: 'SQUAT', sets: '3', reps: '5', weight: '100', aimedRPE: '8' }]);
+  await ouvrirLaSeance(page);
+
+  await page.getByRole('button', { name: 'série par série', exact: true }).click();
+  const charge2 = page.getByRole('textbox', { name: 'Charge · série 2' });
+  await expect(charge2).toHaveValue('');
+  await expect(charge2).toHaveAttribute('placeholder', '100');
+  await charge2.fill('102,5');
+  await charge2.press('Enter');
+  await expect.poll(async () => (await lignes())[0]?.weightDoneBySet,
+    { timeout: 10_000, message: 'la charge tapée n’est jamais arrivée à la série 2' }).toEqual(['', '102.5']);
+  await clavier(page).getByRole('radio', { name: '8', exact: true }).click();
+  await expect.poll(async () => (await lignes())[0]?.feltRPEBySet, { timeout: 10_000 }).toEqual(['8']);
+  // Noter le RPE n'a pas recopié le prévu dans la série 1.
+  expect((await lignes())[0]?.weightDoneBySet).toEqual(['', '102.5']);
+});
+
 test('corriger un chiffre : l’écart s’écrit, le prévu ressaisi redevient vide', async ({ page }) => {
   await poserUnMacro([{ name: 'SQUAT', sets: '3', reps: '5', weight: '100' }]);
   const [squat] = await lignes();
