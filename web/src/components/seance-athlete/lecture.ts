@@ -306,45 +306,63 @@ export function deltaLu(delta: number): string {
 
 /* ── L'historique ─────────────────────────────────────────────────────────── */
 
-export interface SemaineDHistorique {
+/** Une semaine du volet d'historique : un point de chaque courbe, une rangée
+ *  des chiffres. */
+export interface SemaineDuVolet {
   label: string;
-  /** « 3×5 · 97.5 kg » — la charge n'y est que si elle n'a pas varié. */
+  /** « 4×3 », « 3 × 10-12 ». */
   volume: string;
-  charge: string | null;
-  /** Rangées de quatre séries au plus : kg (si la charge a varié) puis RPE. */
-  rangees: { kg: string[] | null; rpe: string[] }[];
+  /** La charge de travail : la plus lourde des séries. */
+  charge: number | null;
+  /** « 100 », ou « 100–105 » quand les séries n'ont pas porté la même charge. */
+  chargeLue: string | null;
+  /** Les RPE notés, série par série (un seul quand la ligne est notée d'un bloc). */
+  rpes: number[];
+  /** Leur moyenne, au dixième. */
+  rpe: number | null;
+  vise: number | null;
+  /** La semaine qu'on est en train de faire : sa charge est celle prévue. */
+  courante: boolean;
 }
 
-/** ⚠️ LE SUIVI N'AFFICHE QUE CE QUI PORTE UNE TRACE : une semaine où la ligne
- *  n'a ni RPE ni charge notée n'a rien à dire, et se tait. */
-export function historiqueDeLaLigne(session: SessionEditing, exerciseIndex: number,
-  blockWeeks: WeekEditing[], semaineCourante: number): SemaineDHistorique[] {
+const auDixieme = (n: number) => Math.floor(n * 10 + 0.5) / 10;
+
+function semaineDuVolet(label: string, ligne: ExerciseEditing, courante: boolean): SemaineDuVolet {
+  const notes = ligne.feltRPEBySet.some(v => texte(v)) ? ligne.feltRPEBySet : [ligne.feltRPE];
+  const rpes = notes.map(v => rpeToNumber(texte(v))).filter((n): n is number => n !== null);
+  const charges = chargesEffectives(ligne).filter(c => c > 0);
+  const bas = charges.length ? Math.min(...charges) : null;
+  const haut = charges.length ? Math.max(...charges) : null;
+  return {
+    label,
+    volume: seriesFoisReps(ligne.sets, repsLues(ligne.repsDone || ligne.reps, ligne.repsUnit)),
+    charge: haut,
+    chargeLue: haut === null ? null : bas !== haut ? `${nombre(bas!)}–${nombre(haut)}` : nombre(haut),
+    rpes,
+    rpe: rpes.length ? auDixieme(rpes.reduce((a, b) => a + b, 0) / rpes.length) : null,
+    vise: rpeToNumber(texte(ligne.aimedRPE)),
+    courante,
+  };
+}
+
+/** Les semaines passées de la ligne, de la plus ancienne à la plus récente,
+ *  puis la semaine en cours. Aucune semaine passée : rien du tout.
+ *
+ *  ⚠️ LE SUIVI N'AFFICHE QUE CE QUI PORTE UNE TRACE : une semaine passée où la
+ *  ligne n'a ni RPE ni charge notée se tait. La semaine en cours, elle, dit ce
+ *  qui est prévu — elle se lit comme telle, jamais comme un réalisé. */
+export function historiqueDuVolet(session: SessionEditing, exerciseIndex: number,
+  blockWeeks: WeekEditing[], semaineCourante: number): SemaineDuVolet[] {
   const avant = blockWeeks.filter(w => w.weekNumber < semaineCourante);
-  return lignesCorrespondantes(session, exerciseIndex, avant)
-    .flatMap(({ semaine, ligne }) => {
-      if (!ligne) return [];
-      const rpes = ligne.feltRPEBySet.some(v => texte(v)) ? ligne.feltRPEBySet.map(texte)
-        : texte(ligne.feltRPE) ? [texte(ligne.feltRPE)] : [];
-      const charges = chargesEffectives(ligne);
-      const traceDeCharge = texte(ligne.weightDone) !== '' || ligne.weightDoneBySet.some(v => texte(v));
-      if (!rpes.length && !traceDeCharge) return [];
-      const varie = new Set(charges).size > 1;
-      const volume = seriesFoisReps(ligne.sets, repsLues(ligne.repsDone || ligne.reps, ligne.repsUnit));
-      const n = varie ? Math.max(charges.length, rpes.length) : rpes.length;
-      const kg = varie ? charges.map(nombre) : null;
-      const rangees: SemaineDHistorique['rangees'] = [];
-      const parRangee = n > 4 ? 4 : Math.max(n, 1);
-      for (let i = 0; i < n; i += parRangee) {
-        rangees.push({ kg: kg ? kg.slice(i, i + parRangee) : null, rpe: rpes.slice(i, i + parRangee) });
-      }
-      return [{
-        label: `S${semaine.weekNumber}`,
-        volume,
-        charge: !varie && charges.length && charges[0] > 0 ? `${nombre(charges[0])} kg` : null,
-        rangees,
-      }];
-    })
-    .reverse();
+  const passees = lignesCorrespondantes(session, exerciseIndex, avant).flatMap(({ semaine, ligne }) => {
+    if (!ligne) return [];
+    const traceDeCharge = texte(ligne.weightDone) !== '' || ligne.weightDoneBySet.some(v => texte(v));
+    if (!estNotee(ligne) && !traceDeCharge) return [];
+    return [semaineDuVolet(`S${semaine.weekNumber}`, ligne, false)];
+  });
+  const ici = session.exercises[exerciseIndex];
+  if (!passees.length || !ici) return [];
+  return [...passees, semaineDuVolet(`S${semaineCourante}`, ici, true)];
 }
 
 /* ── Le repos pris ────────────────────────────────────────────────────────── */

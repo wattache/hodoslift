@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
-  ATHLETE, COACH, arbre, colonne, jourLocal, nettoyer, poserUnMacro, seConnecter,
+  ATHLETE, BROKKR, COACH, PROGRAMME, S1_DATEE, arbre, colonne, jeton, jourLocal, nettoyer, patchBrut, poserUnMacro,
+  seConnecter,
 } from './aides';
 
 /** LE NOUVEL ÉCRAN DE SÉANCE DE L'ATHLÈTE, AU TÉLÉPHONE (bêta, maquettes du 15
@@ -16,7 +17,9 @@ import {
  *  un RPE, une série, un mot ou la forme qui ne partent pas, le prévu ressaisi
  *  gardé comme écart, « + » qui n'accumule pas, le repos qui repart de zéro au
  *  retour, la gêne détachée de sa ligne, le refus tu ou « Réessayer » muet, la
- *  moyenne fausse — chacune rougit son scénario. */
+ *  moyenne fausse, le style d'historique choisi sans être écrit ou pas appliqué,
+ *  le RPE de la semaine pris sur sa première série, l'écart de charge faux —
+ *  chacune rougit son scénario. */
 
 /** ⚠️ LA CONNEXION SE FAIT EN LARGEUR BUREAU, l'écran se regarde au téléphone :
  *  `seConnecter` reconnaît l'entrée dans l'app au bouton « Déconnexion » de la
@@ -41,6 +44,7 @@ const effacerLesDouleurs = () => colonne(
 
 test.afterEach(async () => {
   beta(UID_ATHLETE, null);
+  colonne(`UPDATE users SET preferences = preferences - 'styleHistorique' WHERE uid = '${UID_ATHLETE}'`);
   beta(UID_COACH, null);
   effacerLesDouleurs();
   await nettoyer();
@@ -269,3 +273,67 @@ test('fin de séance : le constat face au visé', async ({ page }) => {
   await expect.poll(async () => (await lignes()).map(e => e.feltRPE), { timeout: 10_000 }).toEqual(['8', '9']);
 });
 
+
+test('l’historique lit les semaines passées, et le style choisi dans le volet suit l’athlète', async ({ page, browser }) => {
+  /** Trois semaines notées puis la quatrième, en cours : le volet doit lire
+   *  chaque semaine passée (charge, RPE série par série, leur moyenne sur la
+   *  courbe), et le style choisi doit ARRIVER en base — c'est lui qui dira
+   *  quel style les testeurs gardent. */
+  await poserUnMacro([{ name: 'SQUAT', sets: '4', reps: '5', weight: '110', aimedRPE: '7' }], { datesDeS1: S1_DATEE });
+  const blocId = String((await arbre()).macros[0].blocks[0].id);
+  for (let i = 0; i < 3; i++) {
+    const r = await fetch(`${BROKKR}/programs/${PROGRAMME}/blocks/${blocId}/next-week`, {
+      method: 'POST', headers: { Authorization: `Bearer ${await jeton()}` },
+    });
+    if (!r.ok) throw new Error(`POST /next-week → ${r.status} ${await r.text()}`);
+  }
+  const passe = [
+    { weight: '110', aimedRPE: '7', feltRPEBySet: ['7', '7', '7.5', '7.5'] },
+    { weight: '112.5', aimedRPE: '7.5', feltRPEBySet: ['7', '7.5', '7.5', '8'] },
+    { weight: '117.5', aimedRPE: '8', feltRPEBySet: ['7.5', '8', '8', '8.5'] },
+    { weight: '120', aimedRPE: '8.5' },
+  ];
+  const semaines = (await arbre()).macros[0].blocks[0].weeks;
+  expect(semaines).toHaveLength(4);
+  for (const [i, champs] of passe.entries()) {
+    const id = String(semaines[i].sessions![0].exercises[0].id);
+    expect(await patchBrut(COACH, `/exercises/${id}`, champs)).toBe(200);
+  }
+  await ouvrirLaSeance(page);
+
+  await page.getByRole('button', { name: 'Historique' }).click();
+  const v = volet(page);
+  const s3 = v.locator('[data-semaine="S3"]');
+  await expect(s3).toContainText('117.5');
+  await expect(s3).toContainText('+5');
+  await expect(s3).toContainText('8.5');
+  await expect(v.getByText(/S4\s*cette semaine/)).toContainText('120 kg');
+
+  await v.getByRole('tab', { name: 'Courbe' }).click();
+  const courbe = v.getByRole('img', { name: 'La charge et le RPE, semaine par semaine' });
+  // Le RPE de la semaine est la MOYENNE de ses séries : 7.5, 8, 8, 8.5 → 8.
+  await expect(courbe.locator('[data-semaine="S3"]')).toHaveText(/117\.5\s*8\s*S3/);
+  await expect(courbe.locator('[data-semaine="S2"]')).toHaveText(/112\.5\s*7\.5\s*S2/);
+  await expect(v.getByText('+7.5 kg en 2 semaines')).toBeVisible();
+
+  await expect(page.locator('.feuille.hs-neon')).toBeVisible();
+  await v.getByRole('button', { name: 'Style' }).click();
+  await v.getByRole('radiogroup', { name: 'Style' }).getByRole('radio', { name: 'Carnet' }).click();
+  await expect(page.locator('.feuille.hs-carnet')).toBeVisible();
+  await expect.poll(() => colonne(
+    `SELECT coalesce(preferences ->> 'styleHistorique', 'NULL') FROM users WHERE uid = '${UID_ATHLETE}'`),
+  { message: 'le style choisi n’est jamais arrivé en base' }).toBe('carnet');
+
+  // Un autre appareil, sans rien sur son disque : c'est brokkr qui rend le choix.
+  const ailleurs = await browser.newContext();
+  try {
+    const autre = await ailleurs.newPage();
+    await connecterAuTelephone(autre, ATHLETE);
+    await autre.goto('/training');
+    await expect(autre.locator('[data-seance-athlete]')).toBeVisible({ timeout: 15_000 });
+    await autre.getByRole('button', { name: 'Historique' }).click();
+    await expect(autre.locator('.feuille.hs-carnet')).toBeVisible();
+  } finally {
+    await ailleurs.close();
+  }
+});

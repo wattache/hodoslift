@@ -259,14 +259,6 @@
 .sa.feuille .bas { display: flex; gap: 10px; margin-top: 16px; flex: none; }
 .sa.feuille .bas .bouton { flex: 1; }
 .sa.feuille .defile { flex: 1; overflow-y: auto; min-height: 0; overscroll-behavior: contain; }
-.sa .sem { display: grid; grid-template-columns: 48px 1fr; padding: 14px 0; border-top: 1px solid var(--hairline); align-items: start; }
-.sa .sem .s { font-weight: 600; font-size: 16px; color: var(--muted-foreground); line-height: 1.3; }
-.sa .sem .res { font-size: 15px; font-weight: 500; }
-.sa .sem .g { font-size: 15px; display: grid; grid-template-columns: 38px repeat(var(--n), 56px); row-gap: 4px; margin-top: 8px; align-items: baseline; }
-.sa .sem .g span { text-align: right; }
-.sa .sem .g .k { text-align: left; font-size: 12px; color: var(--faint); }
-.sa .sem .g .r { font-weight: 600; }
-.sa .sem .g .vide { visibility: hidden; }
 .sa .corps { margin-top: 4px; }
 .sa .pave { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .sa .pave .touche { width: auto; height: 48px; }
@@ -283,13 +275,6 @@
 .sa .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--surface-2); border-radius: 999px; padding: 4px; gap: 4px; margin-top: 10px; flex: none; }
 .sa .seg button { height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 999px; font-size: 15px; font-weight: 500; color: var(--muted-foreground); }
 .sa .seg button.ici { background: var(--surface-3); color: var(--foreground); font-weight: 600; box-shadow: 0 1px 3px oklch(0 0 0 / .35); }
-.sa .semaines { display: flex; flex-direction: column; gap: 2px; }
-.sa .semaines .w { display: grid; grid-template-columns: 1fr auto; align-items: center; min-height: 58px; padding: 6px 14px; border-radius: 14px; width: 100%; }
-.sa .semaines .w .t { font-size: 16px; font-weight: 600; }
-.sa .semaines .w .d { font-size: 13px; color: var(--muted-foreground); margin-top: 2px; }
-.sa .semaines .w .p { font-size: 14px; font-weight: 500; color: var(--muted-foreground); text-align: right; }
-.sa .semaines .w.ici { background: var(--gold-wash); }
-.sa .semaines .w.ici .t { color: var(--gold); }
 .sa .vide-etat { text-align: center; padding: 26px 12px 8px; }
 .sa .vide-etat svg { width: 32px; height: 32px; color: var(--faint); margin: 0 auto; }
 .sa .vide-etat p { font-size: 15px; color: var(--muted-foreground); margin-top: 10px; line-height: 1.5; }

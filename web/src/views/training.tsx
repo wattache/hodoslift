@@ -428,7 +428,6 @@ export function TrainingView() {
         onChoisirSemaine={(blockId, weekId) => macro?.id && editor.selection.select({ macroId: macro.id, blockId, weekId })}
         modes={canUseCoachMode ? { actuel: 'athlete', possibles: modesPossibles, choisir: m => setMode(m) } : null}
         shareContext={[blocLibelle(block), week.name || t('periodization.semaineN', { n: numeroDeLaSemaine })].filter(Boolean).join(' · ')}
-        shareBlock={blocLibelle(block)}
       />
     );
   }

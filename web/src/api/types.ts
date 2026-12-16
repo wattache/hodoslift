@@ -24,6 +24,7 @@ export type Me = components['schemas']['MoiLu'];
 export type Preferences = components['schemas']['Preferences'];
 export type PreferencesPatch = components['schemas']['PreferencesPatch'];
 export type RenduProgression = NonNullable<components['schemas']['Preferences']['progression']>;
+export type StyleHistorique = NonNullable<components['schemas']['Preferences']['styleHistorique']>;
 
 /** Les notifications push (28/09) : l'abonnement du navigateur, son retrait, la
  *  clé publique VAPID.

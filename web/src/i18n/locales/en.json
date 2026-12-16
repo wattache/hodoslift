@@ -2379,8 +2379,6 @@
     "statutEchec": "not saved",
     "statutEnCours": "saving…",
     "statutEnregistre": "saved",
-    "surCeBloc": "On this block, most recent first.",
-    "surCeBlocN": "On this block, most recent first · {{n}} weeks",
     "surDuree": "of {{duree}}",
     "tempo": "tempo {{tempo}}",
     "termine": "done",
@@ -2400,6 +2398,33 @@
     "uneNouvelleGene": "A new discomfort",
     "video": "Video",
     "vise": "target {{rpe}}",
-    "voirLaCourbe": "See the curve"
+    "voletHistorique": {
+      "chiffres": "Numbers",
+      "courbe": "Chart",
+      "cetteSemaine": "this week",
+      "series": "sets",
+      "ecart": "change",
+      "visePetit": "target",
+      "charge": "load",
+      "rpeRessenti": "felt RPE",
+      "rpeVise": "target RPE",
+      "courbeDecrite": "Load and RPE, week by week",
+      "gain_one": "{{kg}} kg in {{n}} week",
+      "gain_other": "{{kg}} kg in {{n}} weeks",
+      "memeCharge_one": "Same load for {{n}} week",
+      "memeCharge_other": "Same load for {{n}} weeks",
+      "rpeDeA": "RPE from {{de}} to {{a}}",
+      "rpeUn": "RPE {{rpe}}",
+      "viseCetteSemaine": "target {{rpe}} this week",
+      "style": "Style",
+      "styles": {
+        "neon": "Neon",
+        "editorial": "Editorial",
+        "carnet": "Notebook",
+        "aurore": "Aurora",
+        "noir_or": "Black & gold",
+        "synthwave": "Synthwave"
+      }
+    }
   }
 }

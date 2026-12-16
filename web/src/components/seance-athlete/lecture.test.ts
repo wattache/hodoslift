@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { ExerciseEditing, SessionEditing, WeekEditing } from '@/api/types';
 
 import {
-  bilanDeLaSeance, compteDeLaSeance, decalagePour, deltaLu, enMinutes, fenetreRPE, historiqueDeLaLigne,
+  bilanDeLaSeance, compteDeLaSeance, decalagePour, deltaLu, enMinutes, fenetreRPE, historiqueDuVolet,
   ligneRepliee, minuteurDeLaLigne, premiereANoter, prescriptionEnGros, seriesDeLaLigne, seriesFoisReps,
   touchesDeReps, touchesDuRepos, etatDuBloc,
 } from './lecture';
@@ -96,29 +96,31 @@ describe("l'écran de séance de l'athlète", () => {
     ]);
   });
 
-  it("l'historique : du plus récent au plus ancien, les kilos seulement s'ils varient", () => {
+  it("l'historique : du plus ancien à la semaine en cours, la charge la plus lourde, le RPE moyen", () => {
     const semaines = [
-      semaine(1, [ligne({ sets: '3', reps: '6', weight: '95', feltRPE: '7.5' })]),
-      semaine(2, [ligne({ weight: '97.5', feltRPEBySet: ['7.5', '8', '8.5'] })]),
-      semaine(3, [ligne({ weight: '100', feltRPEBySet: ['8', '9', '10'], weightDoneBySet: ['100', '102.5', '105'] })]),
-      semaine(4, [ligne({})]),
+      semaine(1, [ligne({ sets: '3', reps: '6', weight: '95', feltRPE: '7.5', aimedRPE: '7.5' })]),
+      semaine(2, [ligne({ weight: '97.5', feltRPEBySet: ['7.5', '8', '8.5'], aimedRPE: '8' })]),
+      semaine(3, [ligne({ weight: '100', feltRPEBySet: ['8', '8', '8.5', '8.5'], weightDoneBySet: ['100', '102.5', '105'] })]),
+      semaine(4, [ligne({ weight: '105', aimedRPE: '9' })]),
     ];
-    const h = historiqueDeLaLigne(semaines[3].sessions![0], 0, semaines, 4);
-    expect(h.map(s => s.label)).toEqual(['S3', 'S2', 'S1']);
-    expect(h[0]).toMatchObject({ volume: '3×5', charge: null, rangees: [{ kg: ['100', '102.5', '105'], rpe: ['8', '9', '10'] }] });
-    expect(h[1]).toMatchObject({ charge: '97.5 kg', rangees: [{ kg: null, rpe: ['7.5', '8', '8.5'] }] });
-    expect(h[2]).toMatchObject({ volume: '3×6', rangees: [{ kg: null, rpe: ['7.5'] }] });
+    const h = historiqueDuVolet(semaines[3].sessions![0], 0, semaines, 4);
+    expect(h.map(s => [s.label, s.volume, s.charge, s.chargeLue, s.rpe, s.vise, s.courante])).toEqual([
+      ['S1', '3×6', 95, '95', 7.5, 7.5, false],
+      ['S2', '3×5', 97.5, '97.5', 8, 8, false],
+      ['S3', '3×5', 105, '100–105', 8.3, 8.5, false],
+      ['S4', '3×5', 105, '105', null, 9, true],
+    ]);
+    expect(h[2].rpes).toEqual([8, 8, 8.5, 8.5]);
   });
 
-  it("l'historique se tait sur une semaine sans trace, et coupe six séries en rangées de quatre", () => {
+  it("l'historique se tait sur une semaine passée sans trace, et sans passé il n'y a rien", () => {
     const semaines = [
       semaine(1, [ligne({})]),
       semaine(2, [ligne({ sets: '6', feltRPEBySet: ['7', '7.5', '7.5', '8', '8', '8.5'] })]),
       semaine(3, [ligne({})]),
     ];
-    const h = historiqueDeLaLigne(semaines[2].sessions![0], 0, semaines, 3);
-    expect(h.map(s => s.label)).toEqual(['S2']);
-    expect(h[0].rangees.map(r => r.rpe.length)).toEqual([4, 2]);
+    expect(historiqueDuVolet(semaines[2].sessions![0], 0, semaines, 3).map(s => s.label)).toEqual(['S2', 'S3']);
+    expect(historiqueDuVolet(semaines[0].sessions![0], 0, semaines, 1)).toEqual([]);
   });
 
   it('le repos pris : le prescrit au milieu, la mesure du minuteur à sa place', () => {

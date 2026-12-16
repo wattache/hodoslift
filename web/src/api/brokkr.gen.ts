@@ -6332,6 +6332,8 @@ export interface components {
             langue?: ("fr" | "en" | "pl") | null;
             /** Nouvelleseance */
             nouvelleSeance?: boolean | null;
+            /** Stylehistorique */
+            styleHistorique?: ("neon" | "editorial" | "carnet" | "aurore" | "noir_or" | "synthwave") | null;
         };
         /**
          * PreferencesPatch
@@ -6344,6 +6346,8 @@ export interface components {
             langue?: ("fr" | "en" | "pl") | null;
             /** Nouvelleseance */
             nouvelleSeance?: boolean | null;
+            /** Stylehistorique */
+            styleHistorique?: ("neon" | "editorial" | "carnet" | "aurore" | "noir_or" | "synthwave") | null;
         };
         /**
          * PrincipeDeBase

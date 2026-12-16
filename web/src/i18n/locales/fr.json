@@ -2379,8 +2379,6 @@
     "statutEchec": "non enregistré",
     "statutEnCours": "enregistrement…",
     "statutEnregistre": "enregistré",
-    "surCeBloc": "Sur ce bloc, de la plus récente à la plus ancienne.",
-    "surCeBlocN": "Sur ce bloc, de la plus récente à la plus ancienne · {{n}} semaines",
     "surDuree": "sur {{duree}}",
     "tempo": "tempo {{tempo}}",
     "termine": "terminé",
@@ -2400,6 +2398,33 @@
     "uneNouvelleGene": "Une nouvelle gêne",
     "video": "Vidéo",
     "vise": "visé {{rpe}}",
-    "voirLaCourbe": "Voir la courbe"
+    "voletHistorique": {
+      "chiffres": "Chiffres",
+      "courbe": "Courbe",
+      "cetteSemaine": "cette semaine",
+      "series": "séries",
+      "ecart": "écart",
+      "visePetit": "visé",
+      "charge": "charge",
+      "rpeRessenti": "RPE ressenti",
+      "rpeVise": "RPE visé",
+      "courbeDecrite": "La charge et le RPE, semaine par semaine",
+      "gain_one": "{{kg}} kg en {{n}} semaine",
+      "gain_other": "{{kg}} kg en {{n}} semaines",
+      "memeCharge_one": "Même charge depuis {{n}} semaine",
+      "memeCharge_other": "Même charge depuis {{n}} semaines",
+      "rpeDeA": "RPE de {{de}} à {{a}}",
+      "rpeUn": "RPE {{rpe}}",
+      "viseCetteSemaine": "visé {{rpe}} cette semaine",
+      "style": "Style",
+      "styles": {
+        "neon": "Néon",
+        "editorial": "Éditorial",
+        "carnet": "Carnet",
+        "aurore": "Aurore",
+        "noir_or": "Noir & or",
+        "synthwave": "Synthwave"
+      }
+    }
   }
 }

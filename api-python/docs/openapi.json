@@ -21983,6 +21983,25 @@
               }
             ],
             "title": "Nouvelleseance"
+          },
+          "styleHistorique": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "neon",
+                  "editorial",
+                  "carnet",
+                  "aurore",
+                  "noir_or",
+                  "synthwave"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stylehistorique"
           }
         },
         "additionalProperties": false,
@@ -22033,6 +22052,25 @@
               }
             ],
             "title": "Nouvelleseance"
+          },
+          "styleHistorique": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "neon",
+                  "editorial",
+                  "carnet",
+                  "aurore",
+                  "noir_or",
+                  "synthwave"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stylehistorique"
           }
         },
         "additionalProperties": false,

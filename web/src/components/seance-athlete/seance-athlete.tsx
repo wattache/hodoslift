@@ -72,7 +72,6 @@ export interface SeanceAthleteProps {
   onChoisirSemaine: (blockId: string, weekId: string) => void;
   modes: { actuel: ModeDeLEcran; possibles: ModeDeLEcran[]; choisir: (m: ModeDeLEcran) => void } | null;
   shareContext: string;
-  shareBlock: string;
 }
 
 type VoletOuvert =
@@ -709,8 +708,7 @@ function VoletDeLaLigne(props: SeanceAthleteProps & {
   }
   if (volet.genre === 'historique') {
     return <VoletHistorique ouvert onFermer={onFermer} session={session} exerciseIndex={ei}
-                            blockWeeks={props.block.weeks ?? []} semaineCourante={props.week.weekNumber}
-                            shareBlock={props.shareBlock} />;
+                            blockWeeks={props.block.weeks ?? []} semaineCourante={props.week.weekNumber} />;
   }
   if (volet.genre !== 'valeur') return null;
   // Corriger un chiffre : la ligne entière, ou une série.

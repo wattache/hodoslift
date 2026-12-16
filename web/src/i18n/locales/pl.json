@@ -2546,8 +2546,6 @@
     "statutEchec": "nie zapisano",
     "statutEnCours": "zapisywanie…",
     "statutEnregistre": "zapisano",
-    "surCeBloc": "W tym bloku, od najnowszego.",
-    "surCeBlocN": "W tym bloku, od najnowszego · {{n}} tyg.",
     "surDuree": "z {{duree}}",
     "tempo": "tempo {{tempo}}",
     "termine": "zakończony",
@@ -2569,6 +2567,37 @@
     "uneNouvelleGene": "Nowy dyskomfort",
     "video": "Wideo",
     "vise": "cel {{rpe}}",
-    "voirLaCourbe": "Zobacz wykres"
+    "voletHistorique": {
+      "chiffres": "Liczby",
+      "courbe": "Wykres",
+      "cetteSemaine": "ten tydzień",
+      "series": "serie",
+      "ecart": "zmiana",
+      "visePetit": "cel",
+      "charge": "ciężar",
+      "rpeRessenti": "odczuwane RPE",
+      "rpeVise": "docelowe RPE",
+      "courbeDecrite": "Ciężar i RPE, tydzień po tygodniu",
+      "gain_one": "{{kg}} kg w {{n}} tydzień",
+      "gain_few": "{{kg}} kg w {{n}} tygodnie",
+      "gain_many": "{{kg}} kg w {{n}} tygodni",
+      "gain_other": "{{kg}} kg w {{n}} tygodnia",
+      "memeCharge_one": "Ten sam ciężar od {{n}} tygodnia",
+      "memeCharge_few": "Ten sam ciężar od {{n}} tygodni",
+      "memeCharge_many": "Ten sam ciężar od {{n}} tygodni",
+      "memeCharge_other": "Ten sam ciężar od {{n}} tygodnia",
+      "rpeDeA": "RPE od {{de}} do {{a}}",
+      "rpeUn": "RPE {{rpe}}",
+      "viseCetteSemaine": "cel {{rpe}} w tym tygodniu",
+      "style": "Styl",
+      "styles": {
+        "neon": "Neon",
+        "editorial": "Magazyn",
+        "carnet": "Notes",
+        "aurore": "Zorza",
+        "noir_or": "Czerń i złoto",
+        "synthwave": "Synthwave"
+      }
+    }
   }
 }

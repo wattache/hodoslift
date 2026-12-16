@@ -6,14 +6,15 @@ import type { ExerciseEditing, SessionEditing, WeekEditing } from '@/api/types';
 import { useChoixDuKine } from '@/components/kine/choix-du-kine';
 import { candidatesDe } from '@/components/kine/declarer-ou-noter';
 import { FigureDuCorps } from '@/components/kine/figure-du-corps';
-import { ExerciseProgression } from '@/components/training/exercise-progression';
 import { nomDesZones } from '@/lib/douleurs/libelles';
 import { basculer, intensitesParZone } from '@/lib/douleurs/selection';
+import { usePreferenceStyleHistorique } from '@/lib/preference-style-historique';
 import { parseSeconds } from '@/lib/time';
 import { afficherVariantes } from '@/lib/variantes';
 
 import { Calendrier } from './icones';
-import { couleurRPE, enMinutes, historiqueDeLaLigne, touchesDuRepos } from './lecture';
+import { BoutonStyle, Chiffres, ChoixDuStyle, Courbe, Lecture } from './historique';
+import { enMinutes, historiqueDuVolet, touchesDuRepos } from './lecture';
 import { Volet } from './volet';
 
 /* ── Gêne ─────────────────────────────────────────────────────────────────── */
@@ -235,59 +236,44 @@ export function VoletValeur({ ouvert, onFermer, titre, petit, touches, valeur, u
 
 /* ── Historique ──────────────────────────────────────────────────────────── */
 
-/** LE BLOC SEMAINE PAR SEMAINE, SÉRIE PAR SÉRIE — et seulement ici (« Volet
- *  seul », 15/12). La courbe est au bout. */
-export function VoletHistorique({ ouvert, onFermer, session, exerciseIndex, blockWeeks, semaineCourante, shareBlock }: {
+/** LE BLOC SEMAINE PAR SEMAINE — et seulement ici (« Volet seul », 15/12). Les
+ *  chiffres ou la courbe, dans le style que la personne choisit depuis le volet. */
+export function VoletHistorique({ ouvert, onFermer, session, exerciseIndex, blockWeeks, semaineCourante }: {
   ouvert: boolean; onFermer: () => void; session: SessionEditing; exerciseIndex: number;
-  blockWeeks: WeekEditing[]; semaineCourante: number; shareBlock: string;
+  blockWeeks: WeekEditing[]; semaineCourante: number;
 }) {
   const { t } = useTranslation();
-  const [courbe, setCourbe] = useState(false);
-  useEffect(() => { if (!ouvert) setCourbe(false); }, [ouvert]);
+  const [vue, setVue] = useState<'chiffres' | 'courbe'>('chiffres');
+  const [choix, setChoix] = useState(false);
+  const { style, choisir } = usePreferenceStyleHistorique();
+  useEffect(() => { if (!ouvert) setChoix(false); }, [ouvert]);
   const ligne = session.exercises[exerciseIndex];
-  const semaines = ouvert ? historiqueDeLaLigne(session, exerciseIndex, blockWeeks, semaineCourante) : [];
-  const longue = semaines.length > 4 || courbe;
+  const semaines = ouvert ? historiqueDuVolet(session, exerciseIndex, blockWeeks, semaineCourante) : [];
   return (
-    <Volet ouvert={ouvert} onFermer={onFermer} haute={longue} titre={ligne?.name ?? ''}
-           petit={afficherVariantes(ligne?.variant) || undefined}
-           decrit={courbe || !semaines.length ? undefined
-             : semaines.length > 4 ? t('seanceAthlete.surCeBlocN', { n: semaines.length }) : t('seanceAthlete.surCeBloc')}>
-      {courbe ? (
-        <div className="defile" style={{ paddingTop: 12 }}>
-          <ExerciseProgression session={session} exerciseIndex={exerciseIndex} blockWeeks={blockWeeks} shareBlock={shareBlock} />
-        </div>
-      ) : semaines.length === 0 ? (
+    <Volet ouvert={ouvert} onFermer={onFermer} haute={semaines.length > 0} titre={ligne?.name ?? ''}
+           petit={afficherVariantes(ligne?.variant) || undefined} classe={`hs hs-${style}`}
+           action={semaines.length > 0 && <BoutonStyle ouvert={choix} onBasculer={() => setChoix(o => !o)} />}>
+      {semaines.length === 0 ? (
         <div className="vide-etat">
           <Calendrier />
           <p><b>{t('seanceAthlete.premiereFois')}</b><br />{t('seanceAthlete.chaqueSemaineNotee')}</p>
         </div>
       ) : (
         <>
-          <div className={longue ? 'defile' : undefined}>
-            {semaines.map(s => (
-              <div className="sem" key={s.label}>
-                <span className="s">{s.label}</span>
-                <div>
-                  <div className="res">{s.charge ? `${s.volume} · ${s.charge}` : s.volume}</div>
-                  {s.rangees.map((r, i) => {
-                    const n = s.rangees.length > 1 ? 4 : Math.max(r.rpe.length, r.kg?.length ?? 0, 1);
-                    const vides = (l: string[]) => Array.from({ length: n - l.length }, (_, j) => <span key={`v${j}`} className="vide">·</span>);
-                    return (
-                      <div key={i} className="g" style={{ '--n': n, rowGap: s.rangees.length > 1 ? 3 : undefined } as React.CSSProperties}>
-                        {r.kg && (<><span className="k">kg</span>{r.kg.map((v, j) => <span key={j}>{v}</span>)}{vides(r.kg)}</>)}
-                        {r.rpe.length > 0 && (
-                          <><span className="k">RPE</span>
-                            {r.rpe.map((v, j) => <span key={j} className={`r ${couleurRPE(v) ?? ''}`}>{v || '·'}</span>)}{vides(r.rpe)}</>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
+          {choix && <ChoixDuStyle style={style} onChoisir={choisir} />}
+          <div className="hs-seg" role="tablist">
+            {(['chiffres', 'courbe'] as const).map(v => (
+              <button key={v} type="button" role="tab" aria-selected={vue === v} className={vue === v ? 'ici' : undefined}
+                      onClick={() => setVue(v)}>{t(`seanceAthlete.voletHistorique.${v}`)}</button>
             ))}
           </div>
-          <div className="pied">
-            <button type="button" className="lien" onClick={() => setCourbe(true)}>{t('seanceAthlete.voirLaCourbe')}</button>
+          <div className="defile hs-corps">
+            {vue === 'chiffres' ? <Chiffres semaines={semaines} style={style} /> : (
+              <>
+                <Courbe semaines={semaines} style={style} />
+                <Lecture semaines={semaines} />
+              </>
+            )}
           </div>
         </>
       )}
