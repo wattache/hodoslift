@@ -1,0 +1,388 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Historique d’un exercice — volet</title><style>@font-face { font-family: "Barlow"; font-weight: 400; src: url("../../../node_modules/@fontsource/barlow/files/barlow-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 500; src: url("../../../node_modules/@fontsource/barlow/files/barlow-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 600; src: url("../../../node_modules/@fontsource/barlow/files/barlow-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url("../../../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; src: url("../../../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2") format("woff2"); }
+:root {
+  --background: oklch(0.165 0.008 265);
+  --surface: oklch(0.205 0.009 265);
+  --surface-2: oklch(0.245 0.010 265);
+  --surface-3: oklch(0.285 0.011 265);
+  --foreground: oklch(0.965 0.004 265);
+  --muted-foreground: oklch(0.755 0.012 265);
+  --faint: oklch(0.62 0.012 265);
+  --hairline: oklch(1 0 0 / 0.07);
+  --border: oklch(1 0 0 / 0.10);
+  --destructive: oklch(0.68 0.19 25);
+  --gold: oklch(0.80 0.13 82);
+  --gold-ink: oklch(0.22 0.03 82);
+  --gold-wash: oklch(0.80 0.13 82 / 0.14);
+  --success: oklch(0.76 0.15 155);
+  --warning: oklch(0.80 0.14 70);
+  --bleu: oklch(0.76 0.11 240);
+  --bleu-wash: oklch(0.76 0.11 240 / 0.14);
+  --sans: "Barlow", system-ui, sans-serif;
+  --display: "Barlow Condensed", "Barlow", sans-serif;
+  --mono: "Barlow", system-ui, sans-serif;
+  --ombre: 0 10px 30px -8px oklch(0 0 0 / 0.55), 0 2px 6px oklch(0 0 0 / 0.25);
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: oklch(0.11 0.006 265); color: var(--foreground); font-family: var(--sans); padding: 40px; width: max-content;
+  font-feature-settings: "tnum"; -webkit-font-smoothing: antialiased; }
+h1 { font-family: var(--display); font-weight: 700; font-size: 34px; letter-spacing: .005em; text-transform: uppercase; }
+.sous { color: var(--muted-foreground); font-size: 16px; margin: 6px 0 32px; max-width: 900px; line-height: 1.5; }
+.planche { display: flex; gap: 36px; align-items: flex-start; }
+.cas { width: 375px; }
+.cas > .titre { font-family: var(--sans); font-weight: 600; font-size: 18px; letter-spacing: -.005em; }
+.cas > .legende { font-size: 14px; line-height: 1.5; color: var(--muted-foreground); margin: 6px 0 16px; height: 84px; }
+svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.mono { font-variant-numeric: tabular-nums; }
+.muet { color: var(--muted-foreground); } .or { color: var(--gold); }
+.vert { color: var(--success); } .orange { color: var(--warning); } .rouge { color: var(--destructive); }
+
+/* ── Le téléphone ─────────────────────────────────────────────────────────── */
+.tel { width: 375px; height: 812px; background: var(--background); border-radius: 44px; overflow: hidden; display: flex; flex-direction: column; position: relative;
+  box-shadow: 0 0 0 1px var(--border), 0 30px 60px -20px oklch(0 0 0 / .6); }
+.haut { padding: 22px 20px 0; }
+.haut .l1 { display: flex; align-items: center; gap: 10px; }
+.haut h2 { font-family: var(--display); font-weight: 700; font-size: 32px; letter-spacing: .005em; text-transform: uppercase; line-height: 1; }
+.haut .compte { font-size: 15px; font-weight: 600; color: var(--muted-foreground); margin-left: auto; background: var(--surface); border-radius: 999px; height: 30px; padding: 0 12px; display: inline-flex; align-items: center; }
+.haut .compte b { color: var(--foreground); font-weight: 600; }
+.haut .ou { display: flex; align-items: center; gap: 4px; font-size: 14px; color: var(--muted-foreground); margin-top: 8px; height: 22px; }
+.haut .ou svg { width: 15px; height: 15px; }
+.avance { height: 3px; background: var(--surface-2); margin-top: 10px; border-radius: 2px; } .avance i { display: block; height: 3px; background: var(--gold); border-radius: 2px; }
+.seances { display: flex; align-items: center; gap: 4px; padding: 14px 14px 12px; overflow: hidden; }
+.seances span { font-family: var(--sans); font-weight: 500; font-size: 14px; color: var(--muted-foreground); height: 36px; padding: 0 10px; border-radius: 999px; background: var(--surface); display: flex; align-items: center; gap: 6px; white-space: nowrap; flex: none; }
+.seances span.ici { color: var(--gold-ink); background: var(--gold); font-weight: 600; }
+.seances span small { font-size: 11.5px; font-weight: 500; opacity: 1; color: var(--faint); }
+.seances span.ici small { color: var(--gold-ink); }
+.seances .forme { margin-left: auto; background: transparent !important; padding: 0 4px !important; font-size: 13px !important; }
+.seances .forme b { color: var(--success); font-weight: 600; margin-left: 3px; }
+
+.formeq { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 2px 16px 14px 20px; }
+.formeq .q { font-size: 15px; font-weight: 500; flex: 1 0 100%; margin-bottom: 2px; }
+.formeq .touche { flex: 1; }
+.touche { font-size: 16px; font-weight: 600; width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: var(--surface-2); }
+
+/* ── La liste ─────────────────────────────────────────────────────────────── */
+.liste { flex: 1; overflow: hidden; padding-bottom: 8px; }
+.ex { display: grid; grid-template-columns: 24px 1fr auto; column-gap: 10px; align-items: center; padding: 11px 20px; min-height: 60px; position: relative; }
+.ex::after { content: ""; position: absolute; left: 54px; right: 20px; bottom: 0; height: 1px; background: var(--hairline); }
+.ex .rang { font-size: 13px; font-weight: 500; color: var(--faint); align-self: start; padding-top: 3px; }
+.ex .nom { font-family: var(--sans); font-weight: 600; font-size: 17px; letter-spacing: -.01em; line-height: 1.2; display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; }
+.ex .nom small { font-family: var(--display); font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+.ex .nom .cible { color: var(--gold); display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 600; }
+.ex .nom .cible svg { width: 13px; height: 13px; }
+.ex .presc { font-size: 14.5px; color: var(--muted-foreground); margin-top: 4px; }
+.ex .presc b { color: var(--gold); font-weight: 600; }
+.ex .etat { font-size: 13px; color: var(--muted-foreground); text-align: right; }
+.ex .etat.fait { font-size: 17px; font-weight: 600; min-width: 42px; height: 34px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; padding: 0 8px; }
+.ex .etat.vert { color: var(--success); background: oklch(0.76 0.15 155 / .14); }
+.ex .etat.orange { color: var(--warning); background: oklch(0.80 0.14 70 / .14); }
+.ex .etat.rouge { color: var(--destructive); background: oklch(0.68 0.19 25 / .15); }
+.groupe { display: flex; align-items: baseline; gap: 10px; padding: 18px 20px 4px 54px; font-family: var(--display); font-weight: 700; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
+.groupe small { font-family: var(--sans); font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--muted-foreground); }
+.ex.dans::before { content: ""; position: absolute; left: 31px; top: 10px; bottom: 10px; width: 2px; border-radius: 2px; background: oklch(0.80 0.13 82 / .45); }
+
+/* ── L'exercice ouvert : une surface levée, le reste de la liste derrière. ── */
+.ouvert { background: var(--surface); border-radius: 22px; margin: 4px 10px 10px; padding-bottom: 12px; box-shadow: var(--ombre), inset 0 0 0 1px var(--hairline); }
+.ouvert .ex { padding: 16px 12px 4px 10px; min-height: 0; }
+.ouvert .ex::after { display: none; }
+.ouvert .ex .etat svg { width: 20px; height: 20px; color: var(--muted-foreground); }
+.ouvert .groupe { padding-left: 44px; }
+.ouvert .ex.dans::before { left: 21px; }
+.auj { padding: 6px 16px 2px 44px; }
+.auj .gros { font-family: var(--sans); font-size: 38px; font-weight: 600; letter-spacing: -.025em; display: flex; align-items: baseline; gap: 8px; line-height: 1.05; flex-wrap: wrap; }
+.auj .gros .x { font-size: 20px; color: var(--faint); font-weight: 500; letter-spacing: 0; }
+.auj .gros .val { text-decoration: underline dotted oklch(1 0 0 / .28); text-decoration-thickness: 2px; text-underline-offset: 7px; }
+.auj .gros .kg { color: var(--gold); }
+.auj .gros .u { font-size: 18px; color: var(--muted-foreground); font-weight: 500; margin-left: -5px; letter-spacing: 0; }
+.auj .prevu { font-size: 14px; color: var(--muted-foreground); margin-top: 6px; }
+.auj .sousl { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 14px; color: var(--muted-foreground); margin-top: 14px; min-height: 38px; }
+.auj .sousl > span:not(.repos):not(.histo):not(.lancer) { padding-left: 4px; }
+.auj .sousl .repos, .auj .sousl .histo { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 0 14px; height: 38px; font-size: 14px; font-weight: 600; }
+.auj .sousl .repos { color: var(--bleu); background: var(--bleu-wash); }
+.auj .sousl .repos svg { width: 15px; height: 15px; }
+.auj .sousl .histo { color: var(--foreground); background: var(--surface-2); padding-right: 10px; }
+.auj .sousl .histo svg { width: 15px; height: 15px; color: var(--muted-foreground); }
+.rpe { padding: 18px 16px 0 44px; }
+.rpe .tete { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+.rpe .tete .lab { font-family: var(--sans); font-weight: 600; font-size: 15px; color: var(--foreground); }
+.rpe .tete .vise { font-size: 14px; color: var(--muted-foreground); }
+.rpe .tete .lien { margin-left: auto; }
+.lien { font-size: 14px; font-weight: 500; color: var(--gold); }
+.clavier { display: flex; gap: 5px; margin-left: -34px; }
+.clavier .touche { width: auto; height: 50px; flex: 1; font-size: 16px; }
+.clavier .touche.bord { flex: none; width: 22px; background: transparent; color: var(--faint); }
+.clavier .touche.bord svg { width: 15px; height: 15px; }
+.clavier .touche.visee { box-shadow: inset 0 0 0 2px oklch(0.80 0.13 82 / .8); color: var(--gold); }
+.clavier .touche.choisie { background: var(--gold); color: var(--gold-ink); }
+.plus { display: flex; gap: 8px; padding: 16px 16px 2px 44px; align-items: center; flex-wrap: wrap; }
+.plus .lien { color: var(--muted-foreground); display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 999px; background: var(--surface-2); font-size: 14px; font-weight: 500; }
+.plus .lien i { width: 7px; height: 7px; border-radius: 50%; background: var(--warning); display: inline-block; }
+
+/* ── Série par série ─────────────────────────────────────────────────────── */
+.series { padding: 4px 16px 0 44px; }
+.series .s { display: grid; grid-template-columns: 22px 56px 84px 1fr; align-items: center; height: 46px; font-size: 18px; font-weight: 500; border-top: 1px solid var(--hairline); }
+.series .s:first-child { border-top: 0; }
+.series .s > span { text-align: right; }
+.series .s > .n { text-align: left; font-size: 13px; color: var(--faint); }
+.series .s .r { font-weight: 600; }
+.series .s .att { font-size: 13px; color: var(--muted-foreground); font-weight: 500; }
+.series .en-tete { height: 26px; font-size: 12px; font-weight: 500; color: var(--faint); border-top: 0; }
+.series .active { padding: 4px 0 10px; }
+
+.repos-barre { margin: 0 10px 8px; border-radius: 18px; background: var(--surface-2); padding: 0 8px 0 18px; height: 60px; display: flex; align-items: center; gap: 12px; position: relative; overflow: hidden; box-shadow: var(--ombre); flex: none; }
+.repos-barre::before { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: var(--fait); background: var(--bleu); }
+.repos-barre .lab { font-size: 13px; font-weight: 600; color: var(--muted-foreground); }
+.repos-barre .t { font-size: 28px; font-weight: 600; color: var(--bleu); letter-spacing: -.02em; }
+.repos-barre .sur { font-size: 13px; color: var(--muted-foreground); }
+.repos-barre .b { font-size: 14px; font-weight: 600; background: var(--surface-3); border-radius: 999px; height: 44px; min-width: 44px; padding: 0 14px; display: flex; align-items: center; justify-content: center; }
+.repos-barre .b:first-of-type { margin-left: auto; }
+.repos-barre .b svg { width: 16px; height: 16px; }
+
+.nav { display: grid; grid-template-columns: repeat(5, 1fr); height: 74px; padding-bottom: 12px; flex: none; background: oklch(0.145 0.008 265); box-shadow: 0 -1px 0 var(--hairline); }
+.nav span { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11.5px; font-weight: 500; color: var(--faint); }
+.nav span.ici { color: var(--gold); }
+.nav svg { width: 22px; height: 22px; }
+
+.fin { padding: 14px 20px 0; }
+.fin h3 { font-family: var(--display); font-weight: 700; font-size: 26px; text-transform: uppercase; letter-spacing: .005em; }
+.fin .bilan { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; row-gap: 8px; margin-top: 12px; font-size: 15px; }
+.fin .bilan .k { color: var(--muted-foreground); }
+.fin .bilan .val { text-align: right; font-weight: 500; }
+.fin .actions { display: flex; gap: 10px; margin-top: 18px; }
+.bouton { height: 52px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 16px; padding: 0 18px; background: var(--surface-2); }
+.bouton.principal { background: var(--gold); color: var(--gold-ink); flex: 1; }
+
+/* ── Volets ──────────────────────────────────────────────────────────────── */
+.ouvert .auj { padding-top: 6px; }
+.series .s .ecart { color: var(--gold); }
+.voile { position: absolute; inset: 0; background: oklch(0.07 0.005 265 / .62);  }
+.feuille { position: absolute; left: 0; right: 0; bottom: 0; background: var(--surface); border-radius: 28px 28px 0 0; padding: 10px 20px 26px; box-shadow: 0 -20px 50px -10px oklch(0 0 0 / .6), inset 0 1px 0 var(--hairline); }
+.feuille .poignee { width: 40px; height: 5px; border-radius: 3px; background: var(--surface-3); margin: 0 auto 12px; }
+.feuille .tete { display: flex; align-items: center; gap: 8px; }
+.feuille h3 { font-family: var(--sans); font-weight: 600; font-size: 21px; letter-spacing: -.015em; }
+.feuille .tete small { font-family: var(--display); font-size: 12px; font-weight: 600; letter-spacing: .08em; color: var(--faint); text-transform: uppercase; }
+.feuille .fermer { margin-left: auto; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; background: var(--surface-2); border-radius: 999px; }
+.feuille .fermer svg { width: 15px; height: 15px; }
+.feuille .soustitre { font-size: 14px; color: var(--muted-foreground); margin: 2px 0 10px; line-height: 1.45; }
+.sem { display: grid; grid-template-columns: 48px 1fr; padding: 14px 0; border-top: 1px solid var(--hairline); align-items: start; }
+.sem .s { font-family: var(--sans); font-weight: 600; font-size: 16px; color: var(--muted-foreground); line-height: 1.3; }
+.sem .res { font-size: 15px; font-weight: 500; }
+.sem .g { font-size: 15px; display: grid; grid-template-columns: 38px repeat(var(--n), 56px); row-gap: 4px; margin-top: 8px; align-items: baseline; }
+.sem .g span { text-align: right; }
+.sem .g .k { text-align: left; font-size: 12px; color: var(--faint); }
+.sem .g .r { font-weight: 600; }
+.feuille .pied { border-top: 1px solid var(--hairline); padding-top: 16px; }
+
+.planche { flex-wrap: wrap; row-gap: 56px; width: 2480px; }
+.haut .statut { margin-left: auto; align-self: center; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 5px; }
+.haut .statut + .compte { margin-left: 10px; }
+.haut .statut svg { width: 14px; height: 14px; }
+.statut.ok { color: var(--muted-foreground); } .statut.ok svg { color: var(--success); }
+.statut.attente { color: var(--warning); }
+.statut.echec { color: var(--destructive); font-weight: 600; }
+.fmt { font-size: 12.5px; font-weight: 600; color: var(--bleu); background: var(--bleu-wash); border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
+.fmt.or { color: var(--gold); background: var(--gold-wash); }
+.ex .presc .fmt { margin-right: 4px; }
+.ex .presc .bleu, .bleu { color: var(--bleu); }
+.auj .prevu .or { color: var(--gold); font-weight: 600; }
+.auj .sousl .lancer { display: inline-flex; align-items: center; gap: 6px; color: oklch(0.2 0.04 240); background: var(--bleu); border-radius: 999px; padding: 0 16px; height: 38px; font-weight: 600; font-size: 14px; }
+.auj .sousl .lancer svg { width: 13px; height: 13px; fill: currentColor; stroke: none; }
+.groupe .temps { color: var(--bleu); font-weight: 600; }
+.groupe.bleu { color: var(--bleu); }
+.ex .min { font-size: 12px; font-weight: 600; color: var(--bleu); margin-bottom: 2px; }
+.tours { display: flex; align-items: center; gap: 8px; padding: 6px 16px 8px 44px; }
+.tours .lab { font-size: 15px; font-weight: 600; margin-right: auto; }
+.tours .touche { width: 48px; border-radius: 999px; font-size: 20px; font-weight: 500; }
+.tours .n { font-size: 30px; font-weight: 600; width: 46px; text-align: center; letter-spacing: -.02em; }
+.feuille.haute { top: 64px; display: flex; flex-direction: column; }
+.feuille .q { font-size: 14px; font-weight: 600; color: var(--muted-foreground); margin: 18px 0 10px; }
+.corps { display: flex; justify-content: center; gap: 40px; background: var(--surface-2); border-radius: 18px; padding: 14px 0 10px; }
+.corps svg { width: 70px; height: 142px; color: var(--faint); stroke-width: 1.4; }
+.corps .zone { fill: oklch(0.80 0.13 82 / .5); stroke: var(--gold); }
+.corps .leg { font-size: 12px; color: var(--muted-foreground); text-align: center; margin-top: 4px; }
+.pave { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.pave .touche { width: auto; height: 48px; }
+.pave .touche.choisie { background: var(--gold); color: var(--gold-ink); }
+.choix { display: flex; flex-direction: column; gap: 6px; }
+.choix .c { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px; background: var(--surface-2); border-radius: 14px; font-size: 15px; font-weight: 500; }
+.choix .c.oui { box-shadow: inset 0 0 0 1.5px oklch(0.80 0.13 82 / .8); }
+.choix .c .rond { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--faint); flex: none; }
+.choix .c.oui .rond { box-shadow: inset 0 0 0 5.5px var(--gold); }
+.choix .c small { margin-left: auto; font-size: 13px; font-weight: 400; color: var(--muted-foreground); }
+.champ { border-radius: 16px; background: var(--surface-2); padding: 14px 16px; font-size: 16px; min-height: 104px; line-height: 1.45; }
+.champ .curseur { display: inline-block; width: 2px; height: 19px; background: var(--gold); vertical-align: -4px; border-radius: 1px; }
+.feuille .bas { display: flex; gap: 10px; margin-top: 16px; }
+.feuille .bas .bouton { flex: 1; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--surface-2); border-radius: 999px; padding: 4px; gap: 4px; }
+.seg span { height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 999px; font-size: 15px; font-weight: 500; color: var(--muted-foreground); }
+.seg span.ici { background: var(--surface-3); color: var(--foreground); font-weight: 600; box-shadow: 0 1px 3px oklch(0 0 0 / .35); }
+.semaines { display: flex; flex-direction: column; gap: 2px; }
+.semaines .w { display: grid; grid-template-columns: 1fr auto; align-items: center; min-height: 58px; padding: 6px 14px; border-radius: 14px; }
+.semaines .w .t { font-size: 16px; font-weight: 600; }
+.semaines .w .d { font-size: 13px; color: var(--muted-foreground); margin-top: 2px; }
+.semaines .w .p { font-size: 14px; font-weight: 500; color: var(--muted-foreground); text-align: right; }
+.semaines .w.ici { background: var(--gold-wash); }
+.semaines .w.ici .t { color: var(--gold); }
+.feuille .defile { flex: 1; overflow: hidden; position: relative; }
+.feuille .defile::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 64px; background: linear-gradient(transparent, var(--surface)); }
+.barre-defil { position: absolute; right: 5px; top: 150px; width: 3px; height: 70px; border-radius: 2px; background: var(--surface-3); }
+.sem .g.deux { grid-template-columns: 38px repeat(4, 56px); }
+.sem .g .vide { visibility: hidden; }
+.vide-etat { text-align: center; padding: 26px 12px 8px; }
+.vide-etat svg { width: 32px; height: 32px; color: var(--faint); }
+.vide-etat p { font-size: 15px; color: var(--muted-foreground); margin-top: 10px; line-height: 1.5; }
+.vide-etat p b { color: var(--foreground); font-weight: 600; }
+.os { background: var(--surface-2); border-radius: 8px; }
+.squel .ex { min-height: 64px; }
+.erreur-ligne { display: flex; align-items: center; gap: 8px; margin: 4px 10px 0 10px; padding: 0 6px 0 14px; height: 48px; border-radius: 14px; background: oklch(0.68 0.19 25 / .13); font-size: 14px; font-weight: 500; color: oklch(0.80 0.12 25); }
+.erreur-ligne svg { width: 16px; height: 16px; flex: none; }
+.erreur-ligne .lien { margin-left: auto; color: var(--foreground); background: oklch(0.68 0.19 25 / .3); height: 36px; padding: 0 14px; border-radius: 999px; display: inline-flex; align-items: center; font-weight: 600; }
+.ex .etat.attente { color: var(--warning); background: oklch(0.80 0.14 70 / .14); }
+.ex .etat.echec { color: var(--destructive); background: oklch(0.68 0.19 25 / .15); }
+.ex .etat.attente, .ex .etat.echec { font-size: 17px; font-weight: 600; height: 34px; border-radius: 11px; padding: 0 9px; display: inline-flex; align-items: center; gap: 4px; }
+.ex .etat.attente svg, .ex .etat.echec svg { width: 14px; height: 14px; }
+.note-plan { font-size: 14px; line-height: 1.5; color: var(--muted-foreground); background: oklch(0.15 0.006 265); border-radius: 14px; padding: 12px 14px; margin-top: 14px; }
+.note-plan b { color: var(--foreground); font-weight: 600; }
+
+.cas .titre .etiq { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; margin-left: 8px; vertical-align: 2px; }
+.etiq.auj { background: var(--surface-2); color: var(--muted-foreground); }
+.etiq.prop { background: oklch(0.80 0.13 85 / .16); color: var(--gold, oklch(0.80 0.13 85)); }
+.feuille .seg { margin: 4px 0 14px; }
+.feuille .seg.petit { width: 150px; margin: 0 0 12px auto; }
+.feuille .seg.petit span { height: 30px; font-size: 13px; }
+.grille { display: grid; grid-template-columns: 54px repeat(6, minmax(0, 1fr)); row-gap: 12px; align-items: baseline; }
+.grille > span { min-width: 0; width: auto; padding: 0; background: none; font-family: var(--mono); font-size: 13px; text-align: center; font-variant-numeric: tabular-nums; }
+.grille .k { text-align: left; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
+.grille .t { font-size: 11px; color: var(--muted-foreground); }
+.grille .t.ici { color: var(--gold, oklch(0.80 0.13 85)); font-weight: 600; }
+.grille .fort { font-weight: 600; font-size: 14.5px; }
+.grille .or { color: var(--gold, oklch(0.80 0.13 85)); }
+.grille .cv { color: oklch(0.75 0.15 150); } .grille .co { color: oklch(0.78 0.15 65); } .grille .cr { color: oklch(0.68 0.19 25); }
+.grille .plus { color: oklch(0.75 0.15 150); } .grille .gris { color: var(--faint); }
+.carte-prog { background: var(--surface-2); border-radius: 18px; padding: 14px 14px 16px; }
+.carte-prog .entete { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.carte-prog .entete b { font-size: 15px; } .carte-prog .entete .seg { margin: 0 0 0 auto; }
+.courbe { width: 100%; height: auto; display: block; }
+.courbe text { font-family: var(--mono); font-size: 10.5px; fill: var(--muted-foreground); }
+.courbe .rv { fill: oklch(0.75 0.15 150); } .courbe .ro { fill: oklch(0.78 0.15 65); } .courbe .rr { fill: oklch(0.68 0.19 25); }
+.courbe .lab { font-size: 12px; fill: var(--foreground); font-weight: 600; }
+.lecture { font-size: 15px; line-height: 1.5; margin: 14px 0 4px; }
+.lecture b { color: var(--gold, oklch(0.80 0.13 85)); font-weight: 600; }
+.lecture span { color: var(--muted-foreground); }
+.prevu-sem { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 14px; border-radius: 14px; background: oklch(0.80 0.13 85 / .08); box-shadow: inset 0 0 0 1px oklch(0.80 0.13 85 / .25); margin-bottom: 6px; font-size: 14px; }
+.prevu-sem .s { font-family: var(--mono); font-size: 12px; color: var(--gold, oklch(0.80 0.13 85)); font-weight: 600; }
+
+.dv { width: 100%; height: auto; display: block; overflow: visible; }
+.dv text { font-family: var(--sans); stroke: none; font-variant-numeric: tabular-nums; }
+.dv .grid { stroke-width: 1; }
+.dv .vol { font-size: 11.5px; fill: var(--muted-foreground); }
+.dv .vol.neuf { fill: var(--foreground); font-weight: 600; }
+.dv .fmt { font-size: 10px; fill: oklch(0.72 0.12 240); letter-spacing: .04em; }
+.dv .grid { stroke: oklch(1 0 0 / .06); }
+.dv .ax { font-size: 10px; fill: var(--faint); }
+.dv .titre-g { font-family: var(--sans); font-size: 12px; font-weight: 600; fill: var(--muted-foreground); letter-spacing: .02em; }
+.dv .val { font-size: 12px; font-weight: 600; fill: var(--foreground); }
+.dv .val.prevu { fill: var(--muted-foreground); font-weight: 500; }
+.dv .sem { font-size: 11px; fill: var(--muted-foreground); }
+.dv .sem.ici { fill: oklch(0.80 0.13 85); font-weight: 600; }
+.dv .colonne-ici { fill: oklch(0.80 0.13 85 / .05); stroke: oklch(0.80 0.13 85 / .22); }
+.generique { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 12px; }
+.generique span { font-family: var(--mono); font-size: 11.5px; padding: 4px 9px; border-radius: 999px; background: var(--surface-2); color: var(--muted-foreground); }
+.generique span.fmt { color: oklch(0.72 0.12 240); }
+.legende-dv { display: flex; gap: 14px; font-size: 12px; color: var(--muted-foreground); margin: 6px 0 0; }
+.legende-dv i { display: inline-block; width: 16px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 6px; }
+
+.neon { margin: 0 -8px; padding: 14px 10px 8px; border-radius: 20px;
+  background: radial-gradient(120% 80% at 50% 0%, oklch(0.20 0.03 265) 0%, #0b0c10 70%);
+  box-shadow: inset 0 0 0 1px oklch(1 0 0 / .06); }
+.dvn { width: 100%; height: auto; display: block; overflow: visible; stroke: none; }
+.dvn text { font-family: var(--sans); stroke: none; font-variant-numeric: tabular-nums; }
+.dvn .gr { stroke: oklch(1 0 0 / .07); stroke-width: 1; stroke-dasharray: 1 5; }
+.dvn .axg { font-size: 10px; fill: oklch(0.86 0.16 85); fill-opacity: .7; }
+.dvn .axd { font-size: 10px; fill: oklch(0.84 0.14 205); fill-opacity: .7; }
+.dvn .tit { font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; fill-opacity: 1; font-weight: 600; }
+.dvn .v { font-size: 12px; font-weight: 600; fill: #f4f5f8; }
+.dvn .v.cy { fill: oklch(0.93 0.07 205); }
+.dvn .v.prevu { fill: oklch(1 0 0 / .55); font-weight: 500; }
+.dvn .vol { font-size: 11px; fill: oklch(1 0 0 / .45); }
+.dvn .vol.neuf { fill: #fff; font-weight: 600; }
+.dvn .fmt { font-size: 9.5px; letter-spacing: .1em; fill: oklch(0.80 0.14 300); }
+.dvn .sem { font-size: 11px; fill: oklch(1 0 0 / .5); }
+.dvn .sem.ici { fill: #fff; font-weight: 600; }
+.leg-neon { display: flex; gap: 14px; justify-content: center; font-size: 11.5px; color: oklch(1 0 0 / .72); margin-bottom: 10px; }
+.leg-neon i { display: inline-block; width: 14px; height: 2px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+.leg-neon i.pt { height: 0; border-top: 2px dotted; background: none; }
+
+.chn { padding: 6px 12px 12px; }
+.chn .cette { display: flex; align-items: baseline; gap: 8px; padding: 12px 2px; border-bottom: 1px solid oklch(1 0 0 / .08); }
+.chn .cette .ns { font-weight: 700; color: #fff; font-size: 14px; }
+.chn .cette .nq { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: oklch(1 0 0 / .5); }
+.chn .cette .npr { margin-left: auto; font-size: 13px; color: oklch(1 0 0 / .7); font-variant-numeric: tabular-nums; }
+.chn .ln { display: grid; grid-template-columns: 22px 28px 60px 28px 1fr 22px; align-items: baseline; gap: 4px; padding: 13px 2px; border-bottom: 1px solid oklch(1 0 0 / .05); font-variant-numeric: tabular-nums; }
+.chn .ln .ns { font-size: 12px; color: oklch(1 0 0 / .5); }
+.chn .ln .nvl { font-size: 12px; color: oklch(1 0 0 / .55); }
+.chn .ln .nkg { font-size: 16px; font-weight: 600; color: oklch(0.86 0.16 85); text-shadow: 0 0 10px oklch(0.86 0.16 85 / .55); text-align: right; }
+.chn .ln .nkg small { font-size: 10px; font-weight: 500; margin-left: 2px; opacity: .7; text-shadow: none; }
+.chn .ln .nec { font-size: 11px; color: oklch(0.86 0.16 85); opacity: .65; }
+.chn .ln .nrs { display: flex; justify-content: flex-end; gap: 9px; }
+.chn .ln .nr { font-size: 14px; color: oklch(0.93 0.07 205); min-width: 22px; text-align: right; padding: 0; background: none; width: auto; height: auto; display: inline; box-shadow: none; }
+.chn .ln .nr.nh { color: #fff; font-weight: 700; text-shadow: 0 0 8px oklch(0.84 0.14 205 / .7); }
+.chn .ln .nvs { font-size: 11px; color: oklch(0.84 0.14 205 / .55); text-align: right; }
+.pied-chn { display: flex; gap: 14px; justify-content: center; font-size: 11px; color: oklch(1 0 0 / .6); padding-top: 12px; }
+.pied-chn i { display: inline-block; width: 12px; height: 2px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+.pied-chn .vsl { color: oklch(0.84 0.14 205 / .7); }
+</style></head><body>
+<h1>L'historique d'un exercice</h1>
+<p class="sous">Téléphone de 375 × 812, mode Athlète, ouvert depuis « Historique » sur la ligne. Squat COMP, semaine 6 d'un bloc. À gauche ce qui est codé, à droite la fusion des deux écrans en un volet.</p>
+<div class="planche"><section class="cas"><div class="titre">1 · Le volet codé<span class="etiq auj">aujourd'hui</span></div><p class="legende">Le volet s'ouvre sur les semaines faites, de la plus récente à la plus ancienne : volume, charge, RPE série par série. « Voir la courbe » mène plus loin.</p><div class="tel"><div class="haut">
+      <div class="l1"><h2>Séance 1</h2><span class="statut ok"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg>enregistré</span><span class="compte"><b>1</b>/6</span></div>
+      <div class="ou">Prépa FNSL · Intensification · Semaine 4 <svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></div>
+    </div>
+    <div class="seances"><span class="ici">Séance 1</span><span>Séance 2 <small>0/9</small></span><span>Séance 3 <small>0/5</small></span><span class="forme">forme<b>4/5</b></span></div><div class="liste"><div class="ex faite"><span class="rang">1</span>
+      <div><div class="nom">Bench press <small>COMP</small></div><div class="presc">3×5 · <b>102.5 kg</b></div></div><span class="etat fait rouge">9</span></div><div class="ex"><span class="rang">2</span>
+      <div><div class="nom">Dips <small>LESTÉ</small></div><div class="presc">4×6 · <b>30 kg</b> · repos 3'</div></div><span class="etat "></span></div><div class="ex"><span class="rang">3</span>
+      <div><div class="nom">Row horizontal <small></small></div><div class="presc">3×10 · <b>47.5 kg</b></div></div><span class="etat "></span></div></div><div class="nav"><span><svg viewBox="0 0 20 20"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/></svg>Tableau</span><span class="ici"><svg viewBox="0 0 20 20"><path d="M3 8v4M5.5 6v8M14.5 6v8M17 8v4M5.5 10h9"/></svg>Séance</span><span><svg viewBox="0 0 20 20"><path d="M2 10h4l2-5 4 10 2-5h4"/></svg>Tracker</span><span><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2v4M13 2v4"/></svg>Calendrier</span><span><svg viewBox="0 0 20 20"><path d="M10 16.5S3.5 12.6 3.5 8A3.5 3.5 0 0110 6a3.5 3.5 0 016.5 2c0 4.6-6.5 8.5-6.5 8.5z"/></svg>Kiné</span></div><div class="voile"></div><div class="feuille haute">
+      <div class="poignee"></div><div class="tete"><h3>Squat</h3><small>COMP</small><span class="fermer"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></span></div><p class="soustitre">Sur ce bloc · 5 semaines</p><div class="defile"><div class="sem"><span class="s">S5</span><div><div class="res">4×3 · 122.5 kg</div><div class="g" style="--n:4"><span class="k">RPE</span><span class="r orange">8</span><span class="r orange">8</span><span class="r orange">8.5</span><span class="r orange">8.5</span></div></div></div><div class="sem"><span class="s">S4</span><div><div class="res">4×4 · 120 kg</div><div class="g" style="--n:4"><span class="k">RPE</span><span class="r vert">7.5</span><span class="r orange">8</span><span class="r orange">8</span><span class="r orange">8.5</span></div></div></div><div class="sem"><span class="s">S3</span><div><div class="res">4×4 · 117.5 kg</div><div class="g" style="--n:4"><span class="k">RPE</span><span class="r vert">7.5</span><span class="r vert">7.5</span><span class="r orange">8</span><span class="r orange">8</span></div></div></div><div class="sem"><span class="s">S2</span><div><div class="res">4×5 · 112.5 kg</div><div class="g" style="--n:4"><span class="k">RPE</span><span class="r vert">7</span><span class="r vert">7</span><span class="r vert">7.5</span><span class="r orange">8</span></div></div></div><div class="sem"><span class="s">S1</span><div><div class="res">4×5 · 110 kg</div><div class="g" style="--n:4"><span class="k">RPE</span><span class="r vert">7</span><span class="r vert">7</span><span class="r vert">7.5</span><span class="r vert">7.5</span></div></div></div></div><div class="pied"><span class="lien">Voir la courbe</span></div></div></div><p class="note-plan">C'est le seul endroit qui donne le RPE de CHAQUE série.</p></section><section class="cas"><div class="titre">2 · Après « Voir la courbe »<span class="etiq auj">aujourd'hui</span></div><p class="legende">Le volet remplace sa liste par la carte Progression de l'app, celle du dépli coach. Elle a son propre choix Courbe / Chiffres, rangé dans la préférence de la personne.</p><div class="tel"><div class="haut">
+      <div class="l1"><h2>Séance 1</h2><span class="statut ok"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg>enregistré</span><span class="compte"><b>1</b>/6</span></div>
+      <div class="ou">Prépa FNSL · Intensification · Semaine 4 <svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></div>
+    </div>
+    <div class="seances"><span class="ici">Séance 1</span><span>Séance 2 <small>0/9</small></span><span>Séance 3 <small>0/5</small></span><span class="forme">forme<b>4/5</b></span></div><div class="liste"><div class="ex faite"><span class="rang">1</span>
+      <div><div class="nom">Bench press <small>COMP</small></div><div class="presc">3×5 · <b>102.5 kg</b></div></div><span class="etat fait rouge">9</span></div><div class="ex"><span class="rang">2</span>
+      <div><div class="nom">Dips <small>LESTÉ</small></div><div class="presc">4×6 · <b>30 kg</b> · repos 3'</div></div><span class="etat "></span></div><div class="ex"><span class="rang">3</span>
+      <div><div class="nom">Row horizontal <small></small></div><div class="presc">3×10 · <b>47.5 kg</b></div></div><span class="etat "></span></div></div><div class="nav"><span><svg viewBox="0 0 20 20"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/></svg>Tableau</span><span class="ici"><svg viewBox="0 0 20 20"><path d="M3 8v4M5.5 6v8M14.5 6v8M17 8v4M5.5 10h9"/></svg>Séance</span><span><svg viewBox="0 0 20 20"><path d="M2 10h4l2-5 4 10 2-5h4"/></svg>Tracker</span><span><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2v4M13 2v4"/></svg>Calendrier</span><span><svg viewBox="0 0 20 20"><path d="M10 16.5S3.5 12.6 3.5 8A3.5 3.5 0 0110 6a3.5 3.5 0 016.5 2c0 4.6-6.5 8.5-6.5 8.5z"/></svg>Kiné</span></div><div class="voile"></div><div class="feuille haute">
+      <div class="poignee"></div><div class="tete"><h3>Squat</h3><small>COMP</small><span class="fermer"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></span></div><div class="carte-prog"><div class="entete"><b>Progression</b><div class="seg petit"><span>Courbe</span><span class="ici">Chiffres</span></div></div><div class="grille"><span></span><span class="t">S1</span><span class="t">S2</span><span class="t">S3</span><span class="t">S4</span><span class="t">S5</span><span class="t ici">S6</span><span class="k">Séries</span><span>4×5</span><span>4×5</span><span>4×4</span><span>4×4</span><span>4×3</span><span>4×3</span><span class="k">Charge</span><span class="fort">110</span><span class="fort">112.5</span><span class="fort">117.5</span><span class="fort">120</span><span class="fort">122.5</span><span class="fort or">125</span><span class="k">RPE</span><span class="cv">7.3</span><span class="cv">7.4</span><span class="co">7.8</span><span class="co">8</span><span class="co">8.3</span><span class="gris">8.5 v.</span><span class="k">Écart</span><span class="gris">—</span><span class="plus">+2.5</span><span class="plus">+5</span><span class="plus">+2.5</span><span class="plus">+2.5</span><span class="gris">—</span></div></div></div></div><p class="note-plan"><b>Le doublon :</b> « Chiffres » est une deuxième table des mêmes semaines, en colonnes, avec une moyenne de RPE au lieu des séries. Trois vues pour une question.</p></section><section class="cas"><div class="titre">3 · Proposition : un volet, deux vues<span class="etiq prop">proposition</span></div><p class="legende">Une bascule en tête du volet, qui EST la préférence Courbe / Chiffres déjà rangée dans le profil. « Chiffres » garde le RPE de chaque série, dans le style de la courbe : la charge en or, le RPE en cyan, une série au-dessus du visé allumée en blanc.</p><div class="tel"><div class="haut">
+      <div class="l1"><h2>Séance 1</h2><span class="statut ok"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg>enregistré</span><span class="compte"><b>1</b>/6</span></div>
+      <div class="ou">Prépa FNSL · Intensification · Semaine 4 <svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></div>
+    </div>
+    <div class="seances"><span class="ici">Séance 1</span><span>Séance 2 <small>0/9</small></span><span>Séance 3 <small>0/5</small></span><span class="forme">forme<b>4/5</b></span></div><div class="liste"><div class="ex faite"><span class="rang">1</span>
+      <div><div class="nom">Bench press <small>COMP</small></div><div class="presc">3×5 · <b>102.5 kg</b></div></div><span class="etat fait rouge">9</span></div><div class="ex"><span class="rang">2</span>
+      <div><div class="nom">Dips <small>LESTÉ</small></div><div class="presc">4×6 · <b>30 kg</b> · repos 3'</div></div><span class="etat "></span></div><div class="ex"><span class="rang">3</span>
+      <div><div class="nom">Row horizontal <small></small></div><div class="presc">3×10 · <b>47.5 kg</b></div></div><span class="etat "></span></div></div><div class="nav"><span><svg viewBox="0 0 20 20"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/></svg>Tableau</span><span class="ici"><svg viewBox="0 0 20 20"><path d="M3 8v4M5.5 6v8M14.5 6v8M17 8v4M5.5 10h9"/></svg>Séance</span><span><svg viewBox="0 0 20 20"><path d="M2 10h4l2-5 4 10 2-5h4"/></svg>Tracker</span><span><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2v4M13 2v4"/></svg>Calendrier</span><span><svg viewBox="0 0 20 20"><path d="M10 16.5S3.5 12.6 3.5 8A3.5 3.5 0 0110 6a3.5 3.5 0 016.5 2c0 4.6-6.5 8.5-6.5 8.5z"/></svg>Kiné</span></div><div class="voile"></div><div class="feuille haute">
+      <div class="poignee"></div><div class="tete"><h3>Squat</h3><span class="fermer"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></span></div><div class="generique"><span>COMP</span></div><div class="seg"><span class="ici">Chiffres</span><span>Courbe</span></div><div class="neon chn"><div class="cette"><span class="ns">S6</span><span class="nq">cette semaine</span><span class="npr">4×3 · 125 kg · visé 8.5</span></div><div class="ln"><span class="ns">S5</span><span class="nvl">4×3</span><span class="nkg">122.5<small>kg</small></span><span class="nec">+2.5</span><span class="nrs"><span class="nr">8</span><span class="nr">8</span><span class="nr nh">8.5</span><span class="nr nh">8.5</span></span><span class="nvs">8</span></div><div class="ln"><span class="ns">S4</span><span class="nvl">4×4</span><span class="nkg">120<small>kg</small></span><span class="nec">+2.5</span><span class="nrs"><span class="nr">7.5</span><span class="nr">8</span><span class="nr">8</span><span class="nr nh">8.5</span></span><span class="nvs">8</span></div><div class="ln"><span class="ns">S3</span><span class="nvl">4×4</span><span class="nkg">117.5<small>kg</small></span><span class="nec">+5</span><span class="nrs"><span class="nr">7.5</span><span class="nr">7.5</span><span class="nr nh">8</span><span class="nr nh">8</span></span><span class="nvs">7.5</span></div><div class="ln"><span class="ns">S2</span><span class="nvl">4×5</span><span class="nkg">112.5<small>kg</small></span><span class="nec">+2.5</span><span class="nrs"><span class="nr">7</span><span class="nr">7</span><span class="nr">7.5</span><span class="nr nh">8</span></span><span class="nvs">7.5</span></div><div class="ln"><span class="ns">S1</span><span class="nvl">4×5</span><span class="nkg">110<small>kg</small></span><span class="nec"></span><span class="nrs"><span class="nr">7</span><span class="nr">7</span><span class="nr nh">7.5</span><span class="nr nh">7.5</span></span><span class="nvs">7</span></div><div class="pied-chn"><span><i style="background:oklch(0.86 0.16 85);box-shadow:0 0 6px oklch(0.86 0.16 85)"></i>charge · écart</span><span><i style="background:oklch(0.84 0.14 205);box-shadow:0 0 6px oklch(0.84 0.14 205)"></i>RPE par série</span><span class="vsl">visé</span></div></div></div></div><p class="note-plan">Plus de second niveau ni de « Voir la courbe » : un toucher passe d'une vue à l'autre, et le choix se retrouve la fois suivante, ici comme dans le dépli coach.</p></section><section class="cas"><div class="titre">4 · Proposition : la courbe<span class="etiq prop">proposition</span></div><p class="legende">Un seul cadre, les deux courbes sur toute sa hauteur : la charge sur l'échelle de gauche, en or, le RPE sur celle de droite, en cyan, le visé en pointillé. On les voit monter ensemble. Dans chaque colonne, la valeur du point le plus haut se lit au-dessus, l'autre dessous.</p><div class="tel"><div class="haut">
+      <div class="l1"><h2>Séance 1</h2><span class="statut ok"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg>enregistré</span><span class="compte"><b>1</b>/6</span></div>
+      <div class="ou">Prépa FNSL · Intensification · Semaine 4 <svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></div>
+    </div>
+    <div class="seances"><span class="ici">Séance 1</span><span>Séance 2 <small>0/9</small></span><span>Séance 3 <small>0/5</small></span><span class="forme">forme<b>4/5</b></span></div><div class="liste"><div class="ex faite"><span class="rang">1</span>
+      <div><div class="nom">Bench press <small>COMP</small></div><div class="presc">3×5 · <b>102.5 kg</b></div></div><span class="etat fait rouge">9</span></div><div class="ex"><span class="rang">2</span>
+      <div><div class="nom">Dips <small>LESTÉ</small></div><div class="presc">4×6 · <b>30 kg</b> · repos 3'</div></div><span class="etat "></span></div><div class="ex"><span class="rang">3</span>
+      <div><div class="nom">Row horizontal <small></small></div><div class="presc">3×10 · <b>47.5 kg</b></div></div><span class="etat "></span></div></div><div class="nav"><span><svg viewBox="0 0 20 20"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/></svg>Tableau</span><span class="ici"><svg viewBox="0 0 20 20"><path d="M3 8v4M5.5 6v8M14.5 6v8M17 8v4M5.5 10h9"/></svg>Séance</span><span><svg viewBox="0 0 20 20"><path d="M2 10h4l2-5 4 10 2-5h4"/></svg>Tracker</span><span><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2v4M13 2v4"/></svg>Calendrier</span><span><svg viewBox="0 0 20 20"><path d="M10 16.5S3.5 12.6 3.5 8A3.5 3.5 0 0110 6a3.5 3.5 0 016.5 2c0 4.6-6.5 8.5-6.5 8.5z"/></svg>Kiné</span></div><div class="voile"></div><div class="feuille haute">
+      <div class="poignee"></div><div class="tete"><h3>Squat</h3><span class="fermer"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></span></div><div class="generique"><span>COMP</span></div><div class="seg"><span>Chiffres</span><span class="ici">Courbe</span></div><div class="neon"><div class="leg-neon"><span><i style="background:oklch(0.86 0.16 85);box-shadow:0 0 6px oklch(0.86 0.16 85)"></i>charge</span><span><i style="background:oklch(0.84 0.14 205);box-shadow:0 0 6px oklch(0.84 0.14 205)"></i>RPE ressenti</span><span><i class="pt" style="border-color:oklch(0.84 0.14 205)"></i>RPE visé</span></div><svg class="dvn" viewBox="0 0 344 294"><defs>
+<filter id="lueur1" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<linearGradient id="aire1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="oklch(0.86 0.16 85)" stop-opacity=".22"/><stop offset="1" stop-color="oklch(0.86 0.16 85)" stop-opacity="0"/></linearGradient>
+<linearGradient id="col1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="white" stop-opacity=".07"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient>
+</defs><text x="46.0" y="14" text-anchor="middle" class="vol">4×5</text><text x="96.4" y="14" text-anchor="middle" class="vol">4×5</text><text x="146.8" y="14" text-anchor="middle" class="vol neuf">4×4</text><text x="197.2" y="14" text-anchor="middle" class="vol">4×4</text><text x="247.6" y="14" text-anchor="middle" class="vol neuf">4×3</text><text x="298.0" y="14" text-anchor="middle" class="vol">4×3</text><rect x="277.0" y="30" width="42" height="260" rx="12" fill="url(#col1)"/><line x1="32" x2="312" y1="233.5" y2="233.5" class="gr"/><text x="2" y="237.0" class="axg">110</text><line x1="32" x2="312" y1="184.5" y2="184.5" class="gr"/><text x="2" y="188.0" class="axg">115</text><line x1="32" x2="312" y1="135.5" y2="135.5" class="gr"/><text x="2" y="139.0" class="axg">120</text><line x1="32" x2="312" y1="86.5" y2="86.5" class="gr"/><text x="2" y="90.0" class="axg">125</text><line x1="32" x2="312" y1="230.0" y2="230.0" class="gr"/><text x="342" y="233.5" text-anchor="end" class="axd">7</text><line x1="32" x2="312" y1="174.0" y2="174.0" class="gr"/><text x="342" y="177.5" text-anchor="end" class="axd">8</text><line x1="32" x2="312" y1="118.0" y2="118.0" class="gr"/><text x="342" y="121.5" text-anchor="end" class="axd">9</text><line x1="32" x2="312" y1="62.0" y2="62.0" class="gr"/><text x="342" y="65.5" text-anchor="end" class="axd">10</text><text x="2" y="42" class="axg tit">kg</text><text x="342" y="42" text-anchor="end" class="axd tit">RPE</text><polygon points="46.0,272 46.0,233.5 96.4,209.0 146.8,160.0 197.2,135.5 247.6,111.0 247.6,272" fill="url(#aire1)"/><polyline points="46.0,233.5 96.4,209.0 146.8,160.0 197.2,135.5 247.6,111.0" fill="none" stroke="oklch(0.86 0.16 85)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" filter="url(#lueur1)"/><line x1="247.6" y1="111.0" x2="298.0" y2="86.5" stroke="oklch(0.86 0.16 85)" stroke-opacity=".6" stroke-width="1.4" stroke-dasharray="2 4" stroke-linecap="round"/><circle cx="46.0" cy="233.5" r="3.6" fill="oklch(0.86 0.16 85)" filter="url(#lueur1)"/><circle cx="46.0" cy="233.5" r="1.6" fill="white"/><text x="46.0" y="252.5" text-anchor="middle" class="v">110</text><circle cx="96.4" cy="209.0" r="3.6" fill="oklch(0.86 0.16 85)" filter="url(#lueur1)"/><circle cx="96.4" cy="209.0" r="1.6" fill="white"/><text x="96.4" y="228.0" text-anchor="middle" class="v">112.5</text><circle cx="146.8" cy="160.0" r="3.6" fill="oklch(0.86 0.16 85)" filter="url(#lueur1)"/><circle cx="146.8" cy="160.0" r="1.6" fill="white"/><text x="146.8" y="149.0" text-anchor="middle" class="v">117.5</text><circle cx="197.2" cy="135.5" r="3.6" fill="oklch(0.86 0.16 85)" filter="url(#lueur1)"/><circle cx="197.2" cy="135.5" r="1.6" fill="white"/><text x="197.2" y="124.5" text-anchor="middle" class="v">120</text><circle cx="247.6" cy="111.0" r="3.6" fill="oklch(0.86 0.16 85)" filter="url(#lueur1)"/><circle cx="247.6" cy="111.0" r="1.6" fill="white"/><text x="247.6" y="100.0" text-anchor="middle" class="v">122.5</text><circle cx="298.0" cy="86.5" r="3.6" fill="#0b0c10" stroke="oklch(0.86 0.16 85)" stroke-width="1.4"/><text x="298.0" y="75.5" text-anchor="middle" class="v prevu">125</text><polyline points="46.0,230.0 96.4,202.0 146.8,202.0 197.2,174.0 247.6,174.0 298.0,146.0" fill="none" stroke="oklch(0.84 0.14 205)" stroke-opacity=".45" stroke-width="1.2" stroke-dasharray="1.5 4" stroke-linecap="round"/><polyline points="46.0,213.2 96.4,207.6 146.8,185.2 197.2,174.0 247.6,157.2" fill="none" stroke="oklch(0.84 0.14 205)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" filter="url(#lueur1)"/><circle cx="46.0" cy="213.2" r="3.6" fill="oklch(0.84 0.14 205)" filter="url(#lueur1)"/><circle cx="46.0" cy="213.2" r="1.6" fill="white"/><text x="46.0" y="202.2" text-anchor="middle" class="v cy">7.3</text><circle cx="96.4" cy="207.6" r="3.6" fill="oklch(0.84 0.14 205)" filter="url(#lueur1)"/><circle cx="96.4" cy="207.6" r="1.6" fill="white"/><text x="96.4" y="196.6" text-anchor="middle" class="v cy">7.4</text><circle cx="146.8" cy="185.2" r="3.6" fill="oklch(0.84 0.14 205)" filter="url(#lueur1)"/><circle cx="146.8" cy="185.2" r="1.6" fill="white"/><text x="146.8" y="204.2" text-anchor="middle" class="v cy">7.8</text><circle cx="197.2" cy="174.0" r="3.6" fill="oklch(0.84 0.14 205)" filter="url(#lueur1)"/><circle cx="197.2" cy="174.0" r="1.6" fill="white"/><text x="197.2" y="193.0" text-anchor="middle" class="v cy">8</text><circle cx="247.6" cy="157.2" r="3.6" fill="oklch(0.84 0.14 205)" filter="url(#lueur1)"/><circle cx="247.6" cy="157.2" r="1.6" fill="white"/><text x="247.6" y="176.2" text-anchor="middle" class="v cy">8.3</text><circle cx="298.0" cy="146.0" r="3.6" fill="#0b0c10" stroke="oklch(0.84 0.14 205)" stroke-width="1.4"/><text x="298.0" y="165.0" text-anchor="middle" class="v prevu">8.5</text><text x="46.0" y="286" text-anchor="middle" class="sem">S1</text><text x="96.4" y="286" text-anchor="middle" class="sem">S2</text><text x="146.8" y="286" text-anchor="middle" class="sem">S3</text><text x="197.2" y="286" text-anchor="middle" class="sem">S4</text><text x="247.6" y="286" text-anchor="middle" class="sem">S5</text><text x="298.0" y="286" text-anchor="middle" class="sem ici">S6</text></svg></div><p class="lecture"><b>+12.5 kg en 4 semaines</b><br><span>RPE de 7.3 à 8.3 · visé 8.5 cette semaine</span></p></div></div><p class="note-plan">Chaque échelle porte la couleur de sa courbe : on sait laquelle lire sans légende. Un croisement des deux courbes ne veut rien dire en soi ; c'est l'écart entre RPE et visé, et la pente de la charge, qui se lisent.</p></section><section class="cas"><div class="titre">5 · Quand le format change<span class="etiq prop">proposition</span></div><p class="legende">Le nom et le format sont des données de l'exercice, en tête. Si le format change en cours de bloc, il descend dans la colonne, sous séries × reps, là où il change.</p><div class="tel"><div class="haut">
+      <div class="l1"><h2>Séance 1</h2><span class="statut ok"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg>enregistré</span><span class="compte"><b>1</b>/6</span></div>
+      <div class="ou">Prépa FNSL · Intensification · Semaine 4 <svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></div>
+    </div>
+    <div class="seances"><span class="ici">Séance 1</span><span>Séance 2 <small>0/9</small></span><span>Séance 3 <small>0/5</small></span><span class="forme">forme<b>4/5</b></span></div><div class="liste"><div class="ex faite"><span class="rang">1</span>
+      <div><div class="nom">Bench press <small>COMP</small></div><div class="presc">3×5 · <b>102.5 kg</b></div></div><span class="etat fait rouge">9</span></div><div class="ex"><span class="rang">2</span>
+      <div><div class="nom">Dips <small>LESTÉ</small></div><div class="presc">4×6 · <b>30 kg</b> · repos 3'</div></div><span class="etat "></span></div><div class="ex"><span class="rang">3</span>
+      <div><div class="nom">Row horizontal <small></small></div><div class="presc">3×10 · <b>47.5 kg</b></div></div><span class="etat "></span></div></div><div class="nav"><span><svg viewBox="0 0 20 20"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/></svg>Tableau</span><span class="ici"><svg viewBox="0 0 20 20"><path d="M3 8v4M5.5 6v8M14.5 6v8M17 8v4M5.5 10h9"/></svg>Séance</span><span><svg viewBox="0 0 20 20"><path d="M2 10h4l2-5 4 10 2-5h4"/></svg>Tracker</span><span><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2v4M13 2v4"/></svg>Calendrier</span><span><svg viewBox="0 0 20 20"><path d="M10 16.5S3.5 12.6 3.5 8A3.5 3.5 0 0110 6a3.5 3.5 0 016.5 2c0 4.6-6.5 8.5-6.5 8.5z"/></svg>Kiné</span></div><div class="voile"></div><div class="feuille haute">
+      <div class="poignee"></div><div class="tete"><h3>Bench press</h3><span class="fermer"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></span></div><div class="generique"><span>COMP</span></div><div class="seg"><span>Chiffres</span><span class="ici">Courbe</span></div><div class="neon"><div class="leg-neon"><span><i style="background:oklch(0.86 0.16 85);box-shadow:0 0 6px oklch(0.86 0.16 85)"></i>charge</span><span><i style="background:oklch(0.84 0.14 205);box-shadow:0 0 6px oklch(0.84 0.14 205)"></i>RPE ressenti</span><span><i class="pt" style="border-color:oklch(0.84 0.14 205)"></i>RPE visé</span></div><svg class="dvn" viewBox="0 0 344 306"><defs>
+<filter id="lueur2" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<linearGradient id="aire2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="oklch(0.86 0.16 85)" stop-opacity=".22"/><stop offset="1" stop-color="oklch(0.86 0.16 85)" stop-opacity="0"/></linearGradient>
+<linearGradient id="col2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="white" stop-opacity=".07"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient>
+</defs><text x="46.0" y="14" text-anchor="middle" class="vol">4×6</text><text x="96.4" y="14" text-anchor="middle" class="vol">4×6</text><text x="146.8" y="14" text-anchor="middle" class="vol neuf">4×5</text><text x="197.2" y="14" text-anchor="middle" class="vol neuf">5×(2+1)</text><text x="197.2" y="28" text-anchor="middle" class="fmt">CLUSTER</text><text x="247.6" y="14" text-anchor="middle" class="vol">5×(2+1)</text><text x="247.6" y="28" text-anchor="middle" class="fmt">CLUSTER</text><text x="298.0" y="14" text-anchor="middle" class="vol neuf">5×3</text><rect x="277.0" y="42" width="42" height="260" rx="12" fill="url(#col2)"/><line x1="32" x2="312" y1="242.0" y2="242.0" class="gr"/><text x="2" y="245.5" class="axg">90</text><line x1="32" x2="312" y1="186.0" y2="186.0" class="gr"/><text x="2" y="189.5" class="axg">95</text><line x1="32" x2="312" y1="130.0" y2="130.0" class="gr"/><text x="2" y="133.5" class="axg">100</text><line x1="32" x2="312" y1="74.0" y2="74.0" class="gr"/><text x="2" y="77.5" class="axg">105</text><line x1="32" x2="312" y1="242.0" y2="242.0" class="gr"/><text x="342" y="245.5" text-anchor="end" class="axd">7</text><line x1="32" x2="312" y1="186.0" y2="186.0" class="gr"/><text x="342" y="189.5" text-anchor="end" class="axd">8</text><line x1="32" x2="312" y1="130.0" y2="130.0" class="gr"/><text x="342" y="133.5" text-anchor="end" class="axd">9</text><line x1="32" x2="312" y1="74.0" y2="74.0" class="gr"/><text x="342" y="77.5" text-anchor="end" class="axd">10</text><text x="2" y="54" class="axg tit">kg</text><text x="342" y="54" text-anchor="end" class="axd tit">RPE</text><polygon points="46.0,284 46.0,242.0 96.4,214.0 146.8,186.0 197.2,130.0 247.6,102.0 247.6,284" fill="url(#aire2)"/><polyline points="46.0,242.0 96.4,214.0 146.8,186.0 197.2,130.0 247.6,102.0" fill="none" stroke="oklch(0.86 0.16 85)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" filter="url(#lueur2)"/><line x1="247.6" y1="102.0" x2="298.0" y2="130.0" stroke="oklch(0.86 0.16 85)" stroke-opacity=".6" stroke-width="1.4" stroke-dasharray="2 4" stroke-linecap="round"/><circle cx="46.0" cy="242.0" r="3.6" fill="oklch(0.86 0.16 85)" filter="url(#lueur2)"/><circle cx="46.0" cy="242.0" r="1.6" fill="white"/><text x="46.0" y="261.0" text-anchor="middle" class="v">90</text><circle cx="96.4" cy="214.0" r="3.6" fill="oklch(0.86 0.16 85)" filter="url(#lueur2)"/><circle cx="96.4" cy="214.0" r="1.6" fill="white"/><text x="96.4" y="233.0" text-anchor="middle" class="v">92.5</text><circle cx="146.8" cy="186.0" r="3.6" fill="oklch(0.86 0.16 85)" filter="url(#lueur2)"/><circle cx="146.8" cy="186.0" r="1.6" fill="white"/><text x="146.8" y="175.0" text-anchor="middle" class="v">95</text><circle cx="197.2" cy="130.0" r="3.6" fill="oklch(0.86 0.16 85)" filter="url(#lueur2)"/><circle cx="197.2" cy="130.0" r="1.6" fill="white"/><text x="197.2" y="119.0" text-anchor="middle" class="v">100</text><circle cx="247.6" cy="102.0" r="3.6" fill="oklch(0.86 0.16 85)" filter="url(#lueur2)"/><circle cx="247.6" cy="102.0" r="1.6" fill="white"/><text x="247.6" y="91.0" text-anchor="middle" class="v">102.5</text><circle cx="298.0" cy="130.0" r="3.6" fill="#0b0c10" stroke="oklch(0.86 0.16 85)" stroke-width="1.4"/><text x="298.0" y="119.0" text-anchor="middle" class="v prevu">100</text><polyline points="46.0,242.0 96.4,214.0 146.8,214.0 197.2,186.0 247.6,158.0 298.0,186.0" fill="none" stroke="oklch(0.84 0.14 205)" stroke-opacity=".45" stroke-width="1.2" stroke-dasharray="1.5 4" stroke-linecap="round"/><polyline points="46.0,230.8 96.4,208.4 146.8,191.6 197.2,180.4 247.6,141.2" fill="none" stroke="oklch(0.84 0.14 205)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" filter="url(#lueur2)"/><circle cx="46.0" cy="230.8" r="3.6" fill="oklch(0.84 0.14 205)" filter="url(#lueur2)"/><circle cx="46.0" cy="230.8" r="1.6" fill="white"/><text x="46.0" y="219.8" text-anchor="middle" class="v cy">7.2</text><circle cx="96.4" cy="208.4" r="3.6" fill="oklch(0.84 0.14 205)" filter="url(#lueur2)"/><circle cx="96.4" cy="208.4" r="1.6" fill="white"/><text x="96.4" y="197.4" text-anchor="middle" class="v cy">7.6</text><circle cx="146.8" cy="191.6" r="3.6" fill="oklch(0.84 0.14 205)" filter="url(#lueur2)"/><circle cx="146.8" cy="191.6" r="1.6" fill="white"/><text x="146.8" y="210.6" text-anchor="middle" class="v cy">7.9</text><circle cx="197.2" cy="180.4" r="3.6" fill="oklch(0.84 0.14 205)" filter="url(#lueur2)"/><circle cx="197.2" cy="180.4" r="1.6" fill="white"/><text x="197.2" y="199.4" text-anchor="middle" class="v cy">8.1</text><circle cx="247.6" cy="141.2" r="3.6" fill="oklch(0.84 0.14 205)" filter="url(#lueur2)"/><circle cx="247.6" cy="141.2" r="1.6" fill="white"/><text x="247.6" y="160.2" text-anchor="middle" class="v cy">8.8</text><circle cx="298.0" cy="186.0" r="3.6" fill="#0b0c10" stroke="oklch(0.84 0.14 205)" stroke-width="1.4"/><text x="298.0" y="205.0" text-anchor="middle" class="v prevu">8</text><text x="46.0" y="298" text-anchor="middle" class="sem">S1</text><text x="96.4" y="298" text-anchor="middle" class="sem">S2</text><text x="146.8" y="298" text-anchor="middle" class="sem">S3</text><text x="197.2" y="298" text-anchor="middle" class="sem">S4</text><text x="247.6" y="298" text-anchor="middle" class="sem">S5</text><text x="298.0" y="298" text-anchor="middle" class="sem ici">S6</text></svg></div><p class="lecture"><b>+12.5 kg en 4 semaines, en cluster depuis S4</b><br><span>RPE 8.8 en S5 pour 8.5 visé · retour en séries droites cette semaine</span></p></div></div><p class="note-plan">Format constant (le cas courant) : une pastille en tête, à côté de la variante, et rien dans les colonnes.</p></section></div></body></html>
