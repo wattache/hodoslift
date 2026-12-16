@@ -1,0 +1,265 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Exercice ouvert — Gêne, Un mot, Repos pris</title><style>
+@font-face { font-family: "Barlow"; font-weight: 400; src: url("../../../node_modules/@fontsource/barlow/files/barlow-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 500; src: url("../../../node_modules/@fontsource/barlow/files/barlow-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 600; src: url("../../../node_modules/@fontsource/barlow/files/barlow-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url("../../../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; src: url("../../../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2") format("woff2"); }
+:root {
+  --sans: "Barlow", system-ui, sans-serif; --display: "Barlow Condensed", "Barlow", sans-serif;
+  --background: oklch(0.165 0.008 265); --surface: oklch(0.205 0.009 265); --surface-2: oklch(0.245 0.010 265);
+  --surface-3: oklch(0.285 0.011 265); --foreground: oklch(0.965 0.004 265); --muted: oklch(0.755 0.012 265);
+  --faint: oklch(0.62 0.012 265); --hairline: oklch(1 0 0 / 0.07); --gold: oklch(0.80 0.13 82);
+  --gold-ink: oklch(0.22 0.03 82); --gold-wash: oklch(0.80 0.13 82 / 0.14); --warning: oklch(0.80 0.14 70);
+  --bleu: oklch(0.76 0.11 240); --bleu-wash: oklch(0.76 0.11 240 / 0.14);
+  --ombre: 0 10px 30px -8px oklch(0 0 0 / 0.55), 0 2px 6px oklch(0 0 0 / 0.25);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: oklch(0.11 0.006 265); color: var(--foreground); font-family: var(--sans); padding: 40px; width: max-content;
+  font-feature-settings: "tnum"; -webkit-font-smoothing: antialiased; }
+h1 { font-family: var(--display); font-weight: 700; font-size: 34px; text-transform: uppercase; }
+.intro { color: var(--muted); font-size: 16px; margin: 8px 0 32px; max-width: 900px; line-height: 1.5; }
+.rangee { display: flex; gap: 36px; align-items: flex-start; }
+.cas { width: 375px; }
+.cas .titre { font-family: var(--display); font-weight: 700; font-size: 20px; text-transform: uppercase; letter-spacing: .02em; }
+.cas .legende { color: var(--muted); font-size: 14px; line-height: 1.45; margin: 6px 0 14px; min-height: 82px; }
+.tel { width: 375px; height: 560px; background: var(--background); border-radius: 34px; overflow: hidden; padding-top: 14px;
+  box-shadow: 0 0 0 1px oklch(1 0 0 / .08); }
+svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; display: block; }
+
+/* La carte ouverte, commune aux quatre. */
+.ouvert { background: var(--surface); border-radius: 22px; margin: 0 10px; padding-bottom: 12px; box-shadow: var(--ombre), inset 0 0 0 1px var(--hairline); }
+.ex { display: grid; grid-template-columns: 24px 1fr auto; column-gap: 10px; padding: 16px 14px 4px 10px; }
+.rang { font-size: 13px; color: var(--faint); padding-top: 3px; }
+.nom { font-weight: 600; font-size: 17px; display: flex; align-items: baseline; gap: 7px; }
+.nom small { font-family: var(--display); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+.nom .cible { color: var(--gold); font-size: 13px; }
+.chevron { width: 20px; height: 20px; color: var(--muted); }
+.auj { padding: 6px 16px 2px 44px; }
+.gros { font-size: 38px; font-weight: 600; letter-spacing: -.025em; display: flex; align-items: baseline; gap: 8px; line-height: 1.05; }
+.gros .x { font-size: 20px; color: var(--faint); font-weight: 500; }
+.gros .kg { color: var(--gold); }
+.gros .u { font-size: 18px; color: var(--muted); font-weight: 500; margin-left: -5px; }
+.sousl { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+.puce { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 0 14px; height: 38px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.puce svg { width: 15px; height: 15px; }
+.puce.repos { color: var(--bleu); background: var(--bleu-wash); }
+.puce.histo { background: var(--surface-2); padding-right: 10px; }
+.puce.histo svg { color: var(--muted); }
+.puce .pris { color: var(--foreground); font-weight: 500; opacity: .85; }
+.rpe { padding: 18px 16px 0 44px; }
+.rpe .tete { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 14px; color: var(--muted); }
+.rpe .tete b { font-weight: 600; font-size: 15px; color: var(--foreground); }
+.rpe .tete .lien { margin-left: auto; color: var(--gold); font-weight: 500; }
+.clavier { display: flex; gap: 5px; margin-left: -34px; }
+.touche { flex: 1; height: 50px; border-radius: 12px; background: var(--surface-2); display: grid; place-items: center; font-size: 16px; font-weight: 500; }
+.touche.bord { flex: none; width: 22px; background: transparent; color: var(--faint); }
+.touche.bord svg { width: 15px; height: 15px; }
+.touche.visee { box-shadow: inset 0 0 0 2px oklch(from var(--gold) l c h / .8); color: var(--gold); }
+.suite { padding: 22px 20px 0 54px; }
+.suite .n { font-weight: 600; font-size: 17px; }
+.suite .p { font-size: 14.5px; color: var(--muted); margin-top: 4px; }
+
+/* A — l'actuel */
+.a .plus { display: flex; gap: 8px; padding: 16px 16px 2px 44px; }
+.a .plus span { color: var(--muted); display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 999px; background: var(--surface-2); font-size: 14px; font-weight: 500; }
+.a .plus i { width: 7px; height: 7px; border-radius: 50%; background: var(--warning); }
+
+/* Proportions resserrées pour B, C, D : chiffres et touches un cran plus bas,
+ * un seul bord gauche pour tout ce qui se touche. */
+.serre .gros { font-size: 34px; }
+.serre .clavier { margin-left: -28px; }
+.serre .touche { height: 46px; }
+
+/* B — un pied de carte */
+.b .pied { display: grid; grid-template-columns: repeat(3, 1fr); margin: 16px 12px 0; border-top: 1px solid var(--hairline); padding-top: 4px; }
+.b .pied > span { white-space: nowrap; }
+.b .pied span { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 10px 0 4px; font-size: 13.5px; font-weight: 500; color: var(--foreground); }
+.b .pied svg { width: 20px; height: 20px; color: var(--muted); }
+.b .pied .ic { position: relative; display: block; padding: 0; }
+.b .pied .ic i { position: absolute; top: -1px; right: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--warning); box-shadow: 0 0 0 2px var(--surface); }
+.b .pied b { color: var(--bleu); font-weight: 600; }
+.b .pied em { font-style: normal; }
+
+/* C — même famille que les puces du haut */
+.c .plus { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 14px 16px 2px 16px; }
+.c .plus span { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 44px; border-radius: 14px; background: var(--surface-3); font-size: 14px; font-weight: 600; }
+.c .plus svg { width: 16px; height: 16px; color: var(--muted); }
+.c .plus .gene svg { color: var(--warning); }
+.c .plus .gene { position: relative; }
+.c .plus .gene i { position: absolute; top: 9px; right: 12px; width: 8px; height: 8px; border-radius: 50%; background: var(--warning); }
+
+/* D — tout sur la rangée du haut */
+.d .rond { width: 38px; height: 38px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; position: relative; flex: none; }
+.d .rond svg { width: 18px; height: 18px; color: var(--foreground); }
+.d .rond i { position: absolute; top: 2px; right: 2px; width: 8px; height: 8px; border-radius: 50%; background: var(--warning); box-shadow: 0 0 0 2px var(--surface); }
+.d .gros { align-items: center; }
+.d .gros .icones { margin-left: auto; display: flex; gap: 8px; align-self: center; }
+.d .rond { width: 42px; height: 42px; }
+
+/* E — les gestes à côté des chiffres */
+.e .gros-l { display: grid; grid-template-columns: 1fr auto; column-gap: 10px; align-items: start; }
+.e .gros { flex-wrap: wrap; row-gap: 2px; }
+.e .tuiles { display: flex; gap: 6px; margin-top: -4px; }
+.e .tuile { width: 54px; height: 52px; border-radius: 14px; background: var(--surface-3); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; position: relative; font-size: 11.5px; font-weight: 600; }
+.e .tuile svg { width: 18px; height: 18px; color: var(--muted); }
+.e .tuile.gene svg { color: var(--warning); }
+.e .tuile i, .e .rond i { position: absolute; top: 6px; right: 8px; width: 7px; height: 7px; border-radius: 50%; background: var(--warning); }
+.e .ronds { display: flex; gap: 8px; }
+.e .rond { width: 38px; height: 38px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; position: relative; }
+.e .rond svg { width: 17px; height: 17px; color: var(--foreground); }
+.e .rond.gene svg { color: var(--warning); }
+.e .rond i { top: 3px; right: 3px; box-shadow: 0 0 0 2px var(--surface); }
+.e .puce .pris { margin-left: 2px; }
+.rangee + .rangee { margin-top: 48px; }
+
+/* F — un menu « ⋯ » ; G — une partie qui se déplie */
+.fg .puce.plus3 { width: 38px; padding: 0; justify-content: center; background: var(--surface-2); color: var(--foreground); position: relative; }
+.fg .puce.plus3 svg { width: 18px; height: 18px; }
+.fg .puce.plus3 i { position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%; background: var(--warning); box-shadow: 0 0 0 2px var(--surface); }
+.fg .puce.plus3.ouvre { background: var(--surface-3); box-shadow: inset 0 0 0 1.5px oklch(1 0 0 / .18); }
+.f .tel { position: relative; }
+.f .voile { position: absolute; inset: 0; background: oklch(0.07 0.005 265 / .55); }
+.f .menu { position: absolute; left: 10px; right: 10px; bottom: 10px; background: var(--surface-2); border-radius: 22px; padding: 6px; box-shadow: var(--ombre); }
+.f .menu .poignee { width: 36px; height: 4px; border-radius: 4px; background: var(--surface-3); margin: 6px auto 8px; }
+.f .menu .l { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 12px; height: 52px; padding: 0 14px; border-radius: 14px; font-size: 16px; font-weight: 500; }
+.f .menu .l + .l { border-top: 1px solid var(--hairline); }
+.f .menu .l svg { width: 19px; height: 19px; color: var(--muted); }
+.f .menu .l .v { font-size: 14px; color: var(--muted); }
+.f .menu .l .v b { color: var(--foreground); font-weight: 600; }
+.f .menu .l.gene svg { color: var(--warning); }
+.f .menu .l.gene .v { color: var(--warning); }
+.g .bascule { display: flex; align-items: center; gap: 6px; margin: 14px 16px 0 44px; font-size: 14px; font-weight: 600; color: var(--muted); height: 32px; }
+.g .bascule svg { width: 15px; height: 15px; }
+.g .bascule .pt { width: 7px; height: 7px; border-radius: 50%; background: var(--warning); }
+.g .deplie { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px 16px 2px 16px; }
+.g .deplie span { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 58px; border-radius: 14px; background: var(--surface-3); font-size: 12.5px; font-weight: 600; position: relative; }
+.g .deplie span small { font-size: 12px; font-weight: 500; color: var(--muted); }
+.g .deplie span svg { width: 17px; height: 17px; color: var(--muted); }
+.g .deplie .gene svg { color: var(--warning); }
+.g .deplie .gene i { position: absolute; top: 8px; right: 10px; width: 7px; height: 7px; border-radius: 50%; background: var(--warning); }
+</style></head><body>
+<h1>Exercice ouvert — Gêne, Un mot, Repos pris</h1>
+<p class="intro">Aujourd’hui les trois boutons sont gris sur gris, plus petits que tout le reste de la carte, et décalés sous le nom alors que le clavier part du bord. B, C et D resserrent aussi les proportions : chiffres à 34 px au lieu de 38, touches à 46 px au lieu de 50. Dans chaque cas, une gêne est déjà notée (point orange) et un repos de 4'10 a été pris.</p>
+
+<div class="rangee">
+
+<section class="cas a"><div class="titre">A · Aujourd’hui</div>
+<p class="legende">Pour comparer. Trois pastilles de 36 px, texte gris, à peine plus claires que la carte.</p>
+<div class="tel"><div class="ouvert">
+  <div class="ex"><span class="rang">1</span><div class="nom">MUSCLE UP <small>STRICT</small><span class="cible">◎ 2</span></div><svg class="chevron" viewBox="0 0 20 20"><path d="M5 12l5-5 5 5"/></svg></div>
+  <div class="auj"><div class="gros">4 <span class="x">×</span> 2 <span class="x">à</span> <span class="kg">9</span><span class="u">kg</span></div>
+    <div class="sousl"><span class="puce repos"><svg viewBox="0 0 20 20"><circle cx="10" cy="11" r="6.5"/><path d="M10 8v3.5M8 2.5h4"/></svg>repos 3'30</span><span class="puce histo">Historique <svg viewBox="0 0 20 20"><path d="M8 5l5 5-5 5"/></svg></span></div></div>
+  <div class="rpe"><div class="tete"><b>Ton RPE</b> visé 8.5 <span class="lien">série par série</span></div>
+    <div class="clavier"><span class="touche bord"><svg viewBox="0 0 20 20"><path d="M12 5l-5 5 5 5"/></svg></span><span class="touche">7</span><span class="touche">7.5</span><span class="touche">8</span><span class="touche visee">8.5</span><span class="touche">9</span><span class="touche">9.5</span><span class="touche">10</span><span class="touche bord"><svg viewBox="0 0 20 20"><path d="M8 5l5 5-5 5"/></svg></span></div></div>
+  <div class="plus"><span><i></i>Gêne</span><span>Un mot</span><span>Repos pris <b style="color:var(--foreground)">4'10</b></span></div>
+</div><div class="suite"><div class="n">DIPS</div><div class="p">4×6 · 30 kg · repos 3'</div></div></div></section>
+
+<section class="cas b serre"><div class="titre">B · Un pied de carte</div>
+<p class="legende">Les trois gestes ferment la carte, séparés par un filet : icône au-dessus, libellé en blanc, trois cibles larges. On les trouve toujours au même endroit, sans qu’ils pèsent sur le chiffre du jour.</p>
+<div class="tel"><div class="ouvert">
+  <div class="ex"><span class="rang">1</span><div class="nom">MUSCLE UP <small>STRICT</small><span class="cible">◎ 2</span></div><svg class="chevron" viewBox="0 0 20 20"><path d="M5 12l5-5 5 5"/></svg></div>
+  <div class="auj"><div class="gros">4 <span class="x">×</span> 2 <span class="x">à</span> <span class="kg">9</span><span class="u">kg</span></div>
+    <div class="sousl"><span class="puce repos"><svg viewBox="0 0 20 20"><circle cx="10" cy="11" r="6.5"/><path d="M10 8v3.5M8 2.5h4"/></svg>repos 3'30</span><span class="puce histo">Historique <svg viewBox="0 0 20 20"><path d="M8 5l5 5-5 5"/></svg></span></div></div>
+  <div class="rpe"><div class="tete"><b>Ton RPE</b> visé 8.5 <span class="lien">série par série</span></div>
+    <div class="clavier"><span class="touche bord"><svg viewBox="0 0 20 20"><path d="M12 5l-5 5 5 5"/></svg></span><span class="touche">7</span><span class="touche">7.5</span><span class="touche">8</span><span class="touche visee">8.5</span><span class="touche">9</span><span class="touche">9.5</span><span class="touche">10</span><span class="touche bord"><svg viewBox="0 0 20 20"><path d="M8 5l5 5-5 5"/></svg></span></div></div>
+  <div class="pied">
+    <span><span class="ic"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v3M10 14.5v3M2.5 10h3M14.5 10h3"/></svg><i></i></span>Gêne</span>
+    <span><svg viewBox="0 0 20 20"><path d="M3.5 5.5a2 2 0 012-2h9a2 2 0 012 2v6a2 2 0 01-2 2H9l-3.5 3v-3h0a2 2 0 01-2-2z"/></svg>Un mot</span>
+    <span><svg viewBox="0 0 20 20"><path d="M6 2.5h8M6 17.5h8M7 2.5c0 4 6 4.5 6 7.5s-6 3.5-6 7.5M13 2.5c0 4-6 4.5-6 7.5s6 3.5 6 7.5"/></svg><em class="l">Repos pris <b>4'10</b></em></span>
+  </div>
+</div><div class="suite"><div class="n">DIPS</div><div class="p">4×6 · 30 kg · repos 3'</div></div></div></section>
+
+<section class="cas c serre"><div class="titre">C · Des boutons francs</div>
+<p class="legende">Trois boutons de même largeur et de même hauteur que les touches du dessus (44 px), sur le même bord. La gêne notée garde son icône orange et son point, comme ailleurs dans l’écran.</p>
+<div class="tel"><div class="ouvert">
+  <div class="ex"><span class="rang">1</span><div class="nom">MUSCLE UP <small>STRICT</small><span class="cible">◎ 2</span></div><svg class="chevron" viewBox="0 0 20 20"><path d="M5 12l5-5 5 5"/></svg></div>
+  <div class="auj"><div class="gros">4 <span class="x">×</span> 2 <span class="x">à</span> <span class="kg">9</span><span class="u">kg</span></div>
+    <div class="sousl"><span class="puce repos"><svg viewBox="0 0 20 20"><circle cx="10" cy="11" r="6.5"/><path d="M10 8v3.5M8 2.5h4"/></svg>repos 3'30</span><span class="puce histo">Historique <svg viewBox="0 0 20 20"><path d="M8 5l5 5-5 5"/></svg></span></div></div>
+  <div class="rpe"><div class="tete"><b>Ton RPE</b> visé 8.5 <span class="lien">série par série</span></div>
+    <div class="clavier"><span class="touche bord"><svg viewBox="0 0 20 20"><path d="M12 5l-5 5 5 5"/></svg></span><span class="touche">7</span><span class="touche">7.5</span><span class="touche">8</span><span class="touche visee">8.5</span><span class="touche">9</span><span class="touche">9.5</span><span class="touche">10</span><span class="touche bord"><svg viewBox="0 0 20 20"><path d="M8 5l5 5-5 5"/></svg></span></div></div>
+  <div class="plus">
+    <span class="gene"><i></i><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v3M10 14.5v3M2.5 10h3M14.5 10h3"/></svg>Gêne</span>
+    <span><svg viewBox="0 0 20 20"><path d="M3.5 5.5a2 2 0 012-2h9a2 2 0 012 2v6a2 2 0 01-2 2H9l-3.5 3v-3h0a2 2 0 01-2-2z"/></svg>Un mot</span>
+    <span><svg viewBox="0 0 20 20"><path d="M6 2.5h8M6 17.5h8M7 2.5c0 4 6 4.5 6 7.5s-6 3.5-6 7.5M13 2.5c0 4-6 4.5-6 7.5s6 3.5 6 7.5"/></svg>4'10</span>
+  </div>
+</div><div class="suite"><div class="n">DIPS</div><div class="p">4×6 · 30 kg · repos 3'</div></div></div></section>
+
+<section class="cas d serre"><div class="titre">D · Une seule rangée</div>
+<p class="legende">Plus de rangée à part : Gêne et Un mot deviennent deux icônes rondes au bout de la ligne des chiffres, où la place est libre, et le repos pris s’inscrit dans la pastille du repos. La carte raccourcit d’une ligne ; les libellés disparaissent.</p>
+<div class="tel"><div class="ouvert">
+  <div class="ex"><span class="rang">1</span><div class="nom">MUSCLE UP <small>STRICT</small><span class="cible">◎ 2</span></div><svg class="chevron" viewBox="0 0 20 20"><path d="M5 12l5-5 5 5"/></svg></div>
+  <div class="auj"><div class="gros">4 <span class="x">×</span> 2 <span class="x">à</span> <span class="kg">9</span><span class="u">kg</span><span class="icones"><span class="rond"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v3M10 14.5v3M2.5 10h3M14.5 10h3"/></svg><i></i></span>
+      <span class="rond"><svg viewBox="0 0 20 20"><path d="M3.5 5.5a2 2 0 012-2h9a2 2 0 012 2v6a2 2 0 01-2 2H9l-3.5 3v-3h0a2 2 0 01-2-2z"/></svg></span></span></div>
+    <div class="sousl"><span class="puce repos"><svg viewBox="0 0 20 20"><circle cx="10" cy="11" r="6.5"/><path d="M10 8v3.5M8 2.5h4"/></svg>3'30 <span class="pris">· pris 4'10</span></span><span class="puce histo">Historique</span></div></div>
+  <div class="rpe"><div class="tete"><b>Ton RPE</b> visé 8.5 <span class="lien">série par série</span></div>
+    <div class="clavier"><span class="touche bord"><svg viewBox="0 0 20 20"><path d="M12 5l-5 5 5 5"/></svg></span><span class="touche">7</span><span class="touche">7.5</span><span class="touche">8</span><span class="touche visee">8.5</span><span class="touche">9</span><span class="touche">9.5</span><span class="touche">10</span><span class="touche bord"><svg viewBox="0 0 20 20"><path d="M8 5l5 5-5 5"/></svg></span></div></div>
+</div><div class="suite"><div class="n">DIPS</div><div class="p">4×6 · 30 kg · repos 3'</div></div></div></section>
+
+</div>
+<div class="rangee">
+<section class="cas e serre"><div class="titre">E1 · Tuiles avec libellé</div>
+<p class="legende">Les boutons de C, en deux tuiles à droite des chiffres, libellé sous l’icône. Le repos pris s’inscrit dans la pastille du repos ; la rangée du bas disparaît.</p>
+<div class="tel"><div class="ouvert">
+  <div class="ex"><span class="rang">1</span><div class="nom">MUSCLE UP <small>STRICT</small><span class="cible">◎ 2</span></div><svg class="chevron" viewBox="0 0 20 20"><path d="M5 12l5-5 5 5"/></svg></div>
+  <div class="auj"><div class="gros-l"><div class="gros">4 <span class="x">×</span> 2 <span class="x">à</span> <span class="kg">9</span><span class="u">kg</span></div><div class="tuiles"><span class="tuile gene"><i></i><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v3M10 14.5v3M2.5 10h3M14.5 10h3"/></svg>Gêne</span><span class="tuile"><svg viewBox="0 0 20 20"><path d="M3.5 5.5a2 2 0 012-2h9a2 2 0 012 2v6a2 2 0 01-2 2H9l-3.5 3v-3h0a2 2 0 01-2-2z"/></svg>Un mot</span></div></div>
+    <div class="sousl"><span class="puce repos"><svg viewBox="0 0 20 20"><circle cx="10" cy="11" r="6.5"/><path d="M10 8v3.5M8 2.5h4"/></svg>repos 3'30 <span class="pris">· pris 4'10</span></span><span class="puce histo">Historique <svg viewBox="0 0 20 20"><path d="M8 5l5 5-5 5"/></svg></span></div></div>
+  <div class="rpe"><div class="tete"><b>Ton RPE</b> visé 8.5 <span class="lien">série par série</span></div>
+    <div class="clavier"><span class="touche bord"><svg viewBox="0 0 20 20"><path d="M12 5l-5 5 5 5"/></svg></span><span class="touche">7</span><span class="touche">7.5</span><span class="touche">8</span><span class="touche visee">8.5</span><span class="touche">9</span><span class="touche">9.5</span><span class="touche">10</span><span class="touche bord"><svg viewBox="0 0 20 20"><path d="M8 5l5 5-5 5"/></svg></span></div></div>
+</div><div class="suite"><div class="n">DIPS</div><div class="p">4×6 · 30 kg · repos 3'</div></div></div></section>
+<section class="cas e serre"><div class="titre">E1 · charge longue</div>
+<p class="legende">« 5 × 10 à 122.5 kg » : la charge passe à la ligne, les tuiles ne bougent pas.</p>
+<div class="tel"><div class="ouvert">
+  <div class="ex"><span class="rang">1</span><div class="nom">SQUAT <small>PAUSE</small></div><svg class="chevron" viewBox="0 0 20 20"><path d="M5 12l5-5 5 5"/></svg></div>
+  <div class="auj"><div class="gros-l"><div class="gros">5 <span class="x">×</span> 10 <span class="x">à</span> <span class="kg">122.5</span><span class="u">kg</span></div><div class="tuiles"><span class="tuile gene"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v3M10 14.5v3M2.5 10h3M14.5 10h3"/></svg>Gêne</span><span class="tuile"><svg viewBox="0 0 20 20"><path d="M3.5 5.5a2 2 0 012-2h9a2 2 0 012 2v6a2 2 0 01-2 2H9l-3.5 3v-3h0a2 2 0 01-2-2z"/></svg>Un mot</span></div></div>
+    <div class="sousl"><span class="puce repos"><svg viewBox="0 0 20 20"><circle cx="10" cy="11" r="6.5"/><path d="M10 8v3.5M8 2.5h4"/></svg>repos 3'</span><span class="puce histo">Historique <svg viewBox="0 0 20 20"><path d="M8 5l5 5-5 5"/></svg></span></div></div>
+  <div class="rpe"><div class="tete"><b>Ton RPE</b> visé 8.5 <span class="lien">série par série</span></div>
+    <div class="clavier"><span class="touche bord"><svg viewBox="0 0 20 20"><path d="M12 5l-5 5 5 5"/></svg></span><span class="touche">7</span><span class="touche">7.5</span><span class="touche">8</span><span class="touche visee">8.5</span><span class="touche">9</span><span class="touche">9.5</span><span class="touche">10</span><span class="touche bord"><svg viewBox="0 0 20 20"><path d="M8 5l5 5-5 5"/></svg></span></div></div>
+</div><div class="suite"><div class="n">LEG CURL</div><div class="p">3×12 · 40 kg</div></div></div></section>
+<section class="cas e serre"><div class="titre">E2 · Pastilles rondes</div>
+<p class="legende">Le style de « repos » et « Historique » : même fond, même hauteur (38 px), icône blanche. Avec un libellé, deux pastilles ne tiennent pas à côté des chiffres : elles perdent le leur.</p>
+<div class="tel"><div class="ouvert">
+  <div class="ex"><span class="rang">1</span><div class="nom">MUSCLE UP <small>STRICT</small><span class="cible">◎ 2</span></div><svg class="chevron" viewBox="0 0 20 20"><path d="M5 12l5-5 5 5"/></svg></div>
+  <div class="auj"><div class="gros-l"><div class="gros">4 <span class="x">×</span> 2 <span class="x">à</span> <span class="kg">9</span><span class="u">kg</span></div><div class="ronds"><span class="rond gene"><i></i><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v3M10 14.5v3M2.5 10h3M14.5 10h3"/></svg></span><span class="rond"><svg viewBox="0 0 20 20"><path d="M3.5 5.5a2 2 0 012-2h9a2 2 0 012 2v6a2 2 0 01-2 2H9l-3.5 3v-3h0a2 2 0 01-2-2z"/></svg></span></div></div>
+    <div class="sousl"><span class="puce repos"><svg viewBox="0 0 20 20"><circle cx="10" cy="11" r="6.5"/><path d="M10 8v3.5M8 2.5h4"/></svg>repos 3'30 <span class="pris">· pris 4'10</span></span><span class="puce histo">Historique <svg viewBox="0 0 20 20"><path d="M8 5l5 5-5 5"/></svg></span></div></div>
+  <div class="rpe"><div class="tete"><b>Ton RPE</b> visé 8.5 <span class="lien">série par série</span></div>
+    <div class="clavier"><span class="touche bord"><svg viewBox="0 0 20 20"><path d="M12 5l-5 5 5 5"/></svg></span><span class="touche">7</span><span class="touche">7.5</span><span class="touche">8</span><span class="touche visee">8.5</span><span class="touche">9</span><span class="touche">9.5</span><span class="touche">10</span><span class="touche bord"><svg viewBox="0 0 20 20"><path d="M8 5l5 5-5 5"/></svg></span></div></div>
+</div><div class="suite"><div class="n">DIPS</div><div class="p">4×6 · 30 kg · repos 3'</div></div></div></section>
+<section class="cas e serre"><div class="titre">E2 · charge longue</div>
+<p class="legende">Même cas large. Plus étroites, les pastilles laissent la charge sur une seule ligne plus souvent.</p>
+<div class="tel"><div class="ouvert">
+  <div class="ex"><span class="rang">1</span><div class="nom">SQUAT <small>PAUSE</small></div><svg class="chevron" viewBox="0 0 20 20"><path d="M5 12l5-5 5 5"/></svg></div>
+  <div class="auj"><div class="gros-l"><div class="gros">5 <span class="x">×</span> 10 <span class="x">à</span> <span class="kg">122.5</span><span class="u">kg</span></div><div class="ronds"><span class="rond gene"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v3M10 14.5v3M2.5 10h3M14.5 10h3"/></svg></span><span class="rond"><svg viewBox="0 0 20 20"><path d="M3.5 5.5a2 2 0 012-2h9a2 2 0 012 2v6a2 2 0 01-2 2H9l-3.5 3v-3h0a2 2 0 01-2-2z"/></svg></span></div></div>
+    <div class="sousl"><span class="puce repos"><svg viewBox="0 0 20 20"><circle cx="10" cy="11" r="6.5"/><path d="M10 8v3.5M8 2.5h4"/></svg>repos 3'</span><span class="puce histo">Historique <svg viewBox="0 0 20 20"><path d="M8 5l5 5-5 5"/></svg></span></div></div>
+  <div class="rpe"><div class="tete"><b>Ton RPE</b> visé 8.5 <span class="lien">série par série</span></div>
+    <div class="clavier"><span class="touche bord"><svg viewBox="0 0 20 20"><path d="M12 5l-5 5 5 5"/></svg></span><span class="touche">7</span><span class="touche">7.5</span><span class="touche">8</span><span class="touche visee">8.5</span><span class="touche">9</span><span class="touche">9.5</span><span class="touche">10</span><span class="touche bord"><svg viewBox="0 0 20 20"><path d="M8 5l5 5-5 5"/></svg></span></div></div>
+</div><div class="suite"><div class="n">LEG CURL</div><div class="p">3×12 · 40 kg</div></div></div></section>
+</div>
+<div class="rangee">
+<section class="cas fg f serre"><div class="titre">F · Menu « ⋯ », fermé</div>
+<p class="legende">Historique reste à un toucher. Tout le reste passe derrière « ⋯ ». Un point orange dit qu’une gêne est notée sans ouvrir le menu.</p>
+<div class="tel"><div class="ouvert"><div class="ex"><span class="rang">1</span><div class="nom">MUSCLE UP <small>STRICT</small><span class="cible">◎ 2</span></div><svg class="chevron" viewBox="0 0 20 20"><path d="M5 12l5-5 5 5"/></svg></div>
+  <div class="auj"><div class="gros">4 <span class="x">×</span> 2 <span class="x">à</span> <span class="kg">9</span><span class="u">kg</span></div><div class="sousl"><span class="puce repos"><svg viewBox="0 0 20 20"><circle cx="10" cy="11" r="6.5"/><path d="M10 8v3.5M8 2.5h4"/></svg>repos 3'30</span><span class="puce histo">Historique <svg viewBox="0 0 20 20"><path d="M8 5l5 5-5 5"/></svg></span><span class="puce plus3"><svg viewBox="0 0 20 20"><circle cx="4.5" cy="10" r="1.2" fill="currentColor"/><circle cx="10" cy="10" r="1.2" fill="currentColor"/><circle cx="15.5" cy="10" r="1.2" fill="currentColor"/></svg><i></i></span></div></div><div class="rpe"><div class="tete"><b>Ton RPE</b> visé 8.5 <span class="lien">série par série</span></div>
+    <div class="clavier"><span class="touche bord"><svg viewBox="0 0 20 20"><path d="M12 5l-5 5 5 5"/></svg></span><span class="touche">7</span><span class="touche">7.5</span><span class="touche">8</span><span class="touche visee">8.5</span><span class="touche">9</span><span class="touche">9.5</span><span class="touche">10</span><span class="touche bord"><svg viewBox="0 0 20 20"><path d="M8 5l5 5-5 5"/></svg></span></div></div></div><div class="suite"><div class="n">DIPS</div><div class="p">4×6 · 30 kg · repos 3'</div></div></div></section>
+<section class="cas fg f serre"><div class="titre">F · Menu ouvert</div>
+<p class="legende">Le menu monte du bas, à portée du pouce. Chaque ligne dit sa valeur : le prévu, le repos pris, la gêne notée. Un toucher ouvre le volet de saisie habituel.</p>
+<div class="tel"><div class="ouvert"><div class="ex"><span class="rang">1</span><div class="nom">MUSCLE UP <small>STRICT</small><span class="cible">◎ 2</span></div><svg class="chevron" viewBox="0 0 20 20"><path d="M5 12l5-5 5 5"/></svg></div>
+  <div class="auj"><div class="gros">4 <span class="x">×</span> 2 <span class="x">à</span> <span class="kg">9</span><span class="u">kg</span></div><div class="sousl"><span class="puce repos"><svg viewBox="0 0 20 20"><circle cx="10" cy="11" r="6.5"/><path d="M10 8v3.5M8 2.5h4"/></svg>repos 3'30</span><span class="puce histo">Historique <svg viewBox="0 0 20 20"><path d="M8 5l5 5-5 5"/></svg></span><span class="puce plus3 ouvre"><svg viewBox="0 0 20 20"><circle cx="4.5" cy="10" r="1.2" fill="currentColor"/><circle cx="10" cy="10" r="1.2" fill="currentColor"/><circle cx="15.5" cy="10" r="1.2" fill="currentColor"/></svg><i></i></span></div></div><div class="rpe"><div class="tete"><b>Ton RPE</b> visé 8.5 <span class="lien">série par série</span></div>
+    <div class="clavier"><span class="touche bord"><svg viewBox="0 0 20 20"><path d="M12 5l-5 5 5 5"/></svg></span><span class="touche">7</span><span class="touche">7.5</span><span class="touche">8</span><span class="touche visee">8.5</span><span class="touche">9</span><span class="touche">9.5</span><span class="touche">10</span><span class="touche bord"><svg viewBox="0 0 20 20"><path d="M8 5l5 5-5 5"/></svg></span></div></div></div><div class="suite"><div class="n">DIPS</div><div class="p">4×6 · 30 kg · repos 3'</div></div><div class="voile"></div><div class="menu"><div class="poignee"></div>
+      <div class="l"><svg viewBox="0 0 20 20"><path d="M4 6h12M4 10h12M4 14h7"/></svg>Reps réelles<span class="v">prévu <b>2</b></span></div>
+      <div class="l"><svg viewBox="0 0 20 20"><path d="M2.5 10h15M5 6.5v7M7.5 5v10M12.5 5v10M15 6.5v7"/></svg>Charge réelle<span class="v">prévu <b>9 kg</b></span></div>
+      <div class="l"><svg viewBox="0 0 20 20"><path d="M6 2.5h8M6 17.5h8M7 2.5c0 4 6 4.5 6 7.5s-6 3.5-6 7.5M13 2.5c0 4-6 4.5-6 7.5s6 3.5 6 7.5"/></svg>Repos pris<span class="v"><b>4'10</b></span></div>
+      <div class="l gene"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v3M10 14.5v3M2.5 10h3M14.5 10h3"/></svg>Gêne<span class="v">notée · 3/10</span></div>
+      <div class="l"><svg viewBox="0 0 20 20"><path d="M3.5 5.5a2 2 0 012-2h9a2 2 0 012 2v6a2 2 0 01-2 2H9l-3.5 3v-3h0a2 2 0 01-2-2z"/></svg>Un mot au coach<span class="v"></span></div></div></div></section>
+<section class="cas fg g serre"><div class="titre">G · « Plus », replié</div>
+<p class="legende">Une ligne discrète sous le clavier ; le point orange signale la gêne notée.</p>
+<div class="tel"><div class="ouvert"><div class="ex"><span class="rang">1</span><div class="nom">MUSCLE UP <small>STRICT</small><span class="cible">◎ 2</span></div><svg class="chevron" viewBox="0 0 20 20"><path d="M5 12l5-5 5 5"/></svg></div>
+  <div class="auj"><div class="gros">4 <span class="x">×</span> 2 <span class="x">à</span> <span class="kg">9</span><span class="u">kg</span></div><div class="sousl"><span class="puce repos"><svg viewBox="0 0 20 20"><circle cx="10" cy="11" r="6.5"/><path d="M10 8v3.5M8 2.5h4"/></svg>repos 3'30</span><span class="puce histo">Historique <svg viewBox="0 0 20 20"><path d="M8 5l5 5-5 5"/></svg></span></div></div><div class="rpe"><div class="tete"><b>Ton RPE</b> visé 8.5 <span class="lien">série par série</span></div>
+    <div class="clavier"><span class="touche bord"><svg viewBox="0 0 20 20"><path d="M12 5l-5 5 5 5"/></svg></span><span class="touche">7</span><span class="touche">7.5</span><span class="touche">8</span><span class="touche visee">8.5</span><span class="touche">9</span><span class="touche">9.5</span><span class="touche">10</span><span class="touche bord"><svg viewBox="0 0 20 20"><path d="M8 5l5 5-5 5"/></svg></span></div></div><div class="bascule">Plus <span class="pt"></span><svg viewBox="0 0 20 20"><path d="M5 8l5 5 5-5"/></svg></div></div><div class="suite"><div class="n">DIPS</div><div class="p">4×6 · 30 kg · repos 3'</div></div></div></section>
+<section class="cas fg g serre"><div class="titre">G · déplié</div>
+<p class="legende">Cinq tuiles sur place, sans recouvrir la carte. L’écran garde le choix : déplié une fois, déplié partout jusqu’à ce qu’on replie.</p>
+<div class="tel"><div class="ouvert"><div class="ex"><span class="rang">1</span><div class="nom">MUSCLE UP <small>STRICT</small><span class="cible">◎ 2</span></div><svg class="chevron" viewBox="0 0 20 20"><path d="M5 12l5-5 5 5"/></svg></div>
+  <div class="auj"><div class="gros">4 <span class="x">×</span> 2 <span class="x">à</span> <span class="kg">9</span><span class="u">kg</span></div><div class="sousl"><span class="puce repos"><svg viewBox="0 0 20 20"><circle cx="10" cy="11" r="6.5"/><path d="M10 8v3.5M8 2.5h4"/></svg>repos 3'30</span><span class="puce histo">Historique <svg viewBox="0 0 20 20"><path d="M8 5l5 5-5 5"/></svg></span></div></div><div class="rpe"><div class="tete"><b>Ton RPE</b> visé 8.5 <span class="lien">série par série</span></div>
+    <div class="clavier"><span class="touche bord"><svg viewBox="0 0 20 20"><path d="M12 5l-5 5 5 5"/></svg></span><span class="touche">7</span><span class="touche">7.5</span><span class="touche">8</span><span class="touche visee">8.5</span><span class="touche">9</span><span class="touche">9.5</span><span class="touche">10</span><span class="touche bord"><svg viewBox="0 0 20 20"><path d="M8 5l5 5-5 5"/></svg></span></div></div><div class="bascule">Moins <svg viewBox="0 0 20 20"><path d="M5 12l5-5 5 5"/></svg></div><div class="deplie">
+      <span><svg viewBox="0 0 20 20"><path d="M4 6h12M4 10h12M4 14h7"/></svg>Reps<small>prévu 2</small></span><span><svg viewBox="0 0 20 20"><path d="M2.5 10h15M5 6.5v7M7.5 5v10M12.5 5v10M15 6.5v7"/></svg>Charge<small>prévu 9 kg</small></span><span><svg viewBox="0 0 20 20"><path d="M6 2.5h8M6 17.5h8M7 2.5c0 4 6 4.5 6 7.5s-6 3.5-6 7.5M13 2.5c0 4-6 4.5-6 7.5s6 3.5 6 7.5"/></svg>Repos pris<small>4'10</small></span>
+      <span class="gene"><i></i><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v3M10 14.5v3M2.5 10h3M14.5 10h3"/></svg>Gêne<small>3/10</small></span><span><svg viewBox="0 0 20 20"><path d="M3.5 5.5a2 2 0 012-2h9a2 2 0 012 2v6a2 2 0 01-2 2H9l-3.5 3v-3h0a2 2 0 01-2-2z"/></svg>Un mot<small>—</small></span></div></div><div class="suite"><div class="n">DIPS</div><div class="p">4×6 · 30 kg · repos 3'</div></div></div></section>
+</div></body></html>
