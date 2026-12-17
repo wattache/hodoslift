@@ -2429,7 +2429,10 @@
         "aurore": "Aurore",
         "noir_or": "Noir & or",
         "synthwave": "Synthwave"
-      }
-    }
+      },
+      "reps": "reps",
+      "repos": "repos"
+    },
+    "laDerniereFois": "la dernière fois"
   }
 }

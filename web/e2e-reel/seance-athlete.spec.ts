@@ -386,3 +386,43 @@ test('l’historique lit les semaines passées, et le style choisi dans le volet
     await ailleurs.close();
   }
 });
+
+test('la dernière fois se lit sur la ligne ouverte, et l’historique garde reps, repos et mot', async ({ page }) => {
+  /** Ce que l'athlète écrit une semaine — reps série par série, repos pris, un
+   *  mot — doit se relire la semaine suivante : rappelé sur la ligne ouverte,
+   *  et sous chaque semaine du volet, même une semaine sans RPE. */
+  await poserUnMacro([{ name: 'SQUAT', sets: '4', reps: '4', weight: '110', aimedRPE: '7' }], { datesDeS1: S1_DATEE });
+  const blocId = String((await arbre()).macros[0].blocks[0].id);
+  for (let i = 0; i < 3; i++) {
+    const r = await fetch(`${BROKKR}/programs/${PROGRAMME}/blocks/${blocId}/next-week`, {
+      method: 'POST', headers: { Authorization: `Bearer ${await jeton()}` },
+    });
+    if (!r.ok) throw new Error(`POST /next-week → ${r.status} ${await r.text()}`);
+  }
+  const passe = [
+    { weight: '110', feltRPEBySet: ['7', '7', '7.5', '7.5'], repsDoneBySet: ['', '', '3', '3'], restActual: '165',
+      athleteFeedback: 'Série 3 je glissais, plus de magnésie.' },
+    { weight: '112.5', athleteFeedback: 'Séance coupée, genou.' },
+    { weight: '117.5', feltRPEBySet: ['7.5', '8', '8', '8.5'], restActual: '200', athleteFeedback: 'Propre, je peux monter.' },
+    { weight: '120' },
+  ];
+  const semaines = (await arbre()).macros[0].blocks[0].weeks;
+  for (const [i, champs] of passe.entries()) {
+    expect(await patchBrut(COACH, `/exercises/${String(semaines[i].sessions![0].exercises[0].id)}`, champs)).toBe(200);
+  }
+  await ouvrirLaSeance(page);
+
+  const rappel = page.getByRole('button', { name: /S3\s*la dernière fois/ });
+  await expect(rappel).toContainText('à 117.5 kg');
+  await expect(rappel).toContainText("repos 3'20");
+  await expect(rappel).toContainText('RPE 7.5 → 8.5');
+  await expect(rappel).toContainText('Propre, je peux monter.');
+
+  await rappel.click();
+  const v = volet(page);
+  await expect(v.getByText('Propre, je peux monter.')).toBeVisible();
+  await expect(v.getByText('Séance coupée, genou.')).toBeVisible();
+  await expect(v.getByText('Série 3 je glissais, plus de magnésie.')).toBeVisible();
+  await expect(v.getByText('4·4·3·3', { exact: true })).toBeVisible();
+  await expect(v.getByText("2'45", { exact: true })).toBeVisible();
+});

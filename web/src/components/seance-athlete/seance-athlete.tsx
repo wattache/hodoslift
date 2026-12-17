@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useDouleurs } from '@/api/hooks/use-douleurs';
@@ -22,10 +22,12 @@ import {
   PlusDeGestes,
 } from './icones';
 import {
-  bilanDeLaSeance, compteDeLaSeance, compteDeLaSemaine, couleurRPE, decalagePour, deltaLu, enMinutes, estNotee,
-  etatDuBloc, fenetreRPE, formatDeLaLigne, ligneRepliee, minuteurDeLaLigne, nombre, premiereANoter,
-  prescriptionEnGros, semaineAOuvrir, serieEnCours, seriesDeLaLigne, touchesDeCharge, touchesDeReps,
+  bilanDeLaSeance, compteDeLaSeance, compteDeLaSemaine, couleurRPE, decalagePour, deltaLu, derniereFois, enMinutes,
+  estNotee, etatDuBloc, fenetreRPE, formatDeLaLigne, historiqueDuVolet, ligneRepliee, minuteurDeLaLigne, nombre,
+  premiereANoter, prescriptionEnGros, rpeDeLaSemaine, semaineAOuvrir, serieEnCours, seriesDeLaLigne, touchesDeCharge,
+  touchesDeReps, type SemaineDuVolet,
 } from './lecture';
+import { RepsParSerie } from './historique';
 import { useMinuteur, type MinuteurDeLEcran } from './use-minuteur';
 import { Volet } from './volet';
 import { VoletGene, VoletGestes, VoletHistorique, VoletMot, VoletRepos, VoletValeur } from './volets';
@@ -515,6 +517,9 @@ function LigneOuverte(props: SeanceAthleteProps & {
     prevu.push(<span className={`fmt${format.bleu ? '' : ' or'}`}>{format.texte}{suite}</span>);
   }
   const note = (ex.coachNote ?? '').trim();
+  const derniere = useMemo(
+    () => derniereFois(historiqueDuVolet(props.session, ei, props.block.weeks ?? [], props.week.weekNumber)),
+    [props.session, ei, props.block.weeks, props.week.weekNumber]);
 
   const valeur = (champ: 'reps' | 'weight', serie: number | null) => onVolet({ genre: 'valeur', ei, champ, serie });
 
@@ -581,6 +586,8 @@ function LigneOuverte(props: SeanceAthleteProps & {
         </div>
       </div>
 
+      {derniere && <LaDerniereFois s={derniere} onOuvrir={() => onVolet({ genre: 'historique', ei })} />}
+
       <div className="rpe" style={enSeries ? { paddingTop: 8 } : undefined}>
         <div className="tete">
           <span className="lab">{enSeries ? t('seanceAthlete.serieParSerieTitre') : t('seanceAthlete.tonRPE')}</span>
@@ -619,6 +626,29 @@ function LigneOuverte(props: SeanceAthleteProps & {
       )}
 
     </>
+  );
+}
+
+/** CE QUI A ÉTÉ FAIT LA DERNIÈRE FOIS, au moment de le refaire : reps, charge,
+ *  repos, RPE et le mot. Un toucher ouvre l'historique entier. */
+function LaDerniereFois({ s, onOuvrir }: { s: SemaineDuVolet; onOuvrir: () => void }) {
+  const { t } = useTranslation();
+  const reps = s.repsParSerie ? <RepsParSerie reps={s.repsParSerie} /> : s.notee ? s.volume : null;
+  const rpe = rpeDeLaSemaine(s);
+  const morceaux: React.ReactNode[] = [];
+  if (reps || s.chargeLue) {
+    morceaux.push(<>{reps}{reps && s.chargeLue && ' '}{s.chargeLue && (reps ? t('seanceAthlete.aCharge', { kg: s.chargeLue }) : `${s.chargeLue} kg`)}</>);
+  }
+  if (s.repos) morceaux.push(t('seanceAthlete.reposDuree', { duree: s.repos }));
+  if (rpe) morceaux.push(`RPE ${rpe}`);
+  return (
+    <button type="button" className="rappel" onClick={onOuvrir} data-semaine={s.label}>
+      <span className="t"><b>{s.label}</b>{t('seanceAthlete.laDerniereFois')}<ChevronDroite /></span>
+      {morceaux.length > 0 && (
+        <span className="d">{morceaux.map((m, i) => <Fragment key={i}>{i > 0 && ' · '}{m}</Fragment>)}</span>
+      )}
+      {s.mot && <span className="m">«&nbsp;{s.mot}&nbsp;»</span>}
+    </button>
   );
 }
 

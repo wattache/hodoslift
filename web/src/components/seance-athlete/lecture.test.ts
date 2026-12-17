@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import type { ExerciseEditing, SessionEditing, WeekEditing } from '@/api/types';
 
 import {
-  bilanDeLaSeance, compteDeLaSeance, decalagePour, deltaLu, enMinutes, fenetreRPE, historiqueDuVolet,
+  bilanDeLaSeance, compteDeLaSeance, decalagePour, deltaLu, derniereFois, enMinutes, fenetreRPE, historiqueDuVolet,
   ligneRepliee, minuteurDeLaLigne, premiereANoter, prescriptionEnGros, seriesDeLaLigne, seriesFoisReps,
-  touchesDeReps, touchesDuRepos, etatDuBloc,
+  rpeDeLaSemaine, touchesDeReps, touchesDuRepos, etatDuBloc,
 } from './lecture';
 
 function ligne(p: Partial<ExerciseEditing> = {}): ExerciseEditing {
@@ -135,6 +135,46 @@ describe("l'écran de séance de l'athlète", () => {
       ['S1', true, 1.25, 7.5], ['S2', false, null, null], ['S3', true, 3.75, 7.5], ['S4', true, 5, null],
     ]);
     expect(h[2].numero - h[0].numero).toBe(2);
+  });
+
+  it("l'historique garde les reps faites série par série, le repos pris et le mot", () => {
+    const semaines = [
+      semaine(1, [ligne({ sets: '4', reps: '4', weight: '3.75', feltRPEBySet: ['7', '7.5', '8', '8'],
+                          repsDoneBySet: ['', '', '3', '3'], restActual: '165', athleteFeedback: '  Série 3 je glissais.  ' })]),
+      // Pas de RPE : ni charge ni RPE, mais ce que l'athlète a écrit reste.
+      semaine(2, [ligne({ sets: '4', reps: '4', weight: '5', restActual: 'a l\'envie', athleteFeedback: 'Coupé court.' })]),
+      semaine(3, [ligne({ sets: '4', reps: '4', weight: '5', restActual: '0' })]),
+      semaine(4, [ligne({ sets: '4', reps: '4', weight: '5', athleteFeedback: 'mot de cette semaine' })]),
+    ];
+    const h = historiqueDuVolet(semaines[3].sessions![0], 0, semaines, 4);
+    expect(h.map(s => [s.label, s.notee, s.charge, s.repos, s.mot])).toEqual([
+      ['S1', true, 3.75, "2'45", 'Série 3 je glissais.'],
+      ['S2', false, null, "a l'envie", 'Coupé court.'],
+      ['S3', false, null, null, null],
+      ['S4', true, 5, null, null],
+    ]);
+    expect(h[0].repsParSerie).toEqual([
+      { valeur: '4', ecart: false }, { valeur: '4', ecart: false }, { valeur: '3', ecart: true }, { valeur: '3', ecart: true },
+    ]);
+    expect(h[1].repsParSerie).toBeNull();
+    // Le détail par série s'écrit dessous : le volume ne prend pas une de ses valeurs.
+    expect(historiqueDuVolet(semaines[3].sessions![0], 0, [
+      semaine(1, [ligne({ sets: '4', reps: '4', repsDone: '3', repsDoneBySet: ['4', '4', '3', '3'], feltRPE: '8' })]),
+      semaine(2, [ligne()]),
+    ], 2)[0].volume).toBe('4×4');
+    expect(rpeDeLaSemaine(h[0])).toBe('7 → 8');
+    // La dernière fois : la plus récente qui porte une trace, jamais la semaine en cours.
+    expect(derniereFois(h)?.label).toBe('S2');
+    expect(derniereFois(h.slice(0, 1).concat(h[3]))?.label).toBe('S1');
+  });
+
+  it("un mot seul suffit à faire entrer une semaine dans l'historique", () => {
+    const semaines = [
+      semaine(1, [ligne({ athleteFeedback: 'Trop lourd, épaule.' })]),
+      semaine(2, [ligne()]),
+    ];
+    const h = historiqueDuVolet(semaines[1].sessions![0], 0, semaines, 2);
+    expect(h.map(s => [s.label, s.notee, s.mot])).toEqual([['S1', false, 'Trop lourd, épaule.'], ['S2', true, null]]);
   });
 
   it('le repos pris : le prescrit au milieu, la mesure du minuteur à sa place', () => {

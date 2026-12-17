@@ -2602,7 +2602,10 @@
         "aurore": "Zorza",
         "noir_or": "Czerń i złoto",
         "synthwave": "Synthwave"
-      }
-    }
+      },
+      "reps": "powt.",
+      "repos": "przerwa"
+    },
+    "laDerniereFois": "ostatnio"
   }
 }

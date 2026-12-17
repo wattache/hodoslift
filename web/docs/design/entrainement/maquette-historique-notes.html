@@ -1,0 +1,262 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Historique — les notes, les reps réelles, le repos pris</title><style>
+@font-face { font-family: "Barlow"; font-weight: 400; src: url("../../../node_modules/@fontsource/barlow/files/barlow-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 500; src: url("../../../node_modules/@fontsource/barlow/files/barlow-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 600; src: url("../../../node_modules/@fontsource/barlow/files/barlow-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 400; font-style: italic; src: url("../../../node_modules/@fontsource/barlow/files/barlow-latin-400-italic.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; src: url("../../../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2") format("woff2"); }
+:root {
+  --sans: "Barlow", system-ui, sans-serif; --display: "Barlow Condensed", "Barlow", sans-serif;
+  --background: oklch(0.165 0.008 265); --surface: oklch(0.205 0.009 265); --surface-2: oklch(0.245 0.010 265);
+  --foreground: oklch(0.965 0.004 265); --muted: oklch(0.755 0.012 265); --faint: oklch(0.62 0.012 265);
+  --hairline: oklch(1 0 0 / 0.07); --gold: oklch(0.80 0.13 82); --bleu: oklch(0.76 0.11 240); --bleu-wash: oklch(0.76 0.11 240 / 0.14);
+  --ombre: 0 10px 30px -8px oklch(0 0 0 / 0.55), 0 2px 6px oklch(0 0 0 / 0.25);
+  /* Néon, le style du volet */
+  --c: oklch(0.86 0.16 85); --r: oklch(0.84 0.14 205); --r-txt: oklch(0.93 0.07 205); --mut: oklch(1 0 0 / .58);
+  --grille: oklch(1 0 0 / .07); --panneau: radial-gradient(120% 80% at 50% 0%, oklch(0.21 0.03 265), #0b0c10 70%);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: oklch(0.11 0.006 265); color: var(--foreground); font-family: var(--sans); padding: 40px; width: max-content;
+  font-feature-settings: "tnum"; -webkit-font-smoothing: antialiased; }
+h1 { font-family: var(--display); font-weight: 700; font-size: 34px; text-transform: uppercase; }
+.intro { color: var(--muted); font-size: 16px; margin: 8px 0 32px; max-width: 1000px; line-height: 1.5; }
+.rangee { display: flex; gap: 36px; align-items: flex-start; }
+.cas { width: 375px; }
+.cas .titre { font-family: var(--display); font-weight: 700; font-size: 20px; text-transform: uppercase; letter-spacing: .02em; }
+.cas .legende { color: var(--muted); font-size: 14px; line-height: 1.45; margin: 6px 0 14px; min-height: 104px; }
+.tel { width: 375px; height: 640px; background: var(--background); border-radius: 34px; overflow: hidden; position: relative;
+  box-shadow: 0 0 0 1px oklch(1 0 0 / .08); }
+svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; display: block; }
+
+/* Le volet */
+.voile { position: absolute; inset: 0; background: oklch(0 0 0 / .55); }
+.fond-ecran { padding: 22px 20px; opacity: .35; }
+.fond-ecran .n { font-family: var(--display); font-weight: 700; font-size: 30px; }
+.feuille { position: absolute; left: 0; right: 0; bottom: 0; top: 56px; background: oklch(0.17 0.01 265); border-radius: 26px 26px 0 0;
+  padding: 10px 16px 0; box-shadow: 0 -10px 40px oklch(0 0 0 / .5); }
+.poignee { width: 38px; height: 4px; border-radius: 4px; background: oklch(1 0 0 / .18); margin: 0 auto 12px; }
+.tete { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.tete h3 { font-family: var(--display); font-weight: 700; font-size: 22px; text-transform: uppercase; }
+.tete .b { margin-left: auto; display: flex; gap: 8px; }
+.tete .b span { width: 36px; height: 36px; border-radius: 50%; background: oklch(1 0 0 / .07); display: grid; place-items: center; }
+.tete .b svg { width: 16px; height: 16px; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: oklch(1 0 0 / .06); border-radius: 14px; padding: 4px; margin-bottom: 12px; }
+.seg span { text-align: center; padding: 8px 0; border-radius: 11px; font-size: 14px; font-weight: 600; color: var(--mut); }
+.seg span.ici { background: oklch(1 0 0 / .13); color: var(--foreground); }
+.panneau { background: var(--panneau); border-radius: 18px; padding: 14px 14px 6px; box-shadow: inset 0 0 0 1px oklch(1 0 0 / .05); }
+.cette { display: flex; align-items: baseline; gap: 8px; padding: 2px 2px 12px; border-bottom: 1px solid var(--grille); }
+.cette b { font-weight: 600; font-size: 14px; }
+.cette .q { font-weight: 600; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--mut); }
+.cette .d { margin-left: auto; font-weight: 500; font-size: 12.5px; color: var(--mut); }
+
+/* Une semaine passée */
+.sm { padding: 12px 0 12px; border-bottom: 1px solid var(--grille); }
+.sm:last-child { border-bottom: 0; }
+.sm .l1 { display: grid; grid-template-columns: 26px 34px auto 1fr auto; align-items: baseline; column-gap: 8px; }
+.sm .s, .sm .v { font-size: 12px; color: var(--mut); }
+.sm .k { font-size: 16px; font-weight: 600; color: var(--c); }
+.sm .k small { font-size: 10px; opacity: .7; margin-left: 2px; font-weight: 500; }
+.sm .e { font-size: 11px; color: var(--c); opacity: .75; }
+.sm .rs { display: flex; gap: 9px; justify-content: flex-end; }
+.sm .rs span { font-size: 14px; color: var(--r-txt); }
+.sm .l2 { display: flex; gap: 14px; margin: 7px 0 0 34px; font-size: 12.5px; color: var(--mut); }
+.sm .l2 b { font-weight: 500; color: var(--foreground); letter-spacing: .02em; }
+.sm .l2 b i { font-style: normal; color: var(--c); }
+.mot { margin: 9px 0 0 34px; padding: 1px 0 1px 10px; border-left: 2px solid var(--c); font-style: italic; font-size: 14px; line-height: 1.4; color: oklch(1 0 0 / .86); }
+.sm.vide { opacity: .55; }
+.sm.vide .q { font-size: 12px; font-style: italic; color: var(--mut); }
+
+/* B — le carnet */
+.carnet .j { padding: 12px 0; border-bottom: 1px solid var(--grille); }
+.carnet .j:last-child { border-bottom: 0; }
+.carnet .jt { display: flex; align-items: baseline; gap: 8px; }
+.carnet .jt b { font-weight: 600; font-size: 14px; }
+.carnet .jt span { font-size: 12px; color: var(--mut); }
+.carnet .bulle { margin-top: 8px; background: oklch(1 0 0 / .06); border-radius: 4px 14px 14px 14px; padding: 10px 12px; font-size: 14.5px; line-height: 1.4; }
+.carnet .fait { margin-top: 7px; display: flex; flex-wrap: wrap; gap: 6px; }
+.carnet .fait span { font-size: 12px; padding: 3px 8px; border-radius: 999px; background: oklch(1 0 0 / .06); color: var(--mut); }
+.carnet .fait span b { color: var(--foreground); font-weight: 500; }
+.carnet .fait span.k b { color: var(--c); }
+.carnet .fait span.r b { color: var(--r-txt); }
+.carnet .coach { margin-top: 8px; font-size: 12.5px; color: var(--mut); }
+.carnet .coach b { color: var(--foreground); font-weight: 500; }
+
+/* C — sur la ligne ouverte */
+.ouvert { background: var(--surface); border-radius: 22px; margin: 14px 10px 0; padding-bottom: 14px; box-shadow: var(--ombre), inset 0 0 0 1px var(--hairline); }
+.ex { display: grid; grid-template-columns: 24px 1fr auto; column-gap: 10px; padding: 16px 14px 4px 10px; }
+.rang { font-size: 13px; color: var(--faint); padding-top: 3px; }
+.nom { font-weight: 600; font-size: 17px; }
+.auj { padding: 6px 16px 2px 44px; }
+.gros { font-size: 36px; font-weight: 600; letter-spacing: -.025em; display: flex; align-items: baseline; gap: 8px; line-height: 1.05; }
+.gros .x { font-size: 20px; color: var(--faint); font-weight: 500; }
+.gros .kg { color: var(--gold); }
+.gros .u { font-size: 18px; color: var(--muted); font-weight: 500; margin-left: -5px; }
+.sousl { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+.puce { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 0 14px; height: 38px; font-size: 14px; font-weight: 600; white-space: nowrap; background: var(--surface-2); }
+.puce svg { width: 15px; height: 15px; }
+.puce.repos { color: var(--bleu); background: var(--bleu-wash); }
+.puce.rond { width: 38px; padding: 0; justify-content: center; }
+.rappel { margin: 14px 16px 0 44px; background: var(--surface-2); border-radius: 14px; padding: 10px 12px; }
+.rappel .t { display: flex; align-items: baseline; gap: 6px; font-size: 12px; color: var(--muted); }
+.rappel .t b { font-weight: 600; color: var(--foreground); }
+.rappel .t svg { width: 13px; height: 13px; margin-left: auto; align-self: center; color: var(--faint); }
+.rappel .d { margin-top: 4px; font-size: 13.5px; }
+.rappel .d i { font-style: normal; color: var(--gold); }
+.rappel .m { margin-top: 6px; font-style: italic; font-size: 14px; line-height: 1.35; color: oklch(1 0 0 / .86); }
+.rpe { padding: 16px 16px 0 44px; }
+.rpe .tt { display: flex; gap: 8px; margin-bottom: 10px; font-size: 14px; color: var(--muted); }
+.rpe .tt b { color: var(--foreground); font-weight: 600; font-size: 15px; }
+.rpe .tt .l { margin-left: auto; color: var(--gold); font-weight: 500; }
+.clavier { display: flex; gap: 5px; margin-left: -28px; }
+.touche { flex: 1; height: 46px; border-radius: 12px; background: var(--surface-2); display: grid; place-items: center; font-size: 16px; font-weight: 500; }
+.touche.bord { flex: none; width: 22px; background: transparent; color: var(--faint); }
+.touche.visee { box-shadow: inset 0 0 0 2px oklch(from var(--gold) l c h / .8); color: var(--gold); }
+.suite { padding: 22px 20px 0 54px; }
+.suite .n { font-weight: 600; font-size: 17px; }
+.suite .p { font-size: 14.5px; color: var(--muted); margin-top: 4px; }
+
+/* D — la courbe annotée */
+.legende-c { display: flex; justify-content: center; gap: 14px; font-size: 11.5px; color: var(--mut); margin-bottom: 6px; }
+.legende-c i { display: inline-block; width: 14px; border-top: 2px solid; vertical-align: middle; margin-right: 6px; }
+.detail { margin-top: 10px; background: oklch(1 0 0 / .05); border-radius: 14px; padding: 11px 12px; }
+.detail .t { display: flex; gap: 8px; align-items: baseline; font-size: 12px; color: var(--mut); }
+.detail .t b { color: var(--foreground); font-size: 14px; font-weight: 600; }
+.detail .l2 { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: 12.5px; color: var(--mut); }
+.detail .l2 b { color: var(--foreground); font-weight: 500; }
+.detail .l2 b.k { color: var(--c); }
+.detail .l2 b.r { color: var(--r-txt); }
+.detail .mot { margin-left: 0; }
+.reco { margin-top: 34px; max-width: 1000px; color: var(--muted); font-size: 15px; line-height: 1.55; }
+.reco b { color: var(--foreground); }
+</style></head><body>
+<h1>Historique — les notes, les reps réelles, le repos pris</h1>
+<p class="intro">Aujourd'hui l'historique ne garde que la charge et le RPE : le mot laissé au coach, les reps faites série par série et le repos pris disparaissent une fois la séance finie. Un tiers des mots portent eux-mêmes des chiffres (« 4-4-3-3 », « 2*10@40kg »). Même exercice, mêmes données dans les quatre cas : MUSCLE UP, semaine 4 en cours, S2 sans trace. Les notes sont inventées.</p>
+
+<div class="rangee">
+
+<!-- A -->
+<div class="cas">
+  <div class="titre">A — Les chiffres, complétés</div>
+  <p class="legende">Le volet « Chiffres » garde sa rangée par semaine et gagne, dessous, les reps faites série par série et le repos pris, puis le mot, en citation. Rien à apprendre : tout est au même endroit.</p>
+  <div class="tel">
+    <div class="fond-ecran"><div class="n">LUNDI</div></div><div class="voile"></div>
+    <div class="feuille">
+      <div class="poignee"></div>
+      <div class="tete"><h3>Muscle up</h3><div class="b"><span><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><circle cx="6" cy="6.5" r=".8"/><circle cx="10" cy="6.5" r=".8"/></svg></span><span><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></span></div></div>
+      <div class="seg"><span class="ici">Chiffres</span><span>Courbe</span></div>
+      <div class="panneau">
+        <div class="cette"><b>S4</b><span class="q">cette semaine</span><span class="d">4×4 · 5 kg · visé 7</span></div>
+        <div class="sm">
+          <div class="l1"><span class="s">S3</span><span class="v">4×4</span><span class="k">3.75<small>kg</small></span><span class="e">+2.5</span><span class="rs"><span>7</span><span>7.5</span><span>8</span><span>8</span></span></div>
+          <div class="l2"><span>reps <b>4·4·<i>3</i>·<i>3</i></b></span><span>repos <b>2'45</b></span></div>
+          <p class="mot">Série 3 je glissais, mettre plus de magnésie. Les deux dernières à l'arrache.</p>
+        </div>
+        <div class="sm vide"><div class="l1"><span class="s">S2</span><span class="v">4×4</span><span class="q">pas notée</span></div></div>
+        <div class="sm">
+          <div class="l1"><span class="s">S1</span><span class="v">4×4</span><span class="k">1.25<small>kg</small></span><span class="e"></span><span class="rs"><span>7.5</span></span></div>
+          <div class="l2"><span>reps <b>4·4·4·4</b></span><span>repos <b>3'20</b></span></div>
+          <p class="mot">Propre, je peux monter.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- B -->
+<div class="cas">
+  <div class="titre">B — Un onglet « Notes »</div>
+  <p class="legende">Un troisième onglet, lu comme un carnet : une entrée par semaine, le mot en premier, ce qui a été fait en dessous, la note du coach s'il en a laissé une. Les chiffres restent légers ailleurs ; ici on relit.</p>
+  <div class="tel">
+    <div class="fond-ecran"><div class="n">LUNDI</div></div><div class="voile"></div>
+    <div class="feuille">
+      <div class="poignee"></div>
+      <div class="tete"><h3>Muscle up</h3><div class="b"><span><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><circle cx="6" cy="6.5" r=".8"/><circle cx="10" cy="6.5" r=".8"/></svg></span><span><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></span></div></div>
+      <div class="seg"><span>Chiffres</span><span>Courbe</span><span class="ici">Notes</span></div>
+      <div class="panneau carnet">
+        <div class="j">
+          <div class="jt"><b>S3</b><span>lun 8 déc</span></div>
+          <div class="bulle">Série 3 je glissais, mettre plus de magnésie. Les deux dernières à l'arrache.</div>
+          <div class="fait"><span class="k"><b>3.75 kg</b></span><span>reps <b>4·4·3·3</b></span><span>repos <b>2'45</b></span><span class="r">RPE <b>7 → 8</b></span></div>
+          <p class="coach">Coach : <b>«&nbsp;Garde 3.75 tant que les 4&nbsp;séries ne passent pas.&nbsp;»</b></p>
+        </div>
+        <div class="j">
+          <div class="jt"><b>S1</b><span>lun 24 nov</span></div>
+          <div class="bulle">Propre, je peux monter.</div>
+          <div class="fait"><span class="k"><b>1.25 kg</b></span><span>reps <b>4·4·4·4</b></span><span>repos <b>3'20</b></span><span class="r">RPE <b>7.5</b></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- C -->
+<div class="cas">
+  <div class="titre">C — La semaine dernière, sur la ligne</div>
+  <p class="legende">Là où la note sert : au moment de refaire l'exercice. La ligne ouverte rappelle la dernière fois — reps, charge, repos et le mot — sans rien ouvrir. Un toucher ouvre l'historique complet.</p>
+  <div class="tel">
+    <div class="fond-ecran" style="opacity:1;padding-bottom:0"><div class="n">LUNDI</div></div>
+    <div class="ouvert">
+      <div class="ex"><span class="rang">1</span><span class="nom">MUSCLE UP</span><svg viewBox="0 0 16 16" style="width:20px;height:20px;color:var(--muted)"><path d="M4 10l4-4 4 4"/></svg></div>
+      <div class="auj">
+        <div class="gros"><span>4</span><span class="x">×</span><span>4</span><span class="x">à</span><span class="kg">5</span><span class="u">kg</span></div>
+        <div class="sousl">
+          <span class="puce repos"><svg viewBox="0 0 16 16"><circle cx="8" cy="9" r="5.5"/><path d="M8 6.5V9l1.5 1.5M6.5 2h3"/></svg>repos 3'</span>
+          <span class="puce">Historique<svg viewBox="0 0 16 16"><path d="M6 4l4 4-4 4"/></svg></span>
+          <span class="puce rond"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></span>
+        </div>
+      </div>
+      <div class="rappel">
+        <div class="t"><b>S3</b>la dernière fois<svg viewBox="0 0 16 16"><path d="M6 4l4 4-4 4"/></svg></div>
+        <div class="d">4·4·<i>3</i>·<i>3</i> à 3.75 kg · repos 2'45 · RPE 7 → 8</div>
+        <p class="m">«&nbsp;Série 3 je glissais, plus de magnésie.&nbsp;»</p>
+      </div>
+      <div class="rpe">
+        <div class="tt"><b>Ton RPE</b>visé 7<span class="l">série par série</span></div>
+        <div class="clavier"><span class="touche bord">‹</span><span class="touche">5.5</span><span class="touche">6</span><span class="touche">6.5</span><span class="touche visee">7</span><span class="touche">7.5</span><span class="touche">8</span><span class="touche">8.5</span><span class="touche bord">›</span></div>
+      </div>
+    </div>
+    <div class="suite"><div class="n">DIPS</div><div class="p">4×8 · 50 kg</div></div>
+  </div>
+</div>
+
+<!-- D -->
+<div class="cas">
+  <div class="titre">D — La courbe, annotée</div>
+  <p class="legende">Sur la courbe, une bulle marque chaque semaine qui porte un mot. Toucher une semaine affiche, sous la courbe, ce qui a été fait et le mot. Rien ne s'ajoute tant qu'on ne touche pas.</p>
+  <div class="tel">
+    <div class="fond-ecran"><div class="n">LUNDI</div></div><div class="voile"></div>
+    <div class="feuille">
+      <div class="poignee"></div>
+      <div class="tete"><h3>Muscle up</h3><div class="b"><span><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><circle cx="6" cy="6.5" r=".8"/><circle cx="10" cy="6.5" r=".8"/></svg></span><span><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></span></div></div>
+      <div class="seg"><span>Chiffres</span><span class="ici">Courbe</span></div>
+      <div class="panneau">
+        <div class="legende-c"><span><i style="border-color:var(--c)"></i>charge</span><span><i style="border-color:var(--r)"></i>RPE ressenti</span><span><i style="border-color:var(--c);border-top-style:dashed"></i>prévu</span></div>
+        <svg viewBox="0 0 320 230" style="width:100%">
+          <defs><linearGradient id="ai" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="oklch(0.86 0.16 85)" stop-opacity=".22"/><stop offset="1" stop-color="oklch(0.86 0.16 85)" stop-opacity="0"/></linearGradient>
+            <filter id="lu" filterUnits="userSpaceOnUse" x="0" y="0" width="320" height="230"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+          <g stroke="oklch(1 0 0 / .07)" stroke-dasharray="1 5"><path d="M30 70H290M30 120H290M30 170H290"/></g>
+          <rect x="146" y="22" width="44" height="190" rx="12" fill="oklch(1 0 0 / .06)" stroke="none"/>
+          <path d="M40 160 L168 112 L168 200 L40 200Z" fill="url(#ai)" stroke="none"/>
+          <path d="M40 160 L168 112" stroke="oklch(0.86 0.16 85)" stroke-width="1.8" filter="url(#lu)"/>
+          <path d="M168 112 L270 88" stroke="oklch(0.86 0.16 85)" stroke-width="1.4" stroke-dasharray="2 4"/>
+          <path d="M40 138 L168 138 L270 158" stroke="oklch(0.84 0.14 205)" stroke-width="1.8" filter="url(#lu)"/>
+          <g stroke="#0b0c10" stroke-width="2"><circle cx="40" cy="160" r="4.5" fill="oklch(0.86 0.16 85)"/><circle cx="168" cy="112" r="4.5" fill="oklch(0.86 0.16 85)"/><circle cx="270" cy="88" r="4.5" fill="#0b0c10" stroke="oklch(0.86 0.16 85)"/>
+            <circle cx="40" cy="138" r="4.5" fill="oklch(0.84 0.14 205)"/><circle cx="168" cy="138" r="4.5" fill="oklch(0.84 0.14 205)"/><circle cx="270" cy="158" r="4.5" fill="oklch(0.84 0.14 205)"/></g>
+          <!-- bulles : une semaine qui porte un mot -->
+          <g stroke="oklch(0.86 0.16 85)" stroke-width="1.4"><path d="M32 30h16a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-9l-4 4v-4h-3a3 3 0 0 1-3-3v-8a3 3 0 0 1 3-3z" fill="oklch(0.17 0.01 265)"/></g>
+          <g stroke="oklch(0.17 0.01 265)" stroke-width="1.4"><path d="M160 30h16a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-9l-4 4v-4h-3a3 3 0 0 1-3-3v-8a3 3 0 0 1 3-3z" fill="oklch(0.86 0.16 85)"/></g>
+          <g font-family="Barlow" font-size="11" fill="oklch(1 0 0 / .58)" stroke="none" text-anchor="middle"><text x="40" y="222">S1</text><text x="104" y="222" opacity=".45">S2</text><text x="168" y="222" fill="#f4f5f8" font-weight="600">S3</text><text x="270" y="222">S4</text></g>
+          <g font-family="Barlow" font-size="12" font-weight="600" fill="#f4f5f8" stroke="none" text-anchor="middle"><text x="40" y="181">1.25</text><text x="168" y="104">3.75</text><text x="270" y="80" opacity=".7">5</text></g>
+        </svg>
+        <div class="detail">
+          <div class="t"><b>S3</b>lun 8 déc</div>
+          <div class="l2"><span>charge <b class="k">3.75 kg</b></span><span>reps <b>4·4·3·3</b></span><span>repos <b>2'45</b></span><span>RPE <b class="r">7 · 7.5 · 8 · 8</b></span></div>
+          <p class="mot">Série 3 je glissais, mettre plus de magnésie. Les deux dernières à l'arrache.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div>
+<p class="reco"><b>Recommandation : C, avec A.</b> C met la dernière note là où elle sert — au moment de refaire l'exercice, sans ouvrir de volet. A garde tout l'historique au même endroit qu'aujourd'hui, sans onglet de plus. B convient si l'on veut relire beaucoup de texte (les athlètes qui écrivent à chaque séance) ; D garde la courbe propre mais cache les mots derrière un toucher. À trancher aussi : la note du coach a-t-elle sa place dans l'historique de l'athlète (montrée en B seulement)&nbsp;?</p>
+</body></html>

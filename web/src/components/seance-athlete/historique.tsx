@@ -6,13 +6,13 @@ import '@fontsource/space-grotesk/500.css';
 import '@fontsource/space-grotesk/600.css';
 import './historique.css';
 
-import { useId } from 'react';
+import { Fragment, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { StyleHistorique } from '@/api/types';
 import { STYLES_HISTORIQUE } from '@/lib/preference-style-historique';
 
-import { nombre, type SemaineDuVolet } from './lecture';
+import { nombre, type RepsDeSerie, type SemaineDuVolet } from './lecture';
 
 /** LE VOLET D'HISTORIQUE DESSINÉ : les chiffres, ou la charge et le RPE sur un
  *  seul graphe — charge sur l'échelle de gauche, RPE sur celle de droite, le
@@ -59,6 +59,32 @@ export function Chiffres({ semaines, style }: { semaines: SemaineDuVolet[]; styl
   return DESSIN[style].chiffres === 'tableau' ? <Tableau semaines={semaines} /> : <Liste semaines={semaines} />;
 }
 
+/** « 4·4·3·3 », l'écart au prescrit en or. */
+export function RepsParSerie({ reps }: { reps: RepsDeSerie[] }) {
+  return <>{reps.map((r, i) => <Fragment key={i}>{i > 0 && '·'}{r.ecart ? <i>{r.valeur}</i> : r.valeur}</Fragment>)}</>;
+}
+
+/** Sous la rangée d'une semaine : ce que l'athlète a écrit, puis son mot. */
+function SousLaSemaine({ s }: { s: SemaineDuVolet }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <span className="hs-suite-g" />
+      <div className="hs-suite">
+        {(s.repsParSerie || s.repos) && (
+          <div className="l2">
+            {s.repsParSerie && <span>{t('seanceAthlete.voletHistorique.reps')} <b><RepsParSerie reps={s.repsParSerie} /></b></span>}
+            {s.repos && <span>{t('seanceAthlete.voletHistorique.repos')} <b>{s.repos}</b></span>}
+          </div>
+        )}
+        {s.mot && <p className="hs-mot">{s.mot}</p>}
+      </div>
+    </>
+  );
+}
+
+const aUneSuite = (s: SemaineDuVolet) => s.repsParSerie !== null || s.repos !== null || s.mot !== null;
+
 function Liste({ semaines }: { semaines: SemaineDuVolet[] }) {
   const { t } = useTranslation();
   const courante = semaines[semaines.length - 1];
@@ -67,23 +93,28 @@ function Liste({ semaines }: { semaines: SemaineDuVolet[] }) {
     <div className="hs-panneau">
       <CetteSemaine s={courante} />
       <div className="hs-liste">
-        {passees.map((s, i) => ({ s, gain: ecart(s.charge, precedenteNotee(passees, i)?.charge ?? null) })).reverse().map(({ s, gain }) => s.notee ? (
-          <div className="hs-ln" key={s.label} data-semaine={s.label}>
-            <span className="s">{s.label}</span>
-            <span className="v">{s.volume}</span>
-            <span className="k">{s.chargeLue ?? '—'}{s.chargeLue && <small>kg</small>}</span>
-            <span className="e">{gain ? signe(gain) : ''}</span>
-            <span className="rs">
-              {s.rpes.map((r, j) => <span key={j} className={s.vise !== null && r > s.vise ? 'fort' : undefined}>{nombre(r)}</span>)}
-            </span>
-            <span className="vi">{s.vise !== null ? nombre(s.vise) : ''}</span>
-          </div>
-        ) : (
-          <div className="hs-ln pas-notee" key={s.label} data-semaine={s.label}>
-            <span className="s">{s.label}</span>
-            <span className="v">{s.volume}</span>
-            <span className="q">{t('seanceAthlete.voletHistorique.pasNotee')}</span>
-          </div>
+        {passees.map((s, i) => ({ s, gain: ecart(s.charge, precedenteNotee(passees, i)?.charge ?? null) })).reverse().map(({ s, gain }) => (
+          <Fragment key={s.label}>
+            {s.notee ? (
+              <div className={`hs-ln${aUneSuite(s) ? ' a-suite' : ''}`} data-semaine={s.label}>
+                <span className="s">{s.label}</span>
+                <span className="v">{s.volume}</span>
+                <span className="k">{s.chargeLue ?? '—'}{s.chargeLue && <small>kg</small>}</span>
+                <span className="e">{gain ? signe(gain) : ''}</span>
+                <span className="rs">
+                  {s.rpes.map((r, j) => <span key={j} className={s.vise !== null && r > s.vise ? 'fort' : undefined}>{nombre(r)}</span>)}
+                </span>
+                <span className="vi">{s.vise !== null ? nombre(s.vise) : ''}</span>
+              </div>
+            ) : (
+              <div className={`hs-ln pas-notee${aUneSuite(s) ? ' a-suite' : ''}`} data-semaine={s.label}>
+                <span className="s">{s.label}</span>
+                <span className="v">{s.volume}</span>
+                <span className="q">{t('seanceAthlete.voletHistorique.pasNotee')}</span>
+              </div>
+            )}
+            {aUneSuite(s) && <SousLaSemaine s={s} />}
+          </Fragment>
         ))}
       </div>
     </div>
@@ -112,7 +143,22 @@ function Tableau({ semaines }: { semaines: SemaineDuVolet[] }) {
         ))}
         <span className="tl">{t('seanceAthlete.voletHistorique.visePetit')}</span>
         {semaines.map(s => <span key={s.label} className="tvi">{s.vise !== null ? nombre(s.vise) : ''}</span>)}
+        {semaines.some(s => s.repsParSerie) && <>
+          <span className="tl">{t('seanceAthlete.voletHistorique.reps')}</span>
+          {semaines.map(s => <span key={s.label} className="tr">{s.repsParSerie && <RepsParSerie reps={s.repsParSerie} />}</span>)}
+        </>}
+        {semaines.some(s => s.repos) && <>
+          <span className="tl">{t('seanceAthlete.voletHistorique.repos')}</span>
+          {semaines.map(s => <span key={s.label} className="tr">{s.repos ?? ''}</span>)}
+        </>}
       </div>
+      {semaines.some(s => s.mot) && (
+        <div className="hs-mots">
+          {[...semaines].reverse().filter(s => s.mot).map(s => (
+            <p key={s.label} className="hs-mot" data-semaine={s.label}><b>{s.label}</b>{s.mot}</p>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

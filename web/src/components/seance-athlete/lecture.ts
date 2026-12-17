@@ -327,15 +327,48 @@ export interface SemaineDuVolet {
   vise: number | null;
   /** La semaine qu'on est en train de faire : sa charge est celle prévue. */
   courante: boolean;
+  /** Les reps faites série par série, quand l'athlète les a notées ; `null` sinon. */
+  repsParSerie: RepsDeSerie[] | null;
+  /** Le repos pris, « 2'45 » ; `null` s'il n'a pas été noté. */
+  repos: string | null;
+  /** Le mot laissé sur la ligne. */
+  mot: string | null;
 }
+
+/** Une case vide vaut le prescrit : l'écran n'écrit que ce que l'athlète tape. */
+export interface RepsDeSerie { valeur: string; ecart: boolean }
+
+/** Le repos pris tel qu'on le lit : des secondes deviennent « 2'45 », un texte
+ *  libre reste tel quel, zéro ne dit rien. */
+function reposLu(v: string | null | undefined): string | null {
+  const r = texte(v);
+  if (!r) return null;
+  if (/^\d+(:\d+)?$/.test(r)) return enMinutes(parseSeconds(r)) || null;
+  return r;
+}
+
+/** Ce qui s'écrit sous les chiffres d'une semaine : reps par série, repos, mot. */
+function aCoteDesChiffres(ligne: ExerciseEditing): Pick<SemaineDuVolet, 'repsParSerie' | 'repos' | 'mot'> {
+  const prescrites = texte(ligne.reps);
+  const repsParSerie = ligne.repsDoneBySet.some(v => texte(v))
+    ? Array.from({ length: Math.max(nombreDeSeries(ligne), ligne.repsDoneBySet.length) }, (_, i) => {
+        const r = texte(ligne.repsDoneBySet[i]);
+        return { valeur: r || prescrites, ecart: r !== '' && r !== prescrites };
+      })
+    : null;
+  return { repsParSerie, repos: reposLu(ligne.restActual), mot: texte(ligne.athleteFeedback) || null };
+}
+
+const porteUneTrace = (s: SemaineDuVolet) => s.notee || s.repsParSerie !== null || s.repos !== null || s.mot !== null;
 
 const auDixieme = (n: number) => Math.floor(n * 10 + 0.5) / 10;
 
 function semaineDuVolet(numero: number, ligne: ExerciseEditing, courante: boolean, notee = true): SemaineDuVolet {
   const label = `S${numero}`;
+  const aCote = courante ? { repsParSerie: null, repos: null, mot: null } : aCoteDesChiffres(ligne);
   if (!notee) {
     return { label, numero, notee, volume: seriesFoisReps(ligne.sets, repsLues(ligne.reps, ligne.repsUnit)),
-             charge: null, chargeLue: null, rpes: [], rpe: null, vise: rpeToNumber(texte(ligne.aimedRPE)), courante };
+             charge: null, chargeLue: null, rpes: [], rpe: null, vise: rpeToNumber(texte(ligne.aimedRPE)), courante, ...aCote };
   }
   const notes = ligne.feltRPEBySet.some(v => texte(v)) ? ligne.feltRPEBySet : [ligne.feltRPE];
   const rpes = notes.map(v => rpeToNumber(texte(v))).filter((n): n is number => n !== null);
@@ -346,13 +379,15 @@ function semaineDuVolet(numero: number, ligne: ExerciseEditing, courante: boolea
     label,
     numero,
     notee,
-    volume: seriesFoisReps(ligne.sets, repsLues(ligne.repsDone || ligne.reps, ligne.repsUnit)),
+    // Les reps série par série s'écrivent dessous : le volume garde le prescrit.
+    volume: seriesFoisReps(ligne.sets, repsLues((aCote.repsParSerie ? null : ligne.repsDone) || ligne.reps, ligne.repsUnit)),
     charge: haut,
     chargeLue: haut === null ? null : bas !== haut ? `${nombre(bas!)}–${nombre(haut)}` : nombre(haut),
     rpes,
     rpe: rpes.length ? auDixieme(rpes.reduce((a, b) => a + b, 0) / rpes.length) : null,
     vise: rpeToNumber(texte(ligne.aimedRPE)),
     courante,
+    ...aCote,
   };
 }
 
@@ -360,10 +395,11 @@ function semaineDuVolet(numero: number, ligne: ExerciseEditing, courante: boolea
  *  puis la semaine en cours. Aucune semaine passée : rien du tout.
  *
  *  ⚠️ LE SUIVI N'AFFICHE QUE CE QUI PORTE UNE TRACE : une semaine passée où la
- *  ligne n'a ni RPE ni charge notée ne montre aucun chiffre. Entre deux semaines
- *  notées, elle garde sa place (« pas notée ») : sans elle, deux semaines d'écart
- *  se liraient comme une. La semaine en cours dit ce qui est prévu — elle se lit
- *  comme telle, jamais comme un réalisé. */
+ *  ligne n'a ni RPE ni charge notée ne montre ni charge ni RPE — seulement ce
+ *  que l'athlète a écrit (reps par série, repos, mot). Entre deux semaines
+ *  tracées, elle garde sa place (« pas notée ») : sans elle, deux semaines
+ *  d'écart se liraient comme une. La semaine en cours dit ce qui est prévu —
+ *  elle se lit comme telle, jamais comme un réalisé. */
 export function historiqueDuVolet(session: SessionEditing, exerciseIndex: number,
   blockWeeks: WeekEditing[], semaineCourante: number): SemaineDuVolet[] {
   const avant = blockWeeks.filter(w => w.weekNumber < semaineCourante);
@@ -372,10 +408,24 @@ export function historiqueDuVolet(session: SessionEditing, exerciseIndex: number
     const traceDeCharge = texte(ligne.weightDone) !== '' || ligne.weightDoneBySet.some(v => texte(v));
     return [semaineDuVolet(semaine.weekNumber, ligne, false, estNotee(ligne) || traceDeCharge)];
   });
-  const premiere = toutes.findIndex(s => s.notee);
+  const premiere = toutes.findIndex(porteUneTrace);
   const ici = session.exercises[exerciseIndex];
   if (premiere < 0 || !ici) return [];
   return [...toutes.slice(premiere), semaineDuVolet(semaineCourante, ici, true)];
+}
+
+/** LA DERNIÈRE FOIS : la semaine passée la plus récente qui porte une trace —
+ *  ce que la ligne ouverte rappelle avant de refaire l'exercice. */
+export function derniereFois(semaines: SemaineDuVolet[]): SemaineDuVolet | null {
+  const passees = semaines.filter(s => !s.courante && porteUneTrace(s));
+  return passees[passees.length - 1] ?? null;
+}
+
+/** « 7 → 8 » quand le RPE a bougé d'une série à l'autre, sinon la moyenne. */
+export function rpeDeLaSemaine(s: Pick<SemaineDuVolet, 'rpes' | 'rpe'>): string | null {
+  const premier = s.rpes[0], dernier = s.rpes[s.rpes.length - 1];
+  if (s.rpes.length > 1 && premier !== dernier) return `${nombre(premier)} → ${nombre(dernier)}`;
+  return s.rpe !== null ? nombre(s.rpe) : null;
 }
 
 /* ── Le repos pris ────────────────────────────────────────────────────────── */
