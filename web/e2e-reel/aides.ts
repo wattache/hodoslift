@@ -122,6 +122,9 @@ export async function nettoyerLeProgramme(
   programme: string, compte: { sub: string; email?: string },
 ): Promise<void> {
   const t = await jeton(compte);
+  // Le bloc prévu du kiné survit à ses semaines : laissé là, il se poserait
+  // dans les semaines de la spec suivante.
+  colonne(`DELETE FROM blocs_kine_prevus WHERE program_id = '${programme}'`);
   const { macros } = await arbre(programme, compte);
   for (const m of macros) {
     await fetch(`${BROKKR}/programs/${programme}/macros/${m.id}`, {
@@ -350,6 +353,19 @@ export const jourLocal = (d: Date = new Date()): string =>
 /** Une S1 datée, pour les specs qui ajoutent une semaine (FRE-138). */
 export const S1_DATEE = { debut: '2026-09-07', fin: '2026-09-13' };
 
+/** La semaine calendaire, lundi → dimanche, décalée de `n` semaines depuis celle
+ *  d'aujourd'hui. Le bloc du kiné démarre PAR LES DATES (brokkr lit le jour de la
+ *  base, à Paris) : ses specs datent leurs semaines par rapport à aujourd'hui. */
+export function semaineDuJour(n = 0): { debut: string; fin: string } {
+  const d = new Date();
+  const lundi = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7) + 7 * n);
+  return { debut: jourLocal(lundi), fin: jourLocal(new Date(lundi.getFullYear(), lundi.getMonth(), lundi.getDate() + 6)) };
+}
+
+/** « 21 décembre » — un jour tel que l'écran l'écrit en français. */
+export const jourEtMois = (iso: string): string =>
+  new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
+
 export async function poserUnMacro(
   exercices: Record<string, unknown>[] = [{ name: 'SQUAT', sets: '5', reps: '3' }],
   options: {
@@ -462,4 +478,16 @@ export async function seriesParSemaine(): Promise<string[][]> {
  *  d'ajout n'existent que là. */
 export async function modeCoach(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Coach', exact: true }).click();
+}
+
+/** Ouvre la trame en mode Kiné. ⚠️ Juste après la bascule de mode, l'écran se
+ *  recompose (`duKine`) et un premier clic peut tomber dans l'ancien rendu : on
+ *  attend que le bouton se dise enfoncé, et on reclique sinon — comme le ferait
+ *  quelqu'un devant l'écran. */
+export async function ouvrirLaBase(page: Page) {
+  const base = page.getByRole('button', { name: /Éditer la BASE|Edit the block template/ });
+  await expect(async () => {
+    await base.click();
+    await expect(base).toHaveAttribute('aria-pressed', 'true', { timeout: 2_000 });
+  }).toPass({ timeout: 15_000 });
 }

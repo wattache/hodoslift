@@ -284,13 +284,21 @@
     "nouveauBlocDuKine": {
       "bouton": "Nouveau bloc",
       "titre": "Démarrer un nouveau bloc ?",
-      "detail": "Ta trame se pose dans la semaine qui suit celle que l’athlète a commencée. Elle devient ta semaine 1."
+      "detail": "Ta trame se pose dans la semaine du {{date}}. Elle devient ta semaine 1."
     },
     "semaine1NeSeReportePlus": "La semaine {{n}} est déjà entraînée, ou tes exercices continuent dans une semaine suivante : ajoute-les à la main dans la semaine.",
     "historique": "Historique",
     "incrAbrege": "Incr.",
     "jour": "Jour",
-    "kine": "Kiné",
+    "kine": {
+      "genererMonBloc": "Démarrer mon bloc",
+      "demarreLe": "Ton bloc démarrera la semaine du {{periode}}.",
+      "semaineAbsente": "Elle n'existe pas encore : ton bloc l'attendra, et se posera quand le coach la créera.",
+      "prevuAu": "Bloc prévu au {{date}}, en attente de la semaine du coach.",
+      "remplacerTitre": "Remplacer le bloc prévu ?",
+      "remplacerDetail": "Remplace le bloc prévu au {{date}}.",
+      "remplacerBouton": "Remplacer"
+    },
     "leCycleRepart": "Après {{dernier}}, le cycle repart à J1.",
     "lierAuSuivant": "Lier au suivant",
     "lierEnBiSet": "Lier en bi-set",
@@ -2434,5 +2442,12 @@
       "repos": "repos"
     },
     "laDerniereFois": "la dernière fois"
+  },
+  "kinePrevu": {
+    "titreAthlete": "À venir avec ton kiné",
+    "titreStaff": "Bloc du kiné prévu",
+    "aPartirDu": "à partir du {{date}}",
+    "attend": "Il se posera dans les séances du coach dès que la semaine existera.",
+    "prevuToast": "Bloc prévu au {{date}} : il se posera quand le coach créera la semaine."
   }
 }

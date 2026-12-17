@@ -7294,6 +7294,16 @@
               }
             }
           },
+          "409": {
+            "description": "Conflit avec l'état existant (unicité, ou dépendance qui empêche).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -7467,6 +7477,16 @@
           },
           "404": {
             "description": "La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflit avec l'état existant (unicité, ou dépendance qui empêche).",
             "content": {
               "application/json": {
                 "schema": {
@@ -8074,7 +8094,7 @@
           "training"
         ],
         "summary": "Generate Week",
-        "description": "Pose dans la semaine 1 de l'appelant les lignes que la BASE ENREGISTRÉE\ngénère pour lui, et rend cette semaine.\n\nUn ordre, une transaction : la réponse est la semaine telle qu'elle EXISTE,\nrelue par le chemin de lecture.\n\n⚠️ CHACUN GÉNÈRE SES LIGNES (`perimetre.natures_visees`), dans SA semaine 1\n(`semaine_du_domaine`) : la semaine 1 du bloc pour le coach, celle de son\nbloc pour le kiné. Le premier à l'atteindre la crée — aux dates du bloc, avec\nles séances de la précédente ; l'autre y pose les siennes par le report,\nsans toucher à celles du premier.\n\n⚠️ LE KINÉ DÉMARRE SON BLOC ICI, et nulle part ailleurs : la semaine qui suit\ncelle que l'athlète a commencée devient sa semaine 1, même si sa trame est\nvide. Une fois posée, elle ne bouge plus ; en démarrer un autre se demande\n(`newBlock`).\n\n⚠️ La garde de FRE-84 s'applique à ce que l'appelant écrit : on ne génère pas\nsur une semaine qui porte déjà une ligne de ses natures (cf. `replace_week_content`).\n\nRaises:\n    ErreurMetier: `nature_reservee` (403) ; `semaine_deja_remplie` (409) ;\n        `semaine_non_alignable` (409), quand l'athlète a commencé la semaine 1\n        du domaine, qu'une semaine plus loin porte déjà ces lignes, qu'un\n        bloc du kiné court déjà sans que `newBlock` soit demandé, ou que la\n        semaine naîtrait au bout d'un bloc dont le coach a ouvert la suite ;\n        `base_sans_dates` (409) par `metier.exiger_les_dates_de_s1`.",
+        "description": "Pose dans la semaine 1 de l'appelant les lignes que la BASE ENREGISTRÉE\ngénère pour lui, et rend cette semaine — ou, pour le kiné dont la semaine\nn'existe pas encore, le bloc prévu (`BlocKinePrevu`).\n\nUn ordre, une transaction : la réponse est la semaine telle qu'elle EXISTE,\nrelue par le chemin de lecture.\n\n⚠️ CHACUN GÉNÈRE SES LIGNES (`perimetre.natures_visees`). Le coach dans la\nsemaine 1 du bloc, qu'il crée si elle manque.\n\n⚠️ LE KINÉ DÉMARRE UN BLOC PAR LES DATES, et nulle part ailleurs : la semaine\nqui suit la semaine en cours devient sa semaine 1, même si sa trame est vide,\nquel que soit le bloc du coach qui la porte (`bloc_kine_prevu`). Il ne crée\njamais de semaine : absente, le bloc est prévu et se pose quand le coach la\ncrée. Générer à nouveau remplace le bloc prévu.\n\n⚠️ La garde de FRE-84 s'applique à ce que l'appelant écrit : on ne génère pas\nsur une semaine qui porte déjà une ligne de ses natures (cf. `replace_week_content`).\n\nRaises:\n    ErreurMetier: `nature_reservee` (403) ; `semaine_deja_remplie` (409) ;\n        `semaine_non_alignable` (409), quand l'athlète a commencé la semaine\n        visée ou qu'une semaine plus loin porte déjà ces lignes ;\n        `base_sans_dates` (409) par `metier.exiger_les_dates_de_s1`, pour\n        le coach.",
         "operationId": "generate_week_programs__program_id__blocks__block_id__generate_week_post",
         "security": [
           {
@@ -8124,7 +8144,15 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SemaineLue"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/SemaineLue"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BlocKinePrevu"
+                    }
+                  ],
+                  "title": "Response Generate Week Programs  Program Id  Blocks  Block Id  Generate Week Post"
                 }
               }
             }
@@ -8161,6 +8189,92 @@
           },
           "409": {
             "description": "Conflit avec l'état existant (unicité, ou dépendance qui empêche).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/programs/{program_id}/kine/planned-block": {
+      "get": {
+        "tags": [
+          "training"
+        ],
+        "summary": "Kine Planned Block",
+        "description": "Le bloc du kiné qui attend sa semaine, et ce qu'il y posera — `null` s'il n'y en a pas.\n\nOuvert à l'athlète : il voit ce qui l'attend avant que le coach ait créé la semaine.",
+        "operationId": "kine_planned_block_programs__program_id__kine_planned_block_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "program_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Program Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ApercuDuKine"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Kine Planned Block Programs  Program Id  Kine Planned Block Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authentifié, mais hors de son périmètre.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403.",
             "content": {
               "application/json": {
                 "schema": {
@@ -12672,6 +12786,25 @@
         "title": "AccessoireDeBase",
         "description": "Un ACCESSOIRE de la trame : un `day` et un `groupId`, et PAS de tier.\n\nIl tombe un jour donné et peut entrer dans un groupe.\n\n⚠️ Deux modèles, et pas un seul aux champs optionnels : sinon un principe\naccepterait un `day` sans que rien ne proteste.\n`test_principes_et_accessoires_n_ont_PAS_les_memes_champs` le fige."
       },
+      "ApercuDuKine": {
+        "properties": {
+          "startDate": {
+            "type": "string",
+            "title": "Startdate"
+          },
+          "week": {
+            "$ref": "#/components/schemas/SemaineLue"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "startDate",
+          "week"
+        ],
+        "title": "ApercuDuKine",
+        "description": "Le bloc prévu du kiné : sa date, et ce qu'il posera — ses lignes seules."
+      },
       "ArbreCree": {
         "properties": {
           "ok": {
@@ -14578,6 +14711,21 @@
         "title": "BlocDeStructure",
         "description": "Un bloc sans sa BASE ni ses semaines détaillées.\n\n⚠️ La BASE est absente : elle multiplierait le poids de la réponse pour une\ndonnée que seul le coach lit. `hasBase` dit si elle existe ; son contenu est\ndans `ContenuDeBloc`."
       },
+      "BlocKinePrevu": {
+        "properties": {
+          "plannedStart": {
+            "type": "string",
+            "title": "Plannedstart"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "plannedStart"
+        ],
+        "title": "BlocKinePrevu",
+        "description": "`generate-week` du kiné quand sa semaine n'existe pas encore : rien n'est créé,\nle bloc attend qu'elle naisse."
+      },
       "BlocLu": {
         "properties": {
           "id": {
@@ -15885,6 +16033,32 @@
         "additionalProperties": false,
         "type": "object",
         "title": "DailyLogPatch"
+      },
+      "DebutDuBlocKine": {
+        "properties": {
+          "startDate": {
+            "type": "string",
+            "title": "Startdate"
+          },
+          "endDate": {
+            "type": "string",
+            "title": "Enddate"
+          },
+          "weekExists": {
+            "type": "boolean",
+            "title": "Weekexists",
+            "description": "Le coach l'a créée : les lignes s'y posent tout de suite. Sinon, le bloc est prévu et se pose quand elle naît."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "startDate",
+          "endDate",
+          "weekExists"
+        ],
+        "title": "DebutDuBlocKine",
+        "description": "La semaine où démarrera le prochain bloc du kiné."
       },
       "Denombrement": {
         "properties": {
@@ -23332,15 +23506,39 @@
             "title": "Targetweek",
             "description": "Le numéro, dans le bloc, de la semaine 1 du domaine — celle que la génération et le report visent. Elle peut rester à créer."
           },
-          "newBlock": {
-            "type": "boolean",
-            "title": "Newblock",
-            "description": "Le kiné peut démarrer un NOUVEAU bloc (`generate-week` avec `newBlock`) : sa semaine 1 ne se génère ni ne se reporte plus, et la semaine qui suit celle que l'athlète a commencée est libre."
-          },
           "canPropose": {
             "type": "boolean",
             "title": "Canpropose",
             "description": "La rédaction assistée est allumée : `POST /base/proposal` répondra."
+          },
+          "kineStart": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DebutDuBlocKine"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pour le kiné : la semaine où `generate-week` démarrera son bloc — celle qui suit la semaine en cours, sur le découpage de l'athlète."
+          },
+          "kinePlanned": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kineplanned",
+            "description": "Pour le kiné : le début du bloc déjà prévu, qui attend sa semaine. Le générer à nouveau le remplace."
+          },
+          "kineBlockRunning": {
+            "type": "boolean",
+            "title": "Kineblockrunning",
+            "description": "Pour le kiné : un de ses blocs court déjà. En générer un autre fait repartir sa numérotation à 1.",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -23351,7 +23549,6 @@
           "alignable",
           "generable",
           "targetWeek",
-          "newBlock",
           "canPropose"
         ],
         "title": "SemaineComparee",
@@ -25608,18 +25805,6 @@
               }
             ],
             "title": "Natures"
-          },
-          "newBlock": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Newblock",
-            "description": "Démarre un nouveau bloc du kiné : sa trame se pose dans la semaine qui suit celle que l'athlète a commencée, qui devient sa semaine 1."
           }
         },
         "additionalProperties": false,

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { api } from '@/api/client';
 import { mockResolve, mockTraining } from '@/api/mock';
-import type { Macrocycle, TrainingResponse } from '@/api/types';
+import type { KinePlannedPreview, Macrocycle, TrainingResponse } from '@/api/types';
 import { isFirebaseConfigured } from '@/firebase';
 
 const isMock = !isFirebaseConfigured;
@@ -21,6 +21,20 @@ export function useTraining(programId: string | null | undefined) {
     },
     enabled: Boolean(programId),
     staleTime: 30_000,
+  });
+}
+
+/** Le bloc que le kiné a prévu et qui attend sa semaine, ou `null`. Lu par
+ *  l'athlète comme par le staff ; ses seules lignes. */
+export function useBlocKinePrevu(programId: string | null | undefined) {
+  return useQuery<KinePlannedPreview | null>({
+    queryKey: ['kine-planned', programId],
+    queryFn: async () => {
+      if (isMock) return mockResolve(null);
+      return api.get<KinePlannedPreview | null>(`/programs/${programId}/kine/planned-block`);
+    },
+    enabled: Boolean(programId),
+    staleTime: 60_000,
   });
 }
 

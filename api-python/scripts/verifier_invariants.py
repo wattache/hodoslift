@@ -1043,6 +1043,42 @@ INVARIANTS: list[Invariant] = [
         reparation="GRANT UPDATE ON corbeille TO brokkr_app;",
         tags=("schema",),
     ),
+    Invariant(
+        cle="bloc_kine_prevu_sans_semaine",
+        affirmation="aucun bloc du kiné n'est encore prévu quand sa semaine est prête : "
+                    "la première du programme à sa date ou après, avec ses séances, "
+                    "dans un bloc qui a ses jours",
+        source="app/entrainement/bloc_kine_prevu.py — semaine_qui_recoit, poser_le_bloc_kine_prevu",
+        compte="""
+            SELECT count(*) FROM blocs_kine_prevus p
+             CROSS JOIN LATERAL (
+                SELECT w.id, b.day_split FROM training_weeks w
+                  JOIN training_blocks b ON b.id = w.block_id
+                  JOIN training_macros m ON m.id = b.macro_id
+                 WHERE m.program_id = p.program_id AND w.start_date >= p.debut
+                 ORDER BY w.start_date, m.number, b.number, w.number
+                 LIMIT 1) accueil
+             WHERE jsonb_array_length(coalesce(accueil.day_split, '[]'::jsonb)) > 0
+               AND EXISTS (SELECT 1 FROM training_sessions s WHERE s.week_id = accueil.id)
+        """,
+        exemples="""
+            SELECT p.program_id, p.debut, p.cree_le FROM blocs_kine_prevus p
+             CROSS JOIN LATERAL (
+                SELECT w.id, b.day_split FROM training_weeks w
+                  JOIN training_blocks b ON b.id = w.block_id
+                  JOIN training_macros m ON m.id = b.macro_id
+                 WHERE m.program_id = p.program_id AND w.start_date >= p.debut
+                 ORDER BY w.start_date, m.number, b.number, w.number
+                 LIMIT 1) accueil
+             WHERE jsonb_array_length(coalesce(accueil.day_split, '[]'::jsonb)) > 0
+               AND EXISTS (SELECT 1 FROM training_sessions s WHERE s.week_id = accueil.id)
+        """,
+        reparation=(
+            "Un chemin qui crée ou redate une semaine n'appelle pas\n"
+            "   `poser_le_bloc_kine_prevu` : l'y ajouter. Pour la ligne en cause, le\n"
+            "   kiné régénère depuis sa BASE, ce qui pose le bloc."
+        ),
+    ),
 ]
 
 

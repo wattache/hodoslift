@@ -11,7 +11,6 @@ chaque route remonte jusqu'au programme (`metier.verifier`), sinon un coach
 trois niveaux : avec `max + 1`, un trou finit en doublon, que le Tracking FUSIONNE.
 """
 
-from functools import partial
 from typing import Literal
 
 from fastapi import APIRouter, Depends, status
@@ -39,7 +38,10 @@ from app.entrainement.generation_semaine import generer_semaine
 from app.entrainement.semaine_suivante import semaine_suivante
 from app.entrainement.avancement_objectifs import cle_du_lien
 from app.entrainement.training_tree import objectifs_du_bloc, read_block_weeks, version_des_objectifs
-from app.entrainement.schemas_training_lecture import PropositionDeTrame, SemaineComparee, SemaineLue
+from app.entrainement.schemas_training_lecture import (
+    ApercuDuKine, BlocKinePrevu, PropositionDeTrame, SemaineComparee, SemaineLue,
+)
+from app.entrainement import bloc_kine_prevu
 from app.entrainement import redacteur
 from app.bibliotheque.vocabulaire import vocabulaire_du_programme
 from app.entrainement.alignement_semaine import (
@@ -93,6 +95,7 @@ def create_macro(program_id: str, payload: MacroCreate,
         bloc = payload.block or BlockCreate()
         if not existait or bloc.id is not None:
             ids |= creer_bloc(conn, macro_id, bloc)
+        bloc_kine_prevu.poser_le_bloc_kine_prevu(conn, program_id)
     log_write(uid=access.claims["uid"], resource="training_macro",
               doc_path=f"programs/{program_id}/macros/{ids['macro']}", fields=["create"])
     return {"ok": True, "ids": ids}
@@ -162,6 +165,7 @@ def create_block(program_id: str, macro_id: str, payload: BlockCreate,
     with get_session() as conn:
         macro = metier.verifier(conn, "macro", program_id, macro_id)
         ids = creer_bloc(conn, macro["id"], payload)
+        bloc_kine_prevu.poser_le_bloc_kine_prevu(conn, program_id)
     log_write(uid=access.claims["uid"], resource="training_block",
               doc_path=f"programs/{program_id}/blocks/{ids['block']}", fields=["create"])
     return {"ok": True, "ids": ids}
@@ -224,6 +228,7 @@ def replace_base(program_id: str, block_id: str, payload: BaseReplace,
             # Dans la MÊME transaction aussi : un refus ou un défaut d'alignement
             # emporte l'écriture de la trame, qui ne reste pas seule en avance.
             aligner_la_semaine_1(conn, program_id, str(bloc["id"]), access.claims["uid"], natures)
+        bloc_kine_prevu.poser_le_bloc_kine_prevu(conn, program_id)
     log_write(uid=access.claims["uid"], resource="training_base",
               doc_path=f"programs/{program_id}/blocks/{block_id}/base",
               fields=["base"], count=len(base.principles) + len(base.accessories))
@@ -276,7 +281,7 @@ def replace_objectives(program_id: str, block_id: str, payload: ObjectivesReplac
 # SEMAINE
 # --------------------------------------------------------------------------- #
 
-@router.patch("/weeks/{week_id}", response_model=ChampsEcrits, responses=erreurs(401, 403, 404))
+@router.patch("/weeks/{week_id}", response_model=ChampsEcrits, responses=erreurs(401, 403, 404, 409))
 def patch_week(program_id: str, week_id: str, payload: WeekPatch,
                access: ProgramAccess = Depends(require_program_access("coach_or_athlete"))) -> dict:
     """Écrit la méta d'une semaine — `coach_or_athlete`, pas sur les mêmes champs.
@@ -291,6 +296,7 @@ def patch_week(program_id: str, week_id: str, payload: WeekPatch,
         metier.verifier(conn, "semaine", program_id, week_id)
         refuser_hors_perimetre(access, "semaine", fourni)
         ecrits = metier.patch(conn, "semaine", week_id, fourni)
+        bloc_kine_prevu.poser_le_bloc_kine_prevu(conn, program_id)
     log_write(uid=access.claims["uid"], resource="training_week",
               doc_path=f"programs/{program_id}/weeks/{week_id}", fields=ecrits)
     return {"ok": True, "written": ecrits}
@@ -309,13 +315,14 @@ def patch_week(program_id: str, week_id: str, payload: WeekPatch,
 # --------------------------------------------------------------------------- #
 
 
-@router.post("/blocks/{block_id}/weeks", status_code=status.HTTP_201_CREATED, response_model=ArbreCree, response_model_exclude_unset=True, responses=erreurs(401, 403, 404))
+@router.post("/blocks/{block_id}/weeks", status_code=status.HTTP_201_CREATED, response_model=ArbreCree, response_model_exclude_unset=True, responses=erreurs(401, 403, 404, 409))
 def create_week(program_id: str, block_id: str, payload: WeekCreate,
                 access: ProgramAccess = Depends(_coach_seul)) -> dict:
     """Crée une semaine ET ses séances en un appel. Route-outil, cf. ci-dessus."""
     with get_session() as conn:
         bloc = metier.verifier(conn, "bloc", program_id, block_id)
         ids = creer_semaine(conn, bloc["id"], payload)
+        bloc_kine_prevu.poser_le_bloc_kine_prevu(conn, program_id)
     log_write(uid=access.claims["uid"], resource="training_week",
               doc_path=f"programs/{program_id}/weeks/{ids['week']}", fields=["create"],
               count=len(payload.sessions))
@@ -360,6 +367,7 @@ def replace_week_content(program_id: str, week_id: str, payload: WeekContentRepl
         # Un chemin d'écriture de séance de plus pour la file de relecture — les
         # autres sont dans `routes_training_lines.py`, même fonction.
         marquer_semaine_modifiee(conn, semaine["id"], access.claims["uid"])
+        bloc_kine_prevu.poser_le_bloc_kine_prevu(conn, program_id)
     log_write(uid=access.claims["uid"], resource="training_week",
               doc_path=f"programs/{program_id}/weeks/{week_id}/content",
               fields=["content"], count=len(payload.sessions))
@@ -410,16 +418,6 @@ def preview_week(program_id: str, block_id: str, payload: BasePreview,
     return metier.en_semaine_lue(semaine, identifiant="apercu")
 
 
-def _au_bout_d_un_bloc_quitte(conn, program_id: str, block_id: str, cible, semaines: list) -> bool:
-    """La semaine du domaine NAÎTRAIT au bout d'un bloc dont le coach a ouvert la suite.
-
-    La semaine 1 du kiné est celle qui suit la dernière que l'athlète a commencée.
-    Quand toutes celles de ce bloc le sont et que le coach a ouvert le bloc
-    suivant, elle est LÀ-BAS : ici, elle serait une semaine de plus dans un bloc
-    que l'athlète a quitté, aux dates de celles du bloc suivant."""
-    return bool(semaines) and cible.rang == len(semaines) and metier.un_bloc_suit(conn, program_id, block_id)
-
-
 @router.post("/blocks/{block_id}/base/week-diff", response_model=SemaineComparee,
              responses=erreurs(401, 403, 404))
 def week_diff(program_id: str, block_id: str, payload: BaseCompare,
@@ -438,22 +436,28 @@ def week_diff(program_id: str, block_id: str, payload: BaseCompare,
         natures = natures_visees(access, payload.natures)
         cible = semaine_du_domaine(conn, semaines, natures)
         alignable = raison_de_ne_pas_aligner(cible, semaines) is None
-        # ⚠️ DÉMARRER UN BLOC DU KINÉ QUAND UN AUTRE COURT DÉJÀ SE DEMANDE : ce
-        # n'est plus « générer la semaine 1 », c'est `newBlock`.
-        quitte = partial(_au_bout_d_un_bloc_quitte, conn, program_id, str(bloc_sql["id"]), semaines=semaines)
-        se_genere = generable(cible) and not quitte(cible) and not (
-            cible.a_demarrer and metier.un_bloc_kine_court(conn, program_id))
-        suivante = None
-        if not porte_les_seances(natures) and not se_genere and not alignable:
-            suivante = semaine_du_domaine(conn, semaines, natures, nouveau_bloc=True)
-        nouveau_bloc = suivante is not None and generable(suivante) and not quitte(suivante)
+        du_kine = {}
+        if porte_les_seances(natures):
+            se_genere = generable(cible)
+        else:
+            # ⚠️ LE KINÉ GÉNÈRE TOUJOURS : son bloc démarre à la semaine visée, posé
+            # si elle existe, prévu sinon (`bloc_kine_prevu`).
+            se_genere = True
+            visee = bloc_kine_prevu.semaine_visee(conn, program_id)
+            prevu = bloc_kine_prevu.lire(conn, program_id)
+            du_kine = {
+                "kineStart": {"startDate": visee.debut.isoformat(), "endDate": visee.fin.isoformat(),
+                              "weekExists": bloc_kine_prevu.semaine_qui_recoit(conn, program_id, visee.debut) is not None},
+                "kinePlanned": prevu["debut"].isoformat() if prevu else None,
+                "kineBlockRunning": metier.un_bloc_kine_court(conn, program_id),
+            }
         base = payload.base.model_dump()
         if not porte_les_seances(natures):
             # ⚠️ LE KINÉ LIT LA SEMAINE QUI REÇOIT SES LIGNES, TELLE QU'ELLE SERA : la
             # programmation du coach y est celle de CETTE semaine-là — réelle, ou
             # celle que son « + Semaine » y poserait —, pas celle que la trame
             # génère en semaine 1 du bloc.
-            rang = suivante.rang if nouveau_bloc else cible.rang
+            rang = cible.rang
             existante = semaines[rang] if rang < len(semaines) else None
             seances, diff = apercu_dans_la_semaine(
                 base,
@@ -483,8 +487,8 @@ def week_diff(program_id: str, block_id: str, payload: BaseCompare,
         "alignable": alignable,
         "generable": se_genere,
         "targetWeek": cible.rang + 1,
-        "newBlock": nouveau_bloc,
         "canPropose": redacteur.configure(),
+        **du_kine,
     }
 
 
@@ -517,53 +521,46 @@ def propose_base(program_id: str, block_id: str, payload: BaseProposal,
 
 
 @router.post("/blocks/{block_id}/generate-week", status_code=status.HTTP_201_CREATED,
-             response_model=SemaineLue, responses=erreurs(401, 403, 404, 409))
+             response_model=SemaineLue | BlocKinePrevu, responses=erreurs(401, 403, 404, 409))
 def generate_week(program_id: str, block_id: str, payload: WeekGenerate | None = None,
                   access: ProgramAccess = Depends(_coach)) -> dict:
     """Pose dans la semaine 1 de l'appelant les lignes que la BASE ENREGISTRÉE
-    génère pour lui, et rend cette semaine.
+    génère pour lui, et rend cette semaine — ou, pour le kiné dont la semaine
+    n'existe pas encore, le bloc prévu (`BlocKinePrevu`).
 
     Un ordre, une transaction : la réponse est la semaine telle qu'elle EXISTE,
     relue par le chemin de lecture.
 
-    ⚠️ CHACUN GÉNÈRE SES LIGNES (`perimetre.natures_visees`), dans SA semaine 1
-    (`semaine_du_domaine`) : la semaine 1 du bloc pour le coach, celle de son
-    bloc pour le kiné. Le premier à l'atteindre la crée — aux dates du bloc, avec
-    les séances de la précédente ; l'autre y pose les siennes par le report,
-    sans toucher à celles du premier.
+    ⚠️ CHACUN GÉNÈRE SES LIGNES (`perimetre.natures_visees`). Le coach dans la
+    semaine 1 du bloc, qu'il crée si elle manque.
 
-    ⚠️ LE KINÉ DÉMARRE SON BLOC ICI, et nulle part ailleurs : la semaine qui suit
-    celle que l'athlète a commencée devient sa semaine 1, même si sa trame est
-    vide. Une fois posée, elle ne bouge plus ; en démarrer un autre se demande
-    (`newBlock`).
+    ⚠️ LE KINÉ DÉMARRE UN BLOC PAR LES DATES, et nulle part ailleurs : la semaine
+    qui suit la semaine en cours devient sa semaine 1, même si sa trame est vide,
+    quel que soit le bloc du coach qui la porte (`bloc_kine_prevu`). Il ne crée
+    jamais de semaine : absente, le bloc est prévu et se pose quand le coach la
+    crée. Générer à nouveau remplace le bloc prévu.
 
     ⚠️ La garde de FRE-84 s'applique à ce que l'appelant écrit : on ne génère pas
     sur une semaine qui porte déjà une ligne de ses natures (cf. `replace_week_content`).
 
     Raises:
         ErreurMetier: `nature_reservee` (403) ; `semaine_deja_remplie` (409) ;
-            `semaine_non_alignable` (409), quand l'athlète a commencé la semaine 1
-            du domaine, qu'une semaine plus loin porte déjà ces lignes, qu'un
-            bloc du kiné court déjà sans que `newBlock` soit demandé, ou que la
-            semaine naîtrait au bout d'un bloc dont le coach a ouvert la suite ;
-            `base_sans_dates` (409) par `metier.exiger_les_dates_de_s1`."""
+            `semaine_non_alignable` (409), quand l'athlète a commencé la semaine
+            visée ou qu'une semaine plus loin porte déjà ces lignes ;
+            `base_sans_dates` (409) par `metier.exiger_les_dates_de_s1`, pour
+            le coach."""
+    natures = natures_visees(access, payload.natures if payload else None)
+    if not porte_les_seances(natures):
+        return _demarrer_le_bloc_du_kine(program_id, block_id, access.claims["uid"])
     with get_session() as conn:
         bloc_sql = metier.verifier(conn, "bloc", program_id, block_id)
-        natures = natures_visees(access, payload.natures if payload else None)
         # La trame et les semaines par `bloc_de_l_arbre`, comme `next-week` : une
         # seule lecture du bloc, celle du contrat (FRE-231).
         bloc = metier.bloc_de_l_arbre(conn, program_id, str(bloc_sql["id"]))
         base = bloc["base"]
         metier.exiger_les_dates_de_s1(base)
         semaines = bloc["weeks"]
-        nouveau_bloc = bool(payload and payload.newBlock) and not porte_les_seances(natures)
-        cible = semaine_du_domaine(conn, semaines, natures, nouveau_bloc)
-        if cible.a_demarrer and not nouveau_bloc and metier.un_bloc_kine_court(conn, program_id):
-            raise ErreurMetier("semaine_non_alignable", status.HTTP_409_CONFLICT,
-                               "un bloc du kiné court déjà : en démarrer un nouveau se demande")
-        if _au_bout_d_un_bloc_quitte(conn, program_id, str(bloc_sql["id"]), cible, semaines):
-            raise ErreurMetier("semaine_non_alignable", status.HTTP_409_CONFLICT,
-                               "le coach a ouvert le bloc suivant : la semaine se pose là-bas")
+        cible = semaine_du_domaine(conn, semaines, natures)
         if cible.porte_ses_lignes:
             deja = sum(len(seance["exercises"])
                        for seance in dans_la_portee(semaines[cible.rang]["sessions"], natures))
@@ -575,8 +572,8 @@ def generate_week(program_id: str, block_id: str, payload: WeekGenerate | None =
             raise ErreurMetier("semaine_non_alignable", status.HTTP_409_CONFLICT,
                                raison_de_ne_pas_aligner(cible, semaines))
 
-        creee = cible.rang == len(semaines)
-        if not semaines or (cible.rang == 0 and not semaines[0]["sessions"]):
+        creee = not semaines
+        if creee or not semaines[0]["sessions"]:
             # La semaine 1 du BLOC naît de la trame : ses dates, ses séances.
             semaine = generer_semaine(base)
             if semaines:
@@ -585,25 +582,13 @@ def generate_week(program_id: str, block_id: str, payload: WeekGenerate | None =
             else:
                 week_id = metier.inserer_la_semaine(conn, str(bloc_sql["id"]), semaine)
             creer_seances(conn, week_id, dans_la_portee(semaine["sessions"], natures))
-            if cible.a_demarrer:
-                metier.demarrer_un_bloc_kine(conn, week_id)
-            elif "rehab" in natures:
+            if "rehab" in natures:
                 metier.couvrir_par_un_bloc_kine(conn, week_id)
         else:
-            if creee:
-                # Plus loin dans le bloc, la semaine suit la précédente : ses dates,
-                # ses séances — VIDES. Les lignes viennent ensuite, par le report.
-                vide = semaine_suivante({**bloc, "weeks": [
-                    {**s, "sessions": dans_la_portee(s["sessions"], frozenset())} for s in semaines]})
-                week_id = metier.inserer_la_semaine(conn, str(bloc_sql["id"]), vide)
-                creer_seances(conn, week_id, vide["sessions"])
-            else:
-                week_id = semaines[cible.rang]["id"]
-            # AVANT le report : il vise la semaine 1 du bloc du kiné, qui se lit
-            # à cette marque.
-            if cible.a_demarrer:
-                metier.demarrer_un_bloc_kine(conn, week_id)
+            # Le kiné y a déjà posé les siennes : le coach y pose les siennes par le report.
+            week_id = semaines[0]["id"]
             aligner_la_semaine_1(conn, program_id, str(bloc_sql["id"]), access.claims["uid"], natures)
+        bloc_kine_prevu.poser_le_bloc_kine_prevu(conn, program_id)
         lue = metier.relire_semaine(conn, program_id, str(week_id))
 
     log_write(uid=access.claims["uid"], resource="training_week",
@@ -614,6 +599,35 @@ def generate_week(program_id: str, block_id: str, payload: WeekGenerate | None =
         notifier_nouvelle_semaine(program_id=program_id, numero=lue["weekNumber"],
                                   auteur_uid=access.claims["uid"])
     return lue
+
+
+def _demarrer_le_bloc_du_kine(program_id: str, block_id: str, uid: str) -> dict:
+    """Le kiné démarre un bloc depuis la trame enregistrée de `block_id`, à la
+    semaine visée (`bloc_kine_prevu.semaine_visee`) : posé si elle existe,
+    prévu sinon."""
+    with get_session() as conn:
+        bloc_sql = metier.verifier(conn, "bloc", program_id, block_id)
+        base = metier.bloc_de_l_arbre(conn, program_id, str(bloc_sql["id"]))["base"]
+        visee = bloc_kine_prevu.semaine_visee(conn, program_id)
+        bloc_kine_prevu.prevoir(conn, program_id, visee.debut, base, uid)
+        week_id = bloc_kine_prevu.poser_le_bloc_kine_prevu(conn, program_id, strict=True)
+        lue = metier.relire_semaine(conn, program_id, week_id) if week_id else None
+    log_write(uid=uid, resource="training_week",
+              doc_path=f"programs/{program_id}/blocks/{block_id}/generate-week",
+              fields=["generate" if lue else "planned"])
+    return lue if lue else {"plannedStart": visee.debut.isoformat()}
+
+
+@router.get("/kine/planned-block", response_model=ApercuDuKine | None,
+            responses=erreurs(401, 403, 404))
+def kine_planned_block(program_id: str,
+                       access: ProgramAccess = Depends(require_program_access("coach_or_athlete_or_kine"))
+                       ) -> dict | None:
+    """Le bloc du kiné qui attend sa semaine, et ce qu'il y posera — `null` s'il n'y en a pas.
+
+    Ouvert à l'athlète : il voit ce qui l'attend avant que le coach ait créé la semaine."""
+    with get_session() as conn:
+        return bloc_kine_prevu.apercu(conn, program_id)
 
 
 @router.post("/blocks/{block_id}/next-week", status_code=status.HTTP_201_CREATED,
@@ -690,6 +704,7 @@ def create_next_week(program_id: str, block_id: str, payload: WeekGenerate | Non
         else:
             week_id = suivante["id"]
             poser_ses_lignes(conn, suivante, semaine["sessions"], natures, access.claims["uid"])
+        bloc_kine_prevu.poser_le_bloc_kine_prevu(conn, program_id)
 
         lue = metier.relire_semaine(conn, program_id, str(week_id))
 
@@ -750,6 +765,7 @@ def create_session(program_id: str, week_id: str, payload: SessionCreate,
     with get_session() as conn:
         semaine = metier.verifier(conn, "semaine", program_id, week_id)
         session_id = metier.ajouter_une_seance(conn, semaine["id"], payload)
+        bloc_kine_prevu.poser_le_bloc_kine_prevu(conn, program_id)
     log_write(uid=access.claims["uid"], resource="training_session",
               doc_path=f"programs/{program_id}/sessions/{session_id}", fields=["create"])
     return {"ok": True, "id": str(session_id)}

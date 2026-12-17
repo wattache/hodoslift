@@ -11,6 +11,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends
 
 from app.corbeille import metier_corbeille as metier
+from app.entrainement import bloc_kine_prevu
 from app.socle.audit import log_write
 from app.socle.authz import ProgramAccess, require_program_access
 from app.socle.db import get_session
@@ -37,6 +38,8 @@ def annuler_la_suppression(
     with get_session() as conn:
         remises = metier.annuler(conn, geste=str(geste), program_id=program_id,
                                  uid=access.claims["uid"])
+        # Une semaine remise peut être celle qu'un bloc du kiné attend.
+        bloc_kine_prevu.poser_le_bloc_kine_prevu(conn, program_id)
     log_write(uid=access.claims["uid"], resource="training_undo",
               doc_path=f"programs/{program_id}/suppressions/{geste}", fields=["restore"],
               count=remises)

@@ -390,6 +390,11 @@ export type ExerciseMove = components['schemas']['ExerciseMove'];
  *  semaines, en UNE écriture atomique. */
 export type BaseReplace = components['schemas']['BaseReplace'];
 export type WeekGenerate = components['schemas']['WeekGenerate'];
+/** Ce que rend la génération du kiné quand sa semaine n'existe pas encore : la
+ *  date où son bloc attend la semaine du coach. */
+export type KineBlockPlanned = components['schemas']['BlocKinePrevu'];
+/** Le bloc que le kiné a prévu, lignes du kiné seules (`GET /kine/planned-block`). */
+export type KinePlannedPreview = components['schemas']['ApercuDuKine'];
 /** Ce qu'une suppression de l'arbre rend : de quoi l'annuler. */
 export type SuppressionAnnulable = components['schemas']['SuppressionAnnulable'];
 

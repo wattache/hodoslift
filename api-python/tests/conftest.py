@@ -48,6 +48,7 @@ def _firestore_interdit(*a, **k):
 
 _fb_firestore.client = _firestore_interdit
 
+from datetime import date  # noqa: E402
 from pathlib import Path  # noqa: E402
 
 import pytest  # noqa: E402
@@ -418,7 +419,20 @@ def sql(pg):
 
 
 @pytest.fixture
-def monde(pg):
+def jour(monkeypatch):
+    """Fixe la date du jour que lit le bloc du kiné (`bloc_kine_prevu.aujourd_hui`)."""
+    from app.entrainement import bloc_kine_prevu
+
+    def fixer(le_jour: str) -> None:
+        monkeypatch.setattr(bloc_kine_prevu, "aujourd_hui", lambda _conn: date.fromisoformat(le_jour))
+    return fixer
+
+
+@pytest.fixture
+def monde(pg, jour):
+    """⚠️ LE DÉCOR VIT EN SEPTEMBRE 2026 (S1 du 07 au 13, `test_generation_semaine._base`) :
+    aujourd'hui y est le vendredi d'avant, et la semaine où le kiné démarre est S1."""
+    jour("2026-09-04")
     pg.execute(text("INSERT INTO users (uid, email) VALUES ('coach-1','a@x.fr')"))
     pg.execute(text("INSERT INTO coaches (uid) VALUES ('coach-1')"))
     pg.execute(text(

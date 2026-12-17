@@ -85,8 +85,7 @@ def _commencee(conn, semaine: dict[str, Any]) -> bool:
     return bool(conn.execute(_COMMENCEE_SQL, {"w": semaine["id"]}).scalar())
 
 
-def semaine_du_domaine(conn, semaines: list[dict[str, Any]], natures: frozenset[str],
-                       nouveau_bloc: bool = False) -> SemaineDuDomaine:
+def semaine_du_domaine(conn, semaines: list[dict[str, Any]], natures: frozenset[str]) -> SemaineDuDomaine:
     """La semaine 1 des `natures` : celle que leur trame génère et que le report retouche.
 
     ⚠️ LES SEMAINES SONT COMMUNES, LES PROGRAMMATIONS NON. Le coach et le kiné
@@ -97,17 +96,16 @@ def semaine_du_domaine(conn, semaines: list[dict[str, Any]], natures: frozenset[
     en fixe les séances.
 
     ⚠️ CELLE DU KINÉ EST LA SEMAINE 1 DE SON BLOC, ET ELLE NE BOUGE PLUS. Elle est
-    posée une fois (`debut_de_bloc_kine`, que la lecture rend en `kineNumber == 1`).
-    Tant que ce bloc du coach n'en porte pas — ou quand le kiné en démarre un
-    nouveau (`nouveau_bloc`) —, c'est la semaine qui suit la dernière que
-    l'athlète a commencée : un kiné qui arrive quand la semaine 3 est entamée
-    commence en semaine 4, jamais dans une semaine que l'athlète a déjà ouverte.
+    posée une fois (`debut_de_bloc_kine`, que la lecture rend en `kineNumber == 1`),
+    par les dates (`bloc_kine_prevu`). Tant que ce bloc du coach n'en porte pas
+    (`a_demarrer`), rien ne s'y reporte ; le rang rendu est alors la semaine qui
+    suit la dernière que l'athlète a commencée, celle que l'aperçu montre.
 
     `semaines` : celles du bloc, avec leurs séances lues."""
     posee = None
     if porte_les_seances(natures):
         posee = 0
-    elif not nouveau_bloc:
+    else:
         posee = next((index for index in range(len(semaines) - 1, -1, -1)
                       if semaines[index].get("kineNumber") == 1), None)
     if posee is not None:

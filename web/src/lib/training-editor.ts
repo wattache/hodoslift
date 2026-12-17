@@ -6,7 +6,7 @@ import { clesDeLArbre } from '@/api/cles';
 import { cleContenuDeBloc, contenuDeBloc, useBlockContent } from '@/api/hooks/use-block-content';
 import { useProgramStructure } from '@/api/hooks/use-structure';
 import { useTraining } from '@/api/hooks/use-training';
-import type { BaseReplace, BlockBase, BlockObjective, ContenuDeBloc, Exercise, ExerciseEditing, ExerciseKind, MacroDeStructure, MacrocycleEditing, OneRepMax, Week, WeekEditing, WeekGenerate } from '@/api/types';
+import type { BaseReplace, BlockBase, BlockObjective, ContenuDeBloc, Exercise, ExerciseEditing, ExerciseKind, KineBlockPlanned, MacroDeStructure, MacrocycleEditing, OneRepMax, Week, WeekEditing, WeekGenerate } from '@/api/types';
 import { objectifsSynchronises, semainesDuBloc } from '@/lib/objectif-de-base';
 import { isFirebaseConfigured } from '@/firebase';
 import { appliquerLaFile, useFileHorsLigne, type CibleSupprimable, type Geste } from '@/lib/file-hors-ligne';
@@ -242,8 +242,8 @@ export interface TrainingEditor {
   /** `natures` : les natures de ligne que cette écriture remplace — le domaine
    *  (coach ou kiné) où l'on travaille. Absent : toutes celles de l'appelant. */
   updateBlockBase: (blockIndex: number, base: BlockBase, natures?: ExerciseKind[]) => Promise<void>;
-  /** `nouveauBloc` : le kiné démarre un NOUVEAU bloc (`newBlock`, brokkr). */
-  generateWeekOneFromBase: (blockIndex: number, natures?: ExerciseKind[], nouveauBloc?: boolean) => Promise<void>;
+  /** Rend la date où le bloc du kiné attend sa semaine, quand elle n'existe pas encore. */
+  generateWeekOneFromBase: (blockIndex: number, natures?: ExerciseKind[]) => Promise<{ plannedStart: string } | void>;
   reporterLaTrame: (blockIndex: number, base: BlockBase, numero: number, natures?: ExerciseKind[]) => Promise<boolean>;
 
   /** L'arbre ENTIER — vide tant que `arbreComplet` n'est pas demandé.
@@ -1416,7 +1416,7 @@ export function useTrainingEditor(
    *  en attente qui partait sur une ligne que le `PUT` venait de détruire)
    *  disparaît avec le chemin qui le portait. Les anciennes lignes ne
    *  transitent plus par ici. */
-  const generateWeekOneFromBase = useCallback(async (blockIndex: number, natures?: ExerciseKind[], nouveauBloc = false) => {
+  const generateWeekOneFromBase = useCallback(async (blockIndex: number, natures?: ExerciseKind[]): Promise<{ plannedStart: string } | void> => {
     const { macroIndex } = selectionRef.current;
     const macro = macrosRef.current[macroIndex];
     const block = macro?.blocks[blockIndex];
@@ -1429,14 +1429,19 @@ export function useTrainingEditor(
       return;
     }
 
-    // CHACUN GÉNÈRE SES LIGNES (`natures`), dans SA semaine 1 : brokkr la crée
-    // si elle manque, ou pose ces lignes dans celle que l'autre a déjà créée. La
-    // réponse est la semaine ENTIÈRE, telle qu'elle existe.
+    // CHACUN GÉNÈRE SES LIGNES (`natures`), dans SA semaine 1. Le coach la crée
+    // si elle manque ; le kiné, jamais : sa semaine absente, brokkr prévoit son
+    // bloc à sa date et le pose quand le coach la crée. Sinon la réponse est la
+    // semaine ENTIÈRE, telle qu'elle existe.
     const chemin = `/programs/${programId}/blocks/${block.id}/generate-week`;
     const res = await appelStructurel(() => natures
-      ? api.post<Week, WeekGenerate>(chemin, { natures, ...(nouveauBloc ? { newBlock: true } : {}) })
+      ? api.post<Week | KineBlockPlanned, WeekGenerate>(chemin, { natures })
       : api.post<Week>(chemin));
     if (!res) return;
+    if ('plannedStart' in res) {
+      invalidate();
+      return { plannedStart: res.plannedStart };
+    }
     // Les patchs en attente sur la semaine remplacée meurent avec elle : la
     // réponse la remplace en entier, et le report a pu y retirer une séance.
     const next = deepClone(macrosRef.current);

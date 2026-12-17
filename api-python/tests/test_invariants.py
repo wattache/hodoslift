@@ -836,3 +836,25 @@ def test_corbeille_verrouillable_voit_le_droit_de_verrou_manquant(pg):
     assert _compter(pg, "corbeille_verrouillable") == 1
     pg.execute(text("GRANT UPDATE ON corbeille TO brokkr_app"))
     assert _compter(pg, "corbeille_verrouillable") == 0
+
+
+def test_bloc_kine_prevu_sans_semaine_voit_une_semaine_arrivee(pg):
+    """Un bloc prévu au 21/12 et une semaine du 21/12 avec ses séances, dans un bloc
+    qui a ses jours : le chemin qui l'a créée n'a pas posé le bloc. Sans les jours,
+    le bloc attend à bon droit."""
+    ids = _semer_un_arbre(pg)
+    pg.execute(text("INSERT INTO blocs_kine_prevus (program_id, debut, trame, kine_uid) "
+                    "VALUES ('p-inv', '2026-12-21', '{}', 'c-inv')"))
+    pg.execute(text("UPDATE training_weeks SET start_date = '2026-12-14', end_date = '2026-12-20' "
+                    "WHERE id = CAST(:w AS uuid)"), {"w": ids["semaine"]})
+    assert _compter(pg, "bloc_kine_prevu_sans_semaine") == 0
+    pg.execute(text("UPDATE training_weeks SET start_date = '2026-12-21', end_date = '2026-12-27' "
+                    "WHERE id = CAST(:w AS uuid)"), {"w": ids["semaine"]})
+    pg.execute(text("UPDATE training_blocks SET day_split = '[]' "
+                    "WHERE id = (SELECT block_id FROM training_weeks WHERE id = CAST(:w AS uuid))"),
+               {"w": ids["semaine"]})
+    assert _compter(pg, "bloc_kine_prevu_sans_semaine") == 0
+    pg.execute(text("UPDATE training_blocks SET day_split = '[{\"day\": \"J1\", \"tiers\": {}}]' "
+                    "WHERE id = (SELECT block_id FROM training_weeks WHERE id = CAST(:w AS uuid))"),
+               {"w": ids["semaine"]})
+    assert _compter(pg, "bloc_kine_prevu_sans_semaine") == 1

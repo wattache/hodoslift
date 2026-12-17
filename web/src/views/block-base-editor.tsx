@@ -9,6 +9,7 @@ import type {
 import type { BlockEditing } from '@/api/types';
 import { abregerMouvements, couleurDuJour, CYCLE_MAX, CYCLE_MIN, joursDuCycle, mouvementsDeLaTrame, nomDuJour, normaliseDaySplit, sansNomsDeSemaine, rangDeCycle, versJourDeCycle } from '@/lib/constants';
 import { datesDeS1 } from '@/lib/program-selection';
+import { formatLong, formatRange } from '@/lib/dates-ui';
 import { addDays } from '@/lib/dates';
 import { createEmptyBlockBase } from '@/lib/exercise';
 import { kindToWrite, libelleKind, parseTier } from '@/lib/exercise-kind';
@@ -88,9 +89,7 @@ interface Props {
    *  génère (`generable`, `targetWeek`). */
   canGenerate: boolean;
   onChange: (base: BlockBase) => void;
-  /** `nouveauBloc` : le kiné démarre un NOUVEAU bloc — offert là où brokkr
-   *  l'accepte (`newBlock` de l'aperçu). */
-  onGenerate: (nouveauBloc?: boolean) => void;
+  onGenerate: () => void;
   /** Écrit la trame ET la reporte sur la semaine 1 du domaine — la semaine
    *  `numero` du bloc —, en une écriture (`alignWeek`). Rend `true` si brokkr
    *  l'a acceptée. Absent : le report n'est pas proposé. */
@@ -941,27 +940,47 @@ export function BlockBaseEditor({ naturesEcrites = TOUTES_LES_NATURES, domaine =
   const enLigne = useEnLigne();
   // Le kiné vise la semaine 1 de SON bloc, où qu'elle tombe dans celui du coach.
   const semaineVisee = enKine ? 1 : (apercu?.targetWeek ?? 1);
-  /** UN NOUVEAU BLOC DU KINÉ : sa semaine 1 ne se génère ni ne se reporte plus,
-   *  et brokkr accepte qu'il en démarre un autre (`newBlock`). Le geste se
-   *  confirme : il fait repartir sa numérotation à 1. */
-  const nouveauBloc = !!apercu?.newBlock;
-  const demarrerUnNouveauBloc = async () => {
-    if (await confirm({ title: t("base.nouveauBlocDuKine.titre"), description: t("base.nouveauBlocDuKine.detail"),
-                        confirmLabel: t("base.nouveauBlocDuKine.bouton"), tone: 'commit' })) onGenerate(true);
+  /** LE KINÉ DÉMARRE SON BLOC PAR LES DATES : la semaine qui suit la semaine en
+   *  cours (`kineStart`, calculée par brokkr sur le découpage de l'athlète).
+   *  Absente, son bloc y est prévu et attend que le coach la crée. Générer à
+   *  nouveau remplace le bloc prévu, ou démarre un nouveau bloc quand le sien
+   *  court : les deux se confirment. */
+  const demarrerLeBlocDuKine = async () => {
+    const prevu = apercu?.kinePlanned;
+    const debut = apercu?.kineStart?.startDate;
+    const confirme = prevu
+      ? await confirm({ title: t("base.kine.remplacerTitre"), description: t("base.kine.remplacerDetail", { date: formatLong(prevu) }),
+                        confirmLabel: t("base.kine.remplacerBouton"), tone: 'commit' })
+      : apercu?.kineBlockRunning && debut
+        ? await confirm({ title: t("base.nouveauBlocDuKine.titre"), description: t("base.nouveauBlocDuKine.detail", { date: formatLong(debut) }),
+                          confirmLabel: t("base.nouveauBlocDuKine.bouton"), tone: 'commit' })
+        : true;
+    if (confirme) onGenerate();
   };
   const raisonDeNePasGenerer =
     !enLigne ? t("training.disponibleAuRetourDuReseau")
+    // ⚠️ LE KINÉ ATTEND L'APERÇU : c'est lui qui dit s'il remplace un bloc prévu ou
+    // en démarre un nouveau, et un clic sans lui partirait sans confirmation.
+    : enKine && !apercu ? t("common.loading")
     // ⚠️ LE BOUTON N'EXISTE QUE LÀ OÙ BROKKR ACCEPTE (`generable`) : chacun a SA
-    // semaine 1 — celle du bloc pour le coach, la première que l'athlète n'a pas
-    // commencée pour le kiné —, et brokkr seul sait laquelle.
-    : nouveauBloc ? null
+    // semaine 1 — celle du bloc pour le coach, celle qui suit la semaine en
+    // cours pour le kiné —, et brokkr seul sait laquelle.
     : apercu && !apercu.generable
       ? (apercu.alignable ? t("misc.week1HasSessions", { n: semaineVisee })
                           : t("base.semaine1NeSeReportePlus", { n: semaineVisee }))
     : !apercu && !canGenerate ? t("misc.week1HasSessions", { n: semaineVisee })
     // Le kiné démarre son bloc même sur une trame VIDE : il ajoutera à la main.
     : !hasContentToGenerate && !enKine ? t("base.configureAuMoinsUn")
-    : !aSesDates ? (enKine ? t("training.datesDeS1AuCoach") : t("base.poseLaDateDeS1"))
+    // Les dates sont au coach ; celles du kiné viennent des semaines de l'athlète.
+    : !aSesDates && !enKine ? t("base.poseLaDateDeS1")
+    : null;
+  /** Où son bloc démarrera, ou ce qui attend déjà — lu dans l'aperçu de brokkr. */
+  const ouDemarreLeBlocDuKine = !enKine || !apercu ? null
+    : apercu.kinePlanned ? t("base.kine.prevuAu", { date: formatLong(apercu.kinePlanned) })
+    : apercu.kineStart ? [
+        t("base.kine.demarreLe", { periode: formatRange(apercu.kineStart.startDate, apercu.kineStart.endDate) }),
+        apercu.kineStart.weekExists ? null : t("base.kine.semaineAbsente"),
+      ].filter(Boolean).join(' ')
     : null;
   // Les jours du cycle qui portent au moins un tier — les autres sont du repos.
   const configuredDays = daySplit.filter(d => Object.keys(d.tiers).length > 0).length;
@@ -992,14 +1011,19 @@ export function BlockBaseEditor({ naturesEcrites = TOUTES_LES_NATURES, domaine =
           <button
             type="button"
             disabled={!!raisonDeNePasGenerer}
-            onClick={() => nouveauBloc ? void demarrerUnNouveauBloc() : onGenerate()}
+            onClick={() => enKine ? void demarrerLeBlocDuKine() : onGenerate()}
             className={cn('flex h-9 items-center gap-2 rounded-[10px] px-4 text-[13px] font-semibold tracking-[0.02em]',
               raisonDeNePasGenerer ? 'cursor-not-allowed bg-muted text-muted-foreground' : 'lisere-or text-gold hover:brightness-110')}
-            title={raisonDeNePasGenerer ?? (nouveauBloc ? t("base.nouveauBlocDuKine.detail") : t("misc.generateWeek1", { n: semaineVisee }))}
+            title={raisonDeNePasGenerer ?? (enKine ? ouDemarreLeBlocDuKine ?? undefined : t("misc.generateWeek1", { n: semaineVisee }))}
           >
-            <Wand2 className="h-3.5 w-3.5" /> {nouveauBloc ? t("base.nouveauBlocDuKine.bouton") : t("base.genererLaSemaine1", { n: semaineVisee })}
+            <Wand2 className="h-3.5 w-3.5" /> {enKine ? t("base.kine.genererMonBloc") : t("base.genererLaSemaine1", { n: semaineVisee })}
           </button>
         </div>
+        {ouDemarreLeBlocDuKine && (
+          <p data-testid="debut-du-bloc-kine" className="px-5 pb-3 text-[12.5px] leading-snug text-muted-foreground">
+            {ouDemarreLeBlocDuKine}
+          </p>
+        )}
         {!enKine && (<>
         <div aria-hidden className="mx-5 h-px bg-gradient-to-r from-gold/50 via-gold/[0.12] to-transparent" />
         {/* Les réglages du bloc sur une rangée : ses dates, son nombre de semaines
@@ -1566,8 +1590,10 @@ export function BlockBaseEditor({ naturesEcrites = TOUTES_LES_NATURES, domaine =
             génération. Le report la réaligne sans la supprimer — proposé
             seulement là où brokkr l'accepte (`alignable`). */}
         {/* Pas tant que le domaine n'a rien généré : ses lignes se posent alors
-            par « Générer », et la semaine ne s'est écartée de rien. */}
-        {!proposition && apercuAJour && apercu?.alignable && !apercu.generable && apercu.diff.changed && onReporter && (
+            par « Générer », et la semaine ne s'est écartée de rien. Le kiné, lui,
+            peut TOUJOURS générer — c'est démarrer un nouveau bloc : reporter sur
+            celui qui court reste un geste à part. */}
+        {!proposition && apercuAJour && apercu?.alignable && (enKine || !apercu.generable) && apercu.diff.changed && onReporter && (
           <div role="status"
                className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gold/25 bg-gold/5 px-3 py-2 text-xs text-muted-foreground">
             <span>{t("base.reporter.explication", { n: semaineVisee })}</span>

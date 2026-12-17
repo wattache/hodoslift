@@ -444,6 +444,19 @@ describe('FRE-86 — les pertes silencieuses', () => {
       expect.stringContaining('/blocks/bloc-1/generate-week'), { natures: ['rehab'] });
   });
 
+  it('le bloc du kiné prévu rend sa date et ne touche pas à l’arbre', async () => {
+    // Sa semaine n'existe pas encore : brokkr rend `plannedStart`, pas une semaine.
+    // MUTATION QUI ROUGIT : la réponse traitée comme une semaine (une semaine
+    // fantôme sans séances entre dans le bloc).
+    const { result } = monter();
+    const avant = result.current.macros[0].blocks[0].weeks.length;
+    api.post.mockResolvedValueOnce({ plannedStart: '2026-12-21' });
+    let rendu: unknown;
+    await act(async () => { rendu = await result.current.generateWeekOneFromBase(0, ['rehab']); });
+    expect(rendu).toEqual({ plannedStart: '2026-12-21' });
+    expect(result.current.macros[0].blocks[0].weeks).toHaveLength(avant);
+  });
+
   it('fermer l’onglet tente l’envoi ET retient le geste', async () => {
     /** ⚠️ LE FLUSH AU DÉMONTAGE NE COUVRE PAS CE CAS : fermer un onglet ne
      *  démonte rien, et les 400 ms du debounce partent avec la page.

@@ -63,6 +63,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON
   bilan_tests,
   bilans,
   block_objectives,
+  blocs_kine_prevus,
   calendar_events,
   coach_profiles,
   coaches,

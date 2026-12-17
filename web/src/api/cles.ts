@@ -21,7 +21,8 @@ import type { QueryClient, QueryKey } from '@tanstack/react-query';
  *  Une création ou une suppression change la FORME de l'arbre, pas seulement son
  *  contenu : la charpente est donc invalidée avec le reste. */
 export function clesDeLArbre(programId: string | null | undefined): QueryKey[] {
-  return [['structure', programId], ['block-content', programId], ['training', programId]];
+  // Le bloc prévu du kiné se pose dans la même écriture que la semaine qui le reçoit.
+  return [['structure', programId], ['block-content', programId], ['training', programId], ['kine-planned', programId]];
 }
 
 /** ⚠️ CE QUE LE SERVEUR RECALCULE À PARTIR DES MÊMES LIGNES, et que l'écran ne

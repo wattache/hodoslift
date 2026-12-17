@@ -2809,3 +2809,26 @@ CREATE TRIGGER corbeille AFTER UPDATE OR DELETE ON training_sets
 CREATE TRIGGER corbeille AFTER UPDATE OR DELETE ON douleur_log_exercices
   FOR EACH ROW WHEN (NULLIF(current_setting('hodos.geste', true), '') IS NOT NULL)
   EXECUTE FUNCTION ff_garder_dans_la_corbeille('id');
+
+-- ============================================================================
+-- LE BLOC DU KINÉ QUI ATTEND SA SEMAINE
+-- ============================================================================
+--
+-- Le kiné génère : son bloc démarre la semaine qui suit la semaine en cours, par
+-- les dates. Quand le coach ne l'a pas encore créée, la trame attend ici avec la
+-- date de sa semaine 1 ; brokkr la pose dans la première semaine qui commence à
+-- cette date ou après, dès qu'elle a des séances (`bloc_kine_prevu.py`).
+-- Un bloc prévu au plus par programme : le suivant le remplace.
+-- `make invariants` (`bloc_kine_prevu_sans_semaine`) refuse un bloc prévu dont
+-- la semaine existe déjà.
+
+CREATE TABLE blocs_kine_prevus (
+    program_id text PRIMARY KEY REFERENCES programs(id) ON DELETE CASCADE,
+    -- Le premier jour de la semaine 1 prévue.
+    debut      date NOT NULL,
+    -- La trame du kiné, au format `BaseContent` du contrat. Seules ses lignes
+    -- `rehab` s'écrivent ; la méta (jours, dates) ne sert qu'à l'aperçu.
+    trame      jsonb NOT NULL,
+    kine_uid   text NOT NULL,
+    cree_le    timestamptz NOT NULL DEFAULT now()
+);

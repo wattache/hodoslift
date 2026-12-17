@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { KINE, arbre, jeton, nettoyer, poserUnMacro, poserUneBase, seConnecter, BROKKR, PROGRAMME } from './aides';
+import { KINE, arbre, jeton, nettoyer, poserUnMacro, poserUneBase, seConnecter, semaineDuJour, BROKKR, PROGRAMME } from './aides';
 
 /** LE KINÉ PROGRAMME SES LIGNES, sur l'athlète qu'il suit — et lit celles du coach.
  *
@@ -90,10 +90,11 @@ test('le kiné entre, voit le programme de son athlète, et y écrit SES lignes'
 });
 
 test('le kiné génère SES lignes dans la semaine que le coach a déjà générée', async ({ page }) => {
-  /** CHACUN GÉNÈRE SES LIGNES, dans l'ordre qu'il veut (brokkr, `generate-week`).
+  /** CHACUN GÉNÈRE SES LIGNES (brokkr, `generate-week`). La semaine 1 du coach
+   *  est celle qui vient : c'est aussi celle où le bloc du kiné démarre.
    *
-   *  Le décor passe par l'API ; le GESTE du kiné — son bouton « Générer la
-   *  semaine 1 », en mode Kiné — par l'interface, et la preuve par `GET /training`.
+   *  Le décor passe par l'API ; le GESTE du kiné — son bouton « Démarrer mon
+   *  bloc », en mode Kiné — par l'interface, et la preuve par `GET /training`.
    *
    *  MUTATIONS QUI ROUGISSENT : la génération refusée dès que la semaine porte
    *  une séance (brokkr) ; le bouton grisé pour la même raison (`canGenerate`). */
@@ -104,8 +105,9 @@ test('le kiné génère SES lignes dans la semaine que le coach a déjà génér
     selectedPrincipaux: ['SQUAT'],
     principles: [{ name: 'SQUAT', tier: 1, variant: [], sets: '5', reps: '5', repsUnit: 'count', weight: '100' }],
     accessories: [],
-    s1StartDate: '2026-09-07',
-    s1EndDate: '2026-09-13',
+    // La semaine qui vient : celle où le bloc du kiné démarre, PAR LES DATES.
+    s1StartDate: semaineDuJour(1).debut,
+    s1EndDate: semaineDuJour(1).fin,
   };
   await poserUneBase(bloc.id, duCoach);
   const appeler = async (compte: { sub: string; email?: string } | undefined, methode: string, chemin: string, corps?: unknown) =>
@@ -130,7 +132,7 @@ test('le kiné génère SES lignes dans la semaine que le coach a déjà génér
   await page.goto('/training');
   await page.getByRole('button', { name: 'Kiné', exact: true }).click();
   await page.getByRole('button', { name: /Éditer la BASE|Edit the block template/ }).click();
-  await page.getByRole('button', { name: 'Générer la semaine 1' }).click();
+  await page.getByRole('button', { name: 'Démarrer mon bloc' }).click();
 
   // Sa ligne a rejoint la séance du coach, en tête ; celle du coach n'a pas bougé.
   await expect.poll(lignesDeS1, { timeout: 10_000 }).toEqual([{ nom: 'J1', lignes: ['CURL BICEPS', 'SQUAT'] }]);

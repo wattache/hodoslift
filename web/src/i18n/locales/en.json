@@ -284,13 +284,21 @@
     "nouveauBlocDuKine": {
       "bouton": "New block",
       "titre": "Start a new block?",
-      "detail": "Your template goes into the week after the one the athlete has started. It becomes your week 1."
+      "detail": "Your template goes into the week of {{date}}. It becomes your week 1."
     },
     "semaine1NeSeReportePlus": "Week {{n}} has already been trained, or your exercises continue in a following week: add them by hand in the week.",
     "historique": "History",
     "incrAbrege": "Incr.",
     "jour": "Day",
-    "kine": "Physio",
+    "kine": {
+      "genererMonBloc": "Start my block",
+      "demarreLe": "Your block will start the week of {{periode}}.",
+      "semaineAbsente": "That week doesn't exist yet: your block will wait and land when the coach creates it.",
+      "prevuAu": "Block planned for {{date}}, waiting for the coach's week.",
+      "remplacerTitre": "Replace the planned block?",
+      "remplacerDetail": "Replaces the block planned for {{date}}.",
+      "remplacerBouton": "Replace"
+    },
     "leCycleRepart": "After {{dernier}}, the cycle restarts at J1.",
     "lierAuSuivant": "Link to the next one",
     "lierEnBiSet": "Link as a superset",
@@ -2434,5 +2442,12 @@
       "repos": "rest"
     },
     "laDerniereFois": "last time"
+  },
+  "kinePrevu": {
+    "titreAthlete": "Coming up with your physio",
+    "titreStaff": "Physio block planned",
+    "aPartirDu": "from {{date}}",
+    "attend": "It will land in the coach's sessions as soon as the week exists.",
+    "prevuToast": "Block planned for {{date}}: it will land when the coach creates the week."
   }
 }

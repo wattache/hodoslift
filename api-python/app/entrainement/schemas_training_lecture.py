@@ -545,12 +545,48 @@ class SemaineComparee(BaseModel):
     targetWeek: int = Field(
         ge=1, description="Le numéro, dans le bloc, de la semaine 1 du domaine — celle "
                           "que la génération et le report visent. Elle peut rester à créer.")
-    newBlock: bool = Field(
-        description="Le kiné peut démarrer un NOUVEAU bloc (`generate-week` avec "
-                    "`newBlock`) : sa semaine 1 ne se génère ni ne se reporte plus, et "
-                    "la semaine qui suit celle que l'athlète a commencée est libre.")
     canPropose: bool = Field(
         description="La rédaction assistée est allumée : `POST /base/proposal` répondra.")
+    kineStart: "DebutDuBlocKine | None" = Field(
+        default=None,
+        description="Pour le kiné : la semaine où `generate-week` démarrera son bloc — "
+                    "celle qui suit la semaine en cours, sur le découpage de l'athlète.")
+    kinePlanned: str | None = Field(
+        default=None, description="Pour le kiné : le début du bloc déjà prévu, qui attend "
+                                  "sa semaine. Le générer à nouveau le remplace.")
+    kineBlockRunning: bool = Field(
+        default=False, description="Pour le kiné : un de ses blocs court déjà. En générer "
+                                   "un autre fait repartir sa numérotation à 1.")
+
+
+class DebutDuBlocKine(BaseModel):
+    """La semaine où démarrera le prochain bloc du kiné."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    startDate: str
+    endDate: str
+    weekExists: bool = Field(
+        description="Le coach l'a créée : les lignes s'y posent tout de suite. Sinon, le "
+                    "bloc est prévu et se pose quand elle naît.")
+
+
+class BlocKinePrevu(BaseModel):
+    """`generate-week` du kiné quand sa semaine n'existe pas encore : rien n'est créé,
+    le bloc attend qu'elle naisse."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    plannedStart: str
+
+
+class ApercuDuKine(BaseModel):
+    """Le bloc prévu du kiné : sa date, et ce qu'il posera — ses lignes seules."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    startDate: str
+    week: SemaineLue
 
 
 class MouvementInconnu(BaseModel):
@@ -574,3 +610,6 @@ class PropositionDeTrame(BaseModel):
     base: BaseDuBloc
     remarks: list[str] = Field(description="Ce que la rédaction n'a pas su trancher, pour le coach.")
     unknownMovements: list[MouvementInconnu]
+
+
+SemaineComparee.model_rebuild()

@@ -299,13 +299,21 @@
     "nouveauBlocDuKine": {
       "bouton": "Nowy blok",
       "titre": "Rozpocząć nowy blok?",
-      "detail": "Twój szablon trafi do tygodnia następującego po tym, który zawodnik już rozpoczął. Stanie się twoim tygodniem 1."
+      "detail": "Twój szablon trafi do tygodnia od {{date}}. Stanie się twoim tygodniem 1."
     },
     "semaine1NeSeReportePlus": "Tydzień {{n}} został już wykonany albo twoje ćwiczenia ciągną się w kolejnym tygodniu: dodaj je ręcznie w tygodniu.",
     "historique": "Historia",
     "incrAbrege": "Przyrost",
     "jour": "Dzień",
-    "kine": "Fizjo",
+    "kine": {
+      "genererMonBloc": "Rozpocznij mój blok",
+      "demarreLe": "Twój blok zacznie się w tygodniu {{periode}}.",
+      "semaineAbsente": "Ten tydzień jeszcze nie istnieje: twój blok poczeka i pojawi się, gdy trener go utworzy.",
+      "prevuAu": "Blok zaplanowany na {{date}}, czeka na tydzień trenera.",
+      "remplacerTitre": "Zastąpić zaplanowany blok?",
+      "remplacerDetail": "Zastępuje blok zaplanowany na {{date}}.",
+      "remplacerBouton": "Zastąp"
+    },
     "leCycleRepart": "Po {{dernier}} cykl zaczyna się od nowa od D1.",
     "lierAuSuivant": "Połącz z następnym",
     "lierEnBiSet": "Połącz w superserię",
@@ -2607,5 +2615,12 @@
       "repos": "przerwa"
     },
     "laDerniereFois": "ostatnio"
+  },
+  "kinePrevu": {
+    "titreAthlete": "Wkrótce z twoim fizjoterapeutą",
+    "titreStaff": "Zaplanowany blok fizjoterapeuty",
+    "aPartirDu": "od {{date}}",
+    "attend": "Pojawi się w sesjach trenera, gdy tylko tydzień będzie istniał.",
+    "prevuToast": "Blok zaplanowany na {{date}}: pojawi się, gdy trener utworzy tydzień."
   }
 }

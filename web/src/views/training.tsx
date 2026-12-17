@@ -19,6 +19,9 @@ import { Input } from '@/components/ui/input';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { parMouvementOuverts, useObjectifsTechniques } from '@/api/hooks/use-objectifs-techniques';
 import { ObjectifsTechniquesPanel } from '@/components/training/objectifs-techniques-panel';
+import { BlocKinePrevu } from '@/components/training/bloc-kine-prevu';
+import { formatLong } from '@/lib/dates-ui';
+import { toast } from 'sonner';
 import { useAthleteSelection } from '@/lib/athlete-selection';
 import { MACRO_DU_KINE, placeDeLaSemaine, placeDeLaTrameDuKine, porteUneLigneDe, programmeDuKine } from '@/lib/natures';
 import { CLE_MON_ATHLETE } from '@/api/hooks/use-athletes';
@@ -722,6 +725,7 @@ export function TrainingView() {
               peutEcrire={domaine === 'coach' && sel.canManage}
             />
           </div>
+          <BlocKinePrevu programId={athlete.programId} pourLAthlete={domaine === null} />
 
           {/* ⚠️ LE HORS-LIGNE SE TESTE AVANT `week`, ET C'EST TOUT LE PIÈGE
               (FRE-118). La charpente, elle, est en cache : les semaines du bloc
@@ -753,9 +757,12 @@ export function TrainingView() {
                 hasPendingWrites={editor.hasPendingWrites}
                 pastBlocks={pastBlocksForBase}
                 onChange={base => { if (blockIndex >= 0) void editor.updateBlockBase(blockIndex, base, naturesDuDomaine); }}
-                onGenerate={nouveauBloc => {
+                onGenerate={() => {
                   if (blockIndex < 0) return;
-                  void editor.generateWeekOneFromBase(blockIndex, naturesDuDomaine, nouveauBloc);
+                  void editor.generateWeekOneFromBase(blockIndex, naturesDuDomaine).then(prevu => {
+                    // Le kiné dont la semaine n'existe pas encore : son bloc attend le coach.
+                    if (prevu) toast(t('kinePrevu.prevuToast', { date: formatLong(prevu.plannedStart) }));
+                  });
                   // La semaine générée devient la sélection : on ne revient pas à celle d'avant.
                   setSemaineQuittee(null);
                   setTrameDUnNouveauBloc(false);
