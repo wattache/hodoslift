@@ -131,6 +131,16 @@ livrer: ## ⚠️ PROD : harnais réel, puis api-python, puis web — jamais l'i
 	@# Le numéro affiché se vérifie AVANT que rien ne parte : découvert à l'étape 3,
 	@# le serveur serait déjà livré sous un numéro qui ne bouge pas.
 	@cd web && node scripts/numero-de-version.mjs verifier
+	@# ⚠️ TOUT CE QUI REFUSE EN QUELQUES SECONDES PASSE AVANT LE HARNAIS : un
+	@# arbre sale (`build`, `hosting`) ou une migration en attente (`deploy`)
+	@# découverts après lui font rejouer ses onze minutes pour rien.
+	@SALES=$$(git status --porcelain -- api-python web); \
+	if [ -n "$$SALES" ]; then \
+		echo "✗ Arbre de travail modifié — commit (ou remise) avant de livrer :"; \
+		echo "$$SALES"; \
+		exit 1; \
+	fi
+	@$(MAKE) --no-print-directory -C api-python migrations
 	@# ⚠️ LES INVARIANTS AVANT LE HARNAIS : ils lisent la vraie base en quelques
 	@# secondes, et c'est la seule porte qui voit un droit manquant — le 09/10,
 	@# sept vues sans GRANT pour `brokkr_app` sont parties en production et
