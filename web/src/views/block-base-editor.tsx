@@ -2,7 +2,8 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createContext, useContext } from 'react';
 import { natureDeLigne, naturesOffertes, TOUTES_LES_NATURES } from '@/lib/natures';
 import * as PopoverPrimitive from '@radix-ui/react-popover';
-import { CalendarDays, ChevronUp, ChevronDown, Dumbbell, EllipsisVertical, Flame, HeartPulse, TrendingUp, Link2, Lock, LockOpen, ListChecks, MessageSquare, Minus, Plus, RotateCw, Settings2, Sparkles, Target, TriangleAlert, Trash2, Wand2, Copy } from 'lucide-react';
+import { CalendarDays, ChevronUp, ChevronDown, EllipsisVertical, TrendingUp, Link2, Lock, LockOpen, ListChecks, MessageSquare, Minus, Plus, RotateCw, Settings2, Sparkles, Target, TriangleAlert, Trash2, Wand2, Copy } from 'lucide-react';
+import { ICONE_DE_NATURE, TON_DE_NATURE } from '@/components/training/icone-de-nature';
 import type {
   IncrementUnit, BlockBase, BlockObjective, DayTiers, ExerciseKind, Principle, BaseAccessory, OneRepMax,
   ProposalTurn, TrameProposal } from '@/api/types';
@@ -2173,14 +2174,8 @@ function Interrupteur({ actif, onBasculer, title, children }: {
   );
 }
 
-/** La NATURE d'une ligne (FRE-10), en icône : haltère, flamme, cœur. La liste
- *  du navigateur est posée dessus, transparente ; le survol dit la nature. */
-const ICONE_DE_NATURE = { training: Dumbbell, warmup: Flame, rehab: HeartPulse } as const;
-const TON_DE_NATURE = {
-  training: 'text-muted-foreground/60 hover:text-foreground',
-  warmup: 'text-[var(--warning)]',
-  rehab: 'text-success',
-} as const;
+/** La NATURE d'une ligne (FRE-10), en icône. La liste du navigateur est posée
+ *  dessus, transparente ; le survol dit la nature. */
 function NatureEnIcone({ kind, libelle, onChange }: {
   kind: ExerciseKind | null | undefined; libelle: string; onChange: (kind: ExerciseKind) => void;
 }) {

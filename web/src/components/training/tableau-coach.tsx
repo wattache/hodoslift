@@ -24,6 +24,7 @@ import { ligneGlissee, porteUneLigne, poserLaLigneGlissee } from '@/lib/deplacem
 
 import { EditCell, LinkEdit, NoteArea } from "./cellules-coach";
 import { ChoixDeNature } from "./choix-de-nature";
+import { ICONE_DE_NATURE, TON_DE_NATURE } from "./icone-de-nature";
 import { ExerciseProgression } from "./exercise-progression";
 import { isFreeRest } from "./rest";
 import type { SessionTableProps } from "./session-table";
@@ -71,14 +72,6 @@ const TEXTE = "h-8 border-transparent bg-foreground/[0.035] hover:bg-foreground/
 
 /** Les variantes se lisent comme une légende, pas comme des étiquettes. */
 const VARIANTES_EN_TEXTE = "[&_span.rounded-full]:bg-transparent [&_span.rounded-full]:px-0 [&_span.rounded-full]:pr-1.5 [&_span.rounded-full]:font-mono [&_span.rounded-full]:text-[10.5px] [&_span.rounded-full]:font-normal [&_span.rounded-full]:lowercase [&_span.rounded-full]:text-muted-foreground";
-
-/** Le point de nature, devant le nom : creux pour l'entraînement (presque
- *  toutes les lignes), orange pour l'échauffement, vert pour le kiné. */
-const POINT_DE_NATURE = {
-  training: "ring-1 ring-inset ring-muted-foreground/35",
-  warmup: "bg-[var(--warning)]",
-  rehab: "bg-success",
-} as const;
 
 const LIBELLE = "mb-1 block font-display text-[11px] uppercase tracking-[0.14em] text-muted-foreground";
 
@@ -270,6 +263,7 @@ export function TableauCoach({
             <ObjectifsPastille mouvement={ex.name} objectifs={objectifsDeLaLigne} />
           );
           const natureDeLaLigne = ex.kind && !isTraining(ex) ? ex.kind : "training";
+          const IconeDeNature = ICONE_DE_NATURE[natureDeLaLigne];
           const suivantKind = kindSuivant(ex.kind, cycle);
           const verrouille = !!ex.weightLocked;
           const resumeDuTour = enGroupe && isGroupStart ? [
@@ -390,13 +384,13 @@ export function TableauCoach({
                         suivante: libelleKind(suivantKind, t).toLocaleLowerCase(),
                       })}
                       onClick={() => changerLaNature(i, suivantKind)}
-                      className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md outline-none hover:bg-accent"
+                      className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-md outline-none hover:bg-accent focus-visible:ring-1 focus-visible:ring-gold/60", TON_DE_NATURE[natureDeLaLigne])}
                     >
-                      <span className={cn("h-1.5 w-1.5 rounded-full", POINT_DE_NATURE[natureDeLaLigne])} />
+                      <IconeDeNature aria-hidden className="h-3.5 w-3.5" />
                     </button>
                   ) : (
-                    <span aria-hidden className="flex h-5 w-5 shrink-0 items-center justify-center">
-                      <span className={cn("h-1.5 w-1.5 rounded-full", POINT_DE_NATURE[natureDeLaLigne])} />
+                    <span aria-hidden className={cn("flex h-5 w-5 shrink-0 items-center justify-center", TON_DE_NATURE[natureDeLaLigne])}>
+                      <IconeDeNature className="h-3.5 w-3.5" />
                     </span>
                   )}
                   <div data-nom-exercice className="min-w-0 flex-1">
