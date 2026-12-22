@@ -78,6 +78,13 @@ test('la trame composée sans réseau est gardée, survit au rechargement, et ar
   // seconde plus tard (persister étranglé) : ouvrir avant, c'est ouvrir sur
   // l'ancienne trame — une course, pas un défaut, et `make livrer` l'a perdue
   // sous charge. Ce que cette fin vérifie, c'est ce que le SERVEUR sert.
+  //
+  // ⚠️ DEPUIS UN FICHIER STATIQUE DE L'APPLI, pas depuis la page en cours. La
+  // coupure réseau peut faire échouer le chargement d'un module : l'appli se
+  // recharge alors (`module-perime.ts`), hors ligne, et la page devient
+  // `chrome-error://`, où IndexedDB est refusé. Même origine, et aucune appli
+  // qui réécrive le cache pendant qu'on le vide.
+  await page.goto('/manifest.json');
   await page.evaluate(() => new Promise<void>(resoudre => {
     const ouverture = indexedDB.open('keyval-store');
     ouverture.onsuccess = () => {
