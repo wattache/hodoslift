@@ -88,6 +88,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON
   objectifs_techniques,
   programs,
   regles_de_principe,
+  semaines_kine_en_attente,
   signalement_vu,
   training_base_accessories,
   training_base_principles,

@@ -2832,3 +2832,30 @@ CREATE TABLE blocs_kine_prevus (
     kine_uid   text NOT NULL,
     cree_le    timestamptz NOT NULL DEFAULT now()
 );
+
+-- ============================================================================
+-- LES SEMAINES DU KINÉ QUI ATTENDENT CELLE DU COACH
+-- ============================================================================
+--
+-- Le kiné ne crée jamais de semaine. Sa prolongation au-delà de la dernière
+-- semaine du coach attend ici, comme les lignes d'une semaine à venir que le
+-- coach supprime. brokkr les pose dans la première semaine qui commence à
+-- `debut` ou après, a des séances et ne porte aucune ligne du kiné
+-- (`bloc_kine_prevu.py`).
+
+CREATE TABLE semaines_kine_en_attente (
+    program_id text NOT NULL REFERENCES programs(id) ON DELETE CASCADE,
+    debut      date NOT NULL,
+    fin        date NOT NULL CHECK (fin >= debut),
+    -- Les séances, lignes du kiné seules, au format de lecture du contrat.
+    seances    jsonb NOT NULL,
+    -- Le kiné qui prolonge, ou le coach qui supprime.
+    uid        text NOT NULL,
+    -- Ses lignes ouvraient un bloc du kiné : la semaine qui les reçoit l'ouvre.
+    debut_de_bloc boolean NOT NULL DEFAULT false,
+    -- La suppression qui les a mises en attente (NULL : le kiné prolonge).
+    -- Annuler la suppression les retire d'ici.
+    geste      uuid,
+    cree_le    timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (program_id, debut)
+);

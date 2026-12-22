@@ -1832,7 +1832,12 @@ export interface paths {
          * @description Supprime un macro et tout ce qu'il porte.
          *
          *     La cascade est tenue par les clés étrangères (`ON DELETE CASCADE`) : blocs,
-         *     semaines, séances, lignes et BASE partent avec, dans la transaction.
+         *     semaines, séances, lignes et BASE partent avec, dans la transaction — sauf
+         *     les lignes du kiné des semaines à venir (`garder_les_lignes_du_kine`).
+         *
+         *     Raises:
+         *         ErreurMetier: `semaine_non_alignable` (409), quand une semaine du kiné
+         *             attend déjà à la date d'une semaine emportée.
          */
         delete: operations["delete_macro_programs__program_id__macros__macro_id__delete"];
         options?: never;
@@ -1911,7 +1916,8 @@ export interface paths {
          *     Un macro vide n'a pas de représentation à l'écran.
          *
          *     Raises:
-         *         ErreurMetier: `dernier_bloc` (409).
+         *         ErreurMetier: `dernier_bloc` (409) ; `semaine_non_alignable` (409),
+         *             quand une semaine du kiné attend déjà à la date d'une semaine emportée.
          */
         delete: operations["delete_block_programs__program_id__blocks__block_id__delete"];
         options?: never;
@@ -2007,7 +2013,18 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete Week */
+        /**
+         * Delete Week
+         * @description Supprime une semaine et tout ce qu'elle porte.
+         *
+         *     ⚠️ SAUF LES LIGNES DU KINÉ D'UNE SEMAINE À VENIR : elles attendent la
+         *     prochaine semaine du coach à leur date (`garder_les_lignes_du_kine`), celle
+         *     qu'il recrée en régénérant.
+         *
+         *     Raises:
+         *         ErreurMetier: `semaine_non_alignable` (409), quand une semaine du kiné
+         *             attend déjà à cette date.
+         */
         delete: operations["delete_week_programs__program_id__weeks__week_id__delete"];
         options?: never;
         head?: never;
@@ -2255,16 +2272,22 @@ export interface paths {
         put?: never;
         /**
          * Create Next Week
-         * @description Prolonge d'une semaine les lignes de l'appelant, et rend la semaine qui les reçoit.
+         * @description Prolonge d'une semaine les lignes de l'appelant, et rend la semaine qui les
+         *     reçoit — ou, pour le kiné dont la semaine n'existe pas encore, sa date
+         *     (`BlocKinePrevu`).
          *
          *     Réalisé vidé, incréments appliqués, charges effacées là où rien ne les fait
          *     progresser : le calcul vit dans `semaine_suivante.py`. Aucun 1RM n'est lu.
          *
          *     ⚠️ CHACUN PROLONGE SES LIGNES (`perimetre.natures_visees`) : la semaine qui
-         *     suit la dernière où il en a. Le premier à l'atteindre la crée, avec les
-         *     séances de la précédente ; l'autre y AJOUTE les siennes au lieu d'en créer
-         *     une de plus. Le coach ne recopie donc plus les exercices du kiné : un kiné
-         *     qui ne prolonge pas les siens les arrête là.
+         *     suit la dernière où il en a. Le coach la crée s'il est le premier ; le kiné
+         *     y AJOUTE les siennes. Le coach ne recopie donc plus les exercices du kiné :
+         *     un kiné qui ne prolonge pas les siens les arrête là.
+         *
+         *     ⚠️ LE KINÉ NE CRÉE JAMAIS DE SEMAINE : la structure est au coach. Sa semaine
+         *     absente, elle attend avec sa date (`bloc_kine_prevu.mettre_en_attente`) et
+         *     se pose dans la semaine du coach qui commence à cette date ou après. Il
+         *     peut prolonger encore : la suivante part de celle qui attend.
          *
          *     ⚠️ LE BLOC DU KINÉ ENJAMBE CEUX DU COACH : ses dernières lignes peuvent être
          *     dans un bloc d'avant, et la semaine qui les reçoit est celle qui les suit
@@ -12112,6 +12135,15 @@ export interface operations {
                     "application/json": components["schemas"]["Erreur"];
                 };
             };
+            /** @description Conflit avec l'état existant (unicité, ou dépendance qui empêche). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -12705,6 +12737,15 @@ export interface operations {
             };
             /** @description La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Conflit avec l'état existant (unicité, ou dépendance qui empêche). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13407,7 +13448,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SemaineLue"];
+                    "application/json": components["schemas"]["SemaineLue"] | components["schemas"]["BlocKinePrevu"];
                 };
             };
             /** @description Jeton absent, expiré ou invalide. */

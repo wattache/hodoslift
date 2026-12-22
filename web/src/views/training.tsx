@@ -630,7 +630,10 @@ export function TrainingView() {
                 {/* ⚠️ LA SEMAINE SUIVANTE EST AUSSI AU KINÉ, et chacun ne prolonge que
                     SES lignes (`naturesDuDomaine`) : brokkr crée la semaine ou y
                     ajoute, dans les séances et aux dates du coach. */}
-                <ProgBtn label={t("training.semaine")} onClick={() => void editor.addWeek(naturesDuDomaine)}
+                <ProgBtn label={t("training.semaine")} onClick={() => void editor.addWeek(naturesDuDomaine).then(prevue => {
+                           // Le kiné devant le coach : sa semaine attend la sienne.
+                           if (prevue) toast(t('kinePrevu.semaineToast', { date: formatLong(prevue.plannedStart) }));
+                         })}
                          disabled={!!raisonPasDeSemaine || !!raisonReseau} />
                 {/* ⚠️ UNE SÉANCE VIT DANS UNE SEMAINE : sur un bloc qui n'en a pas
                     encore (un bloc neuf, cf. « bloc sans semaine »), le bouton

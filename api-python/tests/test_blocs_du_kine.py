@@ -12,6 +12,8 @@ Ce que ces specs gardent :
   4. SON NUMÉRO ENJAMBE LES BLOCS DU COACH, et « + Semaine » aussi. Générer à
      nouveau démarre un nouveau bloc, qui repart en semaine 1.
   5. Le début d'un bloc survit à la suppression de sa semaine.
+  6. CE QUI ATTEND LE KINÉ SURVIT AUX SUPPRESSIONS DU COACH : ses lignes d'une
+     semaine à venir attendent la prochaine semaine du coach à leur date.
 
 Le partage des lignes par nature vit dans `test_natures_de_ligne.py`.
 """
@@ -196,10 +198,11 @@ def test_generer_a_nouveau_demarre_un_bloc_qui_repart_en_semaine_1(monde, jour):
     assert _numeros_kine(monde) == [None, 1, 1]
     assert [n for n, _, _ in _lignes_de(monde, _semaine_de(monde, 3)["J1"])] == ["ROWING", "SQUAT", "CURL"]
 
-    r = _plus_semaine(monde, _KINE)
-    assert r.status_code == 201, r.text[:300]
+    assert _plus_semaine(monde, _KINE).json() == {"plannedStart": "2026-09-28"}
+    assert _numeros_kine(monde) == [None, 1, 1]
+    assert _plus_semaine(monde, _COACH).status_code == 201
     assert _numeros_kine(monde) == [None, 1, 1, 2]
-    assert [n for n, _, _ in _lignes_de(monde, _semaine_de(monde, 4)["J1"])] == ["ROWING"]
+    assert [n for n, _, _ in _lignes_de(monde, _semaine_de(monde, 4)["J1"])] == ["ROWING", "SQUAT", "CURL"]
 
 
 def test_un_bloc_neuf_ne_prolonge_pas_les_exercices_de_l_ancien(monde, jour):
@@ -411,6 +414,7 @@ def test_supprimer_la_semaine_1_du_kine_passe_le_debut_a_la_suivante(monde):
 
     MUTATION QUI ROUGIT : `supprimer_l_objet` sans la transmission."""
     _le_kine_arrive_en_semaine_2(monde)
+    assert _plus_semaine(monde, _COACH).status_code == 201
     assert _plus_semaine(monde, _KINE).status_code == 201
     assert _numeros_kine(monde) == [None, 1, 2]
     semaine_2 = str(monde["pg"].execute(text(
@@ -419,3 +423,139 @@ def test_supprimer_la_semaine_1_du_kine_passe_le_debut_a_la_suivante(monde):
 
     assert client_de(_COACH).delete(f"/programs/p1/weeks/{semaine_2}", headers=AUTH).status_code == 200
     assert _numeros_kine(monde) == [None, 1]
+
+
+# --------------------------------------------------------------------------- #
+# IL NE CRÉE PAS DE SEMAINE, MÊME EN PROLONGEANT
+# --------------------------------------------------------------------------- #
+
+def _attente(monde) -> list[str]:
+    return [r[0].isoformat() for r in monde["pg"].execute(text(
+        "SELECT debut FROM semaines_kine_en_attente WHERE program_id = 'p1' ORDER BY debut")).all()]
+
+
+def _prevu(monde, uid: str = _KINE):
+    return client_de(uid).get("/programs/p1/kine/planned-block", headers=AUTH).json()
+
+
+def test_le_kine_prolonge_au_dela_du_coach_et_ses_semaines_attendent(monde):
+    """Le kiné appuie deux fois sur « + Semaine » devant le coach : aucune semaine
+    ne naît, les deux attendent avec leur date. Chaque « + Semaine » du coach en
+    pose une, dans l'ordre.
+
+    MUTATIONS QUI ROUGISSENT : la création rendue au kiné (une semaine 3 de trop) ;
+    la seconde qui ne part pas de la première (même date, refusée en 409)."""
+    _le_kine_arrive_en_semaine_2(monde)
+
+    assert _plus_semaine(monde, _KINE).json() == {"plannedStart": "2026-09-21"}
+    assert _plus_semaine(monde, _KINE).json() == {"plannedStart": "2026-09-28"}
+    assert _semaines(monde) == 2
+    assert _attente(monde) == ["2026-09-21", "2026-09-28"]
+    assert _prevu(monde)["startDate"] == "2026-09-21"
+
+    assert _plus_semaine(monde, _COACH).status_code == 201
+    assert _attente(monde) == ["2026-09-28"]
+    assert _plus_semaine(monde, _COACH).status_code == 201
+    assert _attente(monde) == []
+    assert _prevu(monde) is None
+    assert _numeros_kine(monde) == [None, 1, 2, 3]
+    for numero in (3, 4):
+        assert [n for n, _, _ in _lignes_de(monde, _semaine_de(monde, numero)["J1"])] == ["LEG CURL", "SQUAT", "CURL"]
+
+
+def test_le_coach_supprime_puis_recree_la_semaine_et_les_lignes_du_kine_reviennent(monde):
+    """Le coach supprime une semaine à venir qui porte les lignes du kiné, puis la
+    recrée : elles y reviennent, et le bloc du kiné qu'elles ouvraient avec.
+
+    MUTATION QUI ROUGIT : `garder_les_lignes_du_kine` retiré de la suppression
+    (S2 recréée sans LEG CURL)."""
+    _le_kine_arrive_en_semaine_2(monde)
+    semaine_2 = _semaine_de(monde, 2)["J1"]
+    semaine_2 = str(monde["pg"].execute(text(
+        "SELECT week_id FROM training_sessions WHERE id = CAST(:s AS uuid)"), {"s": semaine_2}).scalar())
+
+    assert client_de(_COACH).delete(f"/programs/p1/weeks/{semaine_2}", headers=AUTH).status_code == 200
+    assert _semaines(monde) == 1
+    assert _attente(monde) == ["2026-09-14"]
+
+    assert _plus_semaine(monde, _COACH).status_code == 201
+    assert _attente(monde) == []
+    assert [n for n, _, _ in _lignes_de(monde, _semaine_de(monde, 2)["J1"])] == ["LEG CURL", "SQUAT", "CURL"]
+    assert _numeros_kine(monde) == [None, 1]
+
+
+def test_annuler_la_suppression_rend_la_semaine_sans_rien_laisser_en_attente(monde):
+    """Le coach supprime puis annule : la semaine revient avec les lignes du kiné,
+    et rien n'attend plus — sa semaine suivante ne les recopie pas.
+
+    MUTATION QUI ROUGIT : `oublier_le_geste` retiré de l'annulation (S3 reçoit
+    LEG CURL que le kiné n'a jamais prolongé)."""
+    _le_kine_arrive_en_semaine_2(monde)
+    semaine_2 = str(monde["pg"].execute(text(
+        "SELECT week_id FROM training_sessions WHERE id = CAST(:s AS uuid)"),
+        {"s": _semaine_de(monde, 2)["J1"]}).scalar())
+    coach = client_de(_COACH)
+    geste = coach.delete(f"/programs/p1/weeks/{semaine_2}", headers=AUTH).json()["annulation"]
+    assert coach.post(f"/programs/p1/suppressions/{geste}/annulation", headers=AUTH).status_code == 200
+    assert _attente(monde) == []
+    assert [n for n, _, _ in _lignes_de(monde, _semaine_de(monde, 2)["J1"])] == ["LEG CURL", "SQUAT", "CURL"]
+
+    assert _plus_semaine(monde, _COACH).status_code == 201
+    assert [n for n, _, _ in _lignes_de(monde, _semaine_de(monde, 3)["J1"])] == ["SQUAT", "CURL"]
+
+
+def test_une_semaine_finie_part_avec_ses_lignes_du_kine(monde, jour):
+    """Une semaine passée est de l'histoire : supprimée, ses lignes du kiné partent
+    avec elle (la corbeille les garde), elles n'attendent rien.
+
+    MUTATION QUI ROUGIT : la borne `end_date >= jour` retirée (la ligne d'une
+    semaine finie attend, et se poserait dans l'avenir)."""
+    _le_kine_arrive_en_semaine_2(monde)
+    assert _plus_semaine(monde, _COACH).status_code == 201
+    assert _plus_semaine(monde, _KINE).status_code == 201
+    jour("2026-09-22")
+    semaine_2 = str(monde["pg"].execute(text(
+        "SELECT week_id FROM training_sessions WHERE id = CAST(:s AS uuid)"),
+        {"s": _semaine_de(monde, 2)["J1"]}).scalar())
+
+    assert client_de(_COACH).delete(f"/programs/p1/weeks/{semaine_2}", headers=AUTH).status_code == 200
+    assert _attente(monde) == []
+
+
+def test_supprimer_le_bloc_garde_les_lignes_du_kine_a_venir(monde):
+    """Même règle quand la semaine part avec son bloc.
+
+    MUTATION QUI ROUGIT : `garder_les_lignes_du_kine` retiré de `delete_block`."""
+    _le_kine_arrive_en_semaine_2(monde)
+    coach = client_de(_COACH)
+    macro = str(monde["pg"].execute(text(
+        "SELECT macro_id FROM training_blocks WHERE id = CAST(:b AS uuid)"), {"b": monde["bloc"]}).scalar())
+    r = coach.post(f"/programs/p1/macros/{macro}/blocks", headers=AUTH, json={})
+    assert r.status_code == 201, r.text[:300]
+
+    assert coach.delete(f"/programs/p1/blocks/{monde['bloc']}", headers=AUTH).status_code == 200
+    assert _attente(monde) == ["2026-09-14"]
+    assert [l["name"] for s in _prevu(monde, _COACH)["week"]["sessions"] for l in s["exercises"]] == ["LEG CURL"]
+
+
+def test_recreer_la_semaine_qui_ouvrait_un_bloc_du_kine_le_rouvre(monde, jour):
+    """La semaine supprimée ouvrait le bloc 2 du kiné : recréée, elle le rouvre,
+    au lieu de devenir la semaine 2 du bloc 1.
+
+    MUTATION QUI ROUGIT : la pose qui ne rend pas le début de bloc (`couvrir` à la
+    place de `demarrer` : S3 numérotée 2)."""
+    _le_kine_arrive_en_semaine_2(monde)
+    jour("2026-09-16")
+    _entamer(monde, _semaine_de(monde, 2)["J1"], "LEG CURL")
+    assert _ecrire(monde, _KINE, _trame_du_kine(("ROWING", "J1"))).status_code == 200
+    assert _generer_par(monde, _KINE).json() == {"plannedStart": "2026-09-21"}
+    assert _plus_semaine(monde, _COACH).status_code == 201
+    assert _numeros_kine(monde) == [None, 1, 1]
+    semaine_3 = str(monde["pg"].execute(text(
+        "SELECT week_id FROM training_sessions WHERE id = CAST(:s AS uuid)"),
+        {"s": _semaine_de(monde, 3)["J1"]}).scalar())
+
+    assert client_de(_COACH).delete(f"/programs/p1/weeks/{semaine_3}", headers=AUTH).status_code == 200
+    assert _plus_semaine(monde, _COACH).status_code == 201
+    assert _numeros_kine(monde) == [None, 1, 1]
+    assert [n for n, _, _ in _lignes_de(monde, _semaine_de(monde, 3)["J1"])] == ["ROWING", "SQUAT", "CURL"]

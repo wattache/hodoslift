@@ -423,7 +423,7 @@ describe('FRE-86 — les pertes silencieuses', () => {
     const { result } = monter();
     let repondre: (w: unknown) => void = () => {};
     api.post.mockImplementationOnce(() => new Promise(r => { repondre = r; }));
-    let premier: Promise<void> | undefined;
+    let premier: Promise<unknown> | undefined;
     act(() => { premier = result.current.addWeek(); });
     await act(async () => { await result.current.addWeek(); });
     expect(api.post.mock.calls.filter(([url]) => url.endsWith('/next-week'))).toHaveLength(1);
@@ -454,6 +454,19 @@ describe('FRE-86 — les pertes silencieuses', () => {
     let rendu: unknown;
     await act(async () => { rendu = await result.current.generateWeekOneFromBase(0, ['rehab']); });
     expect(rendu).toEqual({ plannedStart: '2026-12-21' });
+    expect(result.current.macros[0].blocks[0].weeks).toHaveLength(avant);
+  });
+
+  it('la semaine du kiné qui attend le coach rend sa date et ne touche pas à l’arbre', async () => {
+    // Le kiné ne crée jamais de semaine : devant le coach, brokkr rend `plannedStart`.
+    // MUTATION QUI ROUGIT : la réponse traitée comme une semaine (une semaine
+    // fantôme sans séances entre dans le bloc).
+    const { result } = monter();
+    const avant = result.current.macros[0].blocks[0].weeks.length;
+    api.post.mockResolvedValueOnce({ plannedStart: '2026-12-28' });
+    let rendu: unknown;
+    await act(async () => { rendu = await result.current.addWeek(['rehab']); });
+    expect(rendu).toEqual({ plannedStart: '2026-12-28' });
     expect(result.current.macros[0].blocks[0].weeks).toHaveLength(avant);
   });
 

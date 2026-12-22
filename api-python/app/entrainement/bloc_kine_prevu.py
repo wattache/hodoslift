@@ -5,7 +5,13 @@ coach l'a déjà créée, les lignes y sont posées tout de suite. Sinon, la tra
 attend dans `blocs_kine_prevus`, et chaque chemin qui crée ou redate une semaine
 appelle `poser_le_bloc_kine_prevu`, qui la pose dès que la semaine existe.
 
-⚠️ LE KINÉ NE CRÉE JAMAIS DE SEMAINE ICI : la structure est au coach.
+Ses SEMAINES attendent de la même façon (`semaines_kine_en_attente`) : celle
+qu'il prolonge au-delà de la dernière semaine du coach, et celles qu'emporte une
+suppression du coach. La même pose les rend.
+
+⚠️ LE KINÉ NE CRÉE JAMAIS DE SEMAINE : la structure est au coach.
+⚠️ UNE SUPPRESSION DU COACH N'EMPORTE PAS CE QUI ATTEND LE KINÉ : les lignes du
+kiné d'une semaine à venir attendent la suivante (`garder_les_lignes_du_kine`).
 ⚠️ UN CHEMIN DE CRÉATION QUI OUBLIE D'APPELER LA POSE laisse un bloc prévu dont
 la semaine existe : `make invariants` le refuse (`bloc_kine_prevu_sans_semaine`).
 """
@@ -16,10 +22,11 @@ import json
 from datetime import date, timedelta
 from typing import Any, NamedTuple
 
+from fastapi import status
 from sqlalchemy import text
 
 from app.entrainement import metier_training_structure as metier
-from app.entrainement.alignement_semaine import aligner_la_semaine_1, dans_la_portee
+from app.entrainement.alignement_semaine import aligner_la_semaine_1, dans_la_portee, poser_ses_lignes
 from app.entrainement.generation_semaine import generer_semaine
 from app.entrainement.schemas_training_structure import BaseContent
 from app.socle.erreurs import ErreurMetier
@@ -114,7 +121,11 @@ def lire(conn, program_id: str) -> dict[str, Any] | None:
 
 
 def prevoir(conn, program_id: str, debut: date, base: dict[str, Any], kine_uid: str) -> None:
-    """Pose le bloc prévu — en remplaçant celui qui attendait déjà."""
+    """Pose le bloc prévu — en remplaçant celui qui attendait déjà, et les
+    semaines du kiné qui attendaient à sa date ou après : un bloc neuf ne
+    prolonge pas l'ancien."""
+    conn.execute(text("DELETE FROM semaines_kine_en_attente WHERE program_id = :pid AND debut >= :debut"),
+                 {"pid": program_id, "debut": debut})
     trame = {k: v for k, v in base.items() if k in BaseContent.model_fields}
     conn.execute(text("""
         INSERT INTO blocs_kine_prevus (program_id, debut, trame, kine_uid)
@@ -140,6 +151,8 @@ def poser_le_bloc_kine_prevu(conn, program_id: str, *, strict: bool = False) -> 
 
     Raises:
         ErreurMetier: `semaine_non_alignable` (409), sous `strict` seulement."""
+    # Les semaines qui attendent passent d'abord : elles précèdent le bloc prévu.
+    poser_les_semaines_en_attente(conn, program_id)
     prevu = lire(conn, program_id)
     if prevu is None:
         return None
@@ -162,7 +175,18 @@ def poser_le_bloc_kine_prevu(conn, program_id: str, *, strict: bool = False) -> 
 
 
 def apercu(conn, program_id: str) -> dict[str, Any] | None:
-    """Ce que le bloc prévu posera : sa date, et la semaine que sa trame génère, lignes du kiné seules."""
+    """Ce qui se posera en premier : sa date, et ses lignes du kiné seules.
+
+    Une semaine en attente précède toujours le bloc prévu (`prevoir`)."""
+    attente = semaines_en_attente(conn, program_id)
+    if attente:
+        premiere = attente[0]
+        semaine = {"weekNumber": 1, "name": None, "hidden": False,
+                   "startDate": premiere["debut"].isoformat(), "endDate": premiere["fin"].isoformat(),
+                   "sessions": [{"name": s.get("name"), "sessionDate": None, "exercises": s["exercises"]}
+                                for s in premiere["seances"] if s.get("exercises")]}
+        return {"startDate": premiere["debut"].isoformat(),
+                "week": metier.en_semaine_lue(semaine, identifiant="attente-kine")}
     prevu = lire(conn, program_id)
     if prevu is None:
         return None
@@ -170,3 +194,138 @@ def apercu(conn, program_id: str) -> dict[str, Any] | None:
     seances = [s for s in dans_la_portee(semaine["sessions"], _REHAB) if s["exercises"]]
     return {"startDate": prevu["debut"].isoformat(),
             "week": metier.en_semaine_lue({**semaine, "sessions": seances}, identifiant="apercu-kine")}
+
+
+# --------------------------------------------------------------------------- #
+# Les semaines du kiné qui attendent celle du coach
+# --------------------------------------------------------------------------- #
+
+def semaines_en_attente(conn, program_id: str) -> list[dict[str, Any]]:
+    """Les semaines du kiné qui attendent, dans l'ordre des dates."""
+    return [dict(r) for r in conn.execute(text(
+        "SELECT debut, fin, seances, uid, debut_de_bloc FROM semaines_kine_en_attente "
+        "WHERE program_id = :pid ORDER BY debut"), {"pid": program_id}).mappings().all()]
+
+
+def mettre_en_attente(conn, program_id: str, debut: date, fin: date,
+                      seances: list[dict[str, Any]], uid: str, geste: str | None = None,
+                      debut_de_bloc: bool = False) -> None:
+    """Range une semaine du kiné en attente de celle du coach.
+
+    Raises:
+        ErreurMetier: `semaine_non_alignable` (409), si une semaine du kiné
+            attend déjà à cette date."""
+    gardees = [{"name": s.get("name"), "exercises": s["exercises"]} for s in seances if s.get("exercises")]
+    inseree = conn.execute(text("""
+        INSERT INTO semaines_kine_en_attente (program_id, debut, fin, seances, uid, geste, debut_de_bloc)
+        VALUES (:pid, :debut, :fin, CAST(:seances AS jsonb), :uid, CAST(:geste AS uuid), :ouvre)
+        ON CONFLICT (program_id, debut) DO NOTHING
+        RETURNING 1
+    """), {"pid": program_id, "debut": debut, "fin": fin, "uid": uid, "geste": geste, "ouvre": debut_de_bloc,
+           "seances": json.dumps(gardees, default=str)}).first()
+    if inseree is None:
+        raise ErreurMetier("semaine_non_alignable", status.HTTP_409_CONFLICT,
+                           f"une semaine du kiné attend déjà au {debut.isoformat()}")
+
+
+# La semaine qui reçoit : la première qui commence à `debut` ou après, a des
+# séances, et ne porte aucune ligne du kiné. Celle qui en porte déjà est à lui :
+# la suivante attend son tour, elle ne s'y mélange pas.
+_SEMAINE_LIBRE = text("""
+    SELECT w.id::text AS week_id, w.start_date
+      FROM training_weeks w
+      JOIN training_blocks b ON b.id = w.block_id
+      JOIN training_macros m ON m.id = b.macro_id
+     WHERE m.program_id = :pid AND w.start_date >= :debut
+       AND EXISTS (SELECT 1 FROM training_sessions s WHERE s.week_id = w.id)
+       AND NOT EXISTS (SELECT 1 FROM training_sessions s
+                         JOIN training_exercises e ON e.session_id = s.id
+                        WHERE s.week_id = w.id AND e.kind = 'rehab')
+     ORDER BY w.start_date, m.number, b.number, w.number
+     LIMIT 1
+""")
+
+
+def poser_les_semaines_en_attente(conn, program_id: str) -> dict[date, str]:
+    """Pose chaque semaine en attente dans la semaine qui la reçoit, dans l'ordre
+    des dates ; rend, par date d'attente, la semaine qui l'a reçue.
+
+    ⚠️ DANS L'ORDRE, ET SANS SAUT : la première qui ne trouve pas de semaine
+    retient les suivantes. Le kiné ne voit pas sa semaine 3 posée avant sa 2."""
+    posees: dict[date, str] = {}
+    apres: date | None = None
+    for attente in semaines_en_attente(conn, program_id):
+        debut = attente["debut"] if apres is None else max(attente["debut"], apres + timedelta(days=1))
+        libre = conn.execute(_SEMAINE_LIBRE, {"pid": program_id, "debut": debut}).mappings().first()
+        if libre is None:
+            break
+        _poser_dans(conn, program_id, libre["week_id"], attente["seances"], attente["uid"])
+        # La semaine qui reçoit est dans un bloc du kiné : celui que ses lignes
+        # ouvraient, sinon celui qu'elles prolongent — à défaut, un neuf.
+        if attente["debut_de_bloc"]:
+            metier.demarrer_un_bloc_kine(conn, libre["week_id"])
+        else:
+            metier.couvrir_par_un_bloc_kine(conn, libre["week_id"])
+        conn.execute(text("DELETE FROM semaines_kine_en_attente WHERE program_id = :pid AND debut = :debut"),
+                     {"pid": program_id, "debut": attente["debut"]})
+        posees[attente["debut"]] = libre["week_id"]
+        apres = libre["start_date"]
+    return posees
+
+
+def _poser_dans(conn, program_id: str, week_id: str, seances: list[dict[str, Any]], uid: str) -> None:
+    """Ajoute les lignes du kiné aux séances du coach : la séance du même nom,
+    sinon celle du même rang, sinon la dernière.
+
+    ⚠️ AUCUNE LIGNE NE SE PERD : le coach a pu renommer ou retirer un jour entre
+    la mise en attente et la pose. `poser_ses_lignes` écarte une séance qu'il ne
+    retrouve pas ; on la lui donne donc toujours sous un nom qui existe."""
+    semaine = metier.relire_semaine(conn, program_id, week_id)
+    noms = [s["name"] for s in semaine["sessions"]]
+    par_seance: dict[str, list[dict[str, Any]]] = {}
+    for rang, seance in enumerate(seances):
+        cible = seance.get("name") if seance.get("name") in noms else noms[min(rang, len(noms) - 1)]
+        par_seance.setdefault(cible, []).extend(seance["exercises"])
+    poser_ses_lignes(conn, semaine, [{"name": nom, "exercises": lignes} for nom, lignes in par_seance.items()],
+                     _REHAB, uid)
+
+
+# Les semaines qu'emporte une suppression du coach et qui portent des lignes du
+# kiné, encore à venir — une semaine finie est de l'histoire, elle part avec.
+_SEMAINES_DU_KINE_EMPORTEES = {
+    niveau: text(f"""
+        SELECT w.id::text AS week_id, w.start_date, w.end_date, w.debut_de_bloc_kine
+          FROM training_weeks w
+          JOIN training_blocks b ON b.id = w.block_id
+          JOIN training_macros m ON m.id = b.macro_id
+         WHERE {colonne} = CAST(:id AS uuid)
+           AND w.start_date IS NOT NULL AND w.end_date >= :jour
+           AND EXISTS (SELECT 1 FROM training_sessions s
+                         JOIN training_exercises e ON e.session_id = s.id
+                        WHERE s.week_id = w.id AND e.kind = 'rehab')
+         ORDER BY m.number, b.number, w.number
+    """)
+    for niveau, colonne in {"macro": "m.id", "bloc": "b.id", "semaine": "w.id"}.items()
+}
+
+
+def garder_les_lignes_du_kine(conn, program_id: str, niveau: str, objet_id: str,
+                              uid: str, geste: str) -> None:
+    """Met en attente les lignes du kiné des semaines à venir que la suppression
+    du coach emporte. À appeler AVANT de supprimer, dans le geste annulable.
+
+    Elles se posent dans la prochaine semaine du coach à leur date ou après —
+    celle qu'il recrée, typiquement. Annuler la suppression les retire de
+    l'attente (`oublier_le_geste`) : la semaine revient avec elles."""
+    for semaine in conn.execute(_SEMAINES_DU_KINE_EMPORTEES[niveau],
+                                {"id": objet_id, "jour": aujourd_hui(conn)}).mappings().all():
+        lue = metier.relire_semaine(conn, program_id, semaine["week_id"])
+        mettre_en_attente(conn, program_id, semaine["start_date"], semaine["end_date"],
+                          dans_la_portee(lue["sessions"], _REHAB), uid, geste,
+                          debut_de_bloc=semaine["debut_de_bloc_kine"])
+
+
+def oublier_le_geste(conn, program_id: str, geste: str) -> None:
+    """Retire de l'attente ce qu'une suppression annulée y avait mis."""
+    conn.execute(text("DELETE FROM semaines_kine_en_attente WHERE program_id = :pid AND geste = CAST(:g AS uuid)"),
+                 {"pid": program_id, "g": geste})

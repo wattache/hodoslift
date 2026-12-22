@@ -774,11 +774,13 @@ def test_le_kine_pose_ses_lignes_dans_la_semaine_que_le_coach_a_deja_creee(monde
 
 def test_plus_semaine_ne_prolonge_que_les_lignes_de_celui_qui_appuie(monde):
     """DEUX PROGRAMMATIONS INDÉPENDANTES dans des semaines communes. Le premier à
-    appuyer sur « + Semaine » la crée avec SES lignes ; l'autre y ajoute les
-    siennes au lieu d'en créer une de plus. Le coach ne recopie plus le kiné.
+    appuyer sur « + Semaine » y met SES lignes ; l'autre y ajoute les siennes au
+    lieu d'en créer une de plus. Seul le coach crée : la semaine du kiné attend
+    la sienne. Le coach ne recopie plus le kiné.
 
     MUTATIONS QUI ROUGISSENT : `semaine_suivante` sur le bloc entier (le coach
-    recopie le kiné) ; la semaine suivante toujours créée (une semaine 3 de trop)."""
+    recopie le kiné) ; la semaine suivante toujours créée (une semaine 3 de trop,
+    par le coach puis par le kiné)."""
     _les_deux_trames(monde)
     assert _generer_par(monde, _COACH).status_code == 201
     assert _generer_par(monde, _KINE).status_code == 201
@@ -793,8 +795,9 @@ def test_plus_semaine_ne_prolonge_que_les_lignes_de_celui_qui_appuie(monde):
     assert lue["weekNumber"] == 2 and _semaines(monde) == 2
     assert [l["name"] for l in lue["sessions"][0]["exercises"]] == ["LEG CURL", "SQUAT", "CURL"]
 
-    # Dans l'autre ordre : le kiné crée, le coach ajoute.
-    assert [l["name"] for l in plus_semaine(_KINE)["sessions"][0]["exercises"]] == ["LEG CURL"]
+    # Dans l'autre ordre : le kiné ne crée pas, sa semaine attend celle du coach.
+    assert plus_semaine(_KINE) == {"plannedStart": "2026-09-21"}
+    assert _semaines(monde) == 2
     assert [l["name"] for l in plus_semaine(_COACH)["sessions"][0]["exercises"]] == ["LEG CURL", "SQUAT", "CURL"]
     assert _semaines(monde) == 3
 

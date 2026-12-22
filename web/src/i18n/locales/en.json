@@ -2448,6 +2448,7 @@
     "titreStaff": "Physio block planned",
     "aPartirDu": "from {{date}}",
     "attend": "It will land in the coach's sessions as soon as the week exists.",
-    "prevuToast": "Block planned for {{date}}: it will land when the coach creates the week."
+    "prevuToast": "Block planned for {{date}}: it will land when the coach creates the week.",
+    "semaineToast": "Week planned for {{date}}: it will be added when the coach creates theirs."
   }
 }

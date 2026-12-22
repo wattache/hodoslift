@@ -2621,6 +2621,7 @@
     "titreStaff": "Zaplanowany blok fizjoterapeuty",
     "aPartirDu": "od {{date}}",
     "attend": "Pojawi się w sesjach trenera, gdy tylko tydzień będzie istniał.",
-    "prevuToast": "Blok zaplanowany na {{date}}: pojawi się, gdy trener utworzy tydzień."
+    "prevuToast": "Blok zaplanowany na {{date}}: pojawi się, gdy trener utworzy tydzień.",
+    "semaineToast": "Tydzień zaplanowany na {{date}}: zostanie dodany, gdy trener utworzy swój."
   }
 }

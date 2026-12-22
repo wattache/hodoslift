@@ -217,7 +217,7 @@ export interface TrainingEditor {
    *  serveur la trame de ce bloc-là, au moment du clic. */
   addMacro: (options?: { duplicateFrom?: string }) => Promise<void>;
   addBlock: (options?: { duplicateFrom?: string }) => Promise<void>;
-  addWeek: (natures?: ExerciseKind[]) => Promise<void>;
+  addWeek: (natures?: ExerciseKind[]) => Promise<{ plannedStart: string } | void>;
   removeMacro: (index: number) => Promise<void>;
   removeBlock: (index: number) => Promise<void>;
   removeWeek: (index: number) => Promise<void>;
@@ -1063,7 +1063,7 @@ export function useTrainingEditor(
    *  appel prolonge d'une semaine, et un second clic pendant que la réponse
    *  tarde en créait une seconde. */
   const semaineEnVol = useRef(false);
-  const addWeek = useCallback(async (natures?: ExerciseKind[]) => {
+  const addWeek = useCallback(async (natures?: ExerciseKind[]): Promise<{ plannedStart: string } | void> => {
     const { macroIndex, blockIndex } = selectionRef.current;
     const macro = macrosRef.current[macroIndex];
     const block = macro?.blocks[blockIndex];
@@ -1079,12 +1079,17 @@ export function useTrainingEditor(
     // sélectionner « aucune semaine » juste après en avoir créé une.
     // CHACUN PROLONGE SES LIGNES (`natures`) : brokkr crée la semaine, ou les
     // ajoute dans celle que l'autre a créée le premier — la réponse la rend.
+    // Le kiné ne crée jamais : devant le coach, sa semaine attend avec sa date.
     const chemin = `/programs/${programId}/blocks/${block.id}/next-week`;
     semaineEnVol.current = true;
     const res = await appelStructurel(() => natures
-      ? api.post<Week, WeekGenerate>(chemin, { natures })
+      ? api.post<Week | KineBlockPlanned, WeekGenerate>(chemin, { natures })
       : api.post<Week>(chemin)).finally(() => { semaineEnVol.current = false; });
     if (!res) return;
+    if ('plannedStart' in res) {
+      invalidate();
+      return { plannedStart: res.plannedStart };
+    }
 
     const next = deepClone(macrosRef.current);
     remplacerOuAjouter(next[macroIndex].blocks[blockIndex].weeks, res, oublierPatchs);

@@ -6418,7 +6418,7 @@
           "training"
         ],
         "summary": "Delete Macro",
-        "description": "Supprime un macro et tout ce qu'il porte.\n\nLa cascade est tenue par les clés étrangères (`ON DELETE CASCADE`) : blocs,\nsemaines, séances, lignes et BASE partent avec, dans la transaction.",
+        "description": "Supprime un macro et tout ce qu'il porte.\n\nLa cascade est tenue par les clés étrangères (`ON DELETE CASCADE`) : blocs,\nsemaines, séances, lignes et BASE partent avec, dans la transaction — sauf\nles lignes du kiné des semaines à venir (`garder_les_lignes_du_kine`).\n\nRaises:\n    ErreurMetier: `semaine_non_alignable` (409), quand une semaine du kiné\n        attend déjà à la date d'une semaine emportée.",
         "operationId": "delete_macro_programs__program_id__macros__macro_id__delete",
         "security": [
           {
@@ -6478,6 +6478,16 @@
           },
           "404": {
             "description": "La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflit avec l'état existant (unicité, ou dépendance qui empêche).",
             "content": {
               "application/json": {
                 "schema": {
@@ -6799,7 +6809,7 @@
           "training"
         ],
         "summary": "Delete Block",
-        "description": "Supprime un bloc, sauf le DERNIER de son macro.\n\nUn macro vide n'a pas de représentation à l'écran.\n\nRaises:\n    ErreurMetier: `dernier_bloc` (409).",
+        "description": "Supprime un bloc, sauf le DERNIER de son macro.\n\nUn macro vide n'a pas de représentation à l'écran.\n\nRaises:\n    ErreurMetier: `dernier_bloc` (409) ; `semaine_non_alignable` (409),\n        quand une semaine du kiné attend déjà à la date d'une semaine emportée.",
         "operationId": "delete_block_programs__program_id__blocks__block_id__delete",
         "security": [
           {
@@ -7321,6 +7331,7 @@
           "training"
         ],
         "summary": "Delete Week",
+        "description": "Supprime une semaine et tout ce qu'elle porte.\n\n⚠️ SAUF LES LIGNES DU KINÉ D'UNE SEMAINE À VENIR : elles attendent la\nprochaine semaine du coach à leur date (`garder_les_lignes_du_kine`), celle\nqu'il recrée en régénérant.\n\nRaises:\n    ErreurMetier: `semaine_non_alignable` (409), quand une semaine du kiné\n        attend déjà à cette date.",
         "operationId": "delete_week_programs__program_id__weeks__week_id__delete",
         "security": [
           {
@@ -7380,6 +7391,16 @@
           },
           "404": {
             "description": "La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflit avec l'état existant (unicité, ou dépendance qui empêche).",
             "content": {
               "application/json": {
                 "schema": {
@@ -8302,7 +8323,7 @@
           "training"
         ],
         "summary": "Create Next Week",
-        "description": "Prolonge d'une semaine les lignes de l'appelant, et rend la semaine qui les reçoit.\n\nRéalisé vidé, incréments appliqués, charges effacées là où rien ne les fait\nprogresser : le calcul vit dans `semaine_suivante.py`. Aucun 1RM n'est lu.\n\n⚠️ CHACUN PROLONGE SES LIGNES (`perimetre.natures_visees`) : la semaine qui\nsuit la dernière où il en a. Le premier à l'atteindre la crée, avec les\nséances de la précédente ; l'autre y AJOUTE les siennes au lieu d'en créer\nune de plus. Le coach ne recopie donc plus les exercices du kiné : un kiné\nqui ne prolonge pas les siens les arrête là.\n\n⚠️ LE BLOC DU KINÉ ENJAMBE CEUX DU COACH : ses dernières lignes peuvent être\ndans un bloc d'avant, et la semaine qui les reçoit est celle qui les suit\ndans le programme. Il rattrape une semaine par appel.",
+        "description": "Prolonge d'une semaine les lignes de l'appelant, et rend la semaine qui les\nreçoit — ou, pour le kiné dont la semaine n'existe pas encore, sa date\n(`BlocKinePrevu`).\n\nRéalisé vidé, incréments appliqués, charges effacées là où rien ne les fait\nprogresser : le calcul vit dans `semaine_suivante.py`. Aucun 1RM n'est lu.\n\n⚠️ CHACUN PROLONGE SES LIGNES (`perimetre.natures_visees`) : la semaine qui\nsuit la dernière où il en a. Le coach la crée s'il est le premier ; le kiné\ny AJOUTE les siennes. Le coach ne recopie donc plus les exercices du kiné :\nun kiné qui ne prolonge pas les siens les arrête là.\n\n⚠️ LE KINÉ NE CRÉE JAMAIS DE SEMAINE : la structure est au coach. Sa semaine\nabsente, elle attend avec sa date (`bloc_kine_prevu.mettre_en_attente`) et\nse pose dans la semaine du coach qui commence à cette date ou après. Il\npeut prolonger encore : la suivante part de celle qui attend.\n\n⚠️ LE BLOC DU KINÉ ENJAMBE CEUX DU COACH : ses dernières lignes peuvent être\ndans un bloc d'avant, et la semaine qui les reçoit est celle qui les suit\ndans le programme. Il rattrape une semaine par appel.",
         "operationId": "create_next_week_programs__program_id__blocks__block_id__next_week_post",
         "security": [
           {
@@ -8352,7 +8373,15 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SemaineLue"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/SemaineLue"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BlocKinePrevu"
+                    }
+                  ],
+                  "title": "Response Create Next Week Programs  Program Id  Blocks  Block Id  Next Week Post"
                 }
               }
             }

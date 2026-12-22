@@ -11,6 +11,7 @@ chaque route remonte jusqu'au programme (`metier.verifier`), sinon un coach
 trois niveaux : avec `max + 1`, un trou finit en doublon, que le Tracking FUSIONNE.
 """
 
+from datetime import date
 from typing import Literal
 
 from fastapi import APIRouter, Depends, status
@@ -122,13 +123,18 @@ def get_contenu_realise(
         return metier.contenu_realise(conn, niveau, program_id, objet_id)
 
 
-@router.delete("/macros/{macro_id}", response_model=SuppressionAnnulable, responses=erreurs(401, 403, 404))
+@router.delete("/macros/{macro_id}", response_model=SuppressionAnnulable, responses=erreurs(401, 403, 404, 409))
 def delete_macro(program_id: str, macro_id: str,
                  access: ProgramAccess = Depends(_coach_seul)) -> dict:
     """Supprime un macro et tout ce qu'il porte.
 
     La cascade est tenue par les clés étrangères (`ON DELETE CASCADE`) : blocs,
-    semaines, séances, lignes et BASE partent avec, dans la transaction."""
+    semaines, séances, lignes et BASE partent avec, dans la transaction — sauf
+    les lignes du kiné des semaines à venir (`garder_les_lignes_du_kine`).
+
+    Raises:
+        ErreurMetier: `semaine_non_alignable` (409), quand une semaine du kiné
+            attend déjà à la date d'une semaine emportée."""
     with get_session() as conn:
         metier.verifier(conn, "macro", program_id, macro_id)
         # ⚠️ Compté AVANT d'effacer : le journal est le seul endroit où une
@@ -136,6 +142,8 @@ def delete_macro(program_id: str, macro_id: str,
         detruit = metier.contenu_realise(conn, "macro", program_id, macro_id)
         with corbeille.geste_annulable(conn, program_id=program_id,
                                        uid=access.claims["uid"]) as annulation:
+            bloc_kine_prevu.garder_les_lignes_du_kine(conn, program_id, "macro", macro_id,
+                                                      access.claims["uid"], annulation)
             metier.supprimer_l_objet(conn, "macro", macro_id)
             metier.recompacter(conn, "macro", program_id)
     log_write(uid=access.claims["uid"], resource="training_macro",
@@ -179,7 +187,8 @@ def delete_block(program_id: str, block_id: str,
     Un macro vide n'a pas de représentation à l'écran.
 
     Raises:
-        ErreurMetier: `dernier_bloc` (409)."""
+        ErreurMetier: `dernier_bloc` (409) ; `semaine_non_alignable` (409),
+            quand une semaine du kiné attend déjà à la date d'une semaine emportée."""
     with get_session() as conn:
         bloc = metier.verifier(conn, "bloc", program_id, block_id)
         restants = metier.blocs_du_macro(conn, bloc["macro_id"])
@@ -191,6 +200,8 @@ def delete_block(program_id: str, block_id: str,
         detruit = metier.contenu_realise(conn, "bloc", program_id, block_id)
         with corbeille.geste_annulable(conn, program_id=program_id,
                                        uid=access.claims["uid"]) as annulation:
+            bloc_kine_prevu.garder_les_lignes_du_kine(conn, program_id, "bloc", block_id,
+                                                      access.claims["uid"], annulation)
             metier.supprimer_l_objet(conn, "bloc", block_id)
             metier.recompacter(conn, "bloc", bloc["macro_id"])
     log_write(uid=access.claims["uid"], resource="training_block",
@@ -631,19 +642,25 @@ def kine_planned_block(program_id: str,
 
 
 @router.post("/blocks/{block_id}/next-week", status_code=status.HTTP_201_CREATED,
-             response_model=SemaineLue, responses=erreurs(401, 403, 404, 409))
+             response_model=SemaineLue | BlocKinePrevu, responses=erreurs(401, 403, 404, 409))
 def create_next_week(program_id: str, block_id: str, payload: WeekGenerate | None = None,
                      access: ProgramAccess = Depends(_coach)) -> dict:
-    """Prolonge d'une semaine les lignes de l'appelant, et rend la semaine qui les reçoit.
+    """Prolonge d'une semaine les lignes de l'appelant, et rend la semaine qui les
+    reçoit — ou, pour le kiné dont la semaine n'existe pas encore, sa date
+    (`BlocKinePrevu`).
 
     Réalisé vidé, incréments appliqués, charges effacées là où rien ne les fait
     progresser : le calcul vit dans `semaine_suivante.py`. Aucun 1RM n'est lu.
 
     ⚠️ CHACUN PROLONGE SES LIGNES (`perimetre.natures_visees`) : la semaine qui
-    suit la dernière où il en a. Le premier à l'atteindre la crée, avec les
-    séances de la précédente ; l'autre y AJOUTE les siennes au lieu d'en créer
-    une de plus. Le coach ne recopie donc plus les exercices du kiné : un kiné
-    qui ne prolonge pas les siens les arrête là.
+    suit la dernière où il en a. Le coach la crée s'il est le premier ; le kiné
+    y AJOUTE les siennes. Le coach ne recopie donc plus les exercices du kiné :
+    un kiné qui ne prolonge pas les siens les arrête là.
+
+    ⚠️ LE KINÉ NE CRÉE JAMAIS DE SEMAINE : la structure est au coach. Sa semaine
+    absente, elle attend avec sa date (`bloc_kine_prevu.mettre_en_attente`) et
+    se pose dans la semaine du coach qui commence à cette date ou après. Il
+    peut prolonger encore : la suivante part de celle qui attend.
 
     ⚠️ LE BLOC DU KINÉ ENJAMBE CEUX DU COACH : ses dernières lignes peuvent être
     dans un bloc d'avant, et la semaine qui les reçoit est celle qui les suit
@@ -680,15 +697,32 @@ def create_next_week(program_id: str, block_id: str, payload: WeekGenerate | Non
         bloc_source = fil[source][0] if fil else bloc
         reduit = {**bloc_source, "weeks": [{**s, "sessions": dans_la_portee(s["sessions"], natures)}
                                            for b, s in fil[:source + 1] if b is bloc_source]}
+        attente = [] if porte_les_seances(natures) else bloc_kine_prevu.semaines_en_attente(conn, program_id)
+        if attente:
+            # Ses dernières lignes attendent la semaine du coach : il prolonge celles-là.
+            reduit["weeks"].append({"sessions": attente[-1]["seances"],
+                                    "startDate": attente[-1]["debut"].isoformat(),
+                                    "endDate": attente[-1]["fin"].isoformat()})
         semaine = semaine_suivante(reduit, metier.disques_de_l_athlete(conn, program_id))
 
         # La semaine qui suit ne REÇOIT que si l'autre l'a créée : elle porte ses
         # lignes. Vide, ou faite à la main, elle ne se remplit pas en silence.
-        suivante = fil[source + 1][1] if source + 1 < len(fil) else None
+        suivante = fil[source + 1][1] if source + 1 < len(fil) and not attente else None
         creee = suivante is None or not any(
             (ligne.get("kind") or NATURE_PAR_DEFAUT) not in natures
             for seance in suivante["sessions"] for ligne in seance["exercises"])
-        if creee:
+        en_attente = None
+        if creee and not porte_les_seances(natures):
+            if not (semaine.get("startDate") and semaine.get("endDate")):
+                raise ErreurMetier("semaine_non_alignable", status.HTTP_409_CONFLICT,
+                                   "la semaine du kiné n'a pas de dates : elle ne peut pas attendre celle du coach")
+            en_attente = date.fromisoformat(semaine["startDate"])
+            bloc_kine_prevu.mettre_en_attente(conn, program_id, en_attente,
+                                              date.fromisoformat(semaine["endDate"]),
+                                              semaine["sessions"], access.claims["uid"])
+            week_id = bloc_kine_prevu.poser_les_semaines_en_attente(conn, program_id).get(en_attente)
+            creee = False
+        elif creee:
             if semaines:
                 # Créée, elle se range EN FIN de bloc : ses dates suivent la dernière
                 # semaine, pas forcément celle d'où viennent les lignes.
@@ -706,20 +740,32 @@ def create_next_week(program_id: str, block_id: str, payload: WeekGenerate | Non
             poser_ses_lignes(conn, suivante, semaine["sessions"], natures, access.claims["uid"])
         bloc_kine_prevu.poser_le_bloc_kine_prevu(conn, program_id)
 
-        lue = metier.relire_semaine(conn, program_id, str(week_id))
+        lue = metier.relire_semaine(conn, program_id, str(week_id)) if week_id else None
 
     log_write(uid=access.claims["uid"], resource="training_week",
-              doc_path=f"programs/{program_id}/weeks/{week_id}", fields=["next-week"],
-              count=len(semaine["sessions"]))
+              doc_path=f"programs/{program_id}/weeks/{week_id}" if week_id
+              else f"programs/{program_id}/blocks/{block_id}/next-week",
+              fields=["next-week" if week_id else "planned"], count=len(semaine["sessions"]))
+    if lue is None:
+        return {"plannedStart": en_attente.isoformat()}
     if creee:
         notifier_nouvelle_semaine(program_id=program_id, numero=lue["weekNumber"],
                                   auteur_uid=access.claims["uid"])
     return lue
 
 
-@router.delete("/weeks/{week_id}", response_model=SuppressionAnnulable, responses=erreurs(401, 403, 404))
+@router.delete("/weeks/{week_id}", response_model=SuppressionAnnulable, responses=erreurs(401, 403, 404, 409))
 def delete_week(program_id: str, week_id: str,
                 access: ProgramAccess = Depends(_coach_seul)) -> dict:
+    """Supprime une semaine et tout ce qu'elle porte.
+
+    ⚠️ SAUF LES LIGNES DU KINÉ D'UNE SEMAINE À VENIR : elles attendent la
+    prochaine semaine du coach à leur date (`garder_les_lignes_du_kine`), celle
+    qu'il recrée en régénérant.
+
+    Raises:
+        ErreurMetier: `semaine_non_alignable` (409), quand une semaine du kiné
+            attend déjà à cette date."""
     with get_session() as conn:
         semaine = metier.verifier(conn, "semaine", program_id, week_id)
         # ⚠️ Compté AVANT d'effacer : le journal est le seul endroit où une
@@ -727,6 +773,8 @@ def delete_week(program_id: str, week_id: str,
         detruit = metier.contenu_realise(conn, "semaine", program_id, week_id)
         with corbeille.geste_annulable(conn, program_id=program_id,
                                        uid=access.claims["uid"]) as annulation:
+            bloc_kine_prevu.garder_les_lignes_du_kine(conn, program_id, "semaine", week_id,
+                                                      access.claims["uid"], annulation)
             metier.supprimer_l_objet(conn, "semaine", week_id)
             metier.recompacter(conn, "semaine", semaine["block_id"])
     log_write(uid=access.claims["uid"], resource="training_week",

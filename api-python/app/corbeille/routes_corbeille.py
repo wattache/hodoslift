@@ -38,6 +38,8 @@ def annuler_la_suppression(
     with get_session() as conn:
         remises = metier.annuler(conn, geste=str(geste), program_id=program_id,
                                  uid=access.claims["uid"])
+        # La semaine revient avec les lignes du kiné : elles n'attendent plus.
+        bloc_kine_prevu.oublier_le_geste(conn, program_id, str(geste))
         # Une semaine remise peut être celle qu'un bloc du kiné attend.
         bloc_kine_prevu.poser_le_bloc_kine_prevu(conn, program_id)
     log_write(uid=access.claims["uid"], resource="training_undo",

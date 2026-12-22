@@ -2448,6 +2448,7 @@
     "titreStaff": "Bloc du kiné prévu",
     "aPartirDu": "à partir du {{date}}",
     "attend": "Il se posera dans les séances du coach dès que la semaine existera.",
-    "prevuToast": "Bloc prévu au {{date}} : il se posera quand le coach créera la semaine."
+    "prevuToast": "Bloc prévu au {{date}} : il se posera quand le coach créera la semaine.",
+    "semaineToast": "Semaine prévue au {{date}} : elle se posera quand le coach créera la sienne."
   }
 }
