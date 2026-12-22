@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { KINE, arbre, jeton, nettoyer, poserUnMacro, poserUneBase, seConnecter, semaineDuJour, BROKKR, PROGRAMME } from './aides';
+import { KINE, arbre, colonne, jeton, nettoyer, poserUnMacro, poserUneBase, seConnecter, semaineDuJour, BROKKR, PROGRAMME } from './aides';
 
 /** LE KINÉ PROGRAMME SES LIGNES, sur l'athlète qu'il suit — et lit celles du coach.
  *
@@ -25,6 +25,14 @@ test('le kiné entre, voit le programme de son athlète, et y écrit SES lignes'
     { name: 'SQUAT', sets: '5', reps: '3', weight: '100' },
     { name: 'CURL BICEPS', kind: 'rehab', sets: '3', reps: '12', weight: '5' },
   ], { datesDeS1: { debut: '2026-09-07', fin: '2026-09-13' } });   // exigées pour ajouter une semaine
+  // La semaine aussi est datée : sans dates, celle du kiné ne pourrait pas
+  // attendre la semaine du coach (409 `semaine_non_alignable`).
+  const datee = await fetch(`${BROKKR}/programs/${PROGRAMME}/weeks/${(await arbre()).macros[0].blocks[0].weeks[0].id}`, {
+    method: 'PATCH',
+    headers: { Authorization: `Bearer ${await jeton()}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ startDate: '2026-09-07', endDate: '2026-09-13' }),
+  });
+  expect(datee.status).toBe(200);
 
   await seConnecter(page, KINE);
 
@@ -75,15 +83,18 @@ test('le kiné entre, voit le programme de son athlète, et y écrit SES lignes'
   // LA CHARPENTE EST AU COACH : le nom d'une semaine ne se change pas de sa main.
   // MUTATION QUI ROUGIT : `PROGRAMMEURS` au lieu de `coach` dans `refuser_hors_perimetre`.
   expect(await patch(`/weeks/${semaine.id}`, { name: 'par le kiné' })).toBe(403);
-  // …mais il CRÉE la semaine suivante : elle naît de la précédente et de la trame.
+  // …ni ne la CRÉE : il prolonge SES lignes, et sans semaine du coach elles
+  // attendent la sienne, à leur date (`semaines_kine_en_attente`).
   const suivante = await fetch(`${BROKKR}/programs/${PROGRAMME}/blocks/${macros[0].blocks[0].id}/next-week`, {
     method: 'POST', headers: { Authorization: `Bearer ${t}` },
   });
   expect(suivante.status).toBe(201);
+  expect(await suivante.json()).toEqual({ plannedStart: '2026-09-14' });
 
   // L'EFFET, pas seulement le code : un 200 qui n'écrit rien passerait sinon.
   const relu = await arbre();
-  expect(relu.macros[0].blocks[0].weeks).toHaveLength(2);
+  expect(relu.macros[0].blocks[0].weeks).toHaveLength(1);
+  expect(colonne(`SELECT debut FROM semaines_kine_en_attente WHERE program_id = '${PROGRAMME}'`)).toBe('2026-09-14');
   const semaineRelue = relu.macros[0].blocks[0].weeks[0];
   expect(semaineRelue.name).not.toBe('par le kiné');
   expect(semaineRelue.sessions?.[0]?.exercises?.map(l => l.weight)).toEqual(['999', '100']);

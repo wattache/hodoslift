@@ -10,7 +10,8 @@ import {
  *  celle qui suit la semaine en cours (brokkr, `bloc_kine_prevu.semaine_visee`),
  *  dans les séances du coach. Il ne la crée pas : absente, son bloc est prévu et
  *  se pose quand le coach la crée. Elle se lit « semaine 1 » pour lui. Puis
- *  chacun prolonge SES lignes par « + Semaine ».
+ *  chacun prolonge SES lignes par « + Semaine » — le kiné sans créer : sa
+ *  semaine attend celle du coach.
  *
  *  Le cas réel : Laura, semaine 3 entamée, son kiné arrive. Ici, la semaine 1 du
  *  bloc est la semaine EN COURS — les dates du décor suivent aujourd'hui.
@@ -66,9 +67,15 @@ test('semaine en cours entamée : le bloc du kiné attend la semaine suivante, l
   expect(await appeler(undefined, '/next-week')).toBe(201);
   expect(await parSemaine()).toEqual([['SQUAT'], ['CURL BICEPS', 'SQUAT']]);
 
-  // Le kiné prolonge par son bouton : une semaine 3, avec son seul exercice.
+  // Le kiné prolonge par son bouton : il ne crée pas de semaine 3, la sienne attend.
   await page.getByRole('button', { name: 'Semaine', exact: true }).click();
-  await expect.poll(parSemaine, { timeout: 10_000 }).toEqual([['SQUAT'], ['CURL BICEPS', 'SQUAT'], ['CURL BICEPS']]);
+  await expect.poll(() => colonne(
+    `SELECT count(*) FROM semaines_kine_en_attente WHERE program_id = '${PROGRAMME}'`), { timeout: 10_000 }).toBe('1');
+  expect(await parSemaine()).toEqual([['SQUAT'], ['CURL BICEPS', 'SQUAT']]);
+
+  // Le coach prolonge : la semaine 3 naît, et la ligne du kiné s'y pose.
+  expect(await appeler(undefined, '/next-week')).toBe(201);
+  expect(await parSemaine()).toEqual([['SQUAT'], ['CURL BICEPS', 'SQUAT'], ['CURL BICEPS', 'SQUAT']]);
 });
 
 /** Le bloc de Laura en petit : la semaine 1 du coach — la semaine `n` depuis

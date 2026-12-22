@@ -131,6 +131,10 @@ export async function nettoyerLeProgramme(
       method: 'DELETE', headers: { Authorization: `Bearer ${t}` },
     });
   }
+  // ⚠️ APRÈS les suppressions, et pas avant : supprimer une semaine à venir met
+  // ses lignes kiné en attente (`garder_les_lignes_du_kine`). Laissées là, elles
+  // se poseraient dans la première semaine de la spec suivante.
+  colonne(`DELETE FROM semaines_kine_en_attente WHERE program_id = '${programme}'`);
 }
 
 /** LA SESSION FIREBASE, TELLE QU'ELLE EST VRAIMENT STOCKÉE — et ce n'est pas
