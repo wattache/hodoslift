@@ -142,6 +142,12 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON push_subscriptions TO brokkr_app;
 -- retouche une ligne gardée.
 GRANT SELECT, INSERT, UPDATE, DELETE ON corbeille TO brokkr_app;
 
+-- `cles_d_assistant`, `propositions_de_trame` : la clé par laquelle le Claude
+-- d'un coach se connecte, et ce qu'il dépose pour que le coach l'applique
+-- (`app/assistants`). Pas de DELETE : une clé se révoque, une proposition expire.
+GRANT SELECT, INSERT, UPDATE ON cles_d_assistant TO brokkr_app;
+GRANT SELECT, INSERT ON propositions_de_trame TO brokkr_app;
+
 -- ─── CE QUI N'EST PAS DONNÉ, ET POURQUOI ─────────────────────────────────────
 -- `schema_migrations` : le registre de ce qui a été appliqué. Une application
 -- capable de le réécrire pourrait faire rejouer — ou faire sauter — n'importe

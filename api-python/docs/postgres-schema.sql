@@ -2859,3 +2859,42 @@ CREATE TABLE semaines_kine_en_attente (
     cree_le    timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (program_id, debut)
 );
+
+-- ============================================================================
+-- LES ASSISTANTS DES COACHS
+-- ============================================================================
+--
+-- Un coach branche son Claude sur brokkr (`/mcp`) avec une clé créée dans son
+-- Profil. L'assistant lit la trame d'un bloc, rejoue des gestes dessus et dépose
+-- une PROPOSITION ; il n'écrit jamais dans un programme. Le coach ouvre la
+-- proposition dans Hodos et l'applique lui-même (`app/assistants`).
+-- ⚠️ Seule l'EMPREINTE sha-256 de la clé est gardée : une clé perdue se recrée.
+-- ⚠️ `propositions_de_trame.block_id` n'est pas une clé étrangère : la cascade
+-- d'un bloc exigerait le déclencheur de la corbeille
+-- (`corbeille_couvre_la_cascade`). Une proposition sans bloc ne s'ouvre plus.
+
+CREATE TABLE cles_d_assistant (
+    id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    uid        text NOT NULL REFERENCES users(uid) ON DELETE CASCADE,
+    empreinte  text NOT NULL UNIQUE,
+    cree_le    timestamptz NOT NULL DEFAULT now(),
+    utilise_le timestamptz,
+    revoque_le timestamptz
+);
+CREATE INDEX cles_d_assistant_uid_idx ON cles_d_assistant (uid);
+
+CREATE TABLE propositions_de_trame (
+    id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    uid        text NOT NULL,
+    program_id text NOT NULL REFERENCES programs(id) ON DELETE CASCADE,
+    block_id   uuid NOT NULL,
+    -- L'empreinte de la trame dont la proposition est partie
+    -- (`propositions.version_de_la_trame`) : si la trame a bougé, elle est périmée.
+    version    text NOT NULL,
+    -- La trame proposée, au format `BaseContent` du contrat, et les noms qu'elle
+    -- porte hors de la bibliothèque (`[{name, suggestions}]`).
+    trame      jsonb NOT NULL,
+    inconnus   jsonb NOT NULL DEFAULT '[]',
+    cree_le    timestamptz NOT NULL DEFAULT now(),
+    expire_le  timestamptz NOT NULL DEFAULT now() + interval '7 days'
+);
