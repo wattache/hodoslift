@@ -177,7 +177,10 @@ def poser_le_bloc_kine_prevu(conn, program_id: str, *, strict: bool = False) -> 
 def apercu(conn, program_id: str) -> dict[str, Any] | None:
     """Ce qui se posera en premier : sa date, et ses lignes du kiné seules.
 
-    Une semaine en attente précède toujours le bloc prévu (`prevoir`)."""
+    Une semaine en attente précède toujours le bloc prévu (`prevoir`).
+
+    ⚠️ ELLE N'EST PAS UN BLOC QUI COMMENCE : `continues` le dit, sinon l'écran
+    annonce « à partir du » un bloc que l'athlète fait déjà."""
     attente = semaines_en_attente(conn, program_id)
     if attente:
         premiere = attente[0]
@@ -185,14 +188,14 @@ def apercu(conn, program_id: str) -> dict[str, Any] | None:
                    "startDate": premiere["debut"].isoformat(), "endDate": premiere["fin"].isoformat(),
                    "sessions": [{"name": s.get("name"), "sessionDate": None, "exercises": s["exercises"]}
                                 for s in premiere["seances"] if s.get("exercises")]}
-        return {"startDate": premiere["debut"].isoformat(),
+        return {"startDate": premiere["debut"].isoformat(), "continues": not premiere["debut_de_bloc"],
                 "week": metier.en_semaine_lue(semaine, identifiant="attente-kine")}
     prevu = lire(conn, program_id)
     if prevu is None:
         return None
     semaine = generer_semaine(BaseContent.model_validate(prevu["trame"]).model_dump(), graine_id="apercu-kine")
     seances = [s for s in dans_la_portee(semaine["sessions"], _REHAB) if s["exercises"]]
-    return {"startDate": prevu["debut"].isoformat(),
+    return {"startDate": prevu["debut"].isoformat(), "continues": False,
             "week": metier.en_semaine_lue({**semaine, "sessions": seances}, identifiant="apercu-kine")}
 
 

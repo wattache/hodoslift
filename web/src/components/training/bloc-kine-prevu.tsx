@@ -4,7 +4,8 @@ import { useBlocKinePrevu } from '@/api/hooks/use-training';
 import { formatReps } from '@/components/training/format';
 import { formatLong } from '@/lib/dates-ui';
 
-/** LE BLOC QUE LE KINÉ A PRÉVU, et qui attend que la semaine du coach existe.
+/** CE QUE LE KINÉ A PRÉVU, et qui attend que la semaine du coach existe : un bloc
+ *  qui commence, ou la semaine suivante de celui qui tourne (`continues`).
  *
  *  Lecture seule, pour l'athlète comme pour le staff : ce qui l'attend, et à
  *  partir de quand. Les lignes sont celles du kiné seules (brokkr les filtre) ;
@@ -14,7 +15,11 @@ export function BlocKinePrevu({ programId, pourLAthlete }: { programId: string |
   const { t } = useTranslation();
   const { data: prevu } = useBlocKinePrevu(programId);
   if (!prevu) return null;
-  const titre = pourLAthlete ? t('kinePrevu.titreAthlete') : t('kinePrevu.titreStaff');
+  const suite = prevu.continues;
+  const titre = suite
+    ? (pourLAthlete ? t('kinePrevu.titreAthleteSuite') : t('kinePrevu.titreStaffSuite'))
+    : (pourLAthlete ? t('kinePrevu.titreAthlete') : t('kinePrevu.titreStaff'));
+  const date = formatLong(prevu.startDate);
   const seances = prevu.week.sessions.filter(s => s.exercises.length > 0);
 
   return (
@@ -23,7 +28,7 @@ export function BlocKinePrevu({ programId, pourLAthlete }: { programId: string |
       <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
         <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-gold">{titre}</span>
         <span className="font-mono text-[11.5px] text-muted-foreground">
-          {t('kinePrevu.aPartirDu', { date: formatLong(prevu.startDate) })}
+          {suite ? t('kinePrevu.semaineDu', { date }) : t('kinePrevu.aPartirDu', { date })}
         </span>
       </div>
       {seances.length > 0 && (
@@ -40,7 +45,7 @@ export function BlocKinePrevu({ programId, pourLAthlete }: { programId: string |
         </ul>
       )}
       {!pourLAthlete && (
-        <p className="mt-1.5 text-[12px] text-muted-foreground">{t('kinePrevu.attend')}</p>
+        <p className="mt-1.5 text-[12px] text-muted-foreground">{suite ? t('kinePrevu.attendSuite') : t('kinePrevu.attend')}</p>
       )}
     </section>
   );

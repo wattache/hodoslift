@@ -444,7 +444,8 @@ def test_le_kine_prolonge_au_dela_du_coach_et_ses_semaines_attendent(monde):
     pose une, dans l'ordre.
 
     MUTATIONS QUI ROUGISSENT : la création rendue au kiné (une semaine 3 de trop) ;
-    la seconde qui ne part pas de la première (même date, refusée en 409)."""
+    la seconde qui ne part pas de la première (même date, refusée en 409) ;
+    `continues` à faux (l'écran annonce un bloc qui commence, il tourne déjà)."""
     _le_kine_arrive_en_semaine_2(monde)
 
     assert _plus_semaine(monde, _KINE).json() == {"plannedStart": "2026-09-21"}
@@ -452,6 +453,7 @@ def test_le_kine_prolonge_au_dela_du_coach_et_ses_semaines_attendent(monde):
     assert _semaines(monde) == 2
     assert _attente(monde) == ["2026-09-21", "2026-09-28"]
     assert _prevu(monde)["startDate"] == "2026-09-21"
+    assert _prevu(monde)["continues"] is True
 
     assert _plus_semaine(monde, _COACH).status_code == 201
     assert _attente(monde) == ["2026-09-28"]
@@ -477,6 +479,8 @@ def test_le_coach_supprime_puis_recree_la_semaine_et_les_lignes_du_kine_revienne
     assert client_de(_COACH).delete(f"/programs/p1/weeks/{semaine_2}", headers=AUTH).status_code == 200
     assert _semaines(monde) == 1
     assert _attente(monde) == ["2026-09-14"]
+    # La semaine supprimée OUVRAIT le bloc du kiné : il commence, il ne continue pas.
+    assert _prevu(monde)["continues"] is False
 
     assert _plus_semaine(monde, _COACH).status_code == 201
     assert _attente(monde) == []

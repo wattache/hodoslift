@@ -2619,6 +2619,10 @@
   "kinePrevu": {
     "titreAthlete": "Wkrótce z twoim fizjoterapeutą",
     "titreStaff": "Zaplanowany blok fizjoterapeuty",
+    "titreAthleteSuite": "Dalej z Twoim fizjoterapeutą",
+    "titreStaffSuite": "Następny tydzień fizjoterapeuty",
+    "semaineDu": "tydzień od {{date}}",
+    "attendSuite": "To dalszy ciąg jego bloku: trafi do sesji trenera, gdy tylko tydzień powstanie.",
     "aPartirDu": "od {{date}}",
     "attend": "Pojawi się w sesjach trenera, gdy tylko tydzień będzie istniał.",
     "prevuToast": "Blok zaplanowany na {{date}}: pojawi się, gdy trener utworzy tydzień.",

@@ -2446,6 +2446,10 @@
   "kinePrevu": {
     "titreAthlete": "À venir avec ton kiné",
     "titreStaff": "Bloc du kiné prévu",
+    "titreAthleteSuite": "La suite avec ton kiné",
+    "titreStaffSuite": "Prochaine semaine du kiné",
+    "semaineDu": "semaine du {{date}}",
+    "attendSuite": "C'est la suite de son bloc : elle se posera dans les séances du coach dès que la semaine existera.",
     "aPartirDu": "à partir du {{date}}",
     "attend": "Il se posera dans les séances du coach dès que la semaine existera.",
     "prevuToast": "Bloc prévu au {{date}} : il se posera quand le coach créera la semaine.",

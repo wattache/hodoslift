@@ -118,7 +118,8 @@ test('le « + Semaine » du kiné devant le coach attend sa semaine, et la semai
   /** Le kiné ne crée jamais de semaine : sa prolongation attend, avec sa date,
    *  que le coach crée la sienne (`semaines_kine_en_attente`).
    *  MUTATIONS QUI ROUGISSENT : la création rendue au kiné (une semaine 2 de
-   *  trop) ; la réponse `plannedStart` traitée comme une semaine (pas de toast). */
+   *  trop) ; la réponse `plannedStart` traitée comme une semaine (pas de toast) ;
+   *  `continues` ignoré par la carte (un bloc qui « commence » alors qu'il tourne). */
   const { appeler } = await unBlocSansSemaine();
   const APRES = semaineDuJour(2);
   const semaines = () => colonne(
@@ -143,6 +144,9 @@ test('le « + Semaine » du kiné devant le coach attend sa semaine, et la semai
   expect(semaines()).toBe('1');
   const carte = page.getByTestId('bloc-kine-prevu');
   await expect(carte).toContainText(jourEtMois(APRES.debut), { timeout: 10_000 });
+  // Son bloc tourne déjà en semaine 1 : la carte annonce la suite, pas un début.
+  await expect(carte).toContainText('Prochaine semaine du kiné');
+  await expect(carte).not.toContainText('à partir du');
   await expect(carte).toContainText('CURL BICEPS');
 
   // Le coach ajoute sa semaine 2 : les lignes du kiné s'y posent, et plus rien n'attend.

@@ -3202,11 +3202,16 @@ export interface components {
         };
         /**
          * ApercuDuKine
-         * @description Le bloc prévu du kiné : sa date, et ce qu'il posera — ses lignes seules.
+         * @description Ce qui se posera en premier pour le kiné : sa date, et ses lignes seules.
          */
         ApercuDuKine: {
             /** Startdate */
             startDate: string;
+            /**
+             * Continues
+             * @description Vrai pour la semaine suivante d'un bloc du kiné déjà posé ; faux pour un bloc qui commence à `startDate`.
+             */
+            continues: boolean;
             week: components["schemas"]["SemaineLue"];
         };
         /** ArbreCree */

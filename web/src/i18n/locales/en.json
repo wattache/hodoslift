@@ -2446,6 +2446,10 @@
   "kinePrevu": {
     "titreAthlete": "Coming up with your physio",
     "titreStaff": "Physio block planned",
+    "titreAthleteSuite": "Next with your physio",
+    "titreStaffSuite": "Physio's next week",
+    "semaineDu": "week of {{date}}",
+    "attendSuite": "It continues the current physio block: it will land in the coach's sessions as soon as the week exists.",
     "aPartirDu": "from {{date}}",
     "attend": "It will land in the coach's sessions as soon as the week exists.",
     "prevuToast": "Block planned for {{date}}: it will land when the coach creates the week.",

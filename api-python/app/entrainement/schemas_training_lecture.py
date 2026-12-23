@@ -581,11 +581,14 @@ class BlocKinePrevu(BaseModel):
 
 
 class ApercuDuKine(BaseModel):
-    """Le bloc prévu du kiné : sa date, et ce qu'il posera — ses lignes seules."""
+    """Ce qui se posera en premier pour le kiné : sa date, et ses lignes seules."""
 
     model_config = ConfigDict(extra="forbid")
 
     startDate: str
+    continues: bool = Field(
+        description="Vrai pour la semaine suivante d'un bloc du kiné déjà posé ; faux pour un bloc "
+                    "qui commence à `startDate`.")
     week: SemaineLue
 
 
