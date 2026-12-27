@@ -2290,6 +2290,10 @@
   },
   "week": {
     "ajouterUnExercice": "Dodaj ćwiczenie",
+    "enListe": "Lista",
+    "coteACote": "Obok siebie",
+    "disposition": "Układ dni",
+    "joursCoteACote": "Dni obok siebie",
     "apercuDe": "Przegląd: {{nom}}",
     "blocDuKine": "Fizjoterapeuta",
     "enLecture": "tylko do odczytu",

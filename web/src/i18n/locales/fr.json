@@ -2133,6 +2133,10 @@
   },
   "week": {
     "ajouterUnExercice": "Ajouter un exercice",
+    "enListe": "Liste",
+    "coteACote": "Côte à côte",
+    "disposition": "Disposition des jours",
+    "joursCoteACote": "Les jours côte à côte",
     "apercuDe": "Aperçu {{nom}}",
     "blocDuKine": "Kiné",
     "enLecture": "en lecture",

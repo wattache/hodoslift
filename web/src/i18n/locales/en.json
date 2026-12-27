@@ -2133,6 +2133,10 @@
   },
   "week": {
     "ajouterUnExercice": "Add an exercise",
+    "enListe": "List",
+    "coteACote": "Side by side",
+    "disposition": "Day layout",
+    "joursCoteACote": "Days side by side",
     "apercuDe": "Overview of {{nom}}",
     "blocDuKine": "Physio",
     "enLecture": "read-only",

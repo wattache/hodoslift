@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { NatureDeGroupe } from "@/lib/groupe";
-import { Calendar, Check, ChevronDown, ChevronUp, Dumbbell, Pencil, Trash2, Plus, X } from "lucide-react";
+import { Calendar, Check, ChevronDown, ChevronUp, Columns3, Dumbbell, Pencil, Rows2, Trash2, Plus, X } from "lucide-react";
 import type { ExerciseEditing, ExerciseKind, ObjectifTechnique, SessionEditing, WeekEditing } from "@/api/types";
 import { formatLong, todayISO } from "@/lib/dates-ui";
 import { sessionTonnage, formatKg } from "@/lib/tonnage";
@@ -10,7 +10,9 @@ import { couleurDeLEcart, couleurDuRessenti, ecartDeLaSeance, formatAverageRPE, 
 import { SessionTable } from "./session-table";
 import { LignesDeLAutre } from "./lignes-de-l-autre";
 import { partDuVisiteur, TOUTES_LES_NATURES } from "@/lib/natures";
+import { WeekColumns } from "./week-columns";
 import { WeekOverview } from "./week-overview";
+import { useMediaQuery } from "@/lib/use-mobile";
 import { cn } from "@/lib/utils";
 import { couleurDuJour, versJourDeCycle } from "@/lib/constants";
 import { Input } from "@/components/ui/input";
@@ -21,6 +23,9 @@ import { ligneGlissee, porteUneLigne } from '@/lib/deplacement-de-ligne';
 
 type AthleteViewMode = "detailed" | "simple";
 const VIEW_MODE_KEY = "ff-athlete-view-mode";
+/** Comment l'Aperçu range les jours : une préférence de l'ÉCRAN, pas de l'athlète regardé. */
+type DispositionDesJours = "liste" | "colonnes";
+const DISPOSITION_KEY = "ff-apercu-disposition";
 
 interface Props {
   /** `legacy_id` de l'athlète : signaler une gêne depuis une ligne, et lire celles déjà signalées. */
@@ -94,6 +99,10 @@ export function WeekView({ week, sessionInitiale, mode = "athlete", allowCoachMo
     if (typeof window === "undefined") return;
     setViewModeState(window.localStorage.getItem(viewModeKey) === "simple" ? "simple" : "detailed");
   }, [viewModeKey]);
+  const [disposition, setDispositionState] = useState<DispositionDesJours>(() =>
+    typeof window !== "undefined" && window.localStorage.getItem(DISPOSITION_KEY) === "colonnes" ? "colonnes" : "liste");
+  // Sur un écran étroit, une colonne prendrait toute la largeur : la liste, sans la bascule.
+  const ecranLarge = useMediaQuery("(min-width: 1024px)");
   /* L'échelle de la barre de tonnage : le plus gros jour de LA semaine. Sur une
      semaine sans tonnage, elle vaut 0 et aucune barre ne se dessine — une barre
      pleine partout ne comparerait rien. */
@@ -203,6 +212,15 @@ export function WeekView({ week, sessionInitiale, mode = "athlete", allowCoachMo
     });
   };
 
+  const setDisposition = (suivante: DispositionDesJours) => {
+    setDispositionState(suivante);
+    try {
+      window.localStorage.setItem(DISPOSITION_KEY, suivante);
+    } catch {
+      // UI preference only.
+    }
+  };
+
   const setViewMode = (nextMode: AthleteViewMode) => {
     setViewModeState(nextMode);
     try {
@@ -219,6 +237,7 @@ export function WeekView({ week, sessionInitiale, mode = "athlete", allowCoachMo
           quatrième sous deux cartes d'objectifs et une barre. La vue démarre
           donc sur la bascule Aperçu/Détail, puis le bandeau des séances. */}
       {isAthlete && (
+        <div className="flex flex-wrap items-center gap-3">
         <div className="inline-flex w-fit items-center gap-1 rounded-full border border-border bg-card p-1">
           <button
             type="button"
@@ -242,6 +261,20 @@ export function WeekView({ week, sessionInitiale, mode = "athlete", allowCoachMo
           >
             {t("common.detail")}
           </button>
+        </div>
+        {ecranLarge && viewMode === "simple" && (
+          <div role="group" aria-label={t("week.disposition")}
+               className="inline-flex w-fit items-center gap-1 rounded-full border border-border bg-card p-1">
+            {([["liste", Rows2, "week.enListe"], ["colonnes", Columns3, "week.coteACote"]] as const).map(([valeur, Icone, cle]) => (
+              <button key={valeur} type="button" aria-pressed={disposition === valeur} onClick={() => setDisposition(valeur)}
+                      className={cn("flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
+                        disposition === valeur ? "bg-foreground/15 text-foreground" : "text-muted-foreground hover:text-foreground")}>
+                <Icone className="h-3.5 w-3.5" aria-hidden />
+                {t(cle)}
+              </button>
+            ))}
+          </div>
+        )}
         </div>
       )}
 
@@ -267,7 +300,7 @@ export function WeekView({ week, sessionInitiale, mode = "athlete", allowCoachMo
       </div>
 
       {effectiveMode === "athlete" && viewMode === "simple" ? (
-        <WeekOverview week={week} />
+        ecranLarge && disposition === "colonnes" ? <WeekColumns week={week} /> : <WeekOverview week={week} />
       ) : (
         <div ref={refSeances} className="flex flex-col gap-2">
           {seancesAffichees.map(({ seance: s, index: si }) => {
