@@ -168,22 +168,21 @@ def test_le_RPE_incrémenté_est_plafonné_à_10():
     assert _lignes(semaine_suivante(bloc([source])))[0]["aimedRPE"] == "10"
 
 
-def test_le_RPE_cible_s_hérite_de_la_semaine_passée():
-    s1 = semaine([seance([ligne(name="SQUAT", aimedRPE="8")])])
-    s2 = semaine([seance([ligne(name="SQUAT", aimedRPE="")])], id="wk-2", weekNumber=2)
-    assert _lignes(semaine_suivante(bloc([s1, s2])))[0]["aimedRPE"] == "8"
+def test_le_RPE_cible_se_copie_de_la_derniere_semaine():
+    source = semaine([seance([ligne(name="SQUAT", aimedRPE="8")])])
+    assert _lignes(semaine_suivante(bloc([source])))[0]["aimedRPE"] == "8"
 
 
-def test_à_défaut_d_historique_le_RPE_vient_de_la_BASE():
-    source = semaine([seance([ligne(name="SQUAT", sets="5", reps="3")])])
-    base = base_vide(principles=[{
-        "id": "", "name": "SQUAT", "tier": 1, "variant": [], "kind": None,
-        "format": "", "clusterMode": "", "clusterRest": "", "tempo": "",
-        "sets": "5", "reps": "3", "repsUnit": "count", "weight": "",
-        "weightLocked": False, "rest": "", "aimedRPE": "8.5", "assistance": "",
-        "coachNote": "", "increment": "", "incrementUnit": "kg",
-    }])
-    assert _lignes(semaine_suivante(bloc([source], base)))[0]["aimedRPE"] == "8.5"
+def test_un_RPE_cible_VIDE_le_reste():
+    """⚠️ Une cible vide est une consigne : « pas de RPE ». Ni une semaine plus
+    ancienne, ni une ligne de même rang ou de même nom, ni la BASE ne la
+    remplit. MUTATION QUI ROUGIT : reprendre la cible de n'importe laquelle."""
+    s1 = semaine([seance([ligne(name="BENCH PRESS", aimedRPE="6"), ligne(name="SQUAT", aimedRPE="9")])])
+    s2 = semaine([seance([ligne(name="PULL UP"), ligne(name="SQUAT"), ligne(name="DIPS"),
+                          ligne(name="DIPS", aimedRPE="7")])], id="wk-2", weekNumber=2)
+    base = base_vide(accessories=[{**ligne(name="PULL UP"), "day": "J1", "aimedRPE": "8.5"}])
+    assert [l["aimedRPE"] or None for l in _lignes(semaine_suivante(bloc([s1, s2], base)))] \
+        == [None, None, None, "7"]
 
 
 # --------------------------------------------------------------------------- #
@@ -202,17 +201,6 @@ def test_une_ligne_SANS_NOM_ne_se_copie_pas_où_qu_elle_soit():
 def test_un_nom_fait_d_ESPACES_est_écarté_aussi():
     source = semaine([seance([ligne(name="   "), ligne(name="SQUAT")])])
     assert [l["name"] for l in _lignes(semaine_suivante(bloc([source])))] == ["SQUAT"]
-
-
-def test_l_héritage_du_RPE_n_est_PAS_décalé_par_les_lignes_écartées():
-    """⚠️ LE FILTRE VIENT APRÈS LA BOUCLE POUR CETTE RAISON PRÉCISE : l'index de
-    la ligne sert à retrouver la correspondante dans les semaines passées."""
-    s1 = semaine([seance([ligne(name="SQUAT", aimedRPE="7"), ligne(name=""),
-                          ligne(name="DIPS", aimedRPE="9")])])
-    s2 = semaine([seance([ligne(name="SQUAT"), ligne(name=""), ligne(name="DIPS")])],
-                 id="wk-2", weekNumber=2)
-    assert [(l["name"], l["aimedRPE"]) for l in _lignes(semaine_suivante(bloc([s1, s2])))] \
-        == [("SQUAT", "7"), ("DIPS", "9")]
 
 
 def test_une_séance_reste_VIDE_plutôt_que_d_inventer_une_ligne():

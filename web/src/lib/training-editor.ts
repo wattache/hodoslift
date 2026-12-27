@@ -1050,7 +1050,7 @@ export function useTrainingEditor(
 
   /** ⚠️ LA SEMAINE SUIVANTE A CHANGÉ DE CÔTÉ (26/08), comme la génération depuis
    *  la BASE. Elle se fabriquait ici — réalisé vidé, incréments appliqués,
-   *  charges effacées, héritage du RPE cible en remontant le bloc — puis partait
+   *  charges effacées — puis partait
    *  en `POST` du contenu, matérialisation des lignes vides, adoption des ids.
    *
    *  Toutes ses entrées étaient déjà en base : la semaine précédente et son

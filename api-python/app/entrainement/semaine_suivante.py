@@ -101,41 +101,6 @@ def _ligne_de_la_base(ligne: dict[str, Any], base: dict[str, Any],
     return None
 
 
-def _rpe_de_la_base(ligne: dict[str, Any], base: dict[str, Any]) -> str:
-    for principe in base.get("principles") or []:
-        if _meme_ligne(principe, ligne) and principe.get("aimedRPE"):
-            return principe["aimedRPE"]
-    for accessoire in base.get("accessories") or []:
-        if _meme_ligne(accessoire, ligne) and accessoire.get("aimedRPE"):
-            return accessoire["aimedRPE"]
-    return ""
-
-
-def _rpe_herite(semaines: list[dict], index_seance: int, nom_seance: str,
-                index_ligne: int, ligne: dict[str, Any], base: dict[str, Any]) -> str:
-    """Rend le RPE cible que la ligne portait la dernière fois, en remontant le bloc.
-
-    ⚠️ Par INDEX puis par NOM, et les deux comptent : une séance renommée se
-    retrouve par sa position, une séance déplacée par son nom. À défaut, la BASE
-    tranche — elle porte l'intention d'origine.
-    """
-    for semaine in semaines:
-        seances = semaine.get("sessions") or []
-        candidates = []
-        if index_seance < len(seances):
-            candidates.append(seances[index_seance])
-        candidates += [s for s in seances if s.get("name") == nom_seance]
-        for seance in candidates:
-            lignes = seance.get("exercises") or []
-            if index_ligne < len(lignes) and lignes[index_ligne].get("aimedRPE"):
-                return lignes[index_ligne]["aimedRPE"]
-            for precedente in lignes:
-                if precedente.get("name") == ligne.get("name") and precedente.get("aimedRPE"):
-                    return precedente["aimedRPE"]
-    return _rpe_de_la_base(ligne, base)
-
-
-
 def _series_tenues(ligne: dict[str, Any]) -> int | None:
     """Rend le nombre de séries réellement tenues, ou `None` si on l'ignore.
 
@@ -175,8 +140,6 @@ def semaine_suivante(bloc: dict[str, Any], disques: list[float] | None = None) -
                 "sessions": [{"name": "Séance 1", "sessionDate": None, "exercises": []}]}
 
     derniere = semaines[-1]
-    # Des plus récentes aux plus anciennes : le RPE le plus frais gagne.
-    precedentes = [derniere] + list(reversed(semaines[:-1]))
 
     # Le DÉBUT suit la semaine précédente : il respecte un décalage posé à la main.
     # ⚠️ La DURÉE est celle de S1, pas sept jours en dur (FRE-138) : une trame peut
@@ -192,16 +155,13 @@ def semaine_suivante(bloc: dict[str, Any], disques: list[float] | None = None) -
     fin = (date.fromisoformat(debut) + timedelta(days=duree)).isoformat() if debut else ""
 
     seances = []
-    for index_seance, seance in enumerate(copy.deepcopy(derniere.get("sessions") or [])):
+    for seance in copy.deepcopy(derniere.get("sessions") or []):
         lignes = seance.get("exercises") or []
-        for index_ligne, ligne in enumerate(lignes):
-            rpe_precedent = ligne.get("aimedRPE") or _rpe_herite(
-                precedentes, index_seance, seance.get("name"), index_ligne, ligne, base)
-
+        for ligne in lignes:
             # ⚠️ L'incrément se relit dans la TRAME, à chaque génération (FRE-150) :
             # hérité par recopie de semaine en semaine, une correction de la BASE
             # ne redescendrait jamais. La trame est la source, comme pour la
-            # granularité et le RPE de repli.
+            # granularité.
             # Le repli reste la valeur de la LIGNE : une ligne ajoutée à la main
             # n'a pas de contrepartie dans la trame, et la priver d'incrément
             # effacerait sa charge.
@@ -273,11 +233,9 @@ def semaine_suivante(bloc: dict[str, Any], disques: list[float] | None = None) -
                         somme = round(charge + inc, 2)
                         ligne["weight"] = str(int(somme) if somme.is_integer() else somme)
 
-            # ⚠️ Pas d'héritage quand un incrément de RPE vient de jouer : il
-            # écraserait la valeur qu'on vient de calculer.
-            increment_de_rpe = unite == "rpe" and bool(increment)
-            if not ligne.get("aimedRPE") and rpe_precedent and not increment_de_rpe:
-                ligne["aimedRPE"] = rpe_precedent
+            # ⚠️ Un RPE cible VIDE le reste : « pas de cible » est une consigne du
+            # coach (échauffement, montée en charge). Rien ne le remplit, ni une
+            # semaine plus ancienne, ni la trame.
 
             # Les séries d'une règle s'appliquent APRÈS la copie et l'incrément :
             # en S2, « 3 séries » et « +5 kg » jouent tous les deux.
@@ -294,9 +252,6 @@ def semaine_suivante(bloc: dict[str, Any], disques: list[float] | None = None) -
                     # Effacée, donc ABSENTE — et pas « chaîne vide » (FRE-137).
                     ligne["weight"] = None
 
-        # ⚠️ Le filtre vient APRÈS la boucle : `index_ligne` sert à retrouver la
-        # ligne dans les semaines précédentes, et filtrer avant décalerait ces
-        # index d'un cran par ligne écartée.
         # Une ligne sans nom est un résidu d'édition (« ajouter un exercice » non
         # garni) ; le chargement en masse l'écarte aussi.
         seance["exercises"] = [l for l in lignes if (l.get("name") or "").strip()]
