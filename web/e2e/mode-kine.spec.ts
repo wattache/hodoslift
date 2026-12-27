@@ -70,8 +70,9 @@ test('la trame du kiné ne porte que ses exercices, et un exercice ajouté y na�
   await expect(page.getByRole('heading', { name: 'Exercices du kiné' })).toBeVisible();
   // MUTATION QUI ROUGIT : les sections du coach rendues en mode Kiné.
   await expect(page.getByLabel('Début S1')).toHaveCount(0);
-  // Générer la semaine 1 lui reste : il y pose SES lignes, le coach les siennes.
-  await expect(page.getByRole('button', { name: 'Générer la semaine 1' })).toBeVisible();
+  // Il démarre SON bloc ; la semaine 1 du bloc est au coach.
+  await expect(page.getByRole('button', { name: 'Démarrer mon bloc' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Générer la semaine/ })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Accessoire', exact: true }).click();
   const brouillon = page.locator('[data-accessoire-brouillon]');
@@ -84,4 +85,5 @@ test('la trame du kiné ne porte que ses exercices, et un exercice ajouté y na�
   // Le mode Coach, lui, retrouve toute la trame.
   await mode(page, 'Coach').click();
   await expect(page.getByLabel('Début S1')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Générer la semaine/ })).toBeVisible();
 });

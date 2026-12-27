@@ -55,13 +55,14 @@ test('en mode Kiné, il lit la séance du coach et rien ne lui parle comme à un
   await expect(raison.getByRole('button')).toHaveCount(0);
   await expect(mode(page, 'Semaine').last()).toBeDisabled();
 
-  // Dans sa trame, encore vide de ses exercices, rien ne lui parle des principes,
-  // qui sont au coach : une trame vide démarre quand même SON bloc — il ajoutera
-  // ses exercices à la main. Seules les dates, qui sont au coach, le retiennent.
-  // MUTATION QUI ROUGIT : « rien à générer » servi au kiné sur une trame vide.
+  // Dans sa trame, il démarre SON bloc : ni la semaine 1 ni les dates du coach.
+  // ⚠️ Où ce bloc commence, brokkr seul le dit, et la maquette ne le calcule pas :
+  // le bouton y reste fermé. Le harnais réel l'éprouve (`kine-en-cours-de-bloc`),
+  // et `test_blocs_du_kine` qu'une trame vide démarre.
+  // MUTATIONS QUI ROUGISSENT : le bouton du coach servi au kiné ; ses dates aussi.
   await page.getByRole('button', { name: 'Éditer la BASE du bloc' }).click();
   await expect(page.getByRole('heading', { name: 'Exercices du kiné' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Générer la semaine 1' })).toBeDisabled();
-  await expect(page.getByRole('status').filter({ hasText: 'semaine 1' })).toContainText('le coach qui les pose');
-  await expect(page.getByRole('status').filter({ hasText: 'rien à générer' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Démarrer mon bloc' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Générer la semaine/ })).toHaveCount(0);
+  await expect(page.getByLabel('Début S1')).toHaveCount(0);
 });
