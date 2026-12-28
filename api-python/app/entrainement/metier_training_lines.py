@@ -93,6 +93,22 @@ def _uuid_ou_404(valeur: str, quoi: str) -> str:
     return valeur
 
 
+def tenir_les_seances(conn, exercise_id: str | None = None, session_id: str | None = None) -> None:
+    """Verrouille la séance de la ligne et celle qu'on nomme, avant d'y écrire.
+
+    ⚠️ UNE ÉCRITURE À LA FOIS PAR SÉANCE. Écrire une ligne écrit aussi ses voisines
+    (nature et liens du groupe, rangs) : deux requêtes simultanées sur un même
+    groupe s'attendraient l'une l'autre, et Postgres en tuerait une. L'ordre des
+    identifiants évite la même étreinte entre deux séances.
+    """
+    conn.execute(
+        text("SELECT id FROM training_sessions WHERE id = CAST(:sid AS uuid) "
+             "OR id = (SELECT session_id FROM training_exercises WHERE id = CAST(:eid AS uuid)) "
+             "ORDER BY id FOR NO KEY UPDATE"),
+        {"sid": session_id and _uuid_ou_404(session_id, "séance"),
+         "eid": exercise_id and _uuid_ou_404(exercise_id, "exercice")})
+
+
 def exercice(conn, program_id: str, exercise_id: str):
     """Rend la ligne, SI elle appartient à ce programme.
 
