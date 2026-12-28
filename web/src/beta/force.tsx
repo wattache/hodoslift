@@ -41,6 +41,14 @@ function Provenance({ m, r, pr }: { m: string; r: number; pr: MergedPR }) {
   );
 }
 
+/** La même provenance en une ligne : « Fait le 31 juil., RPE 9,5 ». */
+function origine(pr: MergedPR): string {
+  if (pr.source === 'manual') return 'Saisi par le coach';
+  const jour = pr.date && (pr.date.slice(0, 4) === todayIso().slice(0, 4) ? court(pr.date) : long(pr.date));
+  if (pr.source === 'competition') return [pr.compName, jour].filter(Boolean).join(', ');
+  return [jour ? `Fait le ${jour}` : "Fait à l'entraînement", pr.rpe && (pr.rpe === 'FAIL' ? 'raté' : `RPE ${pr.rpe.replace('.', ',')}`)].filter(Boolean).join(', ');
+}
+
 export function RecordsPersonnels({ records, manuels, compet, onPoser }: {
   records: RecordDeForce[]; manuels: Manuels; compet: RecordsDeCompet; onPoser?: (m: string, reps: number, kilos: number) => void;
 }) {
@@ -151,6 +159,7 @@ export function ObjectifsDeLaSaison({ buts, mouvements, records, manuels, compet
   const [voirFaits, setVoirFaits] = useState(false);
   const poser = (n: Goal[]) => { setL(n); onRemplacer?.(n); };
   const ecartDe = (g: Goal) => ecartDeLObjectif(g, records, manuels, compet);
+  const record = useMemo(() => fusionDesRecords(records, compet, manuels), [records, compet, manuels]);
   const proximite = (g: Goal) => { const e = ecartDe(g); return e.etat === 'mesure' ? e.restant : Number.POSITIVE_INFINITY; };
   const enCours = L.filter(g => !g.achievedAt).sort((a, b) => (proximite(a) === proximite(b) ? 0 : proximite(a) - proximite(b)));
   const faits = L.filter(g => g.achievedAt).sort((a, b) => b.achievedAt!.localeCompare(a.achievedAt!));
@@ -161,12 +170,14 @@ export function ObjectifsDeLaSaison({ buts, mouvements, records, manuels, compet
     const la = e.etat === 'mesure' ? e.actuel : null;
     const tenu = !!g.achievedAt || (e.etat === 'mesure' && e.restant <= 0);
     const part = g.achievedAt ? 1 : la !== null && cible > 0 ? Math.max(0, Math.min(1, la / cible)) : 0;
+    const pr = la !== null ? record(g.exercise.trim().toUpperCase() as PrincipalMovement, lu(g.reps) || 1) : null;
     const contenu = (
       <>
         <span className="ha"><b>{nomEx(g.exercise)}</b><span className="ter">{serieDuBut(g)}</span></span>
         <span className="ha">{la !== null ? <span><b className="moy">{fr(la)}</b><span className="un">kg</span></span> : <span className="ter sans">Pas encore de record</span>}
           <span className={tenu ? 'ac' : 'mut'}>Objectif {Number.isFinite(cible) ? fr(cible) : g.weight || '–'}{tenu && ' atteint'}</span></span>
         <span className="jauge" aria-hidden><i style={{ width: `${part * 100}%` }} /></span>
+        {pr && <span className="mut pt src">{origine(pr)}</span>}
         <span className="ter pt">{g.achievedAt ? `Atteint le ${court(g.achievedAt)}` : g.createdAt ? `Posé le ${court(g.createdAt)}` : ''}</span>
         {g.motivation && <span className="mot">« {g.motivation} »</span>}
       </>

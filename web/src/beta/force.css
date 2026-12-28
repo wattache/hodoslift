@@ -26,3 +26,4 @@
   .hl .frc td:first-child { background:var(--card) }
 }
 .hl .but .sans { font-size:14.5px; line-height:32px }
+.hl .but .src { color:var(--mut) }
