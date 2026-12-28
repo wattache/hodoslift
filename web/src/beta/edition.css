@@ -29,8 +29,6 @@
 .hl .prog .st+h4 { margin-top:14px }
 .hl .prog .st .ici td:first-child { color:var(--goldt); font-weight:600 }
 .hl .prog .ret { margin-bottom:4px }
-/* Partager depuis la fiche ouvre une fenêtre de plus : elle passe devant. */
-.hl .fen.fiche~.fixed { z-index:70 }
 
 /* La colonne du kiné : le réglage de la ligne, puis la douleur et la suite. */
 .hl .ed>.cote { position:sticky; top:0; max-height:calc(100dvh - 32px); overflow-y:auto; scrollbar-width:none }

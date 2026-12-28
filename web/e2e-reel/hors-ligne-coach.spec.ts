@@ -202,3 +202,18 @@ test('une séance et sa ligne créées sans réseau arrivent en base au retour, 
   }, { timeout: 20_000 }).toEqual([['SQUAT'], ['DIPS']]);
   await expect(page.getByText('Enregistré', { exact: true })).toBeVisible({ timeout: 10_000 });
 });
+
+/** ⚠️ LA TRAME S'ENREGISTRE EN ENTIER : une grille vide montrée à la place de celle
+ *  qu'on n'a pas su lire l'effacerait au premier geste. */
+test('une trame qu’on n’a pas pu lire ne s’offre pas à l’édition', async ({ page }) => {
+  await poserUnMacro();
+  await page.route(`${BROKKR}/programs/*/blocks/*/content`, route => route.fulfill({
+    status: 500, contentType: 'application/json', body: JSON.stringify({ code: 'erreur_interne', detail: 'x', status: 500 }),
+  }));
+  await seConnecter(page);
+  await page.goto('/training');
+  await modeCoach(page);
+  await page.getByRole('button', { name: /Éditer la BASE|Edit the block template/ }).click({ timeout: 40_000 });
+  await expect(page.getByRole('button', { name: 'Séance', exact: false }).first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('button', { name: 'Accessoire' })).toHaveCount(0);
+});

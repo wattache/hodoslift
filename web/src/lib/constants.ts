@@ -32,6 +32,11 @@ export const MOVEMENT_SHORT: Record<PrincipalMovement, string> = {
   DEADLIFT: "DL",
 };
 
+/** Les mouvements qu'un renforcement peut faire progresser, sous le CODE que brokkr
+ *  garde et accepte (`schemas_library.py`) : le nom entier y est refusé. */
+export const MOUVEMENTS_SOUTENUS = (["MUSCLE UP", "PULL UP", "DIPS", "SQUAT"] as const)
+  .map(m => ({ code: MOVEMENT_SHORT[m], nom: MOVEMENT_LABELS[m] }));
+
 export const MOVEMENT_TO_ORM: Record<PrincipalMovement, keyof OneRepMax> = {
   "MUSCLE UP": "muscleUp",
   "PULL UP": "pullUp",

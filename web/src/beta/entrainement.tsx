@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 
@@ -85,10 +85,17 @@ export function Entrainement() {
 
   if (!r.canView) return <Vide titre="Fiche fermée">Tu n'as pas accès à l'entraînement de {nom}.</Vide>;
 
-  const entete = () => (
-    <EnteteDeSemaine editor={editor} mode={mode} athleteId={a.id} programId={a.programId} lib={lib} vue={trame ? 'trame' : 'semaine'} setVue={setVue}
+  const entete = (actions?: ReactNode) => (
+    <EnteteDeSemaine actions={actions} editor={editor} mode={mode} athleteId={a.id} programId={a.programId} lib={lib} vue={trame ? 'trame' : 'semaine'} setVue={setVue}
       {...(mode === 'coach' ? { forme, setForme } : {})} {...(mode === 'kine' ? { neuf, nouveauBloc } : {})} />
   );
+
+  // Avant la trame : elle s'enregistre en entier, une grille pas encore lue effacerait la vraie.
+  if (editor.contenuEnPause) return <>{entete()}<Vide ic="cal" titre="Pas de réseau">Ce bloc n'a pas encore été ouvert sur cet appareil. Il s'affichera au retour du réseau.</Vide></>;
+  if (trame && block && !block.base) {
+    return editor.loading ? <p className="ter" style={{ padding: 24 }}>Chargement…</p>
+      : <>{entete()}<Vide ic="grille" titre="Trame illisible">Elle n'a pas pu être lue. Recharge la page.</Vide></>;
+  }
 
   if (trame && block) {
     const complet = editor.arbreComplet.find(m => m.id === macro?.id);
@@ -109,8 +116,6 @@ export function Entrainement() {
         onModifierObjectif={mode === 'coach' ? (i, o) => editor.replaceObjective(i, o) : undefined} disques={a.disquesTechniques} />
     );
   }
-
-  if (editor.contenuEnPause) return <>{entete()}<Vide ic="cal" titre="Pas de réseau">Ce bloc n'a pas encore été ouvert sur cet appareil. Il s'affichera au retour du réseau.</Vide></>;
 
   if (!week || duKineSansSemaine || (week.hidden && mode === 'athlete')) {
     if (editor.loading) return <p className="ter" style={{ padding: 24 }}>Chargement…</p>;

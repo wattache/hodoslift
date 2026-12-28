@@ -265,7 +265,9 @@ export function TrainingView() {
    *  dépendent : l'en-tête du programme (qui ne porte l'en-tête de semaine que
    *  si la semaine est affichée) et le groupe d'objectifs (1b, 13/09). Hors
    *  ligne, contenu en pause : ni l'un ni l'autre. */
-  const brancheBase = !(editor.contenuEnPause && !showBase) && showBase && canUseCoachMode && mode === 'coach' && !!block;
+  // `block.base` absente : pas encore lue. La trame s'enregistre EN ENTIER, une grille vide
+  // posée à sa place effacerait la vraie.
+  const brancheBase = !editor.contenuEnPause && showBase && canUseCoachMode && mode === 'coach' && !!block?.base;
   const brancheSemaine = !editor.contenuEnPause && !brancheBase && !!week;
   /** ⚠️ LES QUATRE, PAS SEULEMENT LES SÉANCES. Une semaine « sauvegardée » sans
    *  `me` ne s'ouvre pas (le gate arrête l'athlète avant) et sans l'annuaire il
@@ -691,7 +693,7 @@ export function TrainingView() {
               semaine réelle comme si elle n'avait rien dedans.
 
               Vu en harnais réel, et c'est exactement pour ça qu'il existe. */}
-          {editor.contenuEnPause && !showBase ? (
+          {editor.contenuEnPause ? (
             <PanneauSansSemaine blocSansSemaine={false} horsLigne />
           ) : brancheBase && block ? (
             <>

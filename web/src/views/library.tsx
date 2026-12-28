@@ -7,6 +7,7 @@ import { useCreateLibraryEntry, useLibrary, usePatchLibraryEntry, usePoserLaVide
 import { useMe } from '@/api/hooks/use-me';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { MOUVEMENTS_SOUTENUS } from '@/lib/constants';
 import { cn } from '@/lib/utils';
 import { toastSaveError } from '@/lib/save-error';
 
@@ -59,7 +60,6 @@ export function LibraryView() {
   // Le staff de la structure, coach ou kiné (FRE-247, `require_staff`) — ou
   // l'admin, qui entretient celle qu'il regarde sans forcément en être.
   const canWrite = !!me?.isCoach || !!me?.isKine || !!me?.isAdmin;
-  const compLifts = useMemo(() => (lib.exercices ?? []).filter(e => e.competition).map(e => e.name), [lib.exercices]);
   const nomsDeVariantes = useMemo(() => (lib.variantes ?? []).map(e => e.name), [lib.variantes]);
 
   const onError = toastSaveError;
@@ -109,7 +109,6 @@ export function LibraryView() {
           />
           {tab === 'renforcement' && (
             <SupportsSelector
-              lifts={compLifts}
               supports={draft.supports}
               onChange={supports => setDraft(d => d && { ...d, supports })}
             />
@@ -168,7 +167,6 @@ export function LibraryView() {
             showVideos={TABS.find(o => o.id === tab)!.category === 'exercices'}
             variantes={nomsDeVariantes}
             onVideo={(variantes, url) => poserLaVideo.mutate({ id: e.id, variantes, url }, { onError })}
-            lifts={compLifts}
             canWrite={canWrite}
             onRename={name => patchEntry.mutate({ id: e.id, patch: { name } }, { onError })}
             onDomaine={domaine => patchEntry.mutate({ id: e.id, patch: { domaine } }, { onError })}
@@ -180,14 +178,13 @@ export function LibraryView() {
   );
 }
 
-function EntryCard({ entry, showSupports, showDomaine, showVideos, variantes, lifts, canWrite, onRename, onSupports, onDomaine, onVideo }: {
+function EntryCard({ entry, showSupports, showDomaine, showVideos, variantes, canWrite, onRename, onSupports, onDomaine, onVideo }: {
   entry: LibraryEntry;
   showSupports: boolean;
   showDomaine: boolean;
   showVideos: boolean;
   variantes: string[];
   onVideo: (variantes: string[], url: string | null) => void;
-  lifts: string[];
   canWrite: boolean;
   onRename: (name: string) => void;
   onSupports: (supports: string[]) => void;
@@ -251,7 +248,6 @@ function EntryCard({ entry, showSupports, showDomaine, showVideos, variantes, li
         <div className="mt-1.5">
           <p className="mb-1 text-[11px] text-muted-foreground">{t('library.soutient')}</p>
           <SupportsSelector
-            lifts={lifts}
             supports={entry.supports ?? []}
             onChange={canWrite ? onSupports : undefined}
           />
@@ -396,27 +392,26 @@ function DomaineSelector({ domaine, onChange }: { domaine: Domaine; onChange?: (
 }
 
 /** Sélecteur des mouvements principaux qu'un renforcement supporte
- *  (`supports` = noms de lifts de compétition, texte libre côté serveur). */
-function SupportsSelector({ lifts, supports, onChange }: {
-  lifts: string[];
+ *  (`supports` = codes de `MOUVEMENTS_SOUTENUS`, les seuls que brokkr accepte). */
+function SupportsSelector({ supports, onChange }: {
   supports: string[];
   onChange?: (supports: string[]) => void;
 }) {
-  const toggle = (name: string) => {
+  const toggle = (code: string) => {
     if (!onChange) return;
-    onChange(supports.includes(name) ? supports.filter(s => s !== name) : [...supports, name]);
+    onChange(supports.includes(code) ? supports.filter(s => s !== code) : [...supports, code]);
   };
 
   return (
     <div className="flex flex-wrap items-center gap-1">
-      {lifts.map(name => {
-        const active = supports.includes(name);
+      {MOUVEMENTS_SOUTENUS.map(({ code, nom }) => {
+        const active = supports.includes(code);
         return (
           <button
-            key={name}
+            key={code}
             type="button"
-            title={name}
-            onClick={() => toggle(name)}
+            title={nom}
+            onClick={() => toggle(code)}
             disabled={!onChange}
             className={cn(
               'rounded-md border px-1.5 py-0.5 font-mono text-[11px] font-semibold transition-colors',
@@ -426,7 +421,7 @@ function SupportsSelector({ lifts, supports, onChange }: {
               onChange && !active && 'hover:border-gold/25 hover:text-foreground',
             )}
           >
-            {name}
+            {nom}
           </button>
         );
       })}

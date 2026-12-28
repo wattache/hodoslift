@@ -775,6 +775,10 @@
 /* Un écran de l'app repris tel quel : il garde sa mise en page, et prend les jetons de la bêta. */
 .hl .repris { display:grid; gap:14px; min-width:0 }
 .hl .repris>* { min-width:0; max-width:none; margin-inline:0 }
+/* Ce qu'une fenêtre ouvre (liste de choix, confirmation, partage) passe devant elle : ces
+   composants viennent de l'app d'origine, où tout s'empile à 50. */
+.hl .fen~.fixed { z-index:70 }
+.hl .fen~[data-radix-popper-content-wrapper] { z-index:70!important }
 .hl .fen { position:fixed; z-index:60; left:50%; top:50%; transform:translate(-50%,-50%); margin:0; max-height:92dvh; overflow:auto }
 .hl .partage-discret button, .hl .acts [class*="rounded"], .hl .liste header [class*="rounded"] { align-self:center }
 @container cadre (max-width:760px) {

@@ -734,8 +734,8 @@ export const mockLibrary: Library = {
     { id: 'lib-cu', name: 'CHIN UP', competition: true },
     { id: 'lib-dips', name: 'DIPS', competition: true },
     { id: 'lib-sq', name: 'SQUAT', competition: true },
-    { id: 'lib-row', name: 'ROWING', competition: false, supports: ['PULL UP'] },
-    { id: 'lib-curl', name: 'CURL', competition: false, supports: ['CHIN UP'] },
+    { id: 'lib-row', name: 'ROWING', competition: false, supports: ['PU'] },
+    { id: 'lib-curl', name: 'CURL', competition: false, supports: ['PU'] },
     { id: 'lib-plank', name: 'PLANK', competition: false, domaine: 'les_deux',
       videos: [{ variantes: [], url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' },
                { variantes: ['STRICT'], url: 'https://www.youtube.com/watch?v=aaaaaaaaaaa' }] },
@@ -1171,7 +1171,7 @@ export const mockMediasDemo: MediaDemo[] = [
  *  ⚠️ TROIS CASES SEULEMENT, ET C'EST VOULU : la grille en compte cinquante, et
  *  les cases VIDES sont la norme — personne n'a un record à chaque nombre de
  *  répétitions. Les remplir toutes montrerait un écran qui n'existe pas. */
-export const mockPalmares: Palmares = {
+const mockPalmares: Palmares = {
   genre: 'F', categorie: '-63', total: 237, ris: 47.49,
   records: [
     { mouvement: 'MUSCLE UP', charge: 12, date: '2026-05-16', source: 'competition', contexte: 'Open de Paris' },
@@ -1186,6 +1186,13 @@ export const mockPalmares: Palmares = {
   ],
   unRm: { muscleUp: 12, pullUp: 45, chinUp: 47.5, dip: 60, squat: 120, benchPress: 55, deadlift: 130 },
 };
+
+/** Le palmarès de CHAQUE fiche : Paul n'a ni compétition ni record, seulement les 1RM de
+ *  sa fiche. Servi pareil à tous, le chiffre d'une autre recouvrirait les siens. */
+export const mockPalmaresDe = (athleteId: string | null | undefined): Palmares => (athleteId === 'mock-paul'
+  ? { genre: 'M', categorie: null, total: null, ris: null, records: [], competitions: [],
+      unRm: { pullUp: 20, dip: 30, squat: 80 } }
+  : mockPalmares);
 
 export const mockRecords: RecordDeForce[] = [
   { movement: 'MUSCLE UP', reps: 1, weight: 12, sets: '5', variant: 'Strict',

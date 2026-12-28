@@ -4,6 +4,7 @@ import type { LibraryCategory, LibraryEntry } from '@/api/types';
 import { useCreateLibraryEntry, useLibrary, usePatchLibraryEntry, usePoserLaVideo } from '@/api/hooks/use-library';
 import { useMe } from '@/api/hooks/use-me';
 import { toastSaveError } from '@/lib/save-error';
+import { MOUVEMENTS_SOUTENUS } from '@/lib/constants';
 import { domaineApresBascule } from '@/views/library';
 import { Fenetre, FenetreTexte, Menu, Recherche, Seg, Vide } from './briques';
 import { Burger } from './coque';
@@ -41,7 +42,6 @@ export function Bibliotheque() {
 
   const ecrit = !!me?.isCoach || !!me?.isKine || !!me?.isAdmin;
   const entrees = useMemo(() => lib?.[genre] ?? [], [lib, genre]);
-  const mouvements = useMemo(() => (lib?.exercices ?? []).filter(e => e.competition).map(e => e.name), [lib]);
   const exos = genre === 'exercices';
   const L = entrees.filter(e => (!exos || FILTRES[filtre](e)) && plie(e.name).includes(plie(q.trim())));
   const ecrire = (id: string, p: Parameters<typeof patch.mutate>[0]['patch']) => patch.mutate({ id, patch: p }, { onError: toastSaveError });
@@ -68,7 +68,7 @@ export function Bibliotheque() {
                   <td><b>{nomEx(e.name)}</b>{e.competition && <span className="tag or">Compétition</span>}</td>
                   {exos && (
                     <>
-                      <td>{estAuCoach(e) && <Soutiens entree={e} mouvements={mouvements} onChange={ecrit ? supports => ecrire(e.id, { supports }) : undefined} />}</td>
+                      <td>{estAuCoach(e) && <Soutiens entree={e} onChange={ecrit ? supports => ecrire(e.id, { supports }) : undefined} />}</td>
                       <td>{!e.competition && <Metiers entree={e} onChange={ecrit ? domaine => ecrire(e.id, { domaine }) : undefined} />}</td>
                       <td>
                         {(e.videos ?? []).map(v => (
@@ -93,7 +93,7 @@ export function Bibliotheque() {
         <Vide ic="lib" titre={q ? 'Rien à ce nom' : 'Rien ici'}>{ecrit ? 'Ajoute-le, il sera proposé dans les séances.' : undefined}</Vide>
       )}
 
-      {ajout && <Ajout genre={genre} filtre={filtre} nom={q} mouvements={mouvements} onFermer={() => setAjout(false)} />}
+      {ajout && <Ajout genre={genre} filtre={filtre} nom={q} onFermer={() => setAjout(false)} />}
       {renomme && <FenetreTexte titre="Renommer" label="Nom" valeur={renomme.name} onFermer={() => setRenomme(null)}
                                 onValider={v => { if (v && v !== renomme.name) ecrire(renomme.id, { name: v }); }} />}
       {filme && <AjoutVideo entree={filme} variantes={(lib?.variantes ?? []).map(v => v.name)} onFermer={() => setFilme(null)}
@@ -102,12 +102,12 @@ export function Bibliotheque() {
   );
 }
 
-function Soutiens({ entree, mouvements, onChange }: { entree: LibraryEntry; mouvements: string[]; onChange?: (s: string[]) => void }) {
+function Soutiens({ entree, onChange }: { entree: LibraryEntry; onChange?: (s: string[]) => void }) {
   const s = entree.supports ?? [];
-  const texte = s.length ? s.map(nomEx).join(', ') : <span className="ter">Aucun mouvement</span>;
+  const texte = s.length ? MOUVEMENTS_SOUTENUS.filter(m => s.includes(m.code)).map(m => m.nom).join(', ') : <span className="ter">Aucun mouvement</span>;
   if (!onChange) return <>{texte}</>;
   return (
-    <Menu entrees={mouvements.map(m => ({ t: m, on: s.includes(m), garde: true, f: () => onChange(s.includes(m) ? s.filter(x => x !== m) : [...s, m]) }))}>
+    <Menu entrees={MOUVEMENTS_SOUTENUS.map(({ code, nom }) => ({ t: nom, on: s.includes(code), garde: true, f: () => onChange(s.includes(code) ? s.filter(x => x !== code) : [...s, code]) }))}>
       <button type="button" className="fil" aria-label={`Ce que ${entree.name} fait progresser`}>{texte}<Ic n="chev" /></button>
     </Menu>
   );
@@ -128,8 +128,8 @@ function Metiers({ entree, onChange }: { entree: LibraryEntry; onChange?: (d: No
   );
 }
 
-function Ajout({ genre, filtre, nom, mouvements, onFermer }: {
-  genre: LibraryCategory; filtre: Filtre; nom: string; mouvements: string[]; onFermer: () => void;
+function Ajout({ genre, filtre, nom, onFermer }: {
+  genre: LibraryCategory; filtre: Filtre; nom: string; onFermer: () => void;
 }) {
   const creer = useCreateLibraryEntry();
   const [v, setV] = useState(nom);
@@ -157,9 +157,9 @@ function Ajout({ genre, filtre, nom, mouvements, onFermer }: {
         {exos && sorte === 'coach' && (
           <div className="lab fen-bl">Fait progresser
             <div className="ma">
-              {mouvements.map(m => (
-                <button key={m} type="button" className="b p" aria-pressed={supports.includes(m)}
-                        onClick={() => setSupports(s => s.includes(m) ? s.filter(x => x !== m) : [...s, m])}>{m}</button>
+              {MOUVEMENTS_SOUTENUS.map(({ code, nom: mouvement }) => (
+                <button key={code} type="button" className="b p" aria-pressed={supports.includes(code)}
+                        onClick={() => setSupports(s => s.includes(code) ? s.filter(x => x !== code) : [...s, code])}>{mouvement}</button>
               ))}
             </div>
           </div>

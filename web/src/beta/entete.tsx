@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 
 import { api } from '@/api/client';
@@ -32,6 +32,8 @@ interface Props {
   neuf?: boolean; nouveauBloc?: () => void;
   /** Pour le coach, la semaine se lit en colonnes ou s'écrit en liste : le même choix que la trame. */
   forme?: Forme; setForme?: (f: Forme) => void;
+  /** Le geste de la trame : générer. */
+  actions?: ReactNode;
 }
 
 /** Une semaine de plus : la dernière, recopiée, avec la progression. Celle du kiné attend celle du coach. */
@@ -52,7 +54,7 @@ export function useAjoutDeSemaine(editor: Editeur, mode: Mode, ouvrirLaTrame: ()
 }
 
 /** Où l'on est : la semaine, ses dates, son macro, son bloc ; puis ses voisines et ses chiffres. */
-export function EnteteDeSemaine({ editor, mode, athleteId, programId, lib, vue, setVue, forme, setForme, neuf, nouveauBloc }: Props) {
+export function EnteteDeSemaine({ editor, mode, athleteId, programId, lib, vue, setVue, forme, setForme, neuf, nouveauBloc, actions }: Props) {
   const { macro, block, week, macroIndex, blockIndex, weekIndex, select } = editor.selection;
   const coach = mode === 'coach';
   const large = useLarge();
@@ -156,6 +158,7 @@ export function EnteteDeSemaine({ editor, mode, athleteId, programId, lib, vue, 
                      onChoisir={v => { if (v === 'trame') { setVue('trame'); return; } setForme(v); if (vue === 'trame') setVue('semaine'); }} />
               : <Seg label="Affichage" valeur={vue} choix={[['semaine', 'Semaine'], ['trame', 'Trame']]} onChoisir={setVue} />}
             {setForme && vue === 'semaine' && forme === 'colonnes' && week && <button type="button" className="b o" onClick={() => setForme('liste')}>Modifier la semaine</button>}
+            {actions}
           </div>
         )}
       </div>

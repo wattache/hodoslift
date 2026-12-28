@@ -65,6 +65,9 @@ interface Props {
  *
  *  Le brouillon vit ici, chaque geste s'enregistre ; la semaine, elle, ne bouge
  *  qu'au bouton — générer, ou reporter. Le kiné n'y voit et n'y écrit que ses lignes. */
+/** Rien n'y est encore posé. Le serveur rend toujours une trame, vide pour un bloc neuf. */
+const estVierge = (b: BlockBase) => !b.principles?.length && !b.accessories?.length && !b.s1StartDate && !b.daySplit?.some(j => Object.keys(j.tiers ?? {}).length > 0);
+
 export function Trame({ entete, naturesEcrites, domaine, blockLabel, programId, blockId, base, lib, canGenerate, onChange, onGenerate, onReporter, hasPendingWrites, pastBlocks, disques = [], objectifs, onAjouterObjectif, onModifierObjectif }: Props) {
   const { t } = useTranslation();
   const confirmer = useConfirm();
@@ -265,13 +268,13 @@ export function Trame({ entete, naturesEcrites, domaine, blockLabel, programId, 
     : apercu.kineStart ? `Ton bloc démarrera du ${court(apercu.kineStart.startDate)} au ${court(apercu.kineStart.endDate)}.${apercu.kineStart.weekExists ? '' : ' Le coach n’a pas encore créé cette semaine : tes exercices l’attendront.'}`
     : null;
   const reportable = !proposition && aJour && !!apercu?.alignable && (kine || !apercu.generable) && apercu.diff.changed;
-  const precedente = [...pastBlocks].reverse().find(b => b.base);
+  const precedente = [...pastBlocks].reverse().find(b => b.base && !estVierge(b.base));
   const reprendre = () => { if (precedente?.base) poser({ ...structuredClone(precedente.base), s1StartDate: '', s1EndDate: '' }); };
 
   const tete = entete(
     <button type="button" className="b o" disabled={!!empeche} title={empeche ?? undefined} onClick={() => void generer()}>{kine ? 'Générer mon bloc' : `Générer la semaine ${visee}`}</button>);
 
-  if (!kine && !base && !partie) {
+  if (!kine && !partie && estVierge(draft)) {
     return <>{entete()}<Vide ic="grille" titre="Ce bloc n'a pas encore de trame" action={<>
       <button type="button" className="b" onClick={() => setPartie(true)}>Partir de zéro</button>
       {precedente && <> <button type="button" className="b o" onClick={reprendre}>Reprendre celle de « {precedente.name || `Bloc ${precedente.blockNumber}`} »</button></>}</>}>
