@@ -59,7 +59,7 @@ export function AppShell() {
       <div className="flex min-h-screen w-full bg-background">
         <AppSidebar theme={theme} onToggleTheme={() => setTheme(v => (v === 'dark' ? 'light' : 'dark'))} />
         <div className="flex flex-1 flex-col min-w-0">
-          <header data-coque="entete" className="sticky top-0 z-20 box-content flex h-14 items-center gap-3 border-b border-border bg-background/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-md md:px-6">
+          <header className="sticky top-0 z-20 box-content flex h-14 items-center gap-3 border-b border-border bg-background/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-md md:px-6">
             <SidebarTrigger className="-ml-1" />
             {/* ⚠️ LE CHOIX D'ATHLÈTE EST LE PREMIER ÉLÉMENT DE L'EN-TÊTE (constat 07).
                 Il a quitté la barre latérale, où 35 personnes tenaient dans 248 px. */}
@@ -71,7 +71,7 @@ export function AppShell() {
             </span>
             <BoutonChrono />
           </header>
-          <main data-coque="principal" className="flex-1 px-4 py-6 md:px-8 md:py-8">
+          <main className="flex-1 px-4 py-6 md:px-8 md:py-8">
             <Outlet />
             <EspaceDuChrono />
           </main>

@@ -111,9 +111,13 @@ _PREFERENCES_SQL = text(
 def preferences_lues(brut: dict | None) -> dict:
     """Ce que la colonne porte, passé au contrat. Une forme que le contrat ne
     connaît plus (la préférence a été PAR MODE avant d'être unique, 28/09) se
-    lit comme « aucune préférence » : la prochaine écriture la remplace."""
+    lit comme « aucune préférence » : la prochaine écriture la remplace.
+
+    ⚠️ Une clé que le contrat n'a plus (un réglage retiré) se laisse tomber
+    SEULE : elle n'emporte ni la langue ni le rendu."""
+    connues = {cle: v for cle, v in (brut or {}).items() if cle in Preferences.model_fields}
     try:
-        return Preferences.model_validate(brut or {}).model_dump()
+        return Preferences.model_validate(connues).model_dump()
     except ValidationError:
         return Preferences().model_dump()
 

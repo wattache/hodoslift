@@ -22181,36 +22181,6 @@
               }
             ],
             "title": "Langue"
-          },
-          "nouvelleSeance": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Nouvelleseance"
-          },
-          "styleHistorique": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "neon",
-                  "editorial",
-                  "carnet",
-                  "aurore",
-                  "noir_or",
-                  "synthwave"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Stylehistorique"
           }
         },
         "additionalProperties": false,
@@ -22250,36 +22220,6 @@
               }
             ],
             "title": "Langue"
-          },
-          "nouvelleSeance": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Nouvelleseance"
-          },
-          "styleHistorique": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "neon",
-                  "editorial",
-                  "carnet",
-                  "aurore",
-                  "noir_or",
-                  "synthwave"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Stylehistorique"
           }
         },
         "additionalProperties": false,

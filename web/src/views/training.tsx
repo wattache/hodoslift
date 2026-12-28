@@ -29,9 +29,6 @@ import { useDisponibleHorsLigne } from '@/lib/disponible-hors-ligne';
 import { useTrainingEditor } from '@/lib/training-editor';
 import { useCoachLib } from '@/lib/coach-lib';
 import { useLocalStorageState } from '@/lib/storage';
-import { useIsMobile } from '@/lib/use-mobile';
-import { usePreferenceNouvelleSeance } from '@/lib/preference-nouvelle-seance';
-import { SeanceAthlete, SeanceAthleteEnChargement } from '@/components/seance-athlete/seance-athlete';
 import { cn } from '@/lib/utils';
 
 /** Vue Entraînement — arbre du programme (MacroTree) + WeekView, toggle
@@ -231,13 +228,6 @@ export function TrainingView() {
   const enLigne = useEnLigne();
   const raisonReseau = enLigne ? null : t('training.disponibleAuRetourDuReseau');
 
-  /** LE NOUVEL ÉCRAN DE SÉANCE, à l'essai (préférence par athlète) : au
-   *  téléphone, sur SON programme, en mode athlète. Ailleurs — un coach qui
-   *  regarde un athlète, un écran large — rien ne change. */
-  const nouvelleSeance = usePreferenceNouvelleSeance();
-  const telephone = useIsMobile();
-  const ecranDeSeance = nouvelleSeance.active && telephone && mode === 'athlete' && sel.isSelf;
-
   /* ⚠️ LE GUICHET MÈNE ICI PAR L'URL (`?week=…&session=…`). La sélection de
      programme est persistée en {macro, bloc, semaine} et le dossier ne connaît
      que la semaine : on retrouve son bloc et son macro dans la charpente, une
@@ -377,7 +367,6 @@ export function TrainingView() {
   }
 
   if (editor.loading) {
-    if (ecranDeSeance) return <SeanceAthleteEnChargement />;
     return (
       <div className="mx-auto flex w-full max-w-7xl items-center justify-center rounded-xl border border-border/80 bg-card/80 p-10 text-sm text-muted-foreground">
         <Loader2 className="mr-2 h-4 w-4 animate-spin text-gold" />
@@ -396,42 +385,6 @@ export function TrainingView() {
           </Button>
         )}
       </div>
-    );
-  }
-
-  if (ecranDeSeance && brancheSemaine && week && block) {
-    const blocLibelle = (b: { name?: string | null; blockNumber: number }) => b.name || t('periodization.blocN', { n: b.blockNumber });
-    const modesPossibles = (['athlete', peutCoach && 'coach', peutKine && 'kine'] as const)
-      .filter((m): m is 'athlete' | 'coach' | 'kine' => !!m);
-    return (
-      <SeanceAthlete
-        key={week.id}
-        week={week}
-        weekNumber={numeroDeLaSemaine}
-        macroNom={macro?.name ?? ''}
-        block={block}
-        blocs={macro?.blocks ?? [block]}
-        blocLibelle={blocLibelle}
-        sessionInitiale={sessionParam}
-        athleteId={sel.selectedId ?? athlete.id}
-        athleteName={`${athlete.firstName} ${athlete.lastName}`.trim()}
-        objectifsParMouvement={objectifsOuverts}
-        etatEnregistrement={editor.etatEnregistrement}
-        horsLigne={disponibleHorsLigne}
-        etatDeLaLigne={id => (id ? editor.etatDeLaLigne(id) : null)}
-        ecrire={{
-          rpe: (si, ei, v) => editor.updateExerciseFeltRPE(si, ei, v),
-          rpeSerie: (si, ei, serie, v) => editor.updateExerciseSetRPE(si, ei, serie, v),
-          valeurSerie: (si, ei, serie, champ, v) => editor.updateExerciseSetValue(si, ei, serie, champ, v),
-          effacerSeries: (si, ei) => editor.effacerLeDetailParSerie(si, ei),
-          champ: (si, ei, champ, v) => editor.updateExercise(si, ei, champ, v),
-          forme: (si, v) => editor.updateSessionForm(si, v),
-          reessayer: (si, ei) => editor.reessayerLaLigne(si, ei),
-        }}
-        onChoisirSemaine={(blockId, weekId) => macro?.id && editor.selection.select({ macroId: macro.id, blockId, weekId })}
-        modes={canUseCoachMode ? { actuel: 'athlete', possibles: modesPossibles, choisir: m => setMode(m) } : null}
-        shareContext={[blocLibelle(block), week.name || t('periodization.semaineN', { n: numeroDeLaSemaine })].filter(Boolean).join(' · ')}
-      />
     );
   }
 

@@ -7,14 +7,11 @@ import { ShareImageDialog } from './share-image-dialog';
 
 /** Partage de la SÉANCE. Façade au-dessus de `ShareImageDialog` : seule la
  *  fonction de rendu change d'une image à l'autre. */
-export function ShareSessionDialog({ session, athleteName, contextLabel, className, children }: {
+export function ShareSessionDialog({ session, athleteName, contextLabel }: {
   session: SessionEditing;
   /** Sert au titre du PARTAGE natif (invisible dans l'image). */
   athleteName: string;
   contextLabel?: string;
-  /** Le déclencheur, quand l'écran en dessine un à lui. */
-  className?: string;
-  children?: React.ReactNode;
 }) {
   const { t } = useTranslation();
   const render = useCallback(
@@ -27,7 +24,6 @@ export function ShareSessionDialog({ session, athleteName, contextLabel, classNa
       fileName={shareFileName(session)}
       title={`${session.name} — ${athleteName}`}
       triggerTitle={t('share.title')}
-      className={className}
-    >{children}</ShareImageDialog>
+    />
   );
 }

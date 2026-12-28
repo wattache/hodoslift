@@ -87,7 +87,7 @@ export function identiteDansLaSeance(session: SessionEditing, exerciseIndex: num
 /** La MÊME ligne dans chaque semaine du bloc : la séance par son nom (stable),
  *  sinon par son id ; puis l'exercice par son IDENTITÉ — la n-ième ligne de même
  *  nom, variantes et tier —, pas par sa place. Sans nom, la place. */
-export function lignesCorrespondantes(session: SessionEditing, exerciseIndex: number, blockWeeks: WeekEditing[]):
+function lignesCorrespondantes(session: SessionEditing, exerciseIndex: number, blockWeeks: WeekEditing[]):
   { semaine: WeekEditing; ligne: ExerciseEditing | undefined }[] {
   const targetName = (session.name ?? "").trim().toLowerCase();
   const targetId = session.id ?? "";

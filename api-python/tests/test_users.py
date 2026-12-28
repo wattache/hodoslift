@@ -109,7 +109,7 @@ def test_me_cree_la_ligne_au_premier_appel(auth_as, sql):
         "uid": "newbie", "email": "neo@x.com", "displayName": "neo",  # préfixe email
         "isCoach": False, "isKine": False, "isAdmin": False, "athleteId": None,
         # Aucun réglage encore : les défauts de l'app.
-        "preferences": {"progression": None, "langue": None, "nouvelleSeance": None, "styleHistorique": None},
+        "preferences": {"progression": None, "langue": None},
         # Aucune structure : ni rôle, ni fiche, ni admin (FRE-13).
         "structures": [],
     }
@@ -536,8 +536,8 @@ def test_une_preference_se_pose_et_se_relit_sur_me(auth_as, sql):
     c = auth_as(uid="laura", email="laura@x.com")
     r = c.patch("/users/me/preferences", json={"progression": "chiffres"}, headers=_AUTH)
     assert r.status_code == 200
-    assert r.json() == {"progression": "chiffres", "langue": None, "nouvelleSeance": None, "styleHistorique": None}
-    assert c.get("/users/me", headers=_AUTH).json()["preferences"] == {"progression": "chiffres", "langue": None, "nouvelleSeance": None, "styleHistorique": None}
+    assert r.json() == {"progression": "chiffres", "langue": None}
+    assert c.get("/users/me", headers=_AUTH).json()["preferences"] == {"progression": "chiffres", "langue": None}
 
 
 def test_une_ancienne_forme_en_base_ne_casse_pas_la_lecture(auth_as, sql):
@@ -547,8 +547,8 @@ def test_une_ancienne_forme_en_base_ne_casse_pas_la_lecture(auth_as, sql):
     sql.execute(text("INSERT INTO users (uid, email, preferences) VALUES ('nico', 'n@x.com', "
                      "CAST(:p AS jsonb))"), {"p": '{"progression": {"athlete": "chiffres", "coach": "courbe"}}'})
     c = auth_as(uid="nico", email="n@x.com")
-    assert c.get("/users/me", headers=_AUTH).json()["preferences"] == {"progression": None, "langue": None, "nouvelleSeance": None, "styleHistorique": None}
-    assert c.patch("/users/me/preferences", json={"progression": "courbe"}, headers=_AUTH).json() == {"progression": "courbe", "langue": None, "nouvelleSeance": None, "styleHistorique": None}
+    assert c.get("/users/me", headers=_AUTH).json()["preferences"] == {"progression": None, "langue": None}
+    assert c.patch("/users/me/preferences", json={"progression": "courbe"}, headers=_AUTH).json() == {"progression": "courbe", "langue": None}
 
 
 def test_un_rendu_inconnu_est_refuse(auth_as, sql):
@@ -562,28 +562,21 @@ def test_la_langue_se_pose_sans_toucher_le_reste_et_une_langue_inconnue_est_refu
     parle dans la sienne (le push). Le vocabulaire est celui du front, clos ici."""
     c = auth_as(uid="laura", email="laura@x.com")
     c.patch("/users/me/preferences", json={"progression": "chiffres"}, headers=_AUTH)
-    assert c.patch("/users/me/preferences", json={"langue": "pl"}, headers=_AUTH).json() == {"progression": "chiffres", "langue": "pl", "nouvelleSeance": None, "styleHistorique": None}
+    assert c.patch("/users/me/preferences", json={"langue": "pl"}, headers=_AUTH).json() == {"progression": "chiffres", "langue": "pl"}
     assert c.patch("/users/me/preferences", json={"langue": "de"}, headers=_AUTH).status_code == 422
 
 
-def test_le_nouvel_ecran_de_seance_s_active_et_se_retire_sans_toucher_le_reste(auth_as, sql):
-    """L'essai du nouvel écran de séance est un choix de l'athlète, aller et
-    retour : `false` le retire, et le rendu de la progression ne bouge pas."""
-    c = auth_as(uid="laura", email="laura@x.com")
-    c.patch("/users/me/preferences", json={"progression": "chiffres"}, headers=_AUTH)
-    assert c.patch("/users/me/preferences", json={"nouvelleSeance": True}, headers=_AUTH).json() == {
-        "progression": "chiffres", "langue": None, "nouvelleSeance": True, "styleHistorique": None}
-    assert c.get("/users/me", headers=_AUTH).json()["preferences"]["nouvelleSeance"] is True
-    assert c.patch("/users/me/preferences", json={"nouvelleSeance": False}, headers=_AUTH).json()["nouvelleSeance"] is False
-    assert c.patch("/users/me/preferences", json={"nouvelleSeance": "oui"}, headers=_AUTH).status_code == 422
-
-
-def test_le_style_d_historique_se_pose_sans_toucher_le_reste_et_un_style_inconnu_est_refuse(auth_as, sql):
-    """L'habillage du volet d'historique suit la personne ; le vocabulaire est clos."""
-    c = auth_as(uid="laura", email="laura@x.com")
-    c.patch("/users/me/preferences", json={"nouvelleSeance": True}, headers=_AUTH)
-    assert c.patch("/users/me/preferences", json={"styleHistorique": "carnet"}, headers=_AUTH).json() == {
-        "progression": None, "langue": None, "nouvelleSeance": True, "styleHistorique": "carnet"}
-    assert c.get("/users/me", headers=_AUTH).json()["preferences"]["styleHistorique"] == "carnet"
-    assert c.patch("/users/me/preferences", json={"styleHistorique": "rose"}, headers=_AUTH).status_code == 422
-    assert c.get("/users/me", headers=_AUTH).json()["preferences"]["styleHistorique"] == "carnet"
+def test_un_reglage_retire_se_laisse_tomber_sans_emporter_les_autres(auth_as, sql):
+    """⚠️ La colonne garde les clés d'un réglage que l'app n'a plus. Elles ne
+    coûtent à la personne ni sa langue ni son rendu, et la prochaine écriture
+    les efface."""
+    sql.execute(text("INSERT INTO users (uid, email, preferences) VALUES ('nico', 'n@x.com', "
+                     "CAST(:p AS jsonb))"),
+                {"p": '{"progression": "chiffres", "langue": "pl", "nouvelleSeance": false, "styleHistorique": "neon"}'})
+    c = auth_as(uid="nico", email="n@x.com")
+    assert c.get("/users/me", headers=_AUTH).json()["preferences"] == {"progression": "chiffres", "langue": "pl"}
+    assert c.patch("/users/me/preferences", json={"progression": "courbe"}, headers=_AUTH).json() == {
+        "progression": "courbe", "langue": "pl"}
+    assert sql.execute(text("SELECT preferences FROM users WHERE uid = 'nico'")).scalar() == {
+        "progression": "courbe", "langue": "pl"}
+    assert c.patch("/users/me/preferences", json={"nouvelleSeance": True}, headers=_AUTH).status_code == 422

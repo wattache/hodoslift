@@ -148,9 +148,9 @@ export function AthleteSpace() {
     : '';
 
   return (
-    <div data-coque="espace" className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4">
       {/* L'en-tête de l'espace : QUI on regarde, à quel TITRE, et les onglets. */}
-      <div data-coque="identite" className="overflow-hidden rounded-xl border border-border bg-card">
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         <div className="flex flex-wrap items-center gap-3 px-4 pb-0 pt-3">
           {athlete && (
             <AthleteAvatar

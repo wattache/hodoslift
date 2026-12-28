@@ -36,9 +36,6 @@ type Props = {
    *  touche à l'aveugle, ou on referme pour voir. Sur grand écran le formulaire
    *  prend la colonne de droite et ne recouvre rien. */
   compacte?: boolean;
-  /** La hauteur de `compacte`, sans le défilement : la figure vit déjà dans un
-   *  volet qui tient sous le pouce (l'écran de séance). */
-  petite?: boolean;
   /** Les zones des AUTRES douleurs pendant qu'on édite celles d'une douleur :
    *  gris sourd, sans la couleur de leur note — la figure dit qu'elles ne sont
    *  pas le sujet. Elles restent touchables : une zone peut appartenir à
@@ -61,7 +58,7 @@ type Props = {
  *  ⚠️ ET ON PEUT Y ARRIVER SANS LA VUE. Une figure cliquable seule est
  *  inutilisable au lecteur d'écran : chaque zone est un bouton nommé, atteint
  *  par la tabulation, et la liste sous la figure dit ce qui est retenu. */
-export function FigureDuCorps({ choisies, suivies = {}, onChoisir, nomChoisi, compacte, petite, eteintes = [], className }: Props) {
+export function FigureDuCorps({ choisies, suivies = {}, onChoisir, nomChoisi, compacte, eteintes = [], className }: Props) {
   const { t } = useTranslation();
   const [vue, setVue] = useState<Vue>('face');
   const [zoom, setZoom] = useState(1);
@@ -240,7 +237,7 @@ export function FigureDuCorps({ choisies, suivies = {}, onChoisir, nomChoisi, co
                           // c'est la MISE EN PAGE qui le garantit, pas un
                           // défilement qu'on déclencherait après coup : une
                           // douleur au mollet se choisit sur ce qu'on voit.
-                          compacte || petite ? 'h-[min(34vh,300px)] lg:h-[min(70vh,640px)]'
+                          compacte ? 'h-[min(34vh,300px)] lg:h-[min(70vh,640px)]'
                                    : 'h-[min(70vh,640px)]')}>
         <div className="flex h-full items-stretch justify-center gap-4">
           {(['face', 'dos'] as Vue[]).map(v => (

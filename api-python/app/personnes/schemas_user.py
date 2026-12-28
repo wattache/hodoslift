@@ -92,9 +92,6 @@ RenduProgression = Literal["courbe", "chiffres"]
 #: Les langues de l'interface (`web/src/i18n`). La seule chose que brokkr en
 #: fait : parler à l'athlète dans la sienne quand c'est lui qui écrit (le push).
 Langue = Literal["fr", "en", "pl"]
-#: Les habillages du volet d'historique de l'écran de séance en essai. Clos ici
-#: comme le rendu : le front en engendre le sien.
-StyleHistorique = Literal["neon", "editorial", "carnet", "aurore", "noir_or", "synthwave"]
 
 
 class Preferences(BaseModel):
@@ -106,11 +103,6 @@ class Preferences(BaseModel):
 
     progression: RenduProgression | None = None
     langue: Langue | None = None
-    #: Le nouvel écran de séance de l'athlète au téléphone, en essai : chacun
-    #: l'active ou revient à l'ancien depuis son profil (William, 16/12).
-    nouvelleSeance: bool | None = None
-    #: L'habillage du volet d'historique, choisi depuis le volet lui-même.
-    styleHistorique: StyleHistorique | None = None
 
 
 class PreferencesPatch(BaseModel):
@@ -120,8 +112,6 @@ class PreferencesPatch(BaseModel):
 
     progression: RenduProgression | None = None
     langue: Langue | None = None
-    nouvelleSeance: bool | None = None
-    styleHistorique: StyleHistorique | None = None
 
 
 class MoiLu(BaseModel):

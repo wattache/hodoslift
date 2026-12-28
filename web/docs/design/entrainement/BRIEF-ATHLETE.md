@@ -1,6 +1,6 @@
 # Entraînement — mode athlète (téléphone)
 
-**Fichier unique de ce chantier.** Besoin, mesures, décisions, ce qui reste ouvert. Écrit le 15/12/2026, compléments le 16/12. Codé le 16/12 en bêta : `web/src/components/seance-athlete/`, activé par athlète (préférence `nouvelleSeance`, réglage dans le profil), au téléphone, en mode Athlète, sur son propre programme.
+**Fichier unique de ce chantier.** Besoin, mesures, décisions, ce qui reste ouvert. Écrit le 15/12/2026, compléments le 16/12. Codé le 16/12 en bêta par athlète, **retiré le 28/12** à la demande de William : personne ne l'avait allumé. Le code vit dans l'historique git (`web/src/components/seance-athlete/`, de 22529d9 à b838c33).
 
 Visuels, dans ce dossier :
 
