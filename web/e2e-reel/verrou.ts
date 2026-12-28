@@ -3,7 +3,8 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
-import { BASE } from './aides';
+import { BROKKR, EMULATEUR, FRONT, estLocal } from './adresses';
+import { BASE, jeton, PROGRAMME } from './aides';
 
 /** UN SEUL HARNAIS RÉEL À LA FOIS.
  *
@@ -22,7 +23,24 @@ function vivant(pid: number): boolean {
   try { process.kill(pid, 0); return true; } catch { return false; }
 }
 
-export default function poserLeVerrou(): void {
+/** ⚠️ RIEN NE SE JOUE SANS LA PREUVE QU'ON EST CHEZ NOUS.
+ *
+ *  Trois faits, vérifiés et non supposés : les adresses sont locales ; le front
+ *  servi parle à CE brokkr-là ; et ce brokkr accepte un jeton de l'émulateur —
+ *  non signé, que la production refuse — et connaît le programme du harnais, qui
+ *  n'existe que dans le bac à sable. */
+async function exigerLeBacASable(): Promise<void> {
+  for (const adresse of [FRONT, BROKKR, `http://${EMULATEUR}`]) {
+    if (!estLocal(adresse)) throw new Error(`⛔ ${adresse} n'est pas une adresse locale : rien n'est joué.`);
+  }
+  const client = await (await fetch(`${FRONT}/src/api/client.ts`)).text();
+  const parle = /"VITE_BROKKR_URL":\s*"([^"]*)"/.exec(client)?.[1];
+  if (parle !== BROKKR) throw new Error(`⛔ le front de ${FRONT} parle à ${parle}, pas à ${BROKKR} : rien n'est joué.`);
+  const r = await fetch(`${BROKKR}/programs/${PROGRAMME}/training`, { headers: { Authorization: `Bearer ${await jeton()}` } });
+  if (!r.ok) throw new Error(`⛔ ${BROKKR} n'est pas le brokkr du bac à sable (${r.status}) : rien n'est joué.`);
+}
+
+export default async function poserLeVerrou(): Promise<void> {
   mkdirSync(join(VERROU, '..'), { recursive: true });
   if (existsSync(VERROU)) {
     const pid = Number(readFileSync(VERROU, 'utf8'));
@@ -32,6 +50,7 @@ export default function poserLeVerrou(): void {
   }
   writeFileSync(VERROU, String(process.pid));
   resemer();
+  await exigerLeBacASable();
 }
 
 /** ⚠️ LE TERRAIN DE JEU SE RESÈME À CHAQUE CAMPAGNE, pas seulement quand le

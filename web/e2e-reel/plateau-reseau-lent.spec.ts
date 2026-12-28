@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { BROKKR, COACH, jeton, seConnecter } from './aides';
+import { BROKKR, COACH, jeton, seConnecter, FRONT } from './aides';
 
 /** LE PLATEAU SUR UN RÉSEAU DE SALLE — une relecture périmée n'efface rien.
  *
@@ -14,7 +14,7 @@ import { BROKKR, COACH, jeton, seConnecter } from './aides';
  *  ⚠️ CE QUE LE DEV-MOCK NE VOIT PAS : il n'écrit ni ne relit rien. */
 
 const COMPET = 'e2e-reseau-lent';
-const ORIGINE = 'http://localhost:5200';
+const ORIGINE = FRONT;
 const attendre = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 async function appel(chemin: string, options: RequestInit = {}) {

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { BROKKR, COACH, jeton, seConnecter } from './aides';
+import { BROKKR, COACH, jeton, seConnecter, FRONT } from './aides';
 
 /** LA SAISIE SUR LA CARTE, par le vrai chemin (FRE-204, FRE-225).
  *
@@ -17,7 +17,7 @@ import { BROKKR, COACH, jeton, seConnecter } from './aides';
  *  ni compter les PATCH, ni dire que l'annonce est arrivée en base. */
 
 const COMPET = 'e2e-plateau';
-const ORIGINE = 'http://localhost:5200';
+const ORIGINE = FRONT;
 
 async function appel(chemin: string, options: RequestInit = {}) {
   return fetch(`${BROKKR}${chemin}`, {

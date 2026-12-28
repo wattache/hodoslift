@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
+import { BROKKR, EMULATEUR, FRONT, PORT_FRONT, REGLES_DE_RESOLUTION } from './e2e-reel/adresses';
+
 /** E2E qui traversent POUR DE VRAI : navigateur → eitri → brokkr → Postgres.
  *
  *  À ne pas confondre avec `playwright.config.ts`, qui fait tourner les 77 specs
@@ -18,11 +20,10 @@ import { defineConfig, devices } from '@playwright/test';
  *  JAMAIS aux 55 programmes réels : un objet créé se supprime, une donnée réelle
  *  modifiée ne se « dé-modifie » pas.
  */
-const BROKKR = process.env.E2E_BROKKR_URL ?? 'http://127.0.0.1:8082';
-const EMULATEUR = process.env.E2E_AUTH_EMULATOR ?? '127.0.0.1:9099';
-
 export default defineConfig({
   testDir: './e2e-reel',
+  // Deux bacs à sable peuvent jouer côte à côte (`E2E_BASE`) : chacun ses traces.
+  outputDir: PORT_FRONT === 6200 ? 'test-results' : `test-results-${PORT_FRONT}`,
   fullyParallel: false,          // ils partagent une base : l'ordre compte
   workers: 1,
   // Et une seule CAMPAGNE à la fois, pour la même raison (cf. `e2e-reel/verrou.ts`).
@@ -39,21 +40,24 @@ export default defineConfig({
   // ne tiennent que sur les libellés codés en dur en français — ceux qui
   // passent par i18n (« Rép. réelles ») deviennent introuvables.
   use: {
-    baseURL: 'http://localhost:5200', locale: 'fr-FR', trace: 'retain-on-failure',
-    // ⚠️ HERMÉTIQUE PAR CONSTRUCTION : le navigateur ne résout pas l'hôte de
-    // Google Identity Services. Un test qui dépendrait du vrai Google échoue
-    // tout de suite, au lieu de passer selon le réseau du jour.
-    launchOptions: { args: ['--host-resolver-rules=MAP accounts.google.com ~NOTFOUND'] },
+    baseURL: FRONT, locale: 'fr-FR', trace: 'retain-on-failure',
+    // ⚠️ HERMÉTIQUE PAR CONSTRUCTION : le navigateur ne joint que les services du
+    // harnais. Ni la production, ni le vrai Google, ni le serveur de travail.
+    launchOptions: { args: [`--host-resolver-rules=${REGLES_DE_RESOLUTION}`] },
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
     // Une config Firebase COMPLÈTE (donc pas de mode mock) mais pointée sur
     // l'émulateur : la clé n'a pas besoin d'être vraie, l'émulateur ne la lit pas.
-    command: 'npx vite --port 5200 --strictPort',
-    url: 'http://localhost:5200',
-    reuseExistingServer: !process.env.CI,
+    command: `npx vite --port ${PORT_FRONT} --strictPort`,
+    url: FRONT,
+    // ⚠️ JAMAIS UN FRONT DÉJÀ DEBOUT : celui qu'on trouverait n'est pas forcément le
+    // nôtre, et une stack de travail parle à la production.
+    reuseExistingServer: false,
     timeout: 60_000,
     env: {
+      // Son propre cache : un Vite de travail ouvert à côté réécrit le sien.
+      E2E_CACHE_VITE: `node_modules/.vite-e2e-${PORT_FRONT}`,
       VITE_FIREBASE_API_KEY: 'fake-api-key',
       VITE_FIREBASE_AUTH_DOMAIN: 'french-forge-600.firebaseapp.com',
       VITE_FIREBASE_PROJECT_ID: 'french-forge-600',

@@ -65,6 +65,8 @@ export default defineConfig(({ mode }) => {
   const version = versionDuBuild().nom;
 
   return {
+    // Le harnais réel a le sien (`playwright.reel.config.ts`) ; partout ailleurs, celui de Vite.
+    cacheDir: process.env.E2E_CACHE_VITE || 'node_modules/.vite',
     // Le SDK lit cette valeur au démarrage (cf. src/lib/observabilite.ts).
     // `define` plutôt qu'un fichier `.env` : la version se calcule au build,
     // elle n'a rien à faire dans une configuration que quelqu'un pourrait

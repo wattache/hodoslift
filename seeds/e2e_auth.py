@@ -17,7 +17,8 @@ Deux exigences par compte, toutes les deux structurantes :
     un nouveau, à l'uid aléatoire.
 
 D'où `import_users` plutôt que `create_user` : c'est le seul chemin qui pose les
-deux à la fois. Idempotent (les comptes sont recréés à chaque appel).
+deux à la fois. Idempotent : un compte déjà bon n'est pas touché, le recréer
+déconnecterait une autre campagne qui joue sur le même émulateur.
 
 Usage :
     FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 GOOGLE_CLOUD_PROJECT=french-forge-600 \\
@@ -47,6 +48,16 @@ COMPTES = [
 ]
 
 
+def _deja_bon(uid: str, email: str) -> bool:
+    """Le compte existe-t-il tel que `COMPTES` le décrit ?"""
+    try:
+        u = fa.get_user(uid)
+    except fa.UserNotFoundError:
+        return False
+    return (u.email == email and u.email_verified and not u.disabled
+            and any(p.provider_id == "google.com" and p.uid == f"{uid}-google" for p in u.provider_data))
+
+
 def main() -> int:
     if not os.environ.get("FIREBASE_AUTH_EMULATOR_HOST"):
         print("⛔ FIREBASE_AUTH_EMULATOR_HOST n'est pas posée — refus.\n"
@@ -55,7 +66,11 @@ def main() -> int:
 
     firebase_admin.initialize_app(options={
         "projectId": os.environ.get("GOOGLE_CLOUD_PROJECT", "french-forge-600")})
-    for uid, _, _ in COMPTES:
+    a_creer = [c for c in COMPTES if not _deja_bon(c[0], c[1])]
+    if not a_creer:
+        print("✅ comptes de test déjà prêts")
+        return 0
+    for uid, _, _ in a_creer:
         try:
             fa.delete_user(uid)
         except Exception:
@@ -75,12 +90,12 @@ def main() -> int:
             provider_data=[fa.UserProvider(uid=f"{uid}-google", provider_id="google.com",
                                            email=email, display_name=nom)],
         )
-        for uid, email, nom in COMPTES
+        for uid, email, nom in a_creer
     ])
     if res.failure_count:
         print(f"❌ {res.errors[0].reason}")
         return 1
-    for uid, email, _ in COMPTES:
+    for uid, email, _ in a_creer:
         print(f"✅ compte {uid} ({email}) prêt, provider google.com")
     return 0
 

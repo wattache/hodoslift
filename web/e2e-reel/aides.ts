@@ -1,9 +1,10 @@
 import { execFileSync } from 'node:child_process';
 
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
-export const BROKKR = process.env.E2E_BROKKR_URL ?? 'http://127.0.0.1:8082';
-export const EMULATEUR = process.env.E2E_AUTH_EMULATOR ?? '127.0.0.1:9099';
+import { BROKKR, EMULATEUR, FRONT } from './adresses';
+
+export { BROKKR, EMULATEUR, FRONT };
 export const PROGRAMME = 'e2e-program';
 /** La base du bac à sable où la campagne joue — `ff`, ou la copie qu'une
  *  branche à migration s'est faite (`E2E_BASE`, cf. `scripts/e2e-reel.sh`). */

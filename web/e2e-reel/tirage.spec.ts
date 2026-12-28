@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { BROKKR, COACH, jeton, seConnecter } from './aides';
+import { BROKKR, COACH, jeton, seConnecter, FRONT } from './aides';
 
 /** LE TIRAGE, par le vrai chemin : pull up OU chin up, au choix de l'athlète,
  *  sur l'emplacement « PULL UP » de la compétition. Choisi sur sa carte, il
@@ -7,7 +7,7 @@ import { BROKKR, COACH, jeton, seConnecter } from './aides';
  *  brokkr (`mouvement_reel`). */
 
 const COMPET = 'e2e-tirage';
-const ORIGINE = 'http://localhost:5200';
+const ORIGINE = FRONT;
 
 async function appel(chemin: string, options: RequestInit = {}) {
   return fetch(`${BROKKR}${chemin}`, {

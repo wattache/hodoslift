@@ -37,12 +37,15 @@ FORGE="$(cd "$(dirname "$0")/.." && pwd)"        # la racine du monorepo
 EITRI="$FORGE/web"
 BROKKR="$FORGE/api-python"
 EMULATEUR="127.0.0.1:9099"
-PORT_BROKKR=8082
+PORT_BROKKR="${E2E_PORT_BROKKR:-8082}"
+export E2E_BROKKR_URL="http://127.0.0.1:${PORT_BROKKR}"
 # ⚠️ UNE BRANCHE QUI PORTE UNE MIGRATION JOUE SUR SA COPIE (`E2E_BASE=…`), pas
 #    sur `ff` : le contrôle de schéma ci-dessous compare la base au dépôt de
 #    CELUI QUI LANCE. Une migration jouée sur `ff` avant d'être sur main arrête
 #    donc le harnais de tous les autres checkouts — `make livrer` compris.
 #    La copie : `CREATE DATABASE ff_x TEMPLATE ff`, puis `migrer --apply` dessus.
+#    Une seconde campagne joue à côté de la première avec sa copie, ses ports et
+#    son dossier : `TMPDIR=… E2E_BASE=ff_x E2E_PORT_BROKKR=8092 E2E_PORT_FRONT=6201`.
 BASE="${E2E_BASE:-ff}"
 LOGS="${TMPDIR:-/tmp}/e2e-reel"
 mkdir -p "$LOGS"
@@ -149,9 +152,14 @@ echo "· comptes et terrain de jeu semés"
 #    propose pas les notifications push, et la spec qui éprouve l'abonnement ne
 #    trouve pas son interrupteur. Aucun envoi ne part d'ici — l'endpoint des
 #    specs est un faux, le refus se journalise, la génération n'en sait rien.
+#
+# ⚠️ AUCUNE CLÉ, AUCUN VRAI SEAU. `api-python/.env` porte les noms des espaces de
+#    photos et de vidéos de PRODUCTION, et la clé du service les ouvre : une photo
+#    envoyée par une spec y partirait. Le serveur du harnais n'a donc ni l'un ni
+#    l'autre, et le stockage pointe sur un port fermé.
 REPERE="$LOGS/brokkr-e2e.demarre"
 if ecoute "$PORT_BROKKR"; then
-  if [ ! -f "$REPERE" ] || [ -n "$(find "$BROKKR/app" -type f -name '*.py' -newer "$REPERE" | head -1)" ]; then
+  if [ ! -f "$REPERE" ] || [ -n "$(find "$BROKKR/app" "$0" -type f \( -name '*.py' -o -name '*.sh' \) -newer "$REPERE" | head -1)" ]; then
     pid=$(lsof -t -iTCP:"$PORT_BROKKR" -sTCP:LISTEN 2>/dev/null || true)
     echo "· brokkr-e2e sur :$PORT_BROKKR est PÉRIMÉ (api-python/app a changé depuis son démarrage) — redémarrage (pid $pid)"
     [ -n "$pid" ] && kill $pid
@@ -167,7 +175,11 @@ if ! ecoute "$PORT_BROKKR"; then
     DATABASE_URL="postgresql://postgres:local@localhost:55433/$BASE" \
     FIREBASE_AUTH_EMULATOR_HOST="$EMULATEUR" \
     GOOGLE_CLOUD_PROJECT="french-forge-600" \
-    GOOGLE_APPLICATION_CREDENTIALS=.secrets/brokkr-sa.json \
+    GOOGLE_APPLICATION_CREDENTIALS=/inexistant/harnais-sans-cle.json \
+    STORAGE_EMULATOR_HOST=http://127.0.0.1:9 \
+    PUBLIC_MEDIA_BUCKET=harnais-sans-seau BILAN_VIDEOS_BUCKET=harnais-sans-seau \
+    ATHLETE_PHOTOS_BUCKET=harnais-sans-seau \
+    REDACTEUR_PAR_LA_CLI=false SENTRY_DSN= \
     VAPID_PRIVATE_KEY="cle-privee-du-harnais" VAPID_PUBLIC_KEY="cle-publique-du-harnais" \
     nohup uv run uvicorn app.main:app --port "$PORT_BROKKR" --reload --reload-dir app \
       >"$LOGS/brokkr-e2e.log" 2>&1 &)
@@ -178,6 +190,6 @@ for i in $(seq 1 40); do
   sleep 0.5
 done
 
-# ── 4. les specs (Playwright monte Vite lui-même, sur 5200) ──────────────────
+# ── 4. les specs (Playwright monte son propre Vite, cf. `e2e-reel/adresses.ts`) ──
 cd "$EITRI"
 exec npx playwright test --config playwright.reel.config.ts "$@"

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { BROKKR, COACH, jeton, seConnecter } from './aides';
+import { BROKKR, COACH, jeton, seConnecter, FRONT } from './aides';
 
 /** LE RIS AFFICHÉ EST CELUI DU SERVEUR — FRE-141.
  *
@@ -20,7 +20,7 @@ import { BROKKR, COACH, jeton, seConnecter } from './aides';
  */
 
 const COMPET = 'e2e-ris-ecran';
-const ORIGINE = 'http://localhost:5200';
+const ORIGINE = FRONT;
 
 async function appel(chemin: string, options: RequestInit = {}) {
   return fetch(`${BROKKR}${chemin}`, {

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { BROKKR, COACH, jeton, seConnecter } from './aides';
+import { BROKKR, COACH, jeton, seConnecter, FRONT } from './aides';
 
 /** DEUX COACHS SUR UN MÊME PLATEAU — FRE-162.
  *
@@ -18,7 +18,7 @@ import { BROKKR, COACH, jeton, seConnecter } from './aides';
  *  enverrait, sans une seconde session à orchestrer. */
 
 const COMPET = 'e2e-deux-coachs';
-const ORIGINE = 'http://localhost:5200';
+const ORIGINE = FRONT;
 
 async function appel(chemin: string, options: RequestInit = {}) {
   return fetch(`${BROKKR}${chemin}`, {
