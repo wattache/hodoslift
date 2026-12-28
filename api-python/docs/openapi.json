@@ -12467,6 +12467,47 @@
           }
         ]
       }
+    },
+    "/guichet/athletes": {
+      "get": {
+        "tags": [
+          "guichet"
+        ],
+        "summary": "Lire Les Athletes En Cours",
+        "description": "Rend, pour chaque athlète que l'appelant suit, où il en est dans son programme.",
+        "operationId": "lire_les_athletes_en_cours_guichet_athletes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AthleteEnCours"
+                  },
+                  "type": "array",
+                  "title": "Response Lire Les Athletes En Cours Guichet Athletes Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -13164,6 +13205,109 @@
           "lastName"
         ],
         "title": "AthleteDuGuichet"
+      },
+      "AthleteEnCours": {
+        "properties": {
+          "athleteId": {
+            "type": "string",
+            "title": "Athleteid"
+          },
+          "programId": {
+            "type": "string",
+            "title": "Programid"
+          },
+          "blockName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blockname",
+            "description": "Le bloc de la semaine en cours"
+          },
+          "semaine": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Semaine",
+            "description": "Rang de la semaine en cours dans son bloc, à partir de 1"
+          },
+          "semaines": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Semaines",
+            "description": "Semaines du bloc : celles prévues par la trame, ou écrites si elles sont plus nombreuses"
+          },
+          "frise": {
+            "items": {
+              "$ref": "#/components/schemas/SemaineEnFrise"
+            },
+            "type": "array",
+            "title": "Frise",
+            "description": "Les semaines proches d'aujourd'hui, dans l'ordre"
+          },
+          "derniereSeance": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Derniereseance",
+            "description": "Date de la dernière séance réalisée, ISO"
+          },
+          "seancesFaites": {
+            "type": "integer",
+            "title": "Seancesfaites",
+            "description": "Séances réalisées sur les 30 derniers jours"
+          },
+          "seancesPrevues": {
+            "type": "integer",
+            "title": "Seancesprevues",
+            "description": "Séances prévues sur les 30 derniers jours"
+          },
+          "suivante": {
+            "type": "string",
+            "enum": [
+              "prete",
+              "masquee",
+              "a_ecrire"
+            ],
+            "title": "Suivante"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "athleteId",
+          "programId",
+          "blockName",
+          "semaine",
+          "semaines",
+          "frise",
+          "derniereSeance",
+          "seancesFaites",
+          "seancesPrevues",
+          "suivante"
+        ],
+        "title": "AthleteEnCours",
+        "description": "Où en est un athlète : de quoi tenir une ligne de la liste du coach.\n\n`suivante` parle de la semaine qui suit la semaine EN COURS (la dernière\ncommencée) : `prete` si l'athlète la voit, `masquee` si elle est écrite mais\ncachée, `a_ecrire` si rien ne suit."
       },
       "AthleteInscriptible": {
         "properties": {
@@ -23957,6 +24101,31 @@
         ],
         "title": "SemaineDeSuivi",
         "description": "Une semaine POUR LE MOUVEMENT choisi : charge max, tonnage, RPE, échecs."
+      },
+      "SemaineEnFrise": {
+        "properties": {
+          "debut": {
+            "type": "string",
+            "title": "Debut"
+          },
+          "fin": {
+            "type": "string",
+            "title": "Fin"
+          },
+          "masquee": {
+            "type": "boolean",
+            "title": "Masquee"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "debut",
+          "fin",
+          "masquee"
+        ],
+        "title": "SemaineEnFrise",
+        "description": "Une semaine écrite, à placer sur une frise de dates."
       },
       "SemaineLue": {
         "properties": {

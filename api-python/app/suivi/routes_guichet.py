@@ -19,7 +19,7 @@ from app.socle.db import get_session
 from app.socle.erreurs import erreurs
 from app.entrainement.records import TRACE_ARBRE
 from app.entrainement.relecture import A_RELIRE_SQL, MISE_EN_SERVICE
-from app.suivi.schemas_guichet import Guichet
+from app.suivi.schemas_guichet import AthleteEnCours, Guichet
 
 router = APIRouter(prefix="/guichet", tags=["guichet"])
 
@@ -279,3 +279,75 @@ def lire_le_guichet(claims: dict = Depends(verify_token)) -> dict:
     return {"dossiers": dossiers,
             "comptes": {"douleur": len(douleurs), "seance": len(seances), "semaine": len(semaines),
                         "athletes": athletes}}
+
+
+# LA LISTE DES ATHLÈTES — une ligne par athlète staffé qui a un programme, en UNE
+# requête quel que soit leur nombre.
+#
+# La semaine EN COURS est la dernière commencée : entre deux blocs, elle reste
+# celle qu'on vient de finir. Les semaines sans date ne se placent pas dans le
+# temps et sortent d'elles-mêmes ; celles du kiné seul n'ont pas de séance.
+_EN_COURS_SQL = text(f"""
+    WITH semaines AS (
+        SELECT p.id AS program_id, a.legacy_id, w.id, w.start_date, w.end_date, w.hidden,
+               coalesce(b.name, '') AS block_name,
+               row_number() OVER (PARTITION BY b.id ORDER BY w.number) AS rang,
+               greatest(count(*) OVER (PARTITION BY b.id), b.semaines_prevues) AS total,
+               row_number() OVER (PARTITION BY p.id ORDER BY (w.start_date <= current_date) DESC,
+                                  w.start_date DESC) AS recence
+          FROM programs p
+          JOIN athletes a ON a.id = p.athlete_id
+          JOIN training_macros m ON m.program_id = p.id
+          JOIN training_blocks b ON b.macro_id = m.id
+          JOIN training_weeks  w ON w.block_id = b.id
+         WHERE {_STAFF} AND a.archive_le IS NULL AND w.start_date IS NOT NULL
+           AND EXISTS (SELECT 1 FROM training_sessions s WHERE s.week_id = w.id)
+    ),
+    seances AS (
+        SELECT w.program_id, coalesce(s.session_date, w.start_date) AS jour,
+               EXISTS (SELECT 1 FROM training_exercises x
+                        WHERE x.session_id = s.id AND {TRACE_ARBRE}) AS faite
+          FROM semaines w
+          JOIN training_sessions s ON s.week_id = w.id
+    )
+    SELECT a.legacy_id, p.id AS program_id,
+           courante.block_name, courante.rang, courante.total,
+           (SELECT json_agg(json_build_object('debut', f.start_date,
+                                              'fin', coalesce(f.end_date, f.start_date + 6),
+                                              'masquee', f.hidden) ORDER BY f.start_date)
+              FROM semaines f
+             WHERE f.program_id = p.id
+               AND f.start_date BETWEEN current_date - 28 AND current_date + 84) AS frise,
+           (SELECT max(s.jour) FROM seances s
+             WHERE s.program_id = p.id AND s.faite) AS derniere,
+           (SELECT count(*) FROM seances s
+             WHERE s.program_id = p.id AND s.faite
+               AND s.jour BETWEEN current_date - 30 AND current_date) AS faites,
+           (SELECT count(*) FROM seances s
+             WHERE s.program_id = p.id
+               AND s.jour BETWEEN current_date - 30 AND current_date) AS prevues,
+           (SELECT CASE WHEN bool_or(NOT f.hidden) THEN 'prete' ELSE 'masquee' END
+              FROM semaines f
+             WHERE f.program_id = p.id AND f.start_date > courante.start_date
+            HAVING count(*) > 0) AS suivante
+      FROM programs p
+      JOIN athletes a ON a.id = p.athlete_id
+      LEFT JOIN semaines courante ON courante.program_id = p.id AND courante.recence = 1
+     WHERE {_STAFF} AND a.archive_le IS NULL
+     ORDER BY a.first_name, a.last_name, p.id
+""")
+
+
+@router.get("/athletes", response_model=list[AthleteEnCours], responses=erreurs(401))
+def lire_les_athletes_en_cours(claims: dict = Depends(verify_token)) -> list[dict]:
+    """Rend, pour chaque athlète que l'appelant suit, où il en est dans son programme."""
+    with get_session() as conn:
+        lignes = conn.execute(_EN_COURS_SQL, {"uid": claims["uid"]}).mappings().all()
+    return [{
+        "athleteId": r["legacy_id"], "programId": r["program_id"],
+        "blockName": r["block_name"], "semaine": r["rang"], "semaines": r["total"],
+        "frise": r["frise"] or [],
+        "derniereSeance": r["derniere"].isoformat() if r["derniere"] else None,
+        "seancesFaites": r["faites"], "seancesPrevues": r["prevues"],
+        "suivante": r["suivante"] or "a_ecrire",
+    } for r in lignes]

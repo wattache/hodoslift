@@ -487,3 +487,42 @@ def test_le_nombre_de_requetes_ne_depend_pas_du_nombre_d_athletes(monde):
     finally:
         event.remove(monde, "before_cursor_execute", _noter)
     assert avec_un == avec_quatre == 4, (avec_un, avec_quatre)
+
+
+# ── La liste des athlètes ──
+
+def _en_cours(uid: str) -> list[dict]:
+    r = _client(uid).get("/guichet/athletes", headers=_AUTH)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_la_liste_dit_la_semaine_en_cours_et_ce_qui_la_suit(monde):
+    """La semaine suivante est à écrire, puis masquée, puis prête : trois faits de la base."""
+    ids = monde.execute(text("SELECT id FROM training_weeks ORDER BY number, id")).scalars().all()
+    monde.execute(text("UPDATE training_weeks SET start_date = NULL, end_date = NULL"))
+    monde.execute(text("UPDATE training_weeks SET start_date = current_date - 2, end_date = current_date + 4, "
+                       "hidden = false WHERE id = :i"), {"i": ids[0]})
+    ligne, = _en_cours("coach-1")
+    assert ligne["athleteId"] == LEGACY
+    assert ligne["suivante"] == "a_ecrire"
+    assert len(ligne["frise"]) == 1
+
+    suivante = monde.execute(text(
+        "INSERT INTO training_weeks (block_id, legacy_id, number, start_date, end_date, hidden) "
+        "SELECT block_id, 'sem-90', 90, current_date + 5, current_date + 11, true FROM training_weeks WHERE id = :i "
+        "RETURNING id"), {"i": ids[0]}).scalar_one()
+    monde.execute(text(
+        "INSERT INTO training_sessions (week_id, legacy_id, position, name) VALUES (:w, 'lundi-90', 0, 'Lundi')"),
+        {"w": suivante})
+    assert _en_cours("coach-1")[0]["suivante"] == "masquee"
+
+    monde.execute(text("UPDATE training_weeks SET hidden = false WHERE id = :w"), {"w": suivante})
+    ligne = _en_cours("coach-1")[0]
+    assert ligne["suivante"] == "prete"
+    assert ligne["semaine"] == 1
+
+
+def test_la_liste_ne_montre_que_les_athletes_suivis(monde):
+    assert [x["athleteId"] for x in _en_cours("kine-1")] == [LEGACY]
+    assert _en_cours("autre-coach") == []

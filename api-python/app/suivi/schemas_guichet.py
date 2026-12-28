@@ -128,3 +128,35 @@ class Guichet(BaseModel):
 
     dossiers: list[Dossier]
     comptes: ComptesDuGuichet
+
+
+class SemaineEnFrise(BaseModel):
+    """Une semaine écrite, à placer sur une frise de dates."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    debut: str
+    fin: str
+    masquee: bool
+
+
+class AthleteEnCours(BaseModel):
+    """Où en est un athlète : de quoi tenir une ligne de la liste du coach.
+
+    `suivante` parle de la semaine qui suit la semaine EN COURS (la dernière
+    commencée) : `prete` si l'athlète la voit, `masquee` si elle est écrite mais
+    cachée, `a_ecrire` si rien ne suit.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    athleteId: str
+    programId: str
+    blockName: str | None = Field(description="Le bloc de la semaine en cours")
+    semaine: int | None = Field(description="Rang de la semaine en cours dans son bloc, à partir de 1")
+    semaines: int | None = Field(description="Semaines du bloc : celles prévues par la trame, ou écrites si elles sont plus nombreuses")
+    frise: list[SemaineEnFrise] = Field(description="Les semaines proches d'aujourd'hui, dans l'ordre")
+    derniereSeance: str | None = Field(description="Date de la dernière séance réalisée, ISO")
+    seancesFaites: int = Field(description="Séances réalisées sur les 30 derniers jours")
+    seancesPrevues: int = Field(description="Séances prévues sur les 30 derniers jours")
+    suivante: Literal["prete", "masquee", "a_ecrire"]

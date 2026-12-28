@@ -3099,6 +3099,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/guichet/athletes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lire Les Athletes En Cours
+         * @description Rend, pour chaque athlète que l'appelant suit, où il en est dans son programme.
+         */
+        get: operations["lire_les_athletes_en_cours_guichet_athletes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3367,6 +3387,60 @@ export interface components {
              * @description Par où le front navigue
              */
             programId?: string | null;
+        };
+        /**
+         * AthleteEnCours
+         * @description Où en est un athlète : de quoi tenir une ligne de la liste du coach.
+         *
+         *     `suivante` parle de la semaine qui suit la semaine EN COURS (la dernière
+         *     commencée) : `prete` si l'athlète la voit, `masquee` si elle est écrite mais
+         *     cachée, `a_ecrire` si rien ne suit.
+         */
+        AthleteEnCours: {
+            /** Athleteid */
+            athleteId: string;
+            /** Programid */
+            programId: string;
+            /**
+             * Blockname
+             * @description Le bloc de la semaine en cours
+             */
+            blockName: string | null;
+            /**
+             * Semaine
+             * @description Rang de la semaine en cours dans son bloc, à partir de 1
+             */
+            semaine: number | null;
+            /**
+             * Semaines
+             * @description Semaines du bloc : celles prévues par la trame, ou écrites si elles sont plus nombreuses
+             */
+            semaines: number | null;
+            /**
+             * Frise
+             * @description Les semaines proches d'aujourd'hui, dans l'ordre
+             */
+            frise: components["schemas"]["SemaineEnFrise"][];
+            /**
+             * Derniereseance
+             * @description Date de la dernière séance réalisée, ISO
+             */
+            derniereSeance: string | null;
+            /**
+             * Seancesfaites
+             * @description Séances réalisées sur les 30 derniers jours
+             */
+            seancesFaites: number;
+            /**
+             * Seancesprevues
+             * @description Séances prévues sur les 30 derniers jours
+             */
+            seancesPrevues: number;
+            /**
+             * Suivante
+             * @enum {string}
+             */
+            suivante: "prete" | "masquee" | "a_ecrire";
         };
         /**
          * AthleteInscriptible
@@ -6986,6 +7060,18 @@ export interface components {
             intensite: number | null;
             /** E1Raison */
             e1Raison: ("variantes" | "sans_rpe" | "reps" | "sans_pesee" | "sans_charge") | null;
+        };
+        /**
+         * SemaineEnFrise
+         * @description Une semaine écrite, à placer sur une frise de dates.
+         */
+        SemaineEnFrise: {
+            /** Debut */
+            debut: string;
+            /** Fin */
+            fin: string;
+            /** Masquee */
+            masquee: boolean;
         };
         /** SemaineLue */
         SemaineLue: {
@@ -16262,6 +16348,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Guichet"];
+                };
+            };
+            /** @description Jeton absent, expiré ou invalide. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+        };
+    };
+    lire_les_athletes_en_cours_guichet_athletes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AthleteEnCours"][];
                 };
             };
             /** @description Jeton absent, expiré ou invalide. */
