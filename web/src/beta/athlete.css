@@ -1,0 +1,12 @@
+/* La séance côté athlète. */
+.hl .ex.emo { grid-template-columns:44px 1fr auto }
+.hl .sl { padding:6px 18px 0; font-size:13.5px; font-weight:600; color:var(--gc) }
+.hl .sl+.ex { border-top:0 }
+.hl .liste header .aj { color:var(--goldt) }
+/* Une souris va avec un vrai clavier : rien à ouvrir. */
+@media (hover:hover) and (pointer:fine) { .hl .clav .lettres { display:none } }
+/* La date affichée EST le bouton : le champ natif la couvre, invisible. */
+.hl .nj .jchoix { position:relative; display:flex; align-items:center; justify-content:center; gap:4px; min-height:44px; margin:0; padding:0 10px; border-radius:12px; color:inherit; font-size:inherit; cursor:pointer }
+.hl .nj .jchoix:hover, .hl .nj .jchoix:focus-within { background:var(--line2) }
+.hl .nj .jchoix svg { width:15px; height:15px; color:var(--ter) }
+.hl .nj .jchoix input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer }

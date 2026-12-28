@@ -21,7 +21,8 @@ import pl from './locales/pl.json';
  */
 
 const RACINE = join(import.meta.dirname, '..');
-const EXCLUS = ['/i18n/locales/', '/api/brokkr.gen.ts'];
+// La bêta s'écrit en français seulement : ses textes ne passent pas par t().
+const EXCLUS = ['/i18n/locales/', '/api/brokkr.gen.ts', '/src/beta/'];
 
 function sources(dossier: string, vus: string[] = []): string[] {
   for (const nom of readdirSync(dossier)) {

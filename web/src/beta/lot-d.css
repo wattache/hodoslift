@@ -1,0 +1,110 @@
+/* Bibliothèque, compétitions, fiche, documentation, page publique, admin. */
+.hl .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
+.hl .fil.bleu { color:var(--blue) }
+.hl .t td>.tag { margin-left:8px }
+.hl .t-lib td:nth-child(2) .fil { margin-left:-10px; text-align:left }
+.hl .t-lib td:nth-child(4) .fil { margin-left:-10px }
+.hl .t-lib td:nth-child(4) .fil+.fil { margin-left:0 }
+.hl .duo-b { display:inline-flex; gap:6px }
+.hl .ma.ma-0 { margin:0 }
+.hl .disq { min-width:64px }
+.hl .card.serre { padding-top:8px; padding-bottom:8px }
+.hl .g1 { flex:1; min-width:0 }
+.hl .fl-g { grid-template-columns:repeat(auto-fit,minmax(240px,1fr)) }
+.hl .fl-p { grid-template-columns:repeat(auto-fit,minmax(130px,1fr)) }
+.hl .fl.une-col { grid-template-columns:minmax(0,1fr) }
+.hl .fl.une-col textarea.in { height:auto; padding:11px 14px; resize:vertical }
+.hl .lu dt { font-size:13.5px; color:var(--mut); font-weight:500 }
+.hl .lu dd { margin:4px 0 0; font-weight:600; overflow-wrap:anywhere }
+
+/* Dans une fenêtre, une liste prend la taille d'un champ. */
+.hl .fen select.in { height:46px; margin-top:6px; color:var(--fg) }
+.hl .fen .fen-bl { margin-top:16px }
+.hl .fen .dx { gap:0 12px; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)) }
+.hl .fen.fen-g { width:min(620px,94vw) }
+.hl .gr-tete { display:flex; align-items:end; gap:8px; flex-wrap:wrap }
+.hl .gr-tete label { flex:1 1 220px }
+
+/* Documentation */
+.hl .dc .card p { margin:16px 0 8px }
+.hl .dc .card p.une { margin-top:0; color:var(--fg); font-size:17px }
+.hl .dc .cas>span { flex:1 1 260px }
+.hl .dc .card .cas .piege { flex-basis:100%; margin:0; padding-left:14px; box-shadow:inset 2px 0 0 var(--red) }
+
+/* Page publique */
+.hl .aper h2 { font-size:34px; margin-top:16px; letter-spacing:-.04em }
+.hl .aper img.ph { object-fit:contain }
+.hl .aper .acc { font-weight:600 }
+.hl .aper .bio { margin:14px 0; max-width:60ch; white-space:pre-line }
+.hl .aper .stt { margin:18px 0 10px }
+
+/* Admin et feuilles : une liste, une fiche */
+.hl .card.tab.gens { max-height:min(720px,calc(100dvh - 210px)); overflow:auto; scrollbar-width:thin }
+.hl .gens small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.hl .gens h4 { padding:14px 18px 6px; font-size:13.5px; font-weight:500; color:var(--mut) }
+.hl .av.gd { width:52px; height:52px; font-size:18px }
+.hl .sw i.fige { opacity:.5 }
+.hl .bloc { margin-top:16px; padding-top:16px; border-top:1px solid var(--line) }
+.hl .bloc h4 { margin-bottom:8px }
+.hl .bloc>p { margin-top:12px }
+.hl .fl.var { grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:0 34px }
+
+/* Compétition */
+.hl .pg>h1 .lg { margin-left:-4px }
+.hl .card.defx { overflow-x:auto }
+.hl .defx .t .n { white-space:nowrap }
+.hl .t-ess .deb td { border-top:1px solid var(--line2) }
+.hl .t-ess tr:not(.deb) td { border-top:0 }
+.hl .t-ess td { height:44px; padding-top:3px; padding-bottom:3px; white-space:nowrap }
+.hl .t-ess td>.tag { margin:0 8px 0 0 }
+.hl .t-ordre .ici { font-weight:600 }
+.hl .t-ordre td.ici.mut { color:var(--fg) }
+.hl .barre { background:var(--sel) }
+.hl .barre h2 { font-size:30px; margin-top:2px }
+.hl .barre .charge { margin:10px 0 14px }
+.hl .barre .charge b { font-size:76px; line-height:1; font-weight:500; letter-spacing:-.05em }
+.hl .barre .charge .un { font-size:19px }
+.hl .barre .charge small { display:block; color:var(--mut) }
+.hl .annonce { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin:8px 0 14px }
+.hl .annonce .b { padding:6px 0; min-height:54px }
+.hl .annonce small { display:block; font-size:12.5px; font-weight:500; color:var(--mut) }
+.hl .verdict .b { min-height:56px; font-size:17px }
+.hl .verdict .non { color:var(--red) }
+.hl .verdict .non[aria-pressed=true] { background:var(--reds); border-color:var(--red) }
+.hl .barre .lab, .hl .barre .sw { margin-top:12px }
+
+@container cadre (max-width:900px) {
+  .hl .duo { grid-template-columns:minmax(0,1fr) }
+  .hl .card.tab.gens { max-height:none }
+  /* Les athlètes d'une feuille défilent au-dessus d'elle, sans la repousser hors de l'écran. */
+  .hl .card.tab.gens.gens-c { max-height:244px }
+}
+@container cadre (max-width:760px) {
+  /* Une ligne de table devient une carte : le nom, puis ce qu'elle porte. */
+  .hl :is(.t-lib,.t-comp) thead { display:none }
+  .hl :is(.t-lib,.t-comp) tbody { display:block }
+  .hl :is(.t-lib,.t-comp) tr { display:flex; flex-wrap:wrap; align-items:center; gap:0 14px; padding:8px 16px; border-top:1px solid var(--line) }
+  .hl :is(.t-lib,.t-comp) tr:first-child { border-top:0 }
+  .hl :is(.t-lib,.t-comp) td:nth-child(n) { border:0; height:auto; padding:0; min-width:0 }
+  .hl :is(.t-lib,.t-comp) td:empty { display:none }
+  .hl .t-lib td:nth-child(1) { flex:1 1 calc(100% - 60px); min-height:44px; display:flex; align-items:center }
+  .hl .t-lib td:nth-child(5) { order:1 }
+  .hl .t-lib td:nth-child(2) { order:2; flex:1 0 100% }
+  .hl .t-lib td:nth-child(3) { order:3; padding:4px 0 }
+  .hl .t-lib td:nth-child(4) { order:4; flex:1 1 0; min-width:150px }
+  .hl .t-comp td:nth-child(1) { flex:1 1 55% }
+  .hl .t-comp td:nth-child(5) { order:1 }
+  .hl .t-comp td:is(:nth-child(2),:nth-child(3),:nth-child(4)) { order:2; color:var(--mut); font-size:14.5px }
+  .hl .t-comp td:nth-child(6) { order:3; margin-left:auto }
+  .hl .pg>h1 .lg { display:none }
+  .hl .t-class .mv { display:none }
+  /* La feuille tient dans l'écran : le verdict passe sous sa charge. */
+  .hl .t-ess :is(td,th):nth-child(n) { padding-left:3px; padding-right:3px; font-size:13.5px }
+  .hl .t-ess :is(td,th):first-child { padding-left:14px }
+  .hl .t-ess :is(td,th):last-child { padding-right:10px }
+  .hl .t-ess .in.p { width:52px; padding:0 6px }
+  .hl .t-ess td>.tag { display:table; margin:2px 0 0 auto; padding:1px 6px; font-size:12px }
+  .hl .barre .charge b { font-size:64px }
+}
+.hl .t-comp .chv { display:inline-block; vertical-align:middle; margin-left:4px }
+.hl .t-comp .i { vertical-align:middle }

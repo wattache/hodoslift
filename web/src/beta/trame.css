@@ -1,0 +1,58 @@
+/* La trame : ses tables débordent en largeur, le nom de l'exercice reste en vue. */
+.hl .tr-s { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:14px 20px }
+.hl .tr-s>div { flex:1 1 320px }
+.hl .tr-s ul { margin:6px 0 0; padding:0; list-style:none; color:var(--mut); display:grid; gap:2px }
+.hl .tr-r { display:grid; gap:14px 18px; align-items:end; grid-template-columns:repeat(3,minmax(150px,1fr)) 2.4fr }
+.hl .tr-r label { font-size:13.5px; color:var(--mut); display:grid; gap:6px; font-weight:500 }
+.hl .tr-r label .in { color:var(--fg); font-size:15.5px }
+.hl .tr-t .c { width:64px; margin-left:auto }
+.hl .tr-t .c.kg { width:78px }
+.hl .tr-t .c.kg input { padding-left:18px }
+.hl .tr-t .c .u.on { min-width:26px; text-align:left; padding:0 4px 0 0; color:var(--ter) }
+.hl .tr-t .c select.u { width:auto; height:auto; flex:none; text-align:left; text-align-last:left; cursor:pointer }
+.hl .tr-t .c select.u:hover, .hl .tr-t .c button.u:hover { color:var(--fg) }
+.hl .tr-t .c.vise { background:var(--golds); box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--gold) 45%,transparent) }
+.hl .tr-t .c.vise input { color:var(--fg); font-weight:600 }
+.hl .tr-t td .pt { font-weight:400 }
+.hl .tr-t .nomb { min-height:0; padding:4px 0 }
+.hl .tr-t .jr .mut { font-weight:400; margin-left:8px }
+.hl .tr-t .jr.off td { color:var(--ter); background:none; font-weight:500 }
+.hl .tr-t .tr-g td { height:auto; padding:4px 10px 0 6px; background:var(--bluebg); box-shadow:inset 3px 0 0 var(--blue); --gc:var(--blue) }
+.hl .tr-t .bi td { border-top-color:transparent }
+.hl .tr-t .tr-g .gh .c { margin:0; width:46px }
+.hl .tr-t .tr-g .gh .c.l { width:62px }
+.hl .tr-t .tr-g .gh select { field-sizing:content }
+.hl .tr-d td { background:var(--inset); padding:16px 20px 18px!important; box-shadow:inset 3px 0 0 var(--gold) }
+.hl .t.tr-t tr.tr-d:hover { background:none }
+.hl .cyc th .fil { margin:0 auto; padding:0 6px }
+.hl .cyc .rep td { opacity:.62 }
+.hl .cyc .rep:hover td { opacity:1 }
+.hl .cyc td:first-child .ter { margin-left:8px }
+.hl .tr-p .co4 { min-height:0 }
+.hl .quand { display:inline-flex; align-items:center; gap:8px; white-space:nowrap }
+.hl .sems { display:inline-flex; align-items:center; gap:10px; min-height:36px; padding:0 10px 0 12px; border-radius:11px; white-space:nowrap; background:var(--inset); box-shadow:inset 0 0 0 1px var(--line2); color:var(--mut) }
+.hl .sems:hover { color:var(--fg) }
+.hl .sems .reg { color:var(--goldt); font-weight:600 }
+.hl .sems svg { width:14px; color:var(--ter) }
+.hl .duree { display:inline-flex; align-items:center; gap:10px; margin-left:auto; color:var(--mut); font-size:14px }
+.hl .duree .pasn { width:200px }
+.hl .card>.chapo { padding:0 20px 12px; margin:0 }
+@container cadre (max-width:1180px) { .hl .tr-r { grid-template-columns:repeat(3,1fr) } .hl .tr-r .sw { grid-column:1/-1 } }
+@container cadre (max-width:760px) {
+  .hl .tr-r { grid-template-columns:1fr 1fr }
+  .hl .tr-r .pl2 { grid-column:1/-1 }
+  .hl .tr-t tr:not(.jr,.tr-g,.tr-d) td:first-child, .hl .tr-t th:first-child, .hl .cyc td:first-child, .hl .cyc th:first-child { position:sticky; left:0; z-index:3; max-width:46vw }
+  .hl .tr-t tr:not(.jr,.tr-g,.tr-d,.bi) td:first-child, .hl .cyc td:first-child { background:var(--card) }
+  .hl .tr-t tr.bi td:first-child { background:linear-gradient(var(--bluebg),var(--bluebg)),var(--card) }
+  .hl .tr-t tr.on:not(.jr) td:first-child { background:linear-gradient(var(--sel),var(--sel)),var(--card) }
+  .hl .tr-t .jr td, .hl .tr-t .tr-g td { padding-left:16px }
+  .hl .tr-t .jr td:first-child>*, .hl .tr-t .tr-g .gh, .hl .tr-d td>div { position:sticky; left:16px }
+  .hl .tr-t .tr-g .gh, .hl .tr-d td>div { max-width:calc(100cqw - 66px); flex-wrap:wrap }
+}
+/* La fenêtre des semaines : au téléphone, le réglage passe sous la semaine et sa charge. */
+@media (max-width:640px) {
+  [data-progression-du-principe] [data-semaine] { grid-template-columns:20px minmax(0,1fr) auto }
+  [data-progression-du-principe] [data-semaine]>:first-child { grid-row:1/3 }
+  [data-progression-du-principe] [data-semaine]>:nth-child(3) { grid-column:2/-1; grid-row:2; padding-top:0 }
+  [data-progression-du-principe] [data-semaine]>:nth-child(4) { grid-column:3; grid-row:1 }
+}

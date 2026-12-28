@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Eye, Pencil } from "lucide-react";
 import type { OneRepMax } from "@/api/types";
-import { MOVEMENT_LABELS, MOVEMENT_SHORT, MOVEMENT_TO_ORM, PLACE_DISPUTEE,
-         PRINCIPAL_MOVEMENTS, SOCLE_SBD, SOCLE_STREET,
+import { MOVEMENT_LABELS, MOVEMENT_SHORT, MOVEMENT_TO_ORM, PRINCIPAL_MOVEMENTS,
          type PrincipalMovement } from "@/lib/constants";
+import { cleDeSelection, PCTS, round05, selectionValide, totauxNommes, TOUS } from "@/lib/totaux-de-force";
 import { useLocalStorageState } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
@@ -37,26 +37,6 @@ function OneRMCell({ value, label, onCommit }: { value: number; label: string; o
   );
 }
 
-const PCTS = [100, 95, 90, 85, 80, 75, 70, 65, 60, 55];
-
-// ⚠️ DES CONSTANTES DE MODULE, PAS DES LITTÉRAUX EN LIGNE. `useLocalStorageState`
-// relit le stockage quand `key`, `initial` ou `validate` changent : un tableau ou
-// une fonction recréés à chaque rendu relanceraient l'effet en boucle.
-const TOUS: PrincipalMovement[] = [...PRINCIPAL_MOVEMENTS];
-
-/** ⚠️ REJETTE UNE SÉLECTION PÉRIMÉE, et il y a deux façons de l'être : un
- *  mouvement qui n'existe plus (la liste des principaux a bougé), ou une
- *  sélection VIDE — que l'interface interdit déjà, mais qu'un stockage bricolé à
- *  la main pourrait porter. Un total à zéro n'est pas une préférence. */
-function selectionValide(v: unknown): v is PrincipalMovement[] {
-  return Array.isArray(v) && v.length > 0
-    && v.every(m => (PRINCIPAL_MOVEMENTS as readonly string[]).includes(m));
-}
-
-function round05(n: number) {
-  return Math.round(n * 2) / 2;
-}
-
 export function RmPercentageTable({ oneRM, saisi = oneRM, onUpdateOneRM, athleteId }: Props) {
   const { t } = useTranslation();
   const [editMode, setEditMode] = useState(false);
@@ -84,7 +64,7 @@ export function RmPercentageTable({ oneRM, saisi = oneRM, onUpdateOneRM, athlete
   // rend `{}`. La sélection serait relue vide à chaque fois, donc perdue — en
   // silence, puisque le repli est « tout sélectionné » et qu'il a l'air normal.
   const [retenus, setRetenus] = useLocalStorageState<PrincipalMovement[]>(
-    `eitri-rm-selection:${athleteId ?? "none"}`, TOUS, selectionValide,
+    cleDeSelection(athleteId), TOUS, selectionValide,
   );
   const selected = useMemo(() => new Set(retenus), [retenus]);
   const toggle = (m: PrincipalMovement) => {
@@ -98,58 +78,8 @@ export function RmPercentageTable({ oneRM, saisi = oneRM, onUpdateOneRM, athlete
   };
   const total = Array.from(selected).reduce((t, m) => t + (oneRM[MOVEMENT_TO_ORM[m]] ?? 0), 0);
 
-  /** LES TOTAUX NOMMÉS (FRE-147) — deux de street, un de SBD.
-   *
-   *  ⚠️ ILS NE SONT PAS UNE SÉLECTION, et c'est ce qui les distingue du total
-   *  libre juste en dessous. Le total libre répond à « qu'est-ce que je veux
-   *  compter pour CET athlète » ; ceux-ci répondent à « que vaut son total de
-   *  street », question dont la réponse ne se règle pas par des bascules.
-   *
-   *  ⚠️ UN 1RM MANQUANT NE VAUT PAS ZÉRO. Le chin up n'est renseigné que sur 11
-   *  athlètes sur 70, et le bench et le deadlift sur AUCUN — ils viennent
-   *  d'apparaître. Afficher `MU + DIPS + SQUAT + 0` donnerait un nombre qui se
-   *  lit comme un total et n'en est pas un. On dit ce qui manque.
-   *
-   *  ⚠️ LES PLACES SONT PASSÉES, PAS DÉDUITES. Cette fonction recevait le seul
-   *  mouvement disputé et complétait avec « tous les autres » : ajouter le bench
-   *  et le deadlift aux mouvements principaux les aurait glissés dans le total
-   *  de street sans un mot. */
-  const totalDe = (places: readonly PrincipalMovement[]) => ({
-    valeur: places.reduce((t, m) => t + (oneRM[MOVEMENT_TO_ORM[m]] ?? 0), 0),
-    manquants: places.filter(m => !(oneRM[MOVEMENT_TO_ORM[m]] ?? 0)),
-  });
-
-  const totauxStreet = PLACE_DISPUTEE.map((dispute) => ({
-    cle: dispute as string,
-    libelle: t(dispute === "PULL UP" ? "charts.streetAvecPullUp" : "charts.streetAvecChinUp"),
-    ...totalDe([...SOCLE_STREET, dispute]),
-  }));
-  /** ⚠️ LE PLUS GRAND FAIT FOI, ET SEULEMENT S'IL EST COMPLET. C'est la règle du
-   *  barème (`max(PU, CU)`), mais un total amputé ne peut pas gagner : il serait
-   *  déclaré officiel en étant faux.
-   *
-   *  ⚠️ ET SEULEMENT ENTRE LES DEUX TOTAUX DE STREET. Le SBD n'est pas un
-   *  concurrent : c'est une autre question, pas une autre réponse à la même.
-   *  Les mettre en compétition désignerait « officiel » le plus gros des deux
-   *  disciplines, ce qui ne veut rien dire. */
-  const officiel = totauxStreet
-    .filter(t => t.manquants.length === 0)
-    .reduce<typeof totauxStreet[number] | null>((a, b) => (a && a.valeur >= b.valeur ? a : b), null);
-
-  const cartes = [
-    ...totauxStreet,
-    { cle: "SBD", libelle: t("charts.totalSbd"), ...totalDe(SOCLE_SBD) },
-  ];
-
-  /** Ce que chaque total ADDITIONNE, dérivé des mêmes constantes que la somme :
-   *  recopier la liste à la main la ferait mentir au premier changement de
-   *  socle — c'est exactement ce que `PLACE_DISPUTEE` avait déjà évité. */
-  const abrege = (places: readonly PrincipalMovement[]) =>
-    places.map(m => MOVEMENT_SHORT[m]).join(' + ');
-  const composition: Record<string, string> = {
-    ...Object.fromEntries(PLACE_DISPUTEE.map(d => [d as string, abrege([...SOCLE_STREET, d])])),
-    SBD: abrege(SOCLE_SBD),
-  };
+  const cartes = totauxNommes(oneRM).map(c => ({ ...c,
+    libelle: t(c.cle === "SBD" ? "charts.totalSbd" : c.cle === "PULL UP" ? "charts.streetAvecPullUp" : "charts.streetAvecChinUp") }));
 
   return (
     <section className="overflow-hidden rounded-xl border border-border/80 bg-card shadow-[0_16px_42px_rgba(0,0,0,0.16)]">
@@ -276,9 +206,8 @@ export function RmPercentageTable({ oneRM, saisi = oneRM, onUpdateOneRM, athlete
               lequel est une LECTURE du produit et lequel est un outil du coach :
               le premier ne se règle pas, le second si. */}
           <div className="flex w-full flex-col gap-2">
-            {cartes.map(({ cle, libelle, valeur, manquants }) => {
+            {cartes.map(({ cle, libelle, valeur, manquants, places, officiel: faitFoi }) => {
               const complet = manquants.length === 0;
-              const faitFoi = officiel?.cle === cle;
               return (
                 <div
                   key={cle}
@@ -309,7 +238,7 @@ export function RmPercentageTable({ oneRM, saisi = oneRM, onUpdateOneRM, athlete
                           les trois autres places — ni pourquoi le SBD n'a rien à
                           voir avec eux. */}
                       <p className="font-mono text-[11px] text-muted-foreground">
-                        {composition[cle]}
+                        {places.map(m => MOVEMENT_SHORT[m]).join(' + ')}
                       </p>
                     </>
                   ) : (

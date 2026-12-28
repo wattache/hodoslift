@@ -127,7 +127,13 @@ if (!estUneAncienneAdresse(window.location.hostname)) {
   surveillerNouvelleVersion();
 }
 
-const router = createBrowserRouter([
+/** LA BÊTA VIT SOUS `/beta`, avec les MÊMES chemins que l'app : même connexion,
+ *  mêmes données, une autre coque. Un seul des deux routeurs se crée — deux
+ *  écouteraient la même barre d'adresse. */
+const enBeta = /^\/beta(\/|$)/.test(window.location.pathname);
+const AppBeta = lazy(() => import('@/beta/app').then(m => ({ default: m.AppBeta })));
+
+const router = enBeta ? null : createBrowserRouter([
   {
     element: <AppShell />,
     errorElement: <ErreurDeRoute />,
@@ -288,7 +294,7 @@ function Application() {
       <AuthGate>
         <AthleteSelectionProvider>
           <ConfirmProvider>
-            <RouterProvider router={router} />
+            {router ? <RouterProvider router={router} /> : withSuspense(<AppBeta />)}
             <ToasterDuTheme />
           </ConfirmProvider>
         </AthleteSelectionProvider>

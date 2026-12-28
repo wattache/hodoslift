@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Dumbbell, Eye, Pencil, Trophy } from "lucide-react";
 import type { Competition, RecordDeForce } from "@/api/types";
-import { computeCompetitionPRs, type CompetitionPR } from "@/lib/selectors";
+import { fusionDesRecords, REPS, type MergedPR } from "@/lib/fusion-des-records";
+import { computeCompetitionPRs } from "@/lib/selectors";
 import { formatShort } from "@/lib/dates-ui";
-import { MOVEMENT_LABELS, PRINCIPAL_MOVEMENTS, type PrincipalMovement } from "@/lib/constants";
+import { MOVEMENT_LABELS, PRINCIPAL_MOVEMENTS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
 
@@ -19,24 +20,6 @@ interface Props {
   onUpdateManualPR?: (movement: string, reps: number, weight: number) => void | Promise<void>;
 }
 
-const REPS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-
-type ManualPR = {
-  weight: number;
-  reps: number;
-  movement: PrincipalMovement;
-};
-
-type MergedPR =
-  | (RecordDeForce & { source: "training" })
-  | (CompetitionPR & { source: "competition" })
-  | (ManualPR & { source: "manual" });
-
-const SOURCE_RANK: Record<MergedPR["source"], number> = {
-  competition: 0,
-  training: 1,
-  manual: 2,
-};
 
 export function AllTimePrTable({
   records,
@@ -48,29 +31,10 @@ export function AllTimePrTable({
 }: Props) {
   const { t } = useTranslation();
   const [editMode, setEditMode] = useState(false);
-  // Indexé une fois, par (mouvement, reps) : la grille interroge 50 cases.
-  const trainingMatrix = new Map(records.map(r => [`${r.movement}/${r.reps}`, r]));
   const competitionPRs = computeCompetitionPRs(competitions, athleteUids, athleteName);
+  const getMergedPR = fusionDesRecords(records, competitionPRs, manualPRs);
   const canEdit = !!onUpdateManualPR;
   const editing = canEdit && editMode;
-
-  const getMergedPR = (movement: PrincipalMovement, reps: number): MergedPR | null => {
-    const trainingPR = trainingMatrix.get(`${movement}/${reps}`);
-    const competitionPR = reps === 1 ? competitionPRs[movement] : undefined;
-    const manualWeight = manualPRs?.[movement]?.[reps];
-    const manualPR: ManualPR | undefined = typeof manualWeight === "number" && manualWeight > 0
-      ? { weight: manualWeight, reps, movement }
-      : undefined;
-
-    const candidates: Array<{ weight: number; pr: MergedPR }> = [];
-    if (trainingPR) candidates.push({ weight: trainingPR.weight, pr: { ...trainingPR, source: "training" } });
-    if (competitionPR) candidates.push({ weight: competitionPR.weight, pr: { ...competitionPR, source: "competition" } });
-    if (manualPR) candidates.push({ weight: manualPR.weight, pr: { ...manualPR, source: "manual" } });
-
-    if (candidates.length === 0) return null;
-    candidates.sort((a, b) => b.weight - a.weight || SOURCE_RANK[a.pr.source] - SOURCE_RANK[b.pr.source]);
-    return candidates[0].pr;
-  };
 
   const visibleReps = editing
     ? REPS

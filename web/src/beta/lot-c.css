@@ -1,0 +1,47 @@
+/* Kiné, bilans, pôle santé, modèles : ce que la maquette ne porte pas déjà dans beta.css. */
+.hl .corpsf .et { opacity:.45 }
+.hl .corpsf .mk { pointer-events:none }
+.hl .corpsf .mk circle { fill:var(--pain1); stroke:var(--card); stroke-width:5 }
+.hl .corpsf .mk.m2 circle { fill:var(--hot) }
+.hl .corpsf .mk.m3 circle { fill:var(--red) }
+.hl .corpsf .mk text { font-size:32px; font-weight:700; text-anchor:middle; dominant-baseline:central; fill:#14181b }
+.hl[data-theme="light"] .corpsf .mk text { fill:#fff }
+.hl .cote-b { order:1 }
+.hl .corpsf .z:focus-visible { outline:none; stroke:var(--fg); stroke-width:2 }
+.hl .tete-d { display:flex; align-items:baseline; gap:12px; flex-wrap:wrap }
+.hl .cote-d { display:flex; justify-content:space-between; margin-top:8px }
+.hl .li.haut { align-items:flex-start; padding:10px 0 }
+.hl .li .txt { white-space:pre-wrap; overflow-wrap:anywhere }
+.hl .t .note { white-space:normal; min-width:180px; overflow-wrap:anywhere }
+.hl .titre-r { font-size:20px; padding:10px 4px 0; scroll-margin-top:12px }
+.hl .test { scroll-margin-top:12px }
+.hl .test>p { max-width:68ch; white-space:pre-wrap }
+.hl .gestes { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px }
+.hl .test .seg button:disabled { opacity:.5 }
+.hl .test .seg [aria-pressed=true]:disabled { opacity:1 }
+.hl .photos { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px }
+.hl .photos button { width:112px; height:84px; border-radius:14px; overflow:hidden; background:var(--inset) }
+.hl .photos img { width:100%; height:100%; object-fit:cover; display:block }
+.hl .grande { display:block; width:100%; max-height:70vh; object-fit:contain; border-radius:14px; background:var(--inset) }
+.hl .fl.serre { max-width:520px }
+.hl .tst { border-top:1px solid var(--line) }
+.hl .tst.ret>.li { opacity:.6 }
+.hl .tst .ouvre { flex:1; min-width:0; min-height:52px; text-align:left }
+.hl .tst .dedans { padding:6px 0 18px; display:grid; gap:14px }
+.hl .in.rub { max-width:320px; font-weight:600 }
+.hl .lab.esp { margin-top:14px }
+
+@container cadre (max-width:760px) {
+  /* L'avancement d'abord, les tests ensuite, le reste du dossier après eux. */
+  .hl .cote-b { display:contents }
+  .hl .cote-b>* { grid-column:1/-1; order:2 }
+  .hl .cote-b>:first-child { order:0 }
+  .hl .tests-b { order:1 }
+  /* Le doigt reste sur le corps pendant qu'on remplit : la feuille tient au bas du cadre. */
+  .hl .feuille { position:fixed; left:12px; right:12px; bottom:calc(12px + env(safe-area-inset-bottom, 0px)); z-index:11; max-height:50dvh; overflow-y:auto; overscroll-behavior:contain; box-shadow:var(--omb) }
+  .hl .cadre:has(.bas) .feuille { bottom:calc(88px + env(safe-area-inset-bottom, 0px)) }
+  .hl .feuille:has([data-formulaire-gene]) { padding-bottom:0 }
+  .hl .avec-feuille { padding-bottom:62dvh }
+  .hl .test .seg { width:100% }
+  .hl .test .seg button { flex:1 }
+}

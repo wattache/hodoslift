@@ -72,7 +72,7 @@ export function ChronoProvider({ children }: { children: ReactNode }) {
   return <ChronoContext.Provider value={valeur}>{children}</ChronoContext.Provider>;
 }
 
-function useChrono(): Contexte | null {
+export function useChrono(): Contexte | null {
   return useContext(ChronoContext);
 }
 

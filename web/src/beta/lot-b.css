@@ -1,0 +1,34 @@
+/* Suivi et calendrier. */
+.hl .nj { margin-bottom:12px }
+.hl select.choix { width:200px; appearance:none; padding-right:38px; background-image:linear-gradient(45deg,transparent 50%,var(--mut) 50%),linear-gradient(-45deg,transparent 50%,var(--mut) 50%); background-size:6px 6px; background-position:right 21px center,right 15px center; background-repeat:no-repeat }
+.hl .met-ti { display:flex; align-items:center; gap:10px }
+.hl .met-ti h3 { font-size:16.5px; margin-right:auto }
+.hl .piedg { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap }
+.hl .piedg>div:last-child { text-align:right; line-height:1.3; margin-left:auto }
+.hl .serie { display:flex; align-items:center; gap:10px; min-width:112px }
+.hl .serie b { min-width:42px; text-align:right }
+.hl .serie b span { color:var(--hot); font-weight:500 }
+.hl .serie .pr { flex:1; min-width:40px; margin:0 }
+.hl .tw td, .hl .tw th { white-space:nowrap }
+.hl .cat { display:grid; grid-template-columns:repeat(4,1fr) }
+.hl .fen .q { margin-top:16px; font-size:13.5px; font-weight:500; color:var(--mut); display:grid; gap:6px }
+.hl .gan .gl b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding-right:10px }
+.hl .gan .gl .court { padding:0; text-align:center }
+.hl .gan .fond { position:absolute; inset:0; border:0; pointer-events:none; align-items:stretch }
+.hl .gan .fond>div { height:auto }
+.hl .mois button:disabled { opacity:1; cursor:default }
+.hl .mois button.hm:disabled { opacity:.45 }
+.hl .mois button:disabled:hover { background:var(--card2) }
+.hl .mois .hm:disabled:hover { background:none }
+.hl .mois .fa:disabled:hover { background:var(--cell) }
+.hl .mois .au:disabled:hover { background:var(--sel) }
+/* Au doigt, la règle des 44 px étirerait le losange et sortirait la barre de sa ligne. */
+.hl .gan .gl>div>button { min-height:30px }
+.hl .gan .gl>div>button.co { min-height:15px }
+.hl .gan .gl>div>button::after { content:""; position:absolute; inset:-9px 0 }
+.hl .gan .gl>div>button.co::after { inset:-14px }
+@container cadre (max-width:760px) {
+  .hl .gan .gl em.tj { display:block; font-size:12.5px }
+  .hl .gan .gl .court { font-size:0; border-radius:5px }
+  .hl .piedg>div:last-child { text-align:left; margin-left:0 }
+}

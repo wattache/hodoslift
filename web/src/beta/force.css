@@ -1,0 +1,28 @@
+/* Records, charges, objectifs et compétitions de l'aperçu. */
+.hl .frc td, .hl .frc th { white-space:nowrap }
+.hl .frc .in.p { width:64px }
+.hl .rec { display:inline-flex; align-items:center; justify-content:flex-end; gap:6px; min-height:40px; padding:0 10px; margin-right:-10px; border-radius:11px; font-weight:600; font-size:16px }
+.hl .rec:hover, .hl .rec[data-state=open] { background:var(--line2); color:var(--goldt) }
+.hl .rec svg { width:15px; height:15px; color:var(--goldt) }
+.hl .prov { padding:9px 13px 11px; max-width:300px }
+.hl .prov p { color:var(--mut); font-size:14.5px; margin-top:4px }
+.hl .stt.tot { padding:4px 20px 14px; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)) }
+.hl .stt.tot .tag { margin-left:10px; vertical-align:3px }
+.hl .buts { display:grid; grid-template-columns:repeat(auto-fill,minmax(236px,1fr)); gap:6px 8px; margin:0 -12px -8px }
+.hl .buts.faits { margin-top:12px; padding-top:12px; border-top:1px solid var(--line) }
+.hl .but { display:flex; flex-direction:column; align-items:flex-start }
+.hl .but>button:first-child, .hl .but>div { display:grid; gap:3px; align-content:start; width:100%; padding:12px; border-radius:16px; text-align:left; font-weight:400 }
+.hl .but>button:first-child:hover { background:var(--line) }
+.hl .but>.b { margin:0 12px 10px }
+.hl .but .ha { display:flex; align-items:baseline; justify-content:space-between; gap:12px; min-width:0 }
+.hl .but .ha>:last-child:not(:first-child) { white-space:nowrap; font-size:14.5px }
+.hl .but .coupe { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.hl .but .jauge { height:6px; border-radius:6px; background:var(--off); overflow:clip; margin:5px 0 4px }
+.hl .but .jauge i { display:block; height:100%; border-radius:6px; background:var(--gold) }
+.hl .but .mot { margin-top:3px; overflow-wrap:anywhere }
+.hl .fl2.trois { grid-template-columns:repeat(3,1fr) }
+@container cadre (max-width:760px) {
+  .hl .frc td:first-child, .hl .frc th:first-child { position:sticky; left:0; z-index:3 }
+  .hl .frc td:first-child { background:var(--card) }
+}
+.hl .but .sans { font-size:14.5px; line-height:32px }

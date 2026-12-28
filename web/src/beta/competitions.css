@@ -1,0 +1,11 @@
+/* Compétition : la feuille lue par l'athlète et le kiné, et la charge refusée. */
+.hl .cp-mv { margin-top:14px }
+.hl .cp-mv h4 { font-size:14px; font-weight:600; margin-bottom:6px }
+.hl .cp-es { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:8px }
+.hl .cp-es>div { min-width:0; padding:8px 4px; border-radius:12px; background:var(--cell); text-align:center }
+.hl .cp-es>.ici { box-shadow:inset 0 0 0 1px var(--gold) }
+.hl .cp-es b { display:block; font-size:17px; font-weight:600 }
+.hl .cp-es small, .hl .cp-b { display:block; font-size:12.5px; font-weight:500; color:var(--ter) }
+.hl .cp-leg { margin-top:12px }
+.hl .cp-suiv { width:100%; margin-top:14px }
+.hl .cp-refus { margin-top:8px; font-size:14px; color:var(--red) }

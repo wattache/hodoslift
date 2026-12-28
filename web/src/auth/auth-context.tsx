@@ -87,7 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = async () => {
     if (auth) await signOut(auth);
     setUser(null);
-    window.location.replace('/');
+    window.location.replace(/^\/beta(\/|$)/.test(window.location.pathname) ? '/beta' : '/');
   };
 
   return (

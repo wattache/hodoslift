@@ -80,10 +80,13 @@ self.addEventListener('push', (event) => {
 // Toucher la notification ouvre l'app sur la page visée — ou y ramène l'onglet déjà ouvert.
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const url = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin).href;
+  const chemin = (event.notification.data && event.notification.data.url) || '/';
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((fenetres) => {
       const ouverte = fenetres.find((f) => f.url.startsWith(self.location.origin));
+      // La bêta porte les mêmes chemins, sous `/beta` : qui l'a ouverte y reste.
+      const enBeta = ouverte && /^\/beta(\/|$)/.test(new URL(ouverte.url).pathname);
+      const url = new URL(enBeta ? '/beta' + chemin : chemin, self.location.origin).href;
       if (ouverte) return ouverte.navigate(url).then((f) => f && f.focus());
       return self.clients.openWindow(url);
     })
