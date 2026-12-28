@@ -35,7 +35,7 @@ import { expect, test } from '@playwright/test';
 test('le catalogue liste les modèles avec leur nombre de tests', async ({ page }) => {
   await page.goto('/bilan-modeles');
 
-  await expect(page.getByRole('heading', { name: 'Modèles de bilan' })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('heading', { name: 'Modèles de bilan' })).toBeVisible();
 
   // Une carte par modèle, avec ce qu'on lit sans ouvrir : ses tests, ceux qui
   // ont une photo, les bilans qui en sont partis.

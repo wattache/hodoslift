@@ -10,7 +10,8 @@ import { expect, test } from '@playwright/test';
  *    4. la pause fige le temps.
  *
  *  L'horloge est pilotée (`page.clock`) : dix vraies minutes ne prouveraient rien
- *  de plus.
+ *  de plus. Elle AVANCE aussi pendant qu'un écran se charge : une lecture se borne
+ *  par le bas, jamais à la seconde.
  */
 
 const bandeau = (page: import('@playwright/test').Page) => page.getByRole('timer');
@@ -37,19 +38,19 @@ test('lancé depuis l’en-tête, il survit à la navigation et au départ de l�
 
   await lancer(page).click();
   await expect(bandeau(page)).toBeVisible();
-  await expect(bandeau(page)).toContainText('0:00');
+  await expect(bandeau(page)).toContainText(/0:\d\d/);
 
   // Un autre écran : il tourne encore.
   await page.clock.fastForward(65_000);
   await page.goto('/training');
-  await expect(bandeau(page)).toContainText('1:05');
+  await expect(bandeau(page)).toContainText(/(?<!\d)1:(0[5-9]|[1-5]\d)/);
 
   // ⚠️ L'APP QUITTÉE : dix minutes sans rendu, puis un rechargement. Un compteur
   // incrémenté repartirait de zéro ; des instants gardés disent 11:05.
   // MUTATION QUI ROUGIT : ne pas lire le stockage à l'initialisation.
   await page.clock.fastForward(600_000);
   await page.reload();
-  await expect(bandeau(page)).toContainText('11:05');
+  await expect(bandeau(page)).toContainText(/11:(0[5-9]|[1-5]\d)/);
 });
 
 test('la pause fige le temps, et fermer le fait disparaître', async ({ page }) => {
