@@ -304,3 +304,28 @@ def test_un_tableau_VIDE_s_ecrit_NULL_et_pas_accolades(auth_as, ligne):
                            "WHERE id = CAST(:e AS uuid)"), {"e": eid}).one()
     assert brut[0] is None, "un tableau vidé s'écrit NULL, jamais '{}'"
     assert brut[1] is None, "et le scalaire dérivé se vide, comme avant"
+
+
+def test_une_liste_dont_toutes_les_cases_sont_VIDES_est_une_absence(auth_as, ligne):
+    """Annuler sa seule série écrit `['']`. Gardé tel quel, il satisfait
+    `ff_tracee` : la ligne resterait faite, sans le moindre ressenti."""
+    pg, eid = ligne
+    client = auth_as(uid="coach-1")
+    client.patch(f"/programs/p-moy/exercises/{eid}", headers=_AUTH,
+                 json={"feltRPEBySet": ["8"], "repsDoneBySet": ["5"], "weightDoneBySet": ["100"]})
+    r = client.patch(f"/programs/p-moy/exercises/{eid}", headers=_AUTH,
+                     json={"feltRPEBySet": [""], "repsDoneBySet": ["", " "], "weightDoneBySet": [""]})
+    assert r.status_code == 200
+
+    assert set(_lu(pg, eid).values()) == {None}, "ni tableau, ni moyenne"
+    assert pg.execute(text("SELECT ff_tracee(felt_rpe, felt_rpe_by_set) FROM training_exercises "
+                           "WHERE id = CAST(:e AS uuid)"), {"e": eid}).scalar() is False
+
+
+def test_une_case_vide_au_milieu_garde_sa_PLACE(auth_as, ligne):
+    """La position est la série : seule une liste ENTIÈREMENT vide s'efface."""
+    pg, eid = ligne
+    r = auth_as(uid="coach-1").patch(
+        f"/programs/p-moy/exercises/{eid}", headers=_AUTH, json={"feltRPEBySet": ["", "8"]})
+    assert r.status_code == 200
+    assert _lu(pg, eid)["felt_rpe_by_set"] == ["", "8"]

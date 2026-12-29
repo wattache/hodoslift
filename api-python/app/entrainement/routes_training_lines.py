@@ -78,13 +78,14 @@ def patch_exercise(
     fourni = {k: vide_vaut_absence(k, v)
               for k, v in payload.model_dump(exclude_unset=True).items()
               if k not in _LECTURE_SEULE}
-    # ⚠️ Un tableau VIDE devient `NULL` : `''` contre `NULL`, sur un type tableau.
+    # ⚠️ Un tableau VIDE, ou dont toutes les cases le sont, devient `NULL` : `''`
+    # contre `NULL`, sur un type tableau. Une case vide au milieu garde sa place.
     # Le suivi (`_SERIES_PAR_LIFT_SQL`) marque une ligne « faite » sur
     # `felt_rpe_by_set IS NOT NULL`, ce qu'un `{}` satisferait sans le moindre
     # ressenti. `ff_moyenne_rpe(NULL)` rend `''` comme `ff_moyenne_rpe('{}')` : la
     # dérivation n'en est pas changée.
     for tableau in metier.DERIVEES:
-        if tableau in fourni and not fourni[tableau]:
+        if tableau in fourni and not any((v or "").strip() for v in fourni[tableau] or ()):
             fourni[tableau] = None
     with get_session() as conn:
         # ⚠️ L'APPARTENANCE D'ABORD (404), le périmètre ensuite (403) (FRE-43).
