@@ -64,7 +64,7 @@
           ]
         },
         {
-          "source": "/manifest.json",
+          "source": "/@(manifest|manifest-beta).json",
           "headers": [
             {
               "key": "Cache-Control",

@@ -3,8 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" href="/marque/favicon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/marque/icone-any.svg" />
-    <link rel="manifest" href="/manifest.json" />
+    <link rel="apple-touch-icon" href="/marque/icone-any.svg" data-beta="/marque/icone-beta.svg" />
+    <!-- `data-beta` : ce que la balise vaut sous /beta (src/lib/fiche-d-installation.ts). -->
+    <link rel="manifest" href="/manifest.json" data-beta="/manifest-beta.json" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
     <!-- La couleur de la barre d'état suit l'en-tête (sombre), pas la marque :
          l'or faisait une bande dorée au-dessus d'un écran noir. L'app la
@@ -12,7 +13,7 @@
     <meta name="theme-color" content="#1B1A1F" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="HodosLift" />
+    <meta name="apple-mobile-web-app-title" content="HodosLift" data-beta="Hodos Bêta" />
     <title>HodosLift par French Forge</title>
 
     <!-- =====================================================================

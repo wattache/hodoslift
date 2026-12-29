@@ -24,7 +24,8 @@ test('l’entrée est dans la barre latérale et mène au tableau', async ({ pag
   await page.getByRole('link', { name: /Pôle santé|Health hub/ }).click();
 
   await expect(page).toHaveURL(/\/signalements$/);
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  // Le titre de la PAGE : la barre du haut porte déjà un h1 du même nom, avant que la page n'arrive.
+  await expect(page.getByRole('main').getByRole('heading', { level: 1, name: /Pôle santé|Health hub/ })).toBeVisible();
 });
 
 test('une intensité FORTE se distingue d’une faible', async ({ page }) => {

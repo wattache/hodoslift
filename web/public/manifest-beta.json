@@ -1,0 +1,25 @@
+{
+  "id": "/beta",
+  "name": "HodosLift Bêta",
+  "short_name": "Hodos Bêta",
+  "description": "La nouvelle interface de HodosLift, à l'essai",
+  "start_url": "/beta",
+  "display": "standalone",
+  "background_color": "#080a0c",
+  "theme_color": "#080a0c",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/marque/icone-beta.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/marque/icone-beta.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
