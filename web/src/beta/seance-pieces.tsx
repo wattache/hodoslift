@@ -52,19 +52,22 @@ export function ToursFaits({ x, si, ei, editor, carte }: { x: ExerciseEditing; s
   );
 }
 
-/** Le repos réellement pris : en rangée sur ordinateur, en case ou en bouton au téléphone. */
-export function CleDuRepos({ x, si, ei, s, editor, forme }: { x: ExerciseEditing; si: number; ei: number; s: SessionEditing; editor: Editeur; forme: 'rangee' | 'case' | 'touche' }) {
-  const [ouvert, setOuvert] = useState(false);
+/** Le repos d'une ligne, celui de son groupe s'il en a un : le prévu, le pris, et par où commencer à le noter. */
+export function reposDeLaLigne(x: ExerciseEditing, s: SessionEditing) {
   const g = groupes(s).find(b => b.exercices.some(e => e.exercice === x));
-  const prevu = !g?.chrono && (g?.rest || x.rest) ? mmss(g?.rest || x.rest) : '';
-  const pris = reposPris(x);
+  const voulu = g?.rest || x.rest;
+  return { prevu: !g?.chrono && voulu ? mmss(voulu) : '', pris: reposPris(x), depart: (x.restActual ?? '').trim() || String(parseSeconds(voulu) || '') };
+}
+export const ecrireLeRepos = (editor: Editeur, si: number, ei: number, v: string) => editor.updateExercise(si, ei, 'restActual', enSecondes(v));
+
+/** Le repos réellement pris, en rangée. */
+export function CleDuRepos({ x, si, ei, s, editor }: { x: ExerciseEditing; si: number; ei: number; s: SessionEditing; editor: Editeur }) {
+  const [ouvert, setOuvert] = useState(false);
+  const { prevu, pris, depart } = reposDeLaLigne(x, s);
   return (
     <>
-      {forme === 'rangee' ? <button type="button" className="rg" onClick={() => setOuvert(true)}><span className="g1">Repos pris</span><span>{pris || 'À noter'}</span><Ic n="pen" /></button>
-        : forme === 'case' ? <button type="button" className={`case ${pris ? 'fait' : ''}`} aria-label={`Repos pris : ${pris || 'à noter'}`} onClick={() => setOuvert(true)}>{pris || prevu || '–'}</button>
-        : <Touche ic="chro" nom="Repos pris" lu={pris} onClick={() => setOuvert(true)} />}
-      {ouvert && <Clavier titre="Repos pris" aide={prevu ? `Prévu ${prevu}` : undefined} unite="s" pas={15} valeur={(x.restActual ?? '').trim() || String(parseSeconds(g?.rest || x.rest) || '')}
-        onFermer={() => setOuvert(false)} onValider={v => editor.updateExercise(si, ei, 'restActual', enSecondes(v))} />}
+      <button type="button" className="rg" onClick={() => setOuvert(true)}><span className="g1">Repos pris</span><span>{pris || 'À noter'}</span><Ic n="pen" /></button>
+      {ouvert && <Clavier titre="Repos pris" aide={prevu ? `Prévu ${prevu}` : undefined} unite="s" pas={15} valeur={depart} onFermer={() => setOuvert(false)} onValider={v => ecrireLeRepos(editor, si, ei, v)} />}
     </>
   );
 }

@@ -455,7 +455,7 @@ function Progression({ editor, s, ei }: { editor: Editeur; s: SessionEditing; ei
 }
 
 const ReposPris = ({ x }: { x: ExerciseEditing }) => ((x.restActual ?? '').trim()
-  ? <p className="mut">Repos pris : {mmss(x.restActual) || x.restActual}{mmss(x.rest) && mmss(x.rest) !== 'libre' && `, prévu ${mmss(x.rest)}`}</p> : null);
+  ? <p className="mut">Repos pris : {mmss(x.restActual) || x.restActual}{mmss(x.rest) && `, prévu ${mmss(x.rest)}`}</p> : null);
 
 function Detail({ x, s, si, ei, g, rangs, editor, athlete, domaine, setSel }: Pick<Commun, 'domaine' | 'setSel'> & {
   x: ExerciseEditing; s: SessionEditing; si: number; ei: number; g: GroupeLu; rangs: number[]; editor: Editeur; athlete: string;

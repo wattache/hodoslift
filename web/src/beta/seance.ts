@@ -1,6 +1,5 @@
 import type { ExerciseEditing, SessionEditing, WeekEditing } from '@/api/types';
 import { formatEcrit } from '@/components/training/format';
-import { isFreeRest } from '@/components/training/rest';
 import type { Groupe } from '@/lib/groupe';
 import { grouperExercices, libelleGroupe, estChronometre } from '@/lib/groupe';
 import { ligneEstFaite } from '@/lib/realise';
@@ -111,7 +110,6 @@ export function precisions(x: ExerciseEditing, nature = true): string[] {
 }
 
 export function mmss(v: string | number | null | undefined): string {
-  if (typeof v === 'string' && isFreeRest(v)) return 'libre';
   const s = typeof v === 'number' ? v : parseSeconds(v);
   if (!s) return '';
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;

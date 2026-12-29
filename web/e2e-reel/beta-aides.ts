@@ -208,6 +208,22 @@ export const test = base.extend<{ garde: Garde }>({
   }, { auto: true }],
 });
 
+/** Ferme la feuille du bas en la tirant au doigt. ⚠️ Au DOIGT : la souris prendrait le focus
+ *  au champ en touchant la poignée, et cacherait une dernière frappe perdue. */
+export async function tirerVersLeBas(page: Page): Promise<void> {
+  // Montée jusqu'en haut : sa poignée bouge encore pendant qu'elle s'ouvre.
+  await page.locator('.fe').evaluate(e => Promise.all(e.getAnimations().map(a => a.finished)));
+  const b = (await page.locator('.fe-poig').boundingBox())!;
+  const [x, y] = [b.x + b.width / 2, b.y + b.height / 2];
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + i * 40 }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(page.locator('.fe')).toHaveCount(0);
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+}
+
 /* ── Entrer dans la bêta ── */
 
 type Mode = 'athlete' | 'coach' | 'kine';

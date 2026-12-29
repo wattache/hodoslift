@@ -104,7 +104,7 @@ export function Entrainement() {
         programId={a.programId} blockId={block.id} base={block.base} lib={lib}
         canGenerate={!porteUneLigneDe(block.weeks[0]?.sessions ?? [], naturesEcrites)} hasPendingWrites={editor.hasPendingWrites}
         pastBlocks={blockIndex > 0 ? complet?.blocks.slice(0, blockIndex) ?? [] : []}
-        onChange={base => { if (blockIndex >= 0) void editor.updateBlockBase(blockIndex, base, naturesDuDomaine); }}
+        onChange={(base, objectifs) => { if (blockIndex >= 0) void editor.updateBlockBase(blockIndex, base, naturesDuDomaine, objectifs); }}
         onGenerate={() => {
           if (blockIndex < 0) return;
           void editor.generateWeekOneFromBase(blockIndex, naturesDuDomaine).then(p => { if (p) toast(`Ta semaine se posera le ${court(p.plannedStart)}.`); });

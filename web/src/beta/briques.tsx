@@ -98,12 +98,17 @@ export function Menu({ entrees, children, align = 'start', recherche }: {
   );
 }
 
+/** Un champ s'écrit quand on le quitte : fermer en cliquant à côté le quitte d'abord. */
+export function rendreLaFrappe() {
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+}
+
 /* ── Fenêtre ── */
 export function Fenetre({ ouverte, onFermer, titre, aide, className = '', children }: {
   ouverte: boolean; onFermer: () => void; titre: ReactNode; aide?: ReactNode; className?: string; children: ReactNode;
 }) {
   return (
-    <Dialog.Root open={ouverte} onOpenChange={o => { if (!o) onFermer(); }}>
+    <Dialog.Root open={ouverte} onOpenChange={o => { if (!o) { rendreLaFrappe(); onFermer(); } }}>
       <Dialog.Portal>
         <Dialog.Overlay className="fen-voile" />
         <Dialog.Content className={`fen ${className}`} aria-describedby={undefined}>
@@ -189,13 +194,13 @@ export function useAvantDePartir(aEcrire: boolean, ecrire: () => void) {
 }
 
 /** Une note longue : écrite à la sortie du champ. */
-export function Zone({ valeur, onValider, label, placeholder, disabled }: {
-  valeur: string; onValider: (v: string) => void; label: string; placeholder?: string; disabled?: boolean;
+export function Zone({ valeur, onValider, label, placeholder, disabled, autoFocus }: {
+  valeur: string; onValider: (v: string) => void; label: string; placeholder?: string; disabled?: boolean; autoFocus?: boolean;
 }) {
   const [v, setV] = useState(valeur);
   useEffect(() => { setV(valeur); }, [valeur]);
   useAvantDePartir(v !== valeur, () => onValider(v.trim()));
-  return <textarea className="in" aria-label={label} placeholder={placeholder} disabled={disabled} value={v}
+  return <textarea className="in" aria-label={label} placeholder={placeholder} disabled={disabled} autoFocus={autoFocus} value={v}
                    onChange={e => setV(e.target.value)} onBlur={() => { if (v !== valeur) onValider(v.trim()); }} />;
 }
 

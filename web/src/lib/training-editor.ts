@@ -237,7 +237,8 @@ export interface TrainingEditor {
   /* BASE du bloc */
   /** `natures` : les natures de ligne que cette écriture remplace — le domaine
    *  (coach ou kiné) où l'on travaille. Absent : toutes celles de l'appelant. */
-  updateBlockBase: (blockIndex: number, base: BlockBase, natures?: ExerciseKind[]) => Promise<void>;
+  /** `objectifs` : la liste que le geste emmène, `null` si elle ne bouge pas ; omise, les objectifs automatiques suivent. */
+  updateBlockBase: (blockIndex: number, base: BlockBase, natures?: ExerciseKind[], objectifs?: BlockObjective[] | null) => Promise<void>;
   /** Rend la date où le bloc du kiné attend sa semaine, quand elle n'existe pas encore. */
   generateWeekOneFromBase: (blockIndex: number, natures?: ExerciseKind[]) => Promise<{ plannedStart: string } | void>;
   reporterLaTrame: (blockIndex: number, base: BlockBase, numero: number, natures?: ExerciseKind[]) => Promise<boolean>;
@@ -1299,7 +1300,7 @@ export function useTrainingEditor(
 
   /* ----- BASE ----- */
 
-  const updateBlockBase = useCallback(async (blockIndex: number, base: BlockBase, natures?: ExerciseKind[]) => {
+  const updateBlockBase = useCallback(async (blockIndex: number, base: BlockBase, natures?: ExerciseKind[], objectifsDits?: BlockObjective[] | null) => {
     const { macroIndex } = selectionRef.current;
     const macro = macrosRef.current[macroIndex];
     const block = macro?.blocks[blockIndex];
@@ -1329,7 +1330,8 @@ export function useTrainingEditor(
     // `PUT /objectives` aussi (`coach_seul`). Le kiné qui retouche ses lignes ne
     // renvoie pas les objectifs — brokkr les lui refuserait à chaque frappe.
     const duCoach = !natures || natures.includes('training');
-    const objectifs = b && base.autoObjectives && duCoach
+    // L'appelant qui choisit ses objectifs ligne par ligne les dit lui-même (`null` : inchangés).
+    const objectifs = !duCoach ? null : objectifsDits !== undefined ? objectifsDits : b && base.autoObjectives
       ? objectifsSynchronises(prevBase?.principles, base.principles, b.objectives ?? [], semainesDuBloc(base))
       : null;
     if (b) {

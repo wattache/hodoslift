@@ -1,0 +1,46 @@
+/* La feuille du bas, au téléphone. */
+.hl .fe { position:fixed; z-index:60; left:0; right:0; max-width:640px; margin-inline:auto; bottom:var(--clavier,0px); max-height:min(92dvh,calc(100dvh - var(--clavier,0px) - 24px)); display:flex; flex-direction:column; outline:none; color:var(--fg); background:var(--card2); border-radius:30px 30px 0 0; box-shadow:inset 0 1px 0 var(--line2),0 -18px 50px #0008; transition:transform .24s cubic-bezier(.32,.72,0,1); animation:fe-monte .3s cubic-bezier(.32,.72,0,1) }
+.hl .fe::after { content:""; position:absolute; left:0; right:0; top:100%; height:120px; background:inherit }
+@keyframes fe-monte { from { transform:translateY(100%) } }
+.hl .fe~.fixed { z-index:70 }
+.hl .fe~[data-radix-popper-content-wrapper] { z-index:70!important }
+.hl .fe-poig { flex:none; height:24px; display:grid; place-items:center; cursor:grab }
+.hl .fe-poig::before { content:""; width:40px; height:5px; border-radius:3px; background:var(--off) }
+.hl .fe-t { flex:none; user-select:none; -webkit-user-select:none; display:flex; align-items:center; gap:12px; padding:2px 10px 14px 18px }
+.hl .fe-t>div { flex:1; min-width:0; display:grid; gap:4px }
+.hl .fe-t h3 { margin:0; font-size:23px; font-weight:700; letter-spacing:-.03em; line-height:1.15 }
+.hl .fe-c { overflow-y:auto; overscroll-behavior:contain; min-height:0; padding:0 16px calc(20px + env(safe-area-inset-bottom,0px)); display:grid; gap:14px; grid-template-columns:minmax(0,1fr) }
+.hl .fe-p { flex:none; display:flex; gap:8px; padding:12px 14px calc(14px + env(safe-area-inset-bottom,0px)); border-top:1px solid var(--line) }
+.hl .fe-p .b { flex:1 }
+.hl .fe:has(.fe-p) .fe-c { padding-bottom:14px }
+@media (prefers-reduced-motion:reduce) { .hl .fe { transition:none; animation:none } }
+.hl .fe .touches { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:8px }
+.hl .fe .touches button { min-width:0; padding-left:4px; padding-right:4px }
+
+/* L'échelle du RPE, du repos à l'échec : la même dans la trame et dans la séance. */
+.hl .ba-rpe { display:inline-flex; width:100%; justify-content:center; height:32px; border:0; border-radius:10px; font-weight:600; font-size:15.5px; font-variant-numeric:tabular-nums; appearance:none; text-align:center; text-align-last:center; cursor:pointer; outline-offset:2px }
+.hl .i1 { --t:var(--blue) }
+.hl .i2 { --t:var(--green) }
+.hl .i3 { --t:var(--pain1) }
+.hl .i4 { --t:var(--hot) }
+.hl .i5 { --t:var(--red) }
+.hl .ba-rpe:is(.i1,.i2,.i3,.i4,.i5) { color:var(--t); background:color-mix(in srgb,var(--t) 17%,transparent) }
+.hl .ba-rpe.sansrpe { background:none; color:var(--off) }
+.hl .ba-rpe.sansrpe:hover { background:var(--cell); color:var(--mut) }
+.hl .ba-rpe option { background:var(--card); color:var(--fg) }
+.hl .ba-g4 { display:grid; grid-template-columns:repeat(4,1fr); gap:8px }
+.hl .ba-g2 { display:grid; grid-template-columns:1fr 1fr; gap:8px }
+.hl .ba-ch { display:grid; gap:6px; font-size:13px; color:var(--mut); text-align:center }
+.hl .ba-ch .in { height:52px; text-align:center; font-size:18px; font-weight:600; color:var(--fg); padding:0 6px }
+.hl .ba-ch .in.ac { color:var(--goldt) }
+.hl .ba-ch .in:disabled { opacity:.5 }
+.hl .ba-ch .ba-rpe { height:52px; border-radius:14px; font-size:18px }
+.hl .ba-ch .ba-rpe.sansrpe { background:var(--inset); box-shadow:inset 0 0 0 1px var(--line2); color:var(--ter) }
+
+/* Ce qui précise une ligne : une variante est une étiquette, un tempo ou un repos a son signe. */
+.hl .ba-meta { display:flex; flex-wrap:wrap; gap:3px 8px; align-items:center; max-width:100% }
+.hl .ba-va { padding:1px 7px; border-radius:6px; background:var(--cell); color:var(--mut); font-size:11.5px; font-weight:600; letter-spacing:.04em; line-height:18px }
+.hl .ba-va.ba-fo { background:var(--violbg); color:var(--viol) }
+.hl .ba-mi { display:inline-flex; align-items:center; gap:4px; color:var(--ter); font-size:13px; white-space:nowrap }
+.hl .ba-mi svg { width:13px; height:13px; flex:none }
+.hl .ba-no { display:block; max-width:100%; overflow:hidden; text-overflow:ellipsis; color:var(--mut) }

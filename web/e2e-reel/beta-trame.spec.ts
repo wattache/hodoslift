@@ -1,7 +1,7 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 import { arbre, COACH, poserDuRealise, poserUneBase, poserUnMacro, S1_DATEE } from './aides';
-import { choisirAuMenu, confirmer, geste, ouvrir, sansEcrire, test } from './beta-aides';
+import { choisirAuMenu, confirmer, geste, ouvrir, sansEcrire, test, tirerVersLeBas } from './beta-aides';
 
 /** LA TRAME, dans la bêta : chaque réglage part seul, vers la trame. Une semaine déjà
  *  écrite ne bouge que par « Générer » ou « Reporter », après un oui. */
@@ -23,23 +23,69 @@ async function poser(base: Record<string, unknown> | null = TRAME, semaine: 'vid
 }
 async function ouvrirLaTrame(page: Page) {
   await ouvrir(page, COACH, '/training');
-  await page.getByRole('group', { name: 'Affichage' }).getByRole('button', { name: 'Trame' }).click();
-  await expect(page.getByRole('heading', { name: 'Trame', exact: true })).toBeVisible({ timeout: 15_000 });
+  await montrerLaTrame(page);
 }
-async function ecrireDans(page: Page, label: string, v: string) {
-  const c = page.getByLabel(label, { exact: true });
+const type = (page: Page) => page.getByRole('region', { name: 'Semaine type' });
+async function montrerLaTrame(page: Page) {
+  await page.getByRole('group', { name: 'Affichage' }).getByRole('button', { name: 'Trame' }).click();
+  await expect(type(page)).toBeVisible({ timeout: 15_000 });
+}
+async function ecrireDans(ou: Page | Locator, label: string, v: string) {
+  const c = ou.getByLabel(label, { exact: true });
   await c.fill(v);
   await c.blur();
 }
+/** La fiche d'une principale, ouverte depuis sa ligne. */
+async function ouvrirLaFiche(page: Page, nom = 'Squat') {
+  await page.locator('[data-l="p0"]').getByRole('button', { name: nom, exact: true }).click();
+  const f = page.getByRole('dialog');
+  await expect(f.getByRole('heading', { name: 'Progression' })).toBeVisible();
+  return f;
+}
+const role = (page: Page, nom: RegExp) => page.locator('.pop').getByRole('button', { name: nom }).click();
+const objectif = (f: Locator) => f.getByRole('switch', { name: /^Objectif du bloc/ });
+const O = 'objectif B1/objectif/SQUAT';
+/** Les objectifs du bloc, posés comme l'écran les pose. */
+async function viserLeSquat(page: Page) {
+  const f = await ouvrirLaFiche(page);
+  await objectif(f).click();
+  await expect.poll(async () => (await arbre()).macros[0].blocks[0].objectives.length, { timeout: 10_000 }).toBe(1);
+  return f;
+}
+
+test('la répartition dit le départ et l’arrivée ; à l’étroit, l’arrivée reste', async ({ page }) => {
+  // Cinq jours d'entraînement : assez pour que la place manque sur un petit écran.
+  await poser({ ...TRAME, accessories: [], daySplit: ['J1', 'J2', 'J3', 'J4', 'J5', 'J6', 'J7'].map((day, k) => ({ day, tiers: k < 5 ? { SQUAT: 1 } : {} })) });
+  await sansEcrire(async () => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await ouvrirLaTrame(page);
+    const ligne = type(page).getByTitle('Modifier Squat, 3×5, 100 → 107,5 kg').first();
+    const deborde = () => type(page).locator('.ba-gd').evaluate(e => e.scrollWidth - e.clientWidth);
+    await expect(ligne).toHaveText('3×5100→107,5');
+    expect(await deborde()).toBe(0);
+    await page.setViewportSize({ width: 1180, height: 900 });
+    await expect(ligne).toHaveText('3×5107,5');
+    expect(await deborde()).toBe(0);
+    await ligne.click();
+    await expect(page.getByRole('dialog').getByLabel('Arrivée', { exact: true })).toHaveValue('107,5');
+  });
+});
 
 test('ouvrir la trame, la lire et la quitter n’écrit rien', async ({ page }) => {
   await poser();
   await sansEcrire(async () => {
     await ouvrirLaTrame(page);
-    await expect(page.getByRole('heading', { name: 'La semaine 1 donnera' })).toBeVisible();
-    await expect(page.locator('.tr-p .cols')).toContainText('Squat');
+    await expect(page.getByRole('region', { name: 'J1' })).toContainText('Squat');
+    await page.getByRole('button', { name: 'Par mouvement' }).click();
+    await expect(page.getByRole('region', { name: 'Squat' }).getByLabel('Séries, Squat')).toHaveValue('3');
+    await page.getByRole('button', { name: 'Par jour' }).click();
     await page.getByRole('button', { name: 'Semaine par semaine, Squat' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: /Fermer|Terminé/ }).last().click();
+    const f = page.getByRole('dialog');
+    await expect(f.getByLabel('Arrivée', { exact: true })).toHaveValue('107,5');
+    await f.getByRole('button', { name: 'Règle de la semaine 3' }).click();
+    await f.getByRole('button', { name: 'Terminé' }).click();
+    await page.getByRole('button', { name: 'Squat, J3 : rien' }).click();
+    await page.keyboard.press('Escape');
     await page.getByRole('group', { name: 'Affichage' }).getByRole('button', { name: 'Liste' }).click();
   });
 });
@@ -60,7 +106,7 @@ test('une case de la répartition, un jour de plus', async ({ page }) => {
   await poser();
   await ouvrirLaTrame(page);
   const avant = [{ day: 'J1', tiers: { SQUAT: 1 } }, { day: 'J2', tiers: {} }, { day: 'J3', tiers: {} }];
-  await geste(() => page.getByRole('button', { name: 'Squat, J3 : rien' }).click(),
+  await geste(async () => { await page.getByRole('button', { name: 'Squat, J3 : rien' }).click(); await role(page, /Primaire.*comme J1/); },
     { 'bloc B1': { day_split: [avant, [...avant.slice(0, 2), { day: 'J3', tiers: { SQUAT: 1 } }]] } });
   // Le cycle s'allonge : la fin de la semaine 1 suit, et rien d'autre ne bouge.
   const case3 = [...avant.slice(0, 2), { day: 'J3', tiers: { SQUAT: 1 } }];
@@ -84,13 +130,96 @@ test('renforcement : ajouter, régler, supprimer', async ({ page }) => {
     { [`- ${A('PULL UP')}`]: {}, 'renfo B1/trame/J2/BENCH PRESS': { position: [2, 1] } });
 });
 
-test('« Partir de l’objectif » déduit le départ, sans toucher à autre chose', async ({ page }) => {
+test('une principale neuve n’entre dans la trame qu’à « Ajouter », avec ses jours, sa progression et sa règle', async ({ page }) => {
   await poser();
   await ouvrirLaTrame(page);
-  await page.getByRole('switch', { name: /Partir de l'objectif/ }).click();
-  await expect(page.getByLabel('Objectif, Squat', { exact: true })).toHaveValue('107,5');
-  await page.waitForTimeout(1500);
-  await geste(() => ecrireDans(page, 'Objectif, Squat', '120'), { [P]: { weight: ['100', '112.5'] }, 'objectif B1/objectif/SQUAT': { weight_min: ['107.5', '120'] } });
+  const f = page.getByRole('dialog');
+  await sansEcrire(async () => {
+    await page.getByRole('button', { name: 'Principale', exact: true }).click();
+    await f.getByRole('button', { name: 'Choisir le mouvement' }).click();
+    await page.getByPlaceholder('Chercher un mouvement').fill('bench press');
+    await page.locator('.pop').getByRole('button', { name: 'Bench press', exact: true }).click();
+    await f.getByRole('button', { name: 'J2', exact: true }).click();
+    // Un repos pas réglé n'est pas un repos « libre » écrit dans la case.
+    await expect(f.getByLabel('Repos', { exact: true })).toHaveValue('');
+    await ecrireDans(f, 'Séries', '4');
+    await ecrireDans(f, 'Répétitions', '6');
+    await ecrireDans(f, 'Ajout par semaine', '2,5');
+    // Le but et l'ajout suffisent : le départ se déduit.
+    await ecrireDans(f, 'Arrivée', '107,5');
+    await expect(f.getByLabel('Départ', { exact: true })).toHaveValue('100');
+    await f.getByRole('button', { name: 'Règle de la semaine 4' }).click();
+    await ecrireDans(f, 'Séries de la semaine 4', '2');
+  });
+  await geste(() => f.getByRole('button', { name: 'Ajouter à la trame' }).click(), {
+    '+ principal B1/trame/BENCH PRESS 1': { sets: '4', reps: '6', weight: '100', increment: '2.5', increment_unit: 'kg' },
+    '+ regle B1/trame/BENCH PRESS 1 S4': { semaine: 4, series: 2, pourcentage: null },
+    'bloc B1': {
+      selected_principals: [['SQUAT'], ['SQUAT', 'BENCH PRESS']],
+      day_split: [TRAME.daySplit, TRAME.daySplit.map(j => (j.day === 'J2' ? { ...j, tiers: { 'BENCH PRESS': 1 } } : j))],
+    },
+  });
+  await sansEcrire(async () => {
+    await page.getByRole('button', { name: 'Principale', exact: true }).click();
+    await f.getByRole('button', { name: 'Annuler' }).click();
+  });
+});
+
+test('l’arrivée déduit le départ, et l’objectif du bloc suit sa ligne', async ({ page }) => {
+  await poser();
+  await ouvrirLaTrame(page);
+  const f = await ouvrirLaFiche(page);
+  await geste(() => objectif(f).click(), { [`+ ${O}`]: { exercise: 'SQUAT', sets: '3', reps: '5', weight_min: '107.5' } });
+  await geste(() => ecrireDans(f, 'Arrivée', '120'), { [P]: { weight: ['100', '112.5'] }, [O]: { weight_min: ['107.5', '120'] } });
+  await geste(() => ecrireDans(f, 'Répétitions', '4'), { [P]: { reps: ['5', '4'] }, [O]: { reps: ['5', '4'] } });
+  await geste(() => objectif(f).click(), { [`- ${O}`]: {} });
+});
+
+test('un objectif passe la main au RPE, et revient avec les kilos', async ({ page }) => {
+  await poser();
+  await ouvrirLaTrame(page);
+  const f = await viserLeSquat(page);
+  const unite = f.getByRole('group', { name: 'Ce qui monte' });
+  await geste(() => unite.getByRole('button', { name: 'RPE', exact: true }).click(), { [P]: { increment_unit: ['kg', 'rpe'], increment: ['2.5', null] }, [`- ${O}`]: {} });
+  await expect(objectif(f)).toBeDisabled();
+  await geste(() => unite.getByRole('button', { name: 'kg', exact: true }).click(), { [P]: { increment_unit: ['rpe', 'kg'], increment: [null, '2.5'] }, [`+ ${O}`]: { weight_min: '107.5' } });
+});
+
+test('une semaine de plus garde le but et recule le départ ; supprimer la ligne emporte son objectif', async ({ page }) => {
+  await poser();
+  await ouvrirLaTrame(page);
+  const f = await viserLeSquat(page);
+  await f.getByRole('button', { name: 'Terminé' }).click();
+  await geste(() => page.getByRole('button', { name: 'Une semaine de plus' }).click(), { 'bloc B1': { semaines_prevues: [4, 5] }, [P]: { weight: ['100', '97.5'] } });
+  const menu = page.getByRole('button', { name: 'Actions sur Squat' });
+  await sansEcrire(async () => { await choisirAuMenu(page, menu, 'Supprimer'); await page.getByRole('dialog').getByRole('button', { name: 'Annuler' }).click(); });
+  await geste(async () => { await choisirAuMenu(page, menu, 'Supprimer'); await confirmer(page, 'Supprimer'); }, { [`- ${P}`]: {}, [`- ${O}`]: {} });
+});
+
+test('au téléphone : une ligne se règle dans sa feuille, et la fermer garde la dernière frappe', async ({ page }) => {
+  await poser();
+  await ouvrir(page, COACH, '/training', { telephone: true });
+  await montrerLaTrame(page);
+  const f = page.getByRole('dialog');
+  await sansEcrire(async () => {
+    await page.locator('[data-l="a0"]').click();
+    await expect(f.getByRole('heading', { name: 'Dips' })).toBeVisible();
+    await f.getByRole('button', { name: 'Fermer' }).click();
+    await expect(f).toHaveCount(0);
+  });
+  await page.locator('[data-l="a0"]').click();
+  await geste(async () => {
+    await f.getByLabel('Séries, Dips').fill('5');
+    await tirerVersLeBas(page);
+  }, { [A('DIPS')]: { sets: ['4', '5'] } });
+  await page.locator('[data-l="p0"]').click();
+  await f.getByRole('button', { name: 'Préciser' }).click();
+  const fiche = f.last();
+  // Une dernière semaine allégée n'est pas l'arrivée : la ligne garde celle du pic.
+  await fiche.getByRole('button', { name: 'Règle de la semaine 4' }).click();
+  await geste(() => fiche.getByRole('radio', { name: /^% de S3/ }).click(), { '+ regle B1/trame/SQUAT 1 S4': { semaine: 4, series: null, pourcentage: 90 } });
+  await expect(page.locator('[data-l="p0"]')).toContainText('100→105 kg');
+  await geste(() => ecrireDans(fiche, 'Ajout par semaine', '5'), { [P]: { increment: ['2.5', '5'] } });
 });
 
 test('générer écrit la semaine 1 depuis la trame, une seule fois', async ({ page }) => {
@@ -135,8 +264,10 @@ test('reporter la trame demande un oui, et n’écrit que la case changée', asy
 test('partir de zéro n’écrit rien tant que rien n’est posé', async ({ page }) => {
   await poser(null);
   await sansEcrire(async () => {
-    await ouvrirLaTrame(page);
+    await ouvrir(page, COACH, '/training');
+    await page.getByRole('group', { name: 'Affichage' }).getByRole('button', { name: 'Trame' }).click();
     await page.getByRole('button', { name: 'Partir de zéro' }).click();
+    await expect(type(page)).toBeVisible();
     await expect(page.getByLabel('Début de la semaine 1')).toBeVisible();
   });
 });
@@ -181,9 +312,14 @@ test('reprendre la trame du bloc précédent la recopie sans ses dates, et sans 
 test('une semaine réglée à part n’écrit que sa règle, et la retirer ne laisse rien', async ({ page }) => {
   await poser();
   await ouvrirLaTrame(page);
-  await page.getByRole('button', { name: 'Semaine par semaine, Squat' }).click();
-  await geste(async () => { const c = page.getByLabel('Séries de S3'); await c.fill('2'); await c.blur(); }, { '+ regle B1/trame/SQUAT 1 S3': { semaine: 3, series: 2, pourcentage: null } });
-  await geste(() => page.getByRole('button', { name: /^Retirer (les exceptions|l’exception|tout)/i }).click(), { '- regle B1/trame/SQUAT 1 S3': {} });
+  const f = await ouvrirLaFiche(page);
+  const regle = '+ regle B1/trame/SQUAT 1 S3';
+  await f.getByRole('button', { name: 'Règle de la semaine 3' }).click();
+  await geste(() => ecrireDans(f, 'Séries de la semaine 3', '2'), { [regle]: { semaine: 3, series: 2, pourcentage: null } });
+  await geste(() => f.getByRole('radio', { name: /^% de S2/ }).click(), { [regle.slice(2)]: { pourcentage: [null, 90] } });
+  await geste(() => ecrireDans(f, 'Pourcentage de la semaine 2', '80'), { [regle.slice(2)]: { pourcentage: [90, 80] } });
+  await expect(f.locator('[data-semaine="3"]').first()).toContainText('82,5');
+  await geste(() => f.getByRole('button', { name: 'Retirer la règle' }).click(), { '- regle B1/trame/SQUAT 1 S3': {} });
 });
 
 test('lier deux lignes du renforcement, puis délier', async ({ page }) => {
@@ -200,7 +336,7 @@ test('lier deux lignes du renforcement, puis délier', async ({ page }) => {
 test('retirer un mouvement demande un oui, et laisse le renforcement', async ({ page }) => {
   await poser();
   await ouvrirLaTrame(page);
-  const menu = page.locator('.cyc').getByRole('button', { name: 'Squat', exact: true });
+  const menu = type(page).getByRole('button', { name: 'Squat', exact: true });
   await sansEcrire(async () => { await choisirAuMenu(page, menu, 'Retirer de la trame'); await page.getByRole('dialog').getByRole('button', { name: 'Annuler' }).click(); });
   await geste(async () => { await choisirAuMenu(page, menu, 'Retirer de la trame'); await confirmer(page, 'Retirer'); }, {
     [`- ${P}`]: {}, 'bloc B1': { selected_principals: [['SQUAT'], []], day_split: [TRAME.daySplit, TRAME.daySplit.map(j => ({ ...j, tiers: {} }))] },

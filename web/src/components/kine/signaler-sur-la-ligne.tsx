@@ -1,5 +1,5 @@
 import { HeartPulse } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 
@@ -23,9 +23,12 @@ type Props = {
   /** ⚠️ SUIT CE QUE BROKKR ACCEPTE : la note s'écrit en `owner`. Le staff voit
    *  la puce, jamais le bouton. */
   peutEcrire: boolean;
-  /** L'écran dessine lui-même son bouton ; `notees` dit ce qui a déjà été signalé sur cette ligne. */
-  bouton?: (ouvrir: () => void, notees: Douleur[]) => ReactNode;
 };
+
+/** Ce qui a déjà été signalé SUR CETTE LIGNE : la dernière note de chaque
+ *  douleur, quand elle vient d'ici. Lisible par tous, l'athlète comme le staff. */
+export const genesDeLaLigne = (douleurs: Douleur[], ligne: ExerciseEditing) =>
+  (ligne.id ? douleurs.filter(d => d.derniere?.exercices.some(e => e.exerciseId === ligne.id)) : []);
 
 /** SIGNALER UNE GÊNE DEPUIS LA LIGNE DE SÉANCE — William, 27/10.
  *
@@ -41,28 +44,24 @@ type Props = {
  *  ⚠️ LE JOUR EST CELUI DE LA SÉANCE, ET « ENTRAÎNÉ » N'EST PAS DEMANDÉ :
  *  signaler depuis une ligne y répond. Brokkr refuse d'ailleurs la
  *  contradiction (`entrainement: false` avec un exercice). */
-export function SignalerSurLaLigne({ athleteId, ligne, jour, peutEcrire, bouton }: Props) {
+export function SignalerSurLaLigne({ athleteId, ligne, jour, peutEcrire }: Props) {
   const { t } = useTranslation();
   const { data: douleurs = [] } = useDouleurs(athleteId);
   const [ouvert, setOuvert] = useState(false);
   const leJour = jour ?? todayIso();
 
-  // Ce qui a déjà été signalé SUR CETTE LIGNE : la dernière note de chaque
-  // douleur, quand elle vient d'ici. Lisible par tous, l'athlète comme le staff.
-  const notees = ligne.id
-    ? douleurs.filter(d => d.derniere?.exercices.some(e => e.exerciseId === ligne.id))
-    : [];
+  const notees = genesDeLaLigne(douleurs, ligne);
 
   return (
     <>
-      {!bouton && notees.map(d => <PuceDeGene key={d.id} douleur={d} />)}
+      {notees.map(d => <PuceDeGene key={d.id} douleur={d} />)}
       {peutEcrire && ligne.id && (
         <>
-          {bouton ? bouton(() => setOuvert(true), notees) : <button type="button" onClick={() => setOuvert(true)} data-signaler-gene
+          <button type="button" onClick={() => setOuvert(true)} data-signaler-gene
                   className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-dashed border-border px-2.5 text-[12px] text-muted-foreground hover:border-gold/35 hover:text-foreground">
             <HeartPulse className="h-3.5 w-3.5" aria-hidden />
             {t('douleurs.signalerUneGene')}
-          </button>}
+          </button>
           <Sheet open={ouvert} onOpenChange={setOuvert}>
             {/* ⚠️ UN VOLET PAR LE BAS, SOUS LE POUCE : on est à la salle, entre
                 deux séries. Sur grand écran il se centre et se borne, sans
@@ -116,9 +115,6 @@ function Volet({ athleteId, ligne, jour, douleurs, onFini }: {
   athleteId: string; ligne: ExerciseEditing; jour: string; douleurs: Douleur[]; onFini: () => void;
 }) {
   const { t } = useTranslation();
-  const [zones, setZones] = useState<string[]>([]);
-  const vivantes = douleurs.filter(d => !d.fin);
-
   return (
     <div className="flex flex-col gap-4">
       <SheetHeader className="text-left">
@@ -127,7 +123,21 @@ function Volet({ athleteId, ligne, jour, douleurs, onFini }: {
           {libelleDExercice(clicheDeLaLigne(ligne))} · {formatLong(jour)}
         </SheetDescription>
       </SheetHeader>
+      <GeneSurLaLigne athleteId={athleteId} ligne={ligne} jour={jour} douleurs={douleurs} onFini={onFini} />
+    </div>
+  );
+}
 
+/** La figure à toucher et ce qu'on en dit, sans titre : l'écran qui la pose a le sien. */
+export function GeneSurLaLigne({ athleteId, ligne, jour, douleurs, onFini }: {
+  athleteId: string; ligne: ExerciseEditing; jour: string; douleurs: Douleur[]; onFini: () => void;
+}) {
+  const { t } = useTranslation();
+  const [zones, setZones] = useState<string[]>([]);
+  const vivantes = douleurs.filter(d => !d.fin);
+
+  return (
+    <>
       {/* ⚠️ DEUX COLONNES DÈS QU'IL Y A LA PLACE : le corps à gauche, ce qu'on
           en dit à droite — la grammaire de l'onglet Douleurs. Le choix « à
           quelle douleur ? » est le MÊME objet que dans l'onglet. */}
@@ -153,6 +163,6 @@ function Volet({ athleteId, ligne, jour, douleurs, onFini }: {
           </div>
         )}
       </div>
-    </div>
+    </>
   );
 }

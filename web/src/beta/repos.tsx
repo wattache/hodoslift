@@ -65,12 +65,19 @@ export function CarteDuRepos(p: Props) {
 /** Au téléphone, le repos reste sous le pouce quel que soit l'endroit de la page, au-dessus de la
  *  barre basse et du chronomètre. Hors du cadre : un conteneur y ancrerait la position fixe. */
 export function BandeauDuRepos(p: Props) {
-  const d = useDecompte(p);
   const chrono = !!useChrono()?.chrono;
-  return createPortal(
-    <div className={`brepos ${chrono ? 'haut' : ''}`}>
+  return createPortal(<Bandeau {...p} classe={chrono ? 'haut' : ''} />, document.body);
+}
+/** Le même, au pied de la feuille ouverte : elle couvrirait celui de la page. */
+export const ReposDansLaFeuille = (p: Props) => <Bandeau {...p} classe="dedans" />;
+
+function Bandeau({ classe, ...p }: Props & { classe: string }) {
+  const d = useDecompte(p);
+  return (
+    <div className={`brepos ${classe}`}>
       <i style={{ width: d.part }} />
       <span><b role="timer" aria-label="Repos">{d.temps}</b><small>Repos</small></span>
       {d.gestes}
-    </div>, document.body);
+    </div>
+  );
 }

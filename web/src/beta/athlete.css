@@ -11,19 +11,75 @@
 .hl .nj .jchoix svg { width:15px; height:15px; color:var(--ter) }
 .hl .nj .jchoix input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer }
 
-/* ── L'exercice ouvert dans la liste ── */
+/* ── Au téléphone : une ligne par exercice, qui s'ouvre dans une feuille ── */
+.hl .sg.une .liste { padding-bottom:8px }
+.hl .se-fin { color:var(--goldt); font-weight:600; white-space:nowrap }
+.hl .se-av { height:3px; margin-bottom:8px; background:var(--line) }
+.hl .se-av i { display:block; height:100%; border-radius:0 3px 3px 0; background:var(--gold) }
+.hl .se-l { display:grid; grid-template-columns:28px minmax(0,1fr) auto 64px; gap:10px; align-items:center; width:calc(100% - 16px); min-height:62px; margin:0 8px 6px; padding:9px 8px 9px 6px; border-radius:16px; text-align:left; background:var(--card2) }
+.hl .se-l:hover { background:var(--bande) }
+.hl .se-l.suiv { background:var(--sel) }
+.hl .se-l:focus-visible { outline:2px solid var(--gold); outline-offset:-2px }
+.hl .se-no { display:grid; place-items:center; width:28px; height:28px; border-radius:50%; font-size:13.5px; font-weight:600; color:var(--ter); box-shadow:inset 0 0 0 1.5px var(--line2) }
+.hl .se-no svg { width:15px }
+.hl .suiv .se-no { background:var(--gold); color:var(--ink); box-shadow:none }
+.hl .ok .se-no { background:var(--golds); color:var(--goldt); box-shadow:none }
+.hl .se-n { min-width:0; display:grid; gap:4px; justify-items:start }
+.hl .se-n b { font-size:19px; font-weight:700; letter-spacing:-.025em; line-height:1.2; overflow-wrap:anywhere }
+.hl .se-l.ok .se-n b { color:color-mix(in srgb,var(--fg) 78%,var(--card)); font-weight:600 }
+.hl .se-l.ok .ba-va { background:none; box-shadow:inset 0 0 0 1px var(--line); color:var(--ter) }
+.hl .se-c { display:grid; justify-items:end; gap:1px; font-variant-numeric:tabular-nums; white-space:nowrap }
+.hl .se-k { color:var(--ter); font-size:13px }
+.hl .se-k b { color:var(--goldt); font-size:17.5px; font-weight:600; letter-spacing:-.015em }
+.hl .se-v { color:var(--mut); font-size:13.5px }
+.hl .se-s { color:var(--fg); font-size:16px; font-weight:500 }
+.hl .se-l.ok .se-k b { color:color-mix(in srgb,var(--goldt) 62%,var(--card)); font-weight:500 }
+.hl .se-l.ok .se-v { color:var(--ter) }
+.hl .se-l.ok .se-s { color:var(--mut) }
+.hl .se-r { display:grid; justify-items:end; gap:3px }
+.hl .se-p { width:64px; height:30px; line-height:30px; border-radius:10px; text-align:center; font-weight:600; font-size:15.5px; font-variant-numeric:tabular-nums; white-space:nowrap; color:var(--t); background:color-mix(in srgb,var(--t) 17%,transparent) }
+.hl .se-p small { font-size:11px; font-weight:500; opacity:.8; letter-spacing:.03em }
+.hl .se-p.nu { background:none; box-shadow:inset 0 0 0 1px var(--line2); color:var(--ter); font-weight:500 }
+.hl .se-vi { font-size:12.5px; color:var(--ter); white-space:nowrap }
+.hl .se-vi.plus { color:var(--hot) }
+.hl .se-vi.encours { color:var(--goldt); font-weight:600 }
+.hl .se-grp { --gc:var(--blue); margin:0 8px 6px; padding:2px 0 6px; border-radius:16px; background:var(--bluebg) }
+.hl .se-grp.chr { --gc:var(--viol); background:var(--violbg) }
+.hl .se-grp.kn { --gc:var(--goldt); background:var(--golds) }
+.hl .se-grp .se-l { width:calc(100% - 8px); min-height:50px; margin:0 4px; padding:6px 4px 6px 2px; border-radius:13px; background:none }
+.hl .se-grp .se-l:hover, .hl .se-grp .se-l.suiv { background:color-mix(in srgb,var(--gc) 10%,transparent) }
+.hl .se-grp .se-l:not(.suiv,.ok) .se-no { color:var(--gc); box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--gc) 45%,transparent) }
+.hl .se-grp .se-grp { margin:2px 4px }
+.hl .se-g { display:flex; align-items:center; gap:6px 14px; padding:9px 8px 3px 12px; font-size:13.5px; color:var(--mut) }
+.hl .se-g b { margin-right:auto; display:inline-flex; align-items:center; gap:6px; color:var(--gc); font-size:14.5px; font-weight:600; white-space:nowrap }
+.hl .se-g b svg { width:15px; height:15px }
+.hl .se-g .ba-mi { color:var(--mut); font-size:13.5px }
+.hl .se-grp .sl { padding:6px 12px 0 }
+
+/* Sa feuille */
+.hl .se-de { color:var(--blue); font-size:13.5px; font-weight:600 }
+.hl .se-de.chr { color:var(--viol) }
+.hl .fe .txt { display:grid; gap:4px; font-size:14.5px }
+.hl .fe .ici-h { display:flex; align-items:center; gap:8px }
+.hl .fe .ici-h .seg { flex:1 }
+.hl .tser .se-rpe { appearance:none; -webkit-appearance:none; width:100%; height:44px; border:0; border-radius:12px; padding:0 18px 0 6px; text-align:center; text-align-last:center; font-size:17px; font-weight:600; font-variant-numeric:tabular-nums; color:var(--ter); cursor:pointer; outline-offset:2px; background:var(--inset) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b929c' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") right 7px center/14px no-repeat; box-shadow:inset 0 0 0 1px var(--line2) }
+.hl .tser .cour .se-rpe:not(.fait) { box-shadow:inset 0 0 0 1.5px var(--gold) }
+.hl .tser .se-rpe.fait { color:var(--t); background-color:color-mix(in srgb,var(--t) 15%,transparent); box-shadow:none }
+.hl .se-rpe option { background:var(--card); color:var(--fg) }
+.hl .se-suiv { width:100%; min-height:52px; padding:0 18px; border-radius:17px; display:flex; align-items:center; gap:12px; background:var(--cell); color:var(--mut); font-weight:600; text-align:left; transition:background-color .2s,color .2s }
+.hl .se-suiv span { margin-left:auto; font-weight:500 }
+.hl .se-suiv.pret { background:var(--gold); color:var(--ink) }
+.hl .se-vue { display:grid; gap:14px; grid-template-columns:minmax(0,1fr) }
+.hl .se-vue.note textarea { display:block; width:100%; min-height:110px; height:auto; padding:12px 14px; font-size:16px; resize:none }
+.hl .se-vue.note .b { justify-self:end; min-width:88px }
+.hl .se-vue .clav { width:100% }
+.hl .se-vue .f { display:flex; gap:8px; margin-top:16px }
+.hl .fe-c:has([data-formulaire-gene]) { padding-bottom:0 }
 .hl .sg.une { grid-template-columns:minmax(0,1fr) }
 .hl .sg.une .fo5 { display:flex; align-items:center; gap:12px }
 .hl .sg.une .fo5>:first-child { flex:none; margin:0!important }
 .hl .sg.une .fo5>:first-child .ter { display:none }
 .hl .sg.une .fo5 .seg { flex:1 }
-.hl .ex .pt { display:block }
-.hl .ex[aria-expanded] { scroll-margin-top:12px }
-.hl .ici { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; padding:2px 14px 16px; background:var(--sel); box-shadow:inset 3px 0 0 var(--gold) }
-.hl .grp .ici { background:none; box-shadow:none }
-.hl .ici .txt { display:grid; gap:4px; font-size:14.5px }
-.hl .ici-h { display:flex; align-items:center }
-.hl .ici-h .b { margin:0 -6px 0 auto; padding:0 10px }
 .hl .tser { display:grid; gap:6px }
 .hl .tser .lg { display:grid; grid-template-columns:22px 1fr 1fr 1fr; gap:6px; align-items:center; scroll-margin:20px 0 230px }
 .hl .tser .th1 { font-size:13px; color:var(--ter); text-align:center }
@@ -31,25 +87,20 @@
 .hl .tser .n { color:var(--ter); text-align:center }
 .hl .tser .cour .n { color:var(--goldt); font-weight:600 }
 .hl .tser.un .lg { grid-template-columns:1fr 1fr 1fr 1.25fr }
-.hl .tser.un :is(.in,.crpe,.case) { height:52px; font-size:19px }
+.hl .tser.un :is(.in,.se-rpe,.case) { height:52px; font-size:19px }
 .hl .tser.un .th1 span { white-space:nowrap }
-.hl .tser :is(.in,.crpe,.case) { height:44px; padding:0 6px; border-radius:12px; text-align:center; font-size:17px; color:var(--mut) }
-.hl .tser :is(.crpe,.case) { display:grid; place-items:center; width:100%; background:var(--inset); box-shadow:inset 0 0 0 1px var(--line2) }
-.hl .tser .cour .crpe { box-shadow:inset 0 0 0 1.5px var(--gold) }
+.hl .tser :is(.in,.case) { height:44px; padding:0 6px; border-radius:12px; text-align:center; font-size:17px; color:var(--mut) }
+.hl .tser .case { display:grid; place-items:center; width:100%; background:var(--inset); box-shadow:inset 0 0 0 1px var(--line2) }
 .hl .tser .fait { color:var(--fg); font-weight:600 }
-.hl .tser .fait.green { color:var(--green) }
-.hl .tser .fait.hot { color:var(--hot) }
-.hl .tser .fait.red { color:var(--red) }
 /* Le repos, sous le pouce. */
 .hl .brepos { position:fixed; z-index:39; inset:auto 12px calc(var(--barre-basse,8px) + 6px + env(safe-area-inset-bottom,0px)); display:flex; align-items:center; gap:6px; padding:8px; border-radius:20px; overflow:clip; background:var(--card2); box-shadow:inset 0 0 0 1px var(--line2),0 10px 30px -8px #000c }
+.hl .brepos.dedans { position:static; flex:1; padding:0; border-radius:14px; background:none; box-shadow:none }
 .hl .brepos.haut { bottom:calc(var(--barre-basse,8px) + 84px + env(safe-area-inset-bottom,0px)) }
 .hl .brepos>i { position:absolute; inset:auto auto 0 0; height:3px; background:var(--gold) }
 .hl .brepos span { flex:1; padding-left:8px; line-height:1.1 }
 .hl .brepos span b { display:block; font-size:24px; letter-spacing:-.03em; font-variant-numeric:tabular-nums }
 .hl .brepos small { color:var(--ter); font-size:12.5px }
 .hl .brepos .b { padding:0 12px }
-/* Une fenêtre qui monte du bas, là où est la main. */
-@media (max-width:760px) { .hl .fen.basse { top:auto; bottom:0; transform:translateX(-50%); width:100%; border-radius:28px 28px 0 0; padding:20px 16px calc(16px + env(safe-area-inset-bottom,0px)) } }
 /* L'athlète lit l'en-tête, il n'y écrit rien : il tient en moins de lignes. */
 @media (max-width:760px) {
   .hl .row.lue { gap:6px 8px }
@@ -65,11 +116,3 @@
 .hl .touches svg { width:20px; height:20px }
 .hl .touches .mis { color:var(--goldt); font-weight:600; box-shadow:inset 0 0 0 1px currentColor }
 
-.hl .rpe.cinq { grid-template-columns:repeat(5,1fr); gap:7px; padding:0; margin:16px 0 0; background:none; box-shadow:none }
-.hl .rpe.cinq button { min-height:54px; border-radius:14px; background:var(--inset); color:var(--fg); font-size:19px; font-weight:500; line-height:1.05; box-shadow:inset 0 0 0 1px var(--line) }
-.hl .rpe.cinq button:last-child { grid-column:span 3 }
-.hl .rpe.cinq .red { color:var(--red) }
-.hl .rpe.cinq .vise { box-shadow:inset 0 0 0 1.5px var(--gold) }
-.hl .rpe.cinq small { display:block; font-size:12px; font-weight:400; color:var(--goldt) }
-.hl .rpe.cinq [aria-pressed=true] { background:var(--gold); color:var(--ink); font-weight:700 }
-.hl .rpe.cinq [aria-pressed=true] small { color:inherit }
