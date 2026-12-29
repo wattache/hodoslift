@@ -13,7 +13,6 @@ import { Toaster } from 'sonner';
 
 import i18n from '@/i18n';
 import { installerObservabilite } from '@/lib/observabilite';
-import { poserLaFicheDeLaBeta } from '@/lib/fiche-d-installation';
 import { enregistrerLeServiceWorker, surveillerNouvelleVersion } from '@/lib/nouvelle-version';
 /* ⚠️ LES POLICES AVANT LA FEUILLE DE STYLE, et servies par nous. Les paquets
  * `@fontsource` vendent les `.woff2` dans le bundle : aucune requête vers
@@ -132,7 +131,6 @@ if (!estUneAncienneAdresse(window.location.hostname)) {
  *  mêmes données, une autre coque. Un seul des deux routeurs se crée — deux
  *  écouteraient la même barre d'adresse. */
 const enBeta = /^\/beta(\/|$)/.test(window.location.pathname);
-if (enBeta) poserLaFicheDeLaBeta();
 const AppBeta = lazy(() => import('@/beta/app').then(m => ({ default: m.AppBeta })));
 
 const router = enBeta ? null : createBrowserRouter([

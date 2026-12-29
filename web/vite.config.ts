@@ -1,10 +1,30 @@
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { sentryVitePlugin } from '@sentry/vite-plugin';
+import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { versionDuBuild } from './scripts/version.mjs';
 import paquet from './package.json' with { type: 'json' };
+import { estSousBeta, pageDeLaBeta } from './src/lib/fiche-d-installation';
+
+/** LA PAGE SERVIE SOUS `/beta` (cf. src/lib/fiche-d-installation.ts) : le serveur de
+ *  développement la rend à la volée, la construction l'écrit dans `beta.html`,
+ *  où `firebase.json` envoie `/beta`. Les deux passent par `pageDeLaBeta`. */
+function pageBeta(): Plugin {
+  let sortie = '';
+  return {
+    name: 'page-de-la-beta',
+    configResolved(config) { sortie = path.resolve(config.root, config.build.outDir); },
+    transformIndexHtml: {
+      order: 'post',
+      handler: (html, contexte) => (contexte.server && estSousBeta(contexte.originalUrl ?? '') ? pageDeLaBeta(html) : html),
+    },
+    writeBundle() {
+      writeFileSync(path.join(sortie, 'beta.html'), pageDeLaBeta(readFileSync(path.join(sortie, 'index.html'), 'utf8')));
+    },
+  };
+}
 
 /** ⚠️ LES SOURCE MAPS NE SONT PAS UN CONFORT : sans elles, une trace de
  *  production pointe sur du code minifié — `a.b is not a function`, ligne 1,
@@ -80,6 +100,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
     react(),
     tailwindcss(),
+    pageBeta(),
     ...(publierSurSentry
       ? [sentryVitePlugin({
           // ⚠️ LES SLUGS SENTRY, PAS LES NOMS DU DÉPÔT — et la divergence est

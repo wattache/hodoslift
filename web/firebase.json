@@ -22,6 +22,14 @@
       ],
       "rewrites": [
         {
+          "source": "/beta",
+          "destination": "/beta.html"
+        },
+        {
+          "source": "/beta/**",
+          "destination": "/beta.html"
+        },
+        {
           "source": "!/assets/**",
           "destination": "/index.html"
         }
@@ -47,6 +55,24 @@
         },
         {
           "source": "/",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache, no-store, must-revalidate"
+            }
+          ]
+        },
+        {
+          "source": "/beta",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache, no-store, must-revalidate"
+            }
+          ]
+        },
+        {
+          "source": "/beta/**",
           "headers": [
             {
               "key": "Cache-Control",

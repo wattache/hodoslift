@@ -22,18 +22,28 @@ test('aucun champ ne descend sous 16 px : iOS zoomerait la page à la saisie', a
     [...document.querySelectorAll('input, textarea, select')]
       .filter(e => (e as HTMLElement).offsetParent !== null)
       .map(e => parseFloat(getComputedStyle(e).fontSize)));
+  // ⚠️ UN ÉCRAN SE MESURE UNE FOIS ARRIVÉ : des champs, et le même nombre deux relevés
+  // de suite. Mesuré trop tôt, il ne compte pour rien et passe sans avoir été regardé.
+  const mesurerUneFoisArrive = async () => {
+    let avant = -1;
+    await expect.poll(async () => {
+      const n = (await mesurer()).length;
+      const arrive = n > 0 && n === avant;
+      avant = n;
+      return arrive;
+    }).toBe(true);
+    return mesurer();
+  };
   // L'athlète, dans sa séance, série par série.
   await ouvrirLaSeance(page);
   await page.getByTitle(/Voir notes|Ajouter une note/).first().click();
   await page.getByRole('button', { name: /Par série/i }).first().click();
-  const athlete = await mesurer();
+  const athlete = await mesurerUneFoisArrive();
   // Le suivi et la bibliothèque : leurs champs étaient dessinés en 14 px.
   await page.goto('/tracker');
-  await page.waitForTimeout(500);
-  const suivi = await mesurer();
+  const suivi = await mesurerUneFoisArrive();
   await page.goto('/library');
-  await page.waitForTimeout(500);
-  const biblio = await mesurer();
+  const biblio = await mesurerUneFoisArrive();
   const tailles = [...athlete, ...suivi, ...biblio];
   expect(tailles.length).toBeGreaterThan(5);
   expect(Math.min(...tailles)).toBeGreaterThanOrEqual(16);
