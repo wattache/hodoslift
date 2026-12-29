@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 
-import { ATHLETE, COACH, poserUnMacro } from './aides';
+import { ATHLETE, COACH, poserDuRealise, poserUnMacro } from './aides';
 import { confirmer, geste, ouvrir, sansEcrire, test } from './beta-aides';
 
 /** L'ATHLÈTE NOTE SA SÉANCE, dans la bêta : chaque toucher s'enregistre, et n'écrit
@@ -59,24 +59,21 @@ test('série par série : chaque RPE va à sa série, la charge changée aussi, 
   await expect(page.getByText('Série 1 sur 3')).toBeVisible();
   await geste(() => noter(page, '8'), { [SQUAT]: { felt_rpe: [null, '8'], felt_rpe_by_set: [null, ['8']] } });
 
-  // La charge d'une série à venir attend son ressenti : elle part avec lui.
+  // La charge d'une série à venir s'écrit dès qu'on la change ; la série déjà notée garde, écrite, celle qu'on y lisait.
   await expect(page.getByText('Série 2 sur 3')).toBeVisible();
-  await sansEcrire(() => auClavier(page, 'Modifier la charge', '105'));
-  await geste(() => noter(page, '9'), { [SQUAT]: {
-    felt_rpe: ['8', '8.5'], felt_rpe_by_set: [['8'], ['8', '9']],
-    weight_done: [null, '105'], weight_done_by_set: [null, ['', '105']],
-  } });
+  await geste(() => auClavier(page, 'Modifier la charge', '105'),
+    { [SQUAT]: { weight_done: [null, '102.5'], weight_done_by_set: [null, ['100', '105']] } });
+  await geste(() => noter(page, '9'), { [SQUAT]: { felt_rpe: ['8', '8.5'], felt_rpe_by_set: [['8'], ['8', '9']] } });
 
   await expect(page.getByText('Série 3 sur 3')).toBeVisible();
   await expect(page.locator('.gb .kg')).toHaveText('105');
 });
 
-test('une série faite sans RPE compte, et corriger une série n’en touche pas d’autre', async ({ page }) => {
+test('une série notée avant les autres, puis corrigée, n’en touche pas d’autre', async ({ page }) => {
   await poserUnMacro(LIGNES);
   await ouvrir(page, ATHLETE, '/training');
   await parSerie(page);
-  await geste(() => page.getByRole('button', { name: 'Série faite, sans RPE' }).click(),
-    { [SQUAT]: { reps_done: [null, '5'], reps_done_by_set: [null, ['5']] } });
+  await page.locator('.sers').getByRole('button', { name: /Série 2/ }).click();
   await expect(page.getByText('Série 2 sur 3')).toBeVisible();
   await geste(() => noter(page, '7'), { [SQUAT]: { felt_rpe: [null, '7'], felt_rpe_by_set: [null, ['', '7']] } });
   await page.locator('.sers').getByRole('button', { name: /Série 2/ }).click();
@@ -142,13 +139,145 @@ test('sans réseau, la saisie attend sur l’appareil et part au retour', async 
   await geste(() => context.setOffline(false), { [SQUAT]: { felt_rpe: [null, '8'] } });
 });
 
-test('au téléphone : la liste, puis l’exercice, puis sa série', async ({ page }) => {
+/* ── Au téléphone : l'exercice s'ouvre dans la liste ── */
+
+const DIPS = 'ligne B1/S1/Lundi/DIPS';
+const ligneDe = (page: Page, nom: RegExp) => page.locator('.liste .ex').filter({ hasText: nom });
+const parSerieAuTel = (page: Page) => page.getByRole('button', { name: 'Par série', exact: true }).click();
+/** Au téléphone le RPE se choisit dans une fenêtre : celle de la série dite, sinon de la série à noter. */
+async function noterAuTel(page: Page, rpe: string, serie?: number) {
+  await (serie ? page.getByRole('button', { name: new RegExp(`^RPE, série ${serie} :`) }) : page.locator('.liste .cour .crpe')).click();
+  await noter(page, rpe);
+}
+async function ecrireAuTel(page: Page, label: string, valeur: string) {
+  await page.getByLabel(label, { exact: true }).fill(valeur);
+  await page.getByLabel(label, { exact: true }).blur();
+}
+
+test('au téléphone : la séance entière se lit d’abord, et tout se note sans quitter la liste', async ({ page }) => {
+  await poserUnMacro(LIGNES);
+  await sansEcrire(async () => {
+    await ouvrir(page, ATHLETE, '/training', { telephone: true });
+    await expect(ligneDe(page, /Squat/)).toContainText('3 × 5 × 100 kg, RPE 8');
+    await expect(ligneDe(page, /Squat/)).toContainText('repos 3:00');
+    await expect(ligneDe(page, /Dips/)).toContainText('3 × 8 × 20 kg, RPE 7');
+    await expect(page.locator('.tser')).toHaveCount(0);
+    await ligneDe(page, /Squat/).click();
+    await expect(ligneDe(page, /Dips/)).toBeVisible();
+    await parSerieAuTel(page);
+  });
+  // Une charge ou des reps changées s'écrivent aussitôt, sans faire une série faite.
+  await geste(() => ecrireAuTel(page, 'Charge, série 1', '102,5'), { [SQUAT]: { weight_done: [null, '102.5'], weight_done_by_set: [null, ['102.5']] } });
+  await geste(() => ecrireAuTel(page, 'Répétitions, série 1', '4'), { [SQUAT]: { reps_done: [null, '4'], reps_done_by_set: [null, ['4']] } });
+  await expect(page.getByText('0 sur 2 faits')).toBeVisible();
+  await geste(() => noterAuTel(page, '8'), { [SQUAT]: { felt_rpe: [null, '8'], felt_rpe_by_set: [null, ['8']] } });
+  await expect(page.locator('.brepos')).toBeVisible();
+  await expect(page.getByLabel('Charge, série 2')).toHaveValue('102,5');
+  // Une série notée se corrige dans sa case, et ne touche qu'elle.
+  await geste(() => ecrireAuTel(page, 'Charge, série 1', '100'), { [SQUAT]: { weight_done: ['102.5', '100'], weight_done_by_set: [['102.5'], ['100']] } });
+  await geste(() => noterAuTel(page, '9', 1), { [SQUAT]: { felt_rpe: ['8', '9'], felt_rpe_by_set: [['8'], ['9']] } });
+  // La série suivante s'écrit avec ce qu'on y lisait : une liste par série n'a pas de trou en face d'une série notée.
+  await geste(() => noterAuTel(page, '8', 2), { [SQUAT]: {
+    felt_rpe: ['9', '8.5'], felt_rpe_by_set: [['9'], ['9', '8']], weight_done_by_set: [['100'], ['100', '100']],
+    reps_done: ['4', '4.5'], reps_done_by_set: [['4'], ['4', '5']],
+  } });
+  await sansEcrire(async () => {
+    await page.getByRole('button', { name: 'Historique' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Fermer' }).click();
+  });
+});
+
+test('au téléphone : une rep de moins sur la dernière série laisse aux autres ce qui était prévu', async ({ page }) => {
   await poserUnMacro(LIGNES);
   await ouvrir(page, ATHLETE, '/training', { telephone: true });
-  await page.getByRole('button', { name: 'Commencer la séance' }).click();
-  await expect(page.getByText('Série 1 sur 3')).toBeVisible();
-  await geste(() => noter(page, '8'), { [SQUAT]: { felt_rpe: [null, '8'], felt_rpe_by_set: [null, ['8']] } });
-  await expect(page.getByText('Série 2 sur 3')).toBeVisible();
+  await ligneDe(page, /Squat/).click();
+  await parSerieAuTel(page);
+  await geste(() => noterAuTel(page, '8'), { [SQUAT]: { felt_rpe: [null, '8'], felt_rpe_by_set: [null, ['8']] } });
+  await geste(() => noterAuTel(page, '8'), { [SQUAT]: { felt_rpe_by_set: [['8'], ['8', '8']] } });
+  await geste(() => ecrireAuTel(page, 'Répétitions, série 3', '4'), { [SQUAT]: { reps_done: [null, '4.7'], reps_done_by_set: [null, ['5', '5', '4']] } });
+  await geste(() => noterAuTel(page, '9'), { [SQUAT]: { felt_rpe: ['8', '8.5'], felt_rpe_by_set: [['8', '8'], ['8', '8', '9']] } });
+});
+
+test('au téléphone : détailler une série d’un exercice noté en entier garde aux autres ce qui valait pour tous', async ({ page }) => {
+  await poserUnMacro(LIGNES);
+  await poserDuRealise({ SQUAT: { feltRPE: '8', weightDone: '105' } });
+  await ouvrir(page, ATHLETE, '/training', { telephone: true });
+  await ligneDe(page, /Squat/).click();
+  await sansEcrire(() => parSerieAuTel(page));
+  await geste(() => noterAuTel(page, '9', 3), { [SQUAT]: { felt_rpe: ['8', '8.5'], felt_rpe_by_set: [null, ['8', '8', '9']] } });
+  await geste(() => ecrireAuTel(page, 'Charge, série 3', '111'), { [SQUAT]: { weight_done: ['105', '107'], weight_done_by_set: [null, ['105', '105', '111']] } });
+});
+
+test('au téléphone : recharger juste après avoir noté relit les notes, et la suivante n’en efface aucune', async ({ page }) => {
+  await poserUnMacro(LIGNES);
+  await ouvrir(page, ATHLETE, '/training', { telephone: true });
+  await ligneDe(page, /Squat/).click();
+  await parSerieAuTel(page);
+  await geste(() => noterAuTel(page, '8'), { [SQUAT]: { felt_rpe: [null, '8'], felt_rpe_by_set: [null, ['8']] } });
+  await geste(() => noterAuTel(page, '8'), { [SQUAT]: { felt_rpe_by_set: [['8'], ['8', '8']] } });
+  await sansEcrire(async () => {
+    await page.reload();
+    await expect(ligneDe(page, /Squat/)).toContainText('2 sur 3');
+  });
+  await geste(() => noterAuTel(page, '9'), { [SQUAT]: { felt_rpe: ['8', '8.5'], felt_rpe_by_set: [['8', '8'], ['8', '8', '9']] } });
+});
+
+test('au téléphone : un seul RPE pour l’exercice, sa charge, son repos et sa note', async ({ page }) => {
+  await poserUnMacro(LIGNES);
+  await ouvrir(page, ATHLETE, '/training', { telephone: true });
+  await ligneDe(page, /Squat/).click();
+  await geste(() => noterAuTel(page, '8'), { [SQUAT]: { felt_rpe: [null, '8'] } });
+  await geste(() => ecrireAuTel(page, 'Charge', '105'), { [SQUAT]: { weight_done: [null, '105'] } });
+  await geste(() => auClavier(page, /Repos pris/, '200'), { [SQUAT]: { rest_actual: [null, '200'] } });
+  await geste(async () => {
+    await page.getByRole('button', { name: 'Note', exact: true }).click();
+    await page.getByRole('textbox', { name: 'Ta note' }).fill('Lourd');
+    await page.getByRole('button', { name: 'OK' }).click();
+  }, { [SQUAT]: { athlete_feedback: [null, 'Lourd'] } });
+});
+
+for (const telephone of [true, false]) {
+  test(`${telephone ? 'au téléphone' : 'sur ordinateur'} : des reps écrites sans ressenti ne font pas une série faite, et s’annulent`, async ({ page }) => {
+    const seule = { sets: '1', reps: '5', weight: '125' };
+    const note = (rpe: string) => (telephone ? noterAuTel(page, rpe) : noter(page, rpe));
+    await poserUnMacro([{ name: 'SQUAT', ...seule }, { name: 'DIPS', ...seule }]);
+    await poserDuRealise({ SQUAT: { repsDoneBySet: ['5'] } });
+    await ouvrir(page, ATHLETE, '/training', { telephone });
+    if (!telephone) await page.getByRole('button', { name: /Squat/ }).first().click();
+    else await ligneDe(page, /Squat/).click();
+    await expect(page.getByText('0 sur 2 faits')).toBeVisible();
+    await geste(() => (telephone ? ecrireAuTel(page, 'Répétitions, série 1', '') : auClavier(page, 'Modifier les reps', '')),
+      { [SQUAT]: { reps_done: ['5', null], reps_done_by_set: [['5'], null] } });
+    if (telephone) await expect(page.getByLabel('Répétitions, série 1')).toHaveValue('5');
+    await geste(() => note('8'), { [SQUAT]: { felt_rpe: [null, '8'], felt_rpe_by_set: [null, ['8']] } });
+    await expect(page.getByText('1 sur 2 faits')).toBeVisible();
+    // Retoucher la note l'efface : la série redevient à faire.
+    await geste(() => note('8'), { [SQUAT]: { felt_rpe: ['8', null], felt_rpe_by_set: [['8'], null] } });
+    await expect(page.getByText('0 sur 2 faits')).toBeVisible();
+  });
+}
+
+test('au téléphone : dans un biset, noter l’un ouvre l’autre, chacun sur sa ligne', async ({ page }) => {
+  const g = { groupId: 'g1', groupKind: 'biset', rest: '120' };
+  await poserUnMacro(LIGNES.map(l => ({ ...l, ...g })));
+  await ouvrir(page, ATHLETE, '/training', { telephone: true });
+  await ligneDe(page, /Squat/).click();
+  await sansEcrire(() => parSerieAuTel(page));
+  await geste(() => noterAuTel(page, '8'), { [SQUAT]: { felt_rpe: [null, '8'], felt_rpe_by_set: [null, ['8']] } });
+  await expect(ligneDe(page, /Dips/)).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('.brepos')).toHaveCount(0);
+  await geste(() => noterAuTel(page, '7'), { [DIPS]: { felt_rpe: [null, '7'], felt_rpe_by_set: [null, ['7']] } });
+  await expect(ligneDe(page, /Squat/)).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('.brepos')).toBeVisible();
+});
+
+test('une séance dont chaque exercice porte un ressenti compte dans la semaine, même notée en partie', async ({ page }) => {
+  await poserUnMacro(LIGNES);
+  await poserDuRealise({ SQUAT: { feltRPEBySet: ['8', '', '9'] }, DIPS: { feltRPE: '7' } });
+  await sansEcrire(async () => {
+    await ouvrir(page, ATHLETE, '/training');
+    await expect(page.locator('.kp')).toContainText('1 sur 1 séances');
+  });
 });
 
 test('le coach qui regarde en « vue athlète » n’a rien à toucher', async ({ page }) => {

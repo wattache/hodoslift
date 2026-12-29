@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 
 import type { ExerciseEditing, SessionEditing, WeekEditing } from '@/api/types';
-import { FenetreTexte, Menu, Pips } from './briques';
+import { EnCours, FenetreTexte, Menu } from './briques';
 import { addDays, AUJ, court, nomDuJour } from './dates';
 import { Ic } from './icones';
 import { estFaite, etat, finie, groupes, nomEx, precisions, reps, series, tonnes, volume, volumeFait, volumePrevu, type GroupeLu } from './seance';
@@ -124,7 +124,7 @@ function Ligne({ x, lettre, onClick }: { x: ExerciseEditing; lettre: string; onC
       <span>{lettre && <span className="lt">{lettre}</span>}<b>{nomEx(x.name) || 'Exercice à choisir'}</b></span>
       <span className="rp">{vise && `${faite ? 'Visé' : 'RPE visé'} ${vise}`}{e && <> <b className={e.ton}>{e.texte}</b></>}</span>
       <span className="q">{x.reps || x.weight ? volume(lu) : `${x.sets || '1'} × ${reps(x)}`}</span>
-      <span className="af">{faite && <Ic n="ok" />}<Pips x={x} />{!faite && 'À faire'}</span>
+      <span className="af">{!faite ? 'À faire' : finie(x) ? <><Ic n="ok" />Fait</> : <EnCours x={x} />}</span>
       {q && <em>{q}</em>}
     </button>
   );

@@ -5,7 +5,7 @@ import type { Groupe } from '@/lib/groupe';
 import { grouperExercices, libelleGroupe, estChronometre } from '@/lib/groupe';
 import { ligneEstFaite } from '@/lib/realise';
 import { isTraining } from '@/lib/exercise-kind';
-import { rpeToNumber } from '@/lib/rpe';
+import { ecartDesRessentis, rpeToNumber } from '@/lib/rpe';
 import { parseSeconds } from '@/lib/time';
 import { afficherVariantes } from '@/lib/variantes';
 import { chargeSaisie } from '@/lib/weight';
@@ -28,7 +28,13 @@ export function tours(x: Pick<ExerciseEditing, 'sets'>): number {
   return Math.min(20, Math.max(1, nums.length ? Math.max(...nums) : 1));
 }
 
-export interface SerieLue { reps: string; kg: string; rpe: string; faite: boolean }
+export interface SerieLue {
+  reps: string; kg: string; rpe: string;
+  /** Le ressenti, et rien d'autre : la même règle que `ligneEstFaite`, série par série. */
+  faite: boolean;
+  /** Ce que l'athlète a écrit sans l'avoir encore noté : ni fait, ni le prévu. */
+  kgEcrit: boolean; repsEcrites: boolean;
+}
 
 /** Les séries, une par une : le réel s'il est saisi, le prévu sinon.
  *  Une valeur unique sur la ligne vaut pour toutes ses séries ; dès qu'un détail
@@ -37,27 +43,23 @@ export function series(x: ExerciseEditing): SerieLue[] {
   const n = Math.max(tours(x), x.feltRPEBySet.length, x.repsDoneBySet.length, x.weightDoneBySet.length);
   const lit = (detail: string[], seul: string | null, i: number) =>
     detail.some(v => txt(v)) ? txt(detail[i]) : txt(seul);
-  const sansDetail = ![x.feltRPEBySet, x.repsDoneBySet, x.weightDoneBySet].some(d => d.some(v => txt(v)));
   return Array.from({ length: n }, (_, i) => {
     const rpe = lit(x.feltRPEBySet, x.feltRPE, i);
-    return {
-      reps: lit(x.repsDoneBySet, x.repsDone, i) || txt(x.reps),
-      kg: kg(lit(x.weightDoneBySet, x.weightDone, i) || x.weight),
-      rpe,
-      faite: rpe !== '' || !!txt(x.repsDoneBySet[i]) || !!txt(x.weightDoneBySet[i]) || (sansDetail && ligneEstFaite(x)),
-    };
+    const r = lit(x.repsDoneBySet, x.repsDone, i);
+    const k = lit(x.weightDoneBySet, x.weightDone, i);
+    return { reps: r || txt(x.reps), kg: kg(k || x.weight), rpe, faite: rpe !== '', kgEcrit: k !== '', repsEcrites: r !== '' };
   });
 }
 
-export type Ecart = '' | 'hot' | 'red';
+export type Ecart = '' | 'green' | 'hot' | 'red';
+const TON = { echec: 'red', depasse: 'hot', tenu: 'green', 'sans-cible': '' } as const;
 
-/** Au-dessus du visé : orange. Raté : rouge. */
+/** Le visé tenu : vert. Dépassé : orange. Raté : rouge. Sans visé, aucune couleur. */
 export function ecart(rpe: string, vise: string | null | undefined): Ecart {
-  if (rpe === 'FAIL') return 'red';
-  const r = rpeToNumber(rpe);
-  const v = rpeToNumber(txt(vise).replace(',', '.'));
-  return r !== null && v !== null && r > v + 0.05 ? 'hot' : '';
+  return rpe ? TON[ecartDesRessentis([{ feltRPE: rpe, aimedRPE: txt(vise).replace(',', '.') }])] : '';
 }
+/** Le même code pour une moyenne, face à la moyenne visée. */
+export const ecartMoyen = (m: number | null, v: number | null): Ecart => (m === null || v === null ? '' : m > v + 0.05 ? 'hot' : 'green');
 
 /** Hors de ce que le coach avait écrit. Une fourchette (« 8/10 », « 8-10 ») se tient de bout en bout,
  *  « 8+ » n'a pas de plafond ; sans nombre prévu, il n'y a pas d'écart possible. */
@@ -182,3 +184,10 @@ export function repos(v: string): string {
   return m ? String(+m[1] * 60 + +m[2]) : v.trim();
 }
 export const point = (v: string) => v.trim().replace(',', '.');
+export const reposPris = (x: ExerciseEditing) => { const v = txt(x.restActual); return v && (mmss(v) || v); };
+
+/** L'échelle du ressenti, et ce que chaque note veut dire. */
+export const ECHELLE: [string, string][] = [
+  ['Sub5', 'Échauffement, ou presque'], ['5', 'Très facile'], ['5.5', 'Très facile'], ['6', 'Facile'], ['6.5', 'Trois ou quatre reps en réserve'], ['7', 'Trois reps en réserve'], ['7.5', 'Deux ou trois reps en réserve'],
+  ['8', 'Deux reps en réserve'], ['8.5', 'Une ou deux reps en réserve'], ['9', 'Une rep en réserve'], ['9.5', 'Peut-être une rep en réserve'], ['10', 'Plus rien en réserve'], ['FAIL', 'Série pas terminée'],
+];

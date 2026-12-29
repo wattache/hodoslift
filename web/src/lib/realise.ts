@@ -24,7 +24,7 @@ type SeanceFaisable = { exercises: readonly LigneFaisable[] };
  *  saisie que `lignesSansRessenti` signale, et le compter comme fait
  *  masquerait précisément ce qu'on veut voir. */
 export function ligneEstFaite(ligne: LigneFaisable): boolean {
-  return (ligne.feltRPE ?? '').trim() !== '' || (ligne.feltRPEBySet ?? []).length > 0;
+  return (ligne.feltRPE ?? '').trim() !== '' || (ligne.feltRPEBySet ?? []).some(v => (v ?? '').trim() !== '');
 }
 
 /** Combien de lignes portent une trace, sur combien. */

@@ -36,6 +36,9 @@ describe('seanceEstEntamee', () => {
   it('le ressenti par série compte comme une trace', () => {
     expect(seanceEstEntamee({ exercises: [{ feltRPE: '', feltRPEBySet: ['8'] }] })).toBe(true);
   });
+  it('une série notée puis effacée ne laisse pas de trace', () => {
+    expect(seanceEstEntamee({ exercises: [{ feltRPE: '', feltRPEBySet: [''] }] })).toBe(false);
+  });
 });
 
 describe('seanceAOuvrir', () => {

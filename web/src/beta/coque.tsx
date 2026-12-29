@@ -293,25 +293,22 @@ export function Espace() {
   const liste = useListeAthletes();
   const c = nextCompetitionOf(comps, a);
   const onglet = ONGLETS.find(o => pathname.startsWith(o.to));
-  const titre = useTitreDExercice();
   if (!a) return <p className="ter" style={{ padding: 24 }}>{r.loading ? 'Chargement…' : 'Aucune fiche à ouvrir.'}</p>;
   return (
-    <div className={titre ? 'scr-ex' : undefined} style={{ display: 'contents' }}>
+    <>
       <header className="bar">
-        {titre && <button type="button" className="i r retour" aria-label="Retour à la séance" onClick={titre.retour}><Ic n="chev" tourne={90} /></button>}
         <Burger />
         {r.staff ? (
           <>
-            {titre && <h1 className="who t2" style={{ flex: 1 }}>{titre.nom}</h1>}
             <Menu entrees={liste} recherche="Chercher un athlète">
-              <button type="button" className="who t1"><i className="av ac" style={{ fontStyle: 'normal' }}>{prenom(a).charAt(0)}</i>{prenom(a)}<Ic n="chev" /></button>
+              <button type="button" className="who"><i className="av ac" style={{ fontStyle: 'normal' }}>{prenom(a).charAt(0)}</i>{prenom(a)}<Ic n="chev" /></button>
             </Menu>
             <nav className="links" aria-label="Vues de l'athlète">
               {ONGLETS.map(o => <NavLink key={o.to} to={o.to}>{o.t}</NavLink>)}
             </nav>
           </>
         ) : (
-          <h1 className="who">{titre && <span className="t2">{titre.nom}</span>}<span className="t1">{onglet?.at}</span></h1>
+          <h1 className="who">{onglet?.at}</h1>
         )}
         <div className="r1">
           {c && (
@@ -330,7 +327,7 @@ export function Espace() {
       </header>
       {/* `key` : changer d'athlète remonte l'écran, aucun état de l'un ne reste chez l'autre. */}
       <Outlet key={a.id} />
-    </div>
+    </>
   );
 }
 
@@ -339,16 +336,6 @@ export const dansNJours = (d: string) => {
   return n <= 0 ? "Aujourd'hui" : n === 1 ? 'Demain' : `${n} jours`;
 };
 
-/* ── Sur téléphone, l'exercice ouvert prend le titre et un retour ── */
-type Titre = { nom: string; retour: () => void } | null;
-let titreCourant: Titre = null;
-const abonnes = new Set<(t: Titre) => void>();
-export function poserLeTitre(t: Titre) { titreCourant = t; abonnes.forEach(f => f(t)); }
-function useTitreDExercice(): Titre {
-  const [t, setT] = useState(titreCourant);
-  useEffect(() => { abonnes.add(setT); setT(titreCourant); return () => { abonnes.delete(setT); }; }, []);
-  return t;
-}
 
 /** Une page du menu : son titre, puis l'écran de l'app dans les couleurs de la bêta. */
 export function Outil({ titre, children }: { titre: string; children: ReactNode }) {

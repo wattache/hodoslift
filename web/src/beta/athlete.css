@@ -10,3 +10,66 @@
 .hl .nj .jchoix:hover, .hl .nj .jchoix:focus-within { background:var(--line2) }
 .hl .nj .jchoix svg { width:15px; height:15px; color:var(--ter) }
 .hl .nj .jchoix input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer }
+
+/* ── L'exercice ouvert dans la liste ── */
+.hl .sg.une { grid-template-columns:minmax(0,1fr) }
+.hl .sg.une .fo5 { display:flex; align-items:center; gap:12px }
+.hl .sg.une .fo5>:first-child { flex:none; margin:0!important }
+.hl .sg.une .fo5>:first-child .ter { display:none }
+.hl .sg.une .fo5 .seg { flex:1 }
+.hl .ex .pt { display:block }
+.hl .ex[aria-expanded] { scroll-margin-top:12px }
+.hl .ici { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; padding:2px 14px 16px; background:var(--sel); box-shadow:inset 3px 0 0 var(--gold) }
+.hl .grp .ici { background:none; box-shadow:none }
+.hl .ici .txt { display:grid; gap:4px; font-size:14.5px }
+.hl .ici-h { display:flex; align-items:center }
+.hl .ici-h .b { margin:0 -6px 0 auto; padding:0 10px }
+.hl .tser { display:grid; gap:6px }
+.hl .tser .lg { display:grid; grid-template-columns:22px 1fr 1fr 1fr; gap:6px; align-items:center; scroll-margin:20px 0 230px }
+.hl .tser .th1 { font-size:13px; color:var(--ter); text-align:center }
+.hl .tser .th1 span:first-child { white-space:nowrap }
+.hl .tser .n { color:var(--ter); text-align:center }
+.hl .tser .cour .n { color:var(--goldt); font-weight:600 }
+.hl .tser.un .lg { grid-template-columns:1fr 1fr 1fr 1.25fr }
+.hl .tser.un :is(.in,.crpe,.case) { height:52px; font-size:19px }
+.hl .tser.un .th1 span { white-space:nowrap }
+.hl .tser :is(.in,.crpe,.case) { height:44px; padding:0 6px; border-radius:12px; text-align:center; font-size:17px; color:var(--mut) }
+.hl .tser :is(.crpe,.case) { display:grid; place-items:center; width:100%; background:var(--inset); box-shadow:inset 0 0 0 1px var(--line2) }
+.hl .tser .cour .crpe { box-shadow:inset 0 0 0 1.5px var(--gold) }
+.hl .tser .fait { color:var(--fg); font-weight:600 }
+.hl .tser .fait.green { color:var(--green) }
+.hl .tser .fait.hot { color:var(--hot) }
+.hl .tser .fait.red { color:var(--red) }
+/* Le repos, sous le pouce. */
+.hl .brepos { position:fixed; z-index:39; inset:auto 12px calc(var(--barre-basse,8px) + 6px + env(safe-area-inset-bottom,0px)); display:flex; align-items:center; gap:6px; padding:8px; border-radius:20px; overflow:clip; background:var(--card2); box-shadow:inset 0 0 0 1px var(--line2),0 10px 30px -8px #000c }
+.hl .brepos.haut { bottom:calc(var(--barre-basse,8px) + 84px + env(safe-area-inset-bottom,0px)) }
+.hl .brepos>i { position:absolute; inset:auto auto 0 0; height:3px; background:var(--gold) }
+.hl .brepos span { flex:1; padding-left:8px; line-height:1.1 }
+.hl .brepos span b { display:block; font-size:24px; letter-spacing:-.03em; font-variant-numeric:tabular-nums }
+.hl .brepos small { color:var(--ter); font-size:12.5px }
+.hl .brepos .b { padding:0 12px }
+/* Une fenêtre qui monte du bas, là où est la main. */
+@media (max-width:760px) { .hl .fen.basse { top:auto; bottom:0; transform:translateX(-50%); width:100%; border-radius:28px 28px 0 0; padding:20px 16px calc(16px + env(safe-area-inset-bottom,0px)) } }
+/* L'athlète lit l'en-tête, il n'y écrit rien : il tient en moins de lignes. */
+@media (max-width:760px) {
+  .hl .row.lue { gap:6px 8px }
+  .hl .row.lue .r1 { width:auto; margin-left:auto }
+  .hl .row.lue .kp { order:1; width:100%; gap:4px 16px; font-size:14.5px }
+}
+.hl .sg.une .liste header h3 { font-size:19px }
+.hl .sg.une .liste header>.mut { white-space:nowrap }
+
+/* Les gestes d'appoint, sous la saisie : un nom, ou ce qu'on y a mis. */
+.hl .touches { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:6px }
+.hl .touches button { display:grid; justify-items:center; align-content:center; gap:4px; min-height:62px; padding:8px 2px; border-radius:14px; background:var(--inset); box-shadow:inset 0 0 0 1px var(--line); color:var(--mut); font-size:13px; white-space:nowrap }
+.hl .touches svg { width:20px; height:20px }
+.hl .touches .mis { color:var(--goldt); font-weight:600; box-shadow:inset 0 0 0 1px currentColor }
+
+.hl .rpe.cinq { grid-template-columns:repeat(5,1fr); gap:7px; padding:0; margin:16px 0 0; background:none; box-shadow:none }
+.hl .rpe.cinq button { min-height:54px; border-radius:14px; background:var(--inset); color:var(--fg); font-size:19px; font-weight:500; line-height:1.05; box-shadow:inset 0 0 0 1px var(--line) }
+.hl .rpe.cinq button:last-child { grid-column:span 3 }
+.hl .rpe.cinq .red { color:var(--red) }
+.hl .rpe.cinq .vise { box-shadow:inset 0 0 0 1.5px var(--gold) }
+.hl .rpe.cinq small { display:block; font-size:12px; font-weight:400; color:var(--goldt) }
+.hl .rpe.cinq [aria-pressed=true] { background:var(--gold); color:var(--ink); font-weight:700 }
+.hl .rpe.cinq [aria-pressed=true] small { color:inherit }

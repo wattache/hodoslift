@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { ExerciseEditing, SessionEditing, WeekEditing } from '@/api/types';
@@ -6,50 +6,42 @@ import { cleMouvement, parMouvementOuverts, useObjectifsTechniques } from '@/api
 import { SignalerSurLaLigne } from '@/components/kine/signaler-sur-la-ligne';
 import { ExerciseProgression } from '@/components/training/exercise-progression';
 import { ShareSessionDialog } from '@/components/training/share-session-dialog';
-import { useConfirm } from '@/components/ui/confirm-dialog';
 import { videoDeLaLigne } from '@/lib/exercise';
-import { chaineSansLacher, debutDansLEmom, natureDe, tempsDuGroupe } from '@/lib/groupe';
-import { seriesDeLaLigne } from '@/lib/par-serie';
+import { chaineSansLacher, debutDansLEmom, tempsDuGroupe } from '@/lib/groupe';
 import { seanceAOuvrir } from '@/lib/realise';
 import { lireSeanceEnCours, noterSeanceEnCours } from '@/lib/seance-en-cours';
 import { parseSeconds } from '@/lib/time';
-import { Pips, Zone } from './briques';
+import { EnCours, Seg, useLarge, Zone } from './briques';
 import { Clavier } from './clavier';
 import { BarreDesJours, Colonnes, JourDe, nomSeance, TitreDeGroupe } from './colonnes';
-import { poserLeTitre } from './coque';
 import { AUJ } from './dates';
 import { TableDesSeries } from './edition';
 import type { Editeur } from './entete';
 import { Ic } from './icones';
-import { CarteDuRepos, useRepos } from './repos';
-import { ditRPE, ecart, etat, finie, fr, groupes, horsPlan, kg, mmss, moyenne, nomEx, point, precisions, repos as enSecondes, rpeDeLaLigne, series, tonnes, tours, trouve, volume, volumeFait, type GroupeLu } from './seance';
+import { BandeauDuRepos, CarteDuRepos, useRepos } from './repos';
+import { avecKg, chargeDe, corrigerSerie, ecrireSerie, ecrit, enKilos, useSaisie } from './saisie';
+import { ditRPE, ecart, ECHELLE, etat, finie, fr, groupes, horsPlan, kg, mmss, moyenne, nomEx, precisions, reposPris, rpeDeLaLigne, series, tonnes, tours, trouve, volume, volumeFait, type GroupeLu } from './seance';
+import { CleDuRepos, ToursFaits } from './seance-pieces';
+import { ExerciceSurPlace } from './seance-telephone';
 import './athlete.css';
 
 const FORME = ['Pas dormi', 'Fatigué', 'Moyen', 'Bien', 'Au top'];
-const RESSENTI: [string, string][] = [
-  ['Sub5', 'Échauffement, ou presque'], ['5', 'Très facile'], ['5.5', 'Très facile'], ['6', 'Facile'], ['6.5', 'Trois ou quatre reps en réserve'], ['7', 'Trois reps en réserve'], ['7.5', 'Deux ou trois reps en réserve'],
-  ['8', 'Deux reps en réserve'], ['8.5', 'Une ou deux reps en réserve'], ['9', 'Une rep en réserve'], ['9.5', 'Peut-être une rep en réserve'], ['10', 'Plus rien en réserve'], ['FAIL', 'Série pas terminée'],
-];
 const NATURES = ['training', 'warmup', 'rehab'];
-const CLE_SAISIE = 'hodos-beta-saisie';
-/** Un RPE pour tout l'exercice, ou un par série : le dernier choix fait sur cet appareil ;
- *  à défaut, l'exercice entier sur ordinateur et la série au téléphone. */
-const enEntier = () => {
-  const choisi = localStorage.getItem(CLE_SAISIE);
-  return choisi ? choisi === 'exercice' : window.matchMedia('(min-width: 761px)').matches;
-};
-const detaille = (x: ExerciseEditing) => [x.feltRPEBySet, x.repsDoneBySet, x.weightDoneBySet].some(d => d.some(v => (v ?? '').trim()));
 const faites = (x: ExerciseEditing) => series(x).filter(s => s.faite).length;
-/** Seul un nombre passe de la virgule au point : « PDC » et « 8+2 » s'écrivent tels quels. */
-const ecrit = (v: string) => (/^\d+,\d+$/.test(v.trim()) ? point(v) : v.trim());
-/** « 82,5 kg », mais « PDC » : l'unité ne suit qu'un nombre. */
-const enKilos = (c: string) => !c || /\d$/.test(c);
-const avecKg = (c: string) => (enKilos(c) ? `${c} kg` : c);
 const departEmom = (g: GroupeLu, x: ExerciseEditing) => (g.nature === 'emom'
   ? debutDansLEmom(g.exercices.findIndex(e => e.exercice === x), tempsDuGroupe('emom', g.exercices.length, x.sets, x.clusterMode)) : '');
-const reposPris = (x: ExerciseEditing) => { const v = (x.restActual ?? '').trim(); return v && (mmss(v) || v); };
+/** Ce que le groupe impose à la ligne : son repos, son départ, sa chaîne. */
+function ditDuGroupe(s: SessionEditing, ei: number, g: GroupeLu): string {
+  const x = s.exercises[ei];
+  const chaine = chaineSansLacher(s.exercises, ei);
+  const depart = departEmom(g, x);
+  const repos = !g.chrono && (g.rest || x.rest) ? mmss(g.rest || x.rest) : '';
+  return g.id ? [`${g.nom}, ${g.dit}`, depart && `départ ${depart}`, chaine && !chaine.fin && "sans lâcher jusqu'à l'exercice suivant"].filter(Boolean).join(', ')
+    : repos && `Repos ${repos}`;
+}
 
-/** La séance du jour : la liste à gauche, la série en cours à droite ; un écran après l'autre au téléphone. */
+/** La séance du jour. Sur ordinateur, la liste à gauche et la série en cours à droite ; quand une seule
+ *  colonne tient, l'exercice s'ouvre dans la liste, et la séance entière reste sous les yeux. */
 export function SeanceAthlete({ editor, week, athleteId, athlete, contexte, moi, demandee }: {
   editor: Editeur; week: WeekEditing; athleteId: string; athlete: string; contexte: string;
   /** Seul l'athlète écrit ce qu'il a fait. */
@@ -60,8 +52,9 @@ export function SeanceAthlete({ editor, week, athleteId, athlete, contexte, moi,
   const [exId, setExId] = useState<string | null>(null);
   const [serie, setSerie] = useState<number | null>(null);
   const [historique, setHistorique] = useState(false);
-  // Au téléphone, l'exercice ouvert remplace la liste.
-  const [ecran, setEcran] = useState(false);
+  const surPlace = !useLarge(1180);
+  // Sans choix : la séance pas commencée se lit repliée, en entier ; entamée, elle s'ouvre où l'on en est.
+  const [choixDePli, setReplie] = useState<boolean | null>(null);
   const [tous, setTous] = useState(false);
   const { repos, poser, lancer } = useRepos();
   // Ce qui s'ouvre d'abord se décide une fois par semaine : noter la dernière série ne change pas de séance.
@@ -74,22 +67,35 @@ export function SeanceAthlete({ editor, week, athleteId, athlete, contexte, moi,
   const x = ordre.find(y => y.id === exId) ?? ordre.find(y => !finie(y)) ?? ordre[0];
   const ei = x ? lignes.indexOf(x) : -1;
 
-  const entrer = (id: string | null | undefined) => {
-    setExId(id ?? null); setSerie(null); setEcran(true); setTous(false);
-    window.scrollTo({ top: 0 });
+  // Ouvrir un exercice en referme un autre : ce qu'on vient de toucher ne bouge pas sous le doigt.
+  const ancre = useRef<{ el: HTMLElement | null; top: number } | 'exercice' | null>(null);
+  const aNoter = () => document.querySelector<HTMLElement>('.liste .cour .crpe');
+  useLayoutEffect(() => {
+    const a = ancre.current;
+    ancre.current = null;
+    if (a === 'exercice') document.querySelector('.liste .ex[aria-expanded=true]')?.scrollIntoView({ block: 'start' });
+    else if (a) {
+      const el = a.el ?? aNoter();
+      if (el) el.closest('.defil')?.scrollBy(0, el.getBoundingClientRect().top - a.top);
+    }
+  });
+  const entrer = (id: string | null | undefined, el?: HTMLElement) => {
+    ancre.current = el ? { el, top: el.getBoundingClientRect().top } : 'exercice';
+    setReplie(!!el && surPlace && ouvert(x) && x?.id === id);
+    setExId(id ?? null); setSerie(null); setTous(false);
   };
-  const nomCourant = x ? nomEx(x.name) : '';
-  useEffect(() => {
-    poserLeTitre(ecran ? { nom: nomCourant, retour: () => setEcran(false) } : null);
-    return () => poserLeTitre(null);
-  }, [ecran, nomCourant]);
 
   if (!s) return <div className="card vide"><h2>Pas de séance cette semaine</h2></div>;
 
   const G = groupes(s);
   const f = lignes.filter(finie).length;
   const tout = lignes.length > 0 && f === lignes.length;
+  const replie = choixDePli ?? !lignes.some(y => series(y).some(d => d.faite));
   const groupe = x && G.find(g => g.exercices.some(e => e.exercice === x));
+  /** Sur place, l'exercice en cours ; la séance finie se referme. */
+  function ouvert(y: ExerciseEditing | undefined) {
+    return !!y && surPlace && !replie && !(tout && !exId) && y === x;
+  }
 
   /** Rester sur ce qu'on vient de noter : sans exercice choisi, l'écran sauterait au suivant. */
   const rester = (rang: number | null) => {
@@ -105,7 +111,15 @@ export function SeanceAthlete({ editor, week, athleteId, athlete, contexte, moi,
     if (!suivant && !groupe.chrono) lancer(parseSeconds(groupe.rest || x.rest));
     if (!suivant && series(x).every((d, i) => i === rang || d.faite)) { rester(rang); return; }
     rester(null);
+    // D'un exercice du groupe à l'autre, la case à noter reste sous le pouce.
+    const e = groupe.id && surPlace && aNoter();
+    if (e) ancre.current = { el: null, top: e.getBoundingClientRect().top };
     if (groupe.id) setExId(membres[suivant ? place + 1 : 0].id ?? null);
+  };
+  /** Noté d'un coup, l'exercice est fini : le repos part, sauf au milieu d'un groupe. */
+  const apresLEntier = (neuf: boolean) => {
+    rester(null);
+    if (neuf && x && groupe && !groupe.chrono && groupe.exercices.at(-1)?.exercice === x) lancer(parseSeconds(groupe.rest || x.rest));
   };
   /** L'exercice d'après, ou le bilan quand il n'en reste pas. */
   const exerciceSuivant = () => {
@@ -116,12 +130,19 @@ export function SeanceAthlete({ editor, week, athleteId, athlete, contexte, moi,
 
   const element = (y: ExerciseEditing, no: string | number, emom = false) => {
     const e = etat(y);
+    const o = ouvert(y);
+    const repos = surPlace && !y.groupId && y.rest ? mmss(y.rest) : '';
+    const details = surPlace ? [...precisions(y, false), y.mechano != null && `${y.mechano} s sous tension par série`, repos && `repos ${repos}`].filter(Boolean).join(', ') : '';
     return (
-      <button key={y.id ?? no} type="button" className={`ex ${finie(y) ? 'ok' : ''} ${emom ? 'emo' : ''}`} aria-current={y === x ? 'true' : undefined} onClick={() => entrer(y.id)}>
-        <span className="no">{finie(y) && typeof no === 'number' ? <Ic n="ok" /> : no}</span>
-        <span><b>{nomEx(y.name)}</b><span className="mut">{volume(y)}{y.aimedRPE && `, RPE ${y.aimedRPE.replace('.', ',')}`}</span></span>
-        <span style={{ display: 'grid', gap: 5, justifyItems: 'end' }}>{e && <span className={`pt ${e.ton}`}>{e.texte}</span>}<Pips x={y} /></span>
-      </button>
+      <Fragment key={y.id ?? no}>
+        <button type="button" className={`ex ${finie(y) ? 'ok' : ''} ${emom ? 'emo' : ''}`} aria-current={(surPlace ? o : y === x) ? 'true' : undefined} aria-expanded={surPlace ? o : undefined} onClick={ev => entrer(y.id, ev.currentTarget)}>
+          <span className="no">{finie(y) && typeof no === 'number' ? <Ic n="ok" /> : no}</span>
+          <span><b>{nomEx(y.name)}</b><span className="mut">{volume(y)}{y.aimedRPE && `, RPE ${y.aimedRPE.replace('.', ',')}`}</span>{details && <span className="ter pt">{details}</span>}</span>
+          <span style={{ display: 'grid', gap: 5, justifyItems: 'end' }}>{e && <b className={e.ton}>{e.texte}</b>}<EnCours x={y} /></span>
+        </button>
+        {o && <ExerciceSurPlace x={y} si={si} ei={lignes.indexOf(y)} s={s} editor={editor} moi={moi} athleteId={athleteId}
+          serie={serie} setSerie={i => { setExId(y.id ?? null); setSerie(i); }} suivre={suivre} rester={rester} apresLEntier={apresLEntier} />}
+      </Fragment>
     );
   };
   let numero = 0;
@@ -135,14 +156,14 @@ export function SeanceAthlete({ editor, week, athleteId, athlete, contexte, moi,
     : g.exercices.map(e => element(e.exercice, ++numero))));
   const kine = parNature(true);
 
-  const jours = <BarreDesJours week={week} natures={NATURES} si={tous ? null : si} onChoisir={i => { setChoisie(S[i].id ?? null); setExId(null); setSerie(null); setTous(false); }}
-    tous={() => { setTous(true); setEcran(false); }} />;
+  const jours = <BarreDesJours week={week} natures={NATURES} si={tous ? null : si} onChoisir={i => { setChoisie(S[i].id ?? null); setExId(null); setSerie(null); setReplie(null); setTous(false); }}
+    tous={() => setTous(true)} />;
   if (tous) return <>{jours}<Colonnes week={week} natures={NATURES} onOuvrir={(i, y) => { setChoisie(S[i].id ?? null); entrer(y.id); }} /></>;
 
   return (
     <>
       {jours}
-      <div className="sg">
+      <div className={`sg ${surPlace ? 'une' : ''}`}>
         <div className="col">
           {(moi || s.formOfTheDay) && (
             <div className="card fo5" style={{ padding: '14px 18px' }}>
@@ -158,16 +179,17 @@ export function SeanceAthlete({ editor, week, athleteId, athlete, contexte, moi,
             {kine.length > 0 && <div className="grp kn"><div className="gt"><b><Ic n="coeur" />Kiné</b></div>{liste(kine)}</div>}
             {liste(parNature(false))}
           </div>
-          {lignes.length > 0 && <button type="button" className="va tel1 liste" onClick={() => entrer(tout ? null : x?.id)}>{tout ? 'Voir le bilan' : f ? 'Continuer la séance' : moi ? 'Commencer la séance' : 'Ouvrir la séance'}</button>}
+          {surPlace && tout && <Bilan s={s} />}
         </div>
-        <div className="saisie">
+        {!surPlace && <div className="saisie">
           {repos && moi && <CarteDuRepos repos={repos} poser={poser} />}
           {tout && !exId ? <Bilan s={s} /> : x && (
             <Exercice key={x.id} x={x} si={si} ei={ei} s={s} g={groupe!} editor={editor} moi={moi} athleteId={athleteId} serie={serie} setSerie={setSerie}
                       suivre={suivre} rester={rester} exerciceSuivant={exerciceSuivant} dernier={!lignes.some(y => y !== x && !finie(y))} historique={historique} setHistorique={setHistorique} />
           )}
-        </div>
+        </div>}
       </div>
+      {surPlace && repos && moi && <><div style={{ height: 76 }} /><BandeauDuRepos repos={repos} poser={poser} /></>}
     </>
   );
 }
@@ -176,15 +198,10 @@ function Exercice({ x, si, ei, s, g, editor, moi, athleteId, serie, setSerie, su
   x: ExerciseEditing; si: number; ei: number; s: SessionEditing; g: GroupeLu; editor: Editeur; moi: boolean; athleteId: string;
   serie: number | null; setSerie: (i: number) => void; suivre: (rang: number) => void; rester: (rang: number | null) => void; exerciceSuivant: () => void; dernier: boolean; historique: boolean; setHistorique: (v: boolean) => void;
 }) {
-  const S = series(x);
   const { t } = useTranslation();
-  const confirmer = useConfirm();
+  const { S, entier, choisir, aCopier } = useSaisie({ x, si, ei, editor, moi, rester });
   const { data: techniques = [] } = useObjectifsTechniques(athleteId);
   const points = parMouvementOuverts(techniques).get(cleMouvement(x.name)) ?? [];
-  // Une ligne détaillée se lit série par série : le RPE unique n'y revient qu'une fois le détail effacé.
-  const [voulu, setVoulu] = useState(() => S.length > 1 && !detaille(x) && enEntier());
-  const entier = voulu && !detaille(x);
-  const [noteLeRepos, setNoteLeRepos] = useState(false);
   const premiere = S.findIndex(d => !d.faite);
   const rang = serie ?? (premiere < 0 ? S.length - 1 : premiere);
   const { block, weekIndex } = editor.selection;
@@ -192,45 +209,14 @@ function Exercice({ x, si, ei, s, g, editor, moi, athleteId, serie, setSerie, su
   const chargeAvant = avant && kg(avant.weightDone || avant.weight);
   const video = videoDeLaLigne(x);
   const q = [...precisions(x, false), x.mechano != null && `${x.mechano} s sous tension par série`].filter(Boolean).join(', ');
-  const reposPrevu = !g.chrono && (g.rest || x.rest) ? mmss(g.rest || x.rest) : '';
-  const chaine = chaineSansLacher(s.exercises, ei);
-  const depart = departEmom(g, x);
-  const duGroupe = g.id ? [`${g.nom}, ${g.dit}`, depart && `départ ${depart}`, chaine && !chaine.fin && "sans lâcher jusqu'à l'exercice suivant"].filter(Boolean).join(', ')
-    : reposPrevu && `Repos ${reposPrevu}`;
-  const choisir = async (v: boolean) => {
-    if (v && detaille(x)) {
-      if (!await confirmer({ title: t('session.effacerLesSeries'), description: t('session.effacerLesSeries_detail'), confirmLabel: t('session.effacer') })) return;
-      editor.effacerLeDetailParSerie(si, ei);
-      rester(null);
-    }
-    setVoulu(v); localStorage.setItem(CLE_SAISIE, v ? 'exercice' : 'serie');
-  };
-  // La série qu'on vient de noter, tant que la suivante attend : elle vaut souvent pour les autres.
-  const source = S[rang].faite ? rang : rang - 1;
-  const copiable = moi && !entier && !!S[source]?.faite && S.slice(source + 1).some(d => !d.faite);
-  /** Une série déjà notée est un fait : la copie ne remplit que les cases vides. */
-  const copier = () => {
-    const champs = [
-      [seriesDeLaLigne(x.feltRPEBySet, x.feltRPE), (n: number, v: string) => editor.updateExerciseSetRPE(si, ei, n, v)],
-      [seriesDeLaLigne(x.repsDoneBySet, x.repsDone), (n: number, v: string) => editor.updateExerciseSetValue(si, ei, n, 'reps', v)],
-      [seriesDeLaLigne(x.weightDoneBySet, x.weightDone), (n: number, v: string) => editor.updateExerciseSetValue(si, ei, n, 'weight', v)],
-    ] as const;
-    for (const [L, poser] of champs) {
-      const v = (L[source] ?? '').trim();
-      if (v) for (let i = source + 1; i < S.length; i++) if (!(L[i] ?? '').trim()) poser(i + 1, v);
-    }
-    rester(S.length - 1);
-  };
+  const duGroupe = ditDuGroupe(s, ei, g);
+  const copie = aCopier(rang);
   const choix = S.length > 1 && (
-    <div className="seg pl" role="group" aria-label="Noter" style={{ marginBottom: 14 }}>
-      {([[true, "Tout l'exercice"], [false, 'Série par série']] as const).map(([v, nom]) => (
-        <button key={nom} type="button" aria-pressed={entier === v} onClick={() => { if (v !== entier) void choisir(v); }}>{nom}</button>
-      ))}
-    </div>
+    <div style={{ marginBottom: 14 }}><Seg plein label="Noter" valeur={entier ? 'exercice' : 'serie'} choix={[['exercice', "Tout l'exercice"], ['serie', 'Série par série']]} onChoisir={v => void choisir(v === 'exercice')} /></div>
   );
   const tete = (
     <>
-      <h3 className="gros1" style={{ fontSize: 25, marginBottom: 2 }}>{nomEx(x.name)}</h3>
+      <h3 style={{ fontSize: 25, marginBottom: 2 }}>{nomEx(x.name)}</h3>
       {(q || video) && <p className="mut" style={{ marginBottom: 10 }}>{q}{video && <>{q && ', '}<a style={{ color: 'var(--blue)' }} href={video} target="_blank" rel="noreferrer">voir la vidéo</a></>}</p>}
       {duGroupe && <p className="mut" style={{ marginBottom: 10 }}>{duGroupe}</p>}
     </>
@@ -242,22 +228,17 @@ function Exercice({ x, si, ei, s, g, editor, moi, athleteId, serie, setSerie, su
         : <Saisie key={`${rang}|${S[rang].rpe}|${S[rang].kg}|${S[rang].reps}`} x={x} si={si} ei={ei} g={g} editor={editor} rang={rang} tete={<>{tete}{choix}</>} suivre={suivre} rester={rester} />)
         : <div className="card">{tete}<TableDesSeries x={x} />{x.athleteFeedback && <p style={{ marginTop: 12 }}>{x.athleteFeedback}</p>}</div>}
       {moi && finie(x) && <button type="button" className="va" onClick={exerciceSuivant}>{dernier ? 'Voir le bilan' : 'Exercice suivant'}</button>}
-      {copiable && <button type="button" className="b" onClick={copier}><Ic n="cop" />{t('session.copierSurLesSuivantes', { n: source + 1 })}</button>}
-      {natureDe(x) === 'amrap' && g.id && !moi && <div className="card" style={{ display: 'flex' }}><b style={{ marginRight: 'auto' }}>Tours faits</b><span className="moy">{x.toursRealises ?? '–'}</span></div>}
-      {natureDe(x) === 'amrap' && g.id && moi && (
-        <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 12 }}><b style={{ marginRight: 'auto' }}>Tours faits</b>
-          <button type="button" className="i r" aria-label="Un tour de moins" disabled={!x.toursRealises} onClick={() => editor.updateExercise(si, ei, 'toursRealises', x.toursRealises ? x.toursRealises - 1 : null)}><Ic n="moins" /></button>
-          <span className="moy">{x.toursRealises ?? '–'}</span>
-          <button type="button" className="i r" aria-label="Un tour de plus" onClick={() => editor.updateExercise(si, ei, 'toursRealises', (x.toursRealises ?? 0) + 1)}><Ic n="plus" /></button></div>
-      )}
+      {copie && <button type="button" className="b" onClick={copie.copier}><Ic n="cop" />{copie.nom}</button>}
+      {g.nature === 'amrap' && !moi && <div className="card" style={{ display: 'flex' }}><b style={{ marginRight: 'auto' }}>Tours faits</b><span className="moy">{x.toursRealises ?? '–'}</span></div>}
+      {moi && <ToursFaits carte x={x} si={si} ei={ei} editor={editor} />}
       {points.length > 0 && <div className="card" style={{ padding: '14px 20px' }}><span className="ter pt">{points.length > 1 ? 'Points techniques' : 'Point technique'}</span>
         {points.map(p => <p key={p.id} style={{ whiteSpace: 'pre-line', marginTop: 4 }}>{p.texte}</p>)}</div>}
       {x.coachNote && <div className="card" style={{ padding: '14px 20px' }}><span className="ter pt">{x.kind === 'rehab' ? 'De ton kiné' : 'De ton coach'}</span><p>{x.coachNote}</p></div>}
       {moi && <div className="card"><div className="lab"><b style={{ color: 'var(--fg)', fontSize: 15.5 }}>Ta note</b>
         <Zone label="Ta note" placeholder="Ton coach la lira sur cet exercice" valeur={x.athleteFeedback ?? ''} onValider={v => editor.updateExercise(si, ei, 'athleteFeedback', v)} /></div></div>}
       <div className="card tab">
-        <div className="pd repris"><SignalerSurLaLigne athleteId={athleteId} ligne={x} jour={s.sessionDate?.slice(0, 10) ?? AUJ()} peutEcrire={moi} /></div>
-        {moi ? <button type="button" className="rg" onClick={() => setNoteLeRepos(true)}><span className="g1">Repos pris</span><span>{reposPris(x) || 'À noter'}</span><Ic n="pen" /></button>
+        <div className="pd repris"><SignalerSurLaLigne athleteId={athleteId} ligne={x} jour={s.sessionDate?.slice(0, 10) || AUJ()} peutEcrire={moi} /></div>
+        {moi ? <CleDuRepos forme="rangee" x={x} si={si} ei={ei} s={s} editor={editor} />
           : <div className="rg"><span className="g1">Repos pris</span><span>{reposPris(x) || '–'}</span></div>}
         <button type="button" className="rg" aria-expanded={historique} onClick={() => setHistorique(!historique)}><span className="g1">Historique</span><span>{chargeAvant ? `${avecKg(chargeAvant)} la semaine dernière` : ''}</span><Ic n="chev" /></button>
         {historique && <div className="pd repris"><ExerciseProgression session={s} exerciseIndex={ei} blockWeeks={block?.weeks ?? []} shareBlock={block ? block.name || `Bloc ${block.blockNumber}` : undefined} titre={t('session.surCeBloc')} /></div>}
@@ -266,14 +247,12 @@ function Exercice({ x, si, ei, s, g, editor, moi, athleteId, serie, setSerie, su
             <div className="sers" style={{ marginTop: 4 }}>{S.map((d, i) => (
               <button key={i} type="button" aria-pressed={rang === i} onClick={() => setSerie(i)}>
                 <small>Série {i + 1}</small>
-                {d.faite ? <><span>{d.kg && d.kg !== '0' ? `${avecKg(d.kg)} × ` : ''}{d.reps}</span><b className={ecart(d.rpe, x.aimedRPE)}>{d.rpe ? (d.rpe === 'FAIL' ? 'Raté' : `RPE ${ditRPE(d.rpe)}`) : <span className="hot">Sans RPE</span>}</b></>
+                {d.faite ? <><span>{d.kg && d.kg !== '0' ? `${avecKg(d.kg)} × ` : ''}{d.reps}</span><b className={ecart(d.rpe, x.aimedRPE)}>{d.rpe === 'FAIL' ? 'Raté' : `RPE ${ditRPE(d.rpe)}`}</b></>
                   : <><span className="ter">{rang === i ? 'En cours' : 'À faire'}</span><span /></>}
               </button>
             ))}</div></div>
         )}
       </div>
-      {noteLeRepos && <Clavier titre="Repos pris" aide={reposPrevu ? `Prévu ${reposPrevu}` : undefined} unite="s" pas={15} valeur={(x.restActual ?? '').trim() || String(parseSeconds(g.rest || x.rest) || '')}
-        onFermer={() => setNoteLeRepos(false)} onValider={v => { editor.updateExercise(si, ei, 'restActual', enSecondes(v)); rester(serie); }} />}
     </>
   );
 }
@@ -283,8 +262,8 @@ function Ressenti({ x, rpe, aide, onChange }: { x: ExerciseEditing; rpe: string;
   return (
     <div className="card">
       <div style={{ display: 'flex', justifyContent: 'space-between' }}><b>C'était dur comment ?</b><span className="mut">{x.aimedRPE && `Visé ${x.aimedRPE.replace('.', ',')}`}</span></div>
-      <div className="rpe" style={{ gridTemplateColumns: 'repeat(7,1fr)' }}>{RESSENTI.map(([v]) => <button key={v} type="button" aria-pressed={rpe === v} onClick={() => onChange(rpe === v ? '' : v)}>{ditRPE(v)}</button>)}</div>
-      <p className="ter pt" style={{ minHeight: 19 }}>{RESSENTI.find(([v]) => v === rpe)?.[1] ?? aide ?? 'Touche pour enregistrer'}</p>
+      <div className="rpe" style={{ gridTemplateColumns: 'repeat(7,1fr)' }}>{ECHELLE.map(([v]) => <button key={v} type="button" aria-pressed={rpe === v} onClick={() => onChange(rpe === v ? '' : v)}>{ditRPE(v)}</button>)}</div>
+      <p className="ter pt" style={{ minHeight: 19 }}>{ECHELLE.find(([v]) => v === rpe)?.[1] ?? aide ?? 'Touche pour enregistrer'}</p>
     </div>
   );
 }
@@ -318,22 +297,17 @@ function Saisie({ x, si, ei, g, editor, rang, tete, suivre, rester }: {
 }) {
   const S = series(x);
   const lue = S[rang];
-  // Une charge écrite dit que la série a eu lieu : avant le ressenti, elle attend donc ici.
-  const [charge, setCharge] = useState(lue.faite || rang === 0 ? lue.kg : S[rang - 1].kg);
-  const [r, setR] = useState(lue.reps);
+  const charge = chargeDe(S, rang);
+  const r = lue.reps;
   const [touche, setTouche] = useState<'kg' | 'r' | null>(null);
   const sec = x.repsUnit === 'sec';
   const prevu = kg(x.weight);
   const derniereDuGroupe = !g.id || g.exercices.at(-1)?.exercice === x;
   const reposLu = g.chrono || !derniereDuGroupe || !(g.rest || x.rest) ? '' : mmss(g.rest || x.rest);
-  const poser = (champ: 'weight' | 'reps', v: string) => editor.updateExerciseSetValue(si, ei, rang + 1, champ, ecrit(v));
+  const corriger = (champ: 'weight' | 'reps', v: string) => { corrigerSerie(editor, si, ei, x, champ, rang, v); rester(rang); };
   const noter = (rpe: string) => {
-    if (rpe !== lue.rpe) editor.updateExerciseSetRPE(si, ei, rang + 1, rpe);
-    if (lue.faite) { rester(rang); return; }
-    if (charge !== lue.kg) poser('weight', charge);
-    // Sans ressenti, ce sont les répétitions qui disent que la série a eu lieu.
-    if (r !== lue.reps || !rpe) poser('reps', r);
-    suivre(rang);
+    ecrireSerie(editor, si, ei, x, rang, rpe);
+    if (lue.faite) rester(rang); else suivre(rang);
   };
   return (
     <>
@@ -344,9 +318,8 @@ function Saisie({ x, si, ei, g, editor, rang, tete, suivre, rester }: {
         <div className="dx"><button type="button" className="b" onClick={() => setTouche('kg')}>Modifier la charge</button><button type="button" className="b" onClick={() => setTouche('r')}>Modifier les {sec ? 'secondes' : 'reps'}</button></div>
       </div>
       <Ressenti x={x} rpe={lue.rpe} aide={!lue.faite && reposLu ? `Touche pour enregistrer et lancer le repos, ${reposLu}` : undefined} onChange={noter} />
-      {!lue.faite && <button type="button" className="b g" onClick={() => noter('')}>Série faite, sans RPE</button>}
-      {touche === 'kg' && <Clavier titre="Charge" texte aide={prevu ? `Prévu ${avecKg(prevu)}` : undefined} unite="kg" valeur={charge} pas={2.5} onFermer={() => setTouche(null)} onValider={v => { setCharge(v); if (lue.faite) { poser('weight', v); rester(rang); } }} />}
-      {touche === 'r' && <Clavier titre={sec ? 'Secondes' : 'Répétitions'} texte aide={`Prévu ${x.reps ?? '–'}`} unite={sec ? 's' : 'reps'} valeur={r} pas={sec ? 5 : 1} onFermer={() => setTouche(null)} onValider={v => { setR(v); if (lue.faite) { poser('reps', v); rester(rang); } }} />}
+      {touche === 'kg' && <Clavier titre="Charge" texte aide={prevu ? `Prévu ${avecKg(prevu)}` : undefined} unite="kg" valeur={charge} pas={2.5} onFermer={() => setTouche(null)} onValider={v => corriger('weight', v)} />}
+      {touche === 'r' && <Clavier titre={sec ? 'Secondes' : 'Répétitions'} texte aide={`Prévu ${x.reps ?? '–'}`} unite={sec ? 's' : 'reps'} valeur={r} pas={sec ? 5 : 1} onFermer={() => setTouche(null)} onValider={v => corriger('reps', v)} />}
     </>
   );
 }

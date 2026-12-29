@@ -21,7 +21,7 @@ import { seanceAOuvrir } from '@/lib/realise';
 import { useLocalStorageState } from '@/lib/storage';
 import { afficherVariantes } from '@/lib/variantes';
 import { chargeSaisie } from '@/lib/weight';
-import { Champ, Fenetre, FenetreTexte, Menu, Pips, Zone } from './briques';
+import { Champ, EnCours, Fenetre, FenetreTexte, Menu, Zone } from './briques';
 import { BarreDesJours, estLeJour, groupesDe, JourDe, nomSeance, souleve } from './colonnes';
 import { NATURES, useRegard } from './contexte';
 import { AUJ, court } from './dates';
@@ -29,7 +29,7 @@ import type { Editeur } from './entete';
 import { Ic } from './icones';
 import { Precisions } from './precisions';
 import {
-  demi, ditRPE, ecart, estFaite, etat, fr, kg, mmss, moyenne, nomEx, point, precisions, reps, repos, rpeDeLaLigne, series, tours, trouve, volume, type GroupeLu,
+  demi, ditRPE, ecart, ecartMoyen, estFaite, etat, fr, kg, mmss, moyenne, nomEx, point, precisions, reps, repos, rpeDeLaLigne, series, tours, trouve, volume, type GroupeLu,
 } from './seance';
 
 type Domaine = keyof typeof NATURES;
@@ -143,7 +143,7 @@ function LignesLues({ s, natures, titre }: { s: SessionEditing; natures: string[
               <span>{g.id && <span className="ter">{g.lettre}{k + 1} </span>}{nomEx(x.name)}<small>{precisions(x, false).join(', ')}</small></span>
               <span>{volume(x)}</span>
               <span className="mut">{x.aimedRPE && `RPE visé ${ditRPE(x.aimedRPE)}`}</span>
-              <span className="re">{e ? <><Pips x={x} />{/\d$/.test(fait) && `${fait} kg, `}<span className={e.ton}>{e.texte}</span></> : <span className="mut">À faire</span>}</span>
+              <span className="re">{e ? <><EnCours x={x} /> {/\d$/.test(fait) && `${fait} kg, `}<span className={e.ton}>{e.texte}</span></> : <span className="mut">À faire</span>}</span>
             </li>
           );
         }))}</ul>
@@ -253,7 +253,7 @@ function Seance({ s, si, contexte, ouvertes, basculer, ...p }: Commun & {
           {sans > 0 && <span className="hot">{sans} sans RPE</span>}
           {s.formOfTheDay && <span className="fo">Forme {s.formOfTheDay}/5</span>}
           {!kine && <span className="to">{souleve(lignes)}</span>}
-          {m !== null && <b className={v !== null && m > v + 0.05 ? 'hot' : ''}>RPE {fr(Math.round(m * 10) / 10)}</b>}
+          {m !== null && <b className={ecartMoyen(m, v)}>RPE {fr(Math.round(m * 10) / 10)}</b>}
         </div>
         <div className="acts">
           <ShareSessionDialog session={aPartager} athleteName={p.athlete} contextLabel={contexte} />
@@ -358,6 +358,7 @@ function Ligne({ editor, lib, sel, setSel, athlete, domaine, techniques, recopie
   const note = kine ? (x.coachNote ?? '').trim() : '';
   const { cible, poignee } = recopie;
   const e = etat(x);
+  const S = series(x);
   const rav = av ? rpeDeLaLigne(av) : null;
   const video = videoDeLaLigne(x);
   const viser = () => setSel(id);
@@ -395,7 +396,7 @@ function Ligne({ editor, lib, sel, setSel, athlete, domaine, techniques, recopie
         <div className={`c ${cible('aimedRPE', ei)}`}><select aria-label={`RPE visé, ${nom}`} className={x.aimedRPE === 'FAIL' ? 'ech' : ''} value={x.aimedRPE ?? ''} onChange={ev => ecrire('aimedRPE', ev.target.value)}>
           {[...new Set([...RPE_OPTIONS, x.aimedRPE ?? ''])].map(r => <option key={r} value={r}>{r === 'FAIL' ? 'Échec' : ditRPE(r) || '–'}</option>)}</select>{x.aimedRPE && poignee('aimedRPE', ei)}</div>
         <span className="fait">{chargeFaite(x)}</span>
-        <span className={e?.ton ?? 'ter'}>{e ? (e.texte === 'Sans RPE' ? '?' : e.texte.replace('RPE ', '')) : ''}</span><Pips x={x} />
+        <span className={e?.ton ?? 'ter'}>{e ? (e.texte === 'Sans RPE' ? '?' : e.texte.replace('RPE ', '')) : ''}</span><span className="mut pt">{e ? `${S.filter(d => d.faite).length} sur ${S.length}` : ''}</span>
         <span className="ter">{ap ? kg(ap.weight) || '–' : ''}</span><span className="ter pt">{ap ? `${tours(ap)} × ${reps(ap)}` : ''}</span>
         <button type="button" className={`tog ${x.coachNote || x.athleteFeedback ? 'n' : ''}`} aria-expanded={ouverte} aria-label={`Détail de ${nomEx(x.name)}`} onClick={basculer}><Ic n="chev" /></button><i className="pf" />
       </div>
@@ -413,7 +414,7 @@ export function TableDesSeries({ x }: { x: ExerciseEditing }) {
         const e = ecart(d.rpe, x.aimedRPE);
         return (
           <tr key={i}><td>{i + 1}</td><td className="mut">{f(x.reps ?? '', kg(x.weight))}</td>
-            {d.faite ? <><td className="f">{f(d.reps, d.kg)}</td><td className={`f ${e}`}>{d.rpe ? ditRPE(d.rpe) : <span className="hot">?</span>}{e === 'hot' && <span className="pt hot"> au-dessus</span>}</td></>
+            {d.faite || d.kgEcrit || d.repsEcrites ? <><td className="f">{f(d.reps, d.kg)}</td><td className={`f ${e}`}>{d.rpe ? ditRPE(d.rpe) : <span className="hot">?</span>}{e === 'hot' && <span className="pt hot"> au-dessus</span>}</td></>
               : <><td className="ter">À faire</td><td className="ter">–</td></>}</tr>
         );
       })}

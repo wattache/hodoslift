@@ -28,7 +28,7 @@ import { addDays, AUJ, court, jourCourt, maju } from './dates';
 import { ChargesEnPourcent, CompetitionsPassees, ObjectifsDeLaSaison, RecordsPersonnels } from './force';
 import { Graphe } from './graphe';
 import { Ic } from './icones';
-import { ecart, estFaite, fr, moyenne, nomEx, rpeDeLaLigne, series, tonnes, volumeFait, volumePrevu } from './seance';
+import { ecartMoyen, estFaite, fr, moyenne, nomEx, rpeDeLaLigne, series, tonnes, volumeFait, volumePrevu } from './seance';
 import { rpeToNumber } from '@/lib/rpe';
 
 const MAX: [keyof OneRepMax, string][] = [['muscleUp', 'Muscle up'], ['pullUp', 'Pull up'], ['dip', 'Dips'], ['squat', 'Squat']];
@@ -190,7 +190,7 @@ function BlocEtSemaine({ editor, athlete, mode }: { editor: ReturnType<typeof us
              droite={<button type="button" className="b o" onClick={ouvrir}>{athlete ? "S'entraîner" : 'Ouvrir la semaine'}</button>}>
         {seances.length === 0 ? <p className="mut" style={{ padding: '0 20px 20px' }}>Aucune séance dans cette semaine.</p> : (
           <div className="def"><table className="t cl sm7">
-            <thead><tr><th>Jour</th><th>Séries</th><th className="n">Soulevé</th><th className="n">RPE</th><th className="n">Forme</th><th /></tr></thead>
+            <thead><tr><th>Jour</th><th className="n">Séries</th><th className="n">Soulevé</th><th className="n">RPE</th><th className="n">Forme</th><th /></tr></thead>
             <tbody>{seances.map((s, i) => {
               const l = s.exercises.filter(x => natures.includes(x.kind ?? 'training'));
               const faits = l.filter(estFaite).length;
@@ -203,14 +203,9 @@ function BlocEtSemaine({ editor, athlete, mode }: { editor: ReturnType<typeof us
                 <tr key={s.id ?? i} className={auj ? 'on' : ''} style={{ height: 66 }} onClick={() => void navigate(`/training?session=${s.id ?? ''}`)}>
                   <td><b>{s.name || `Séance ${i + 1}`}</b><br />
                     <span className={`${auj ? 'ac' : 'ter'} pt`}>{auj ? "Aujourd'hui, " : ''}{faits ? `${faits} sur ${l.length} faits` : `${l.length} exercices`}</span></td>
-                  <td><span className="pips" style={{ maxWidth: 330 }}>
-                    {l.flatMap((x, xi) => series(x).slice(0, 6).map((sr, k) => {
-                      const e = ecart(sr.rpe, x.aimedRPE);
-                      return <i key={`${xi}-${k}`} style={{ width: 9 }} className={!sr.faite ? '' : e === 'red' ? 'x' : e === 'hot' ? 'h' : 'd'} />;
-                    }))}
-                  </span></td>
+                  <td className="n">{(S => { const n = S.filter(d => d.faite).length; return n ? `${n} sur ${S.length}` : <span className="ter">{S.length}</span>; })(l.flatMap(series))}</td>
                   <td className={`n ${vf ? '' : 'ter'}`}>{vf || vp ? tonnes(vf || vp) : <span className="ter">–</span>}</td>
-                  <td className={`n ${m !== null && v !== null && m > v + 0.05 ? 'hot' : ''}`}>{m !== null ? fr(Math.round(m * 10) / 10) : <span className="ter">–</span>}</td>
+                  <td className={`n ${ecartMoyen(m, v)}`}>{m !== null ? fr(Math.round(m * 10) / 10) : <span className="ter">–</span>}</td>
                   <td className="n">{s.formOfTheDay ? `${s.formOfTheDay}/5` : <span className="ter">–</span>}</td>
                   <td className="n" style={{ width: 20 }}><Ic n="chev" tourne={-90} /></td>
                 </tr>

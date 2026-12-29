@@ -1,5 +1,5 @@
 import { HeartPulse } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 
@@ -23,6 +23,8 @@ type Props = {
   /** ⚠️ SUIT CE QUE BROKKR ACCEPTE : la note s'écrit en `owner`. Le staff voit
    *  la puce, jamais le bouton. */
   peutEcrire: boolean;
+  /** L'écran dessine lui-même son bouton ; `notees` dit ce qui a déjà été signalé sur cette ligne. */
+  bouton?: (ouvrir: () => void, notees: Douleur[]) => ReactNode;
 };
 
 /** SIGNALER UNE GÊNE DEPUIS LA LIGNE DE SÉANCE — William, 27/10.
@@ -39,7 +41,7 @@ type Props = {
  *  ⚠️ LE JOUR EST CELUI DE LA SÉANCE, ET « ENTRAÎNÉ » N'EST PAS DEMANDÉ :
  *  signaler depuis une ligne y répond. Brokkr refuse d'ailleurs la
  *  contradiction (`entrainement: false` avec un exercice). */
-export function SignalerSurLaLigne({ athleteId, ligne, jour, peutEcrire }: Props) {
+export function SignalerSurLaLigne({ athleteId, ligne, jour, peutEcrire, bouton }: Props) {
   const { t } = useTranslation();
   const { data: douleurs = [] } = useDouleurs(athleteId);
   const [ouvert, setOuvert] = useState(false);
@@ -53,14 +55,14 @@ export function SignalerSurLaLigne({ athleteId, ligne, jour, peutEcrire }: Props
 
   return (
     <>
-      {notees.map(d => <PuceDeGene key={d.id} douleur={d} />)}
+      {!bouton && notees.map(d => <PuceDeGene key={d.id} douleur={d} />)}
       {peutEcrire && ligne.id && (
         <>
-          <button type="button" onClick={() => setOuvert(true)} data-signaler-gene
+          {bouton ? bouton(() => setOuvert(true), notees) : <button type="button" onClick={() => setOuvert(true)} data-signaler-gene
                   className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-dashed border-border px-2.5 text-[12px] text-muted-foreground hover:border-gold/35 hover:text-foreground">
             <HeartPulse className="h-3.5 w-3.5" aria-hidden />
             {t('douleurs.signalerUneGene')}
-          </button>
+          </button>}
           <Sheet open={ouvert} onOpenChange={setOuvert}>
             {/* ⚠️ UN VOLET PAR LE BAS, SOUS LE POUCE : on est à la salle, entre
                 deux séries. Sur grand écran il se centre et se borne, sans

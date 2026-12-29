@@ -4,7 +4,7 @@ import * as Popover from '@radix-ui/react-popover';
 
 import type { ExerciseEditing } from '@/api/types';
 import { Ic } from './icones';
-import { ecart, estFaite, series } from './seance';
+import { series } from './seance';
 
 export function Carte({ titre, droite, c = 'c12', tab, className = '', children, style }: {
   titre?: ReactNode; droite?: ReactNode; c?: string; tab?: boolean; className?: string; children: ReactNode; style?: CSSProperties;
@@ -49,19 +49,11 @@ export function Recherche({ valeur, onChange, invite }: { valeur: string; onChan
   );
 }
 
-/** Une série par tiret : pleine, orange au-dessus du visé, rouge ratée, vide à faire. */
-export function Pips({ x }: { x: ExerciseEditing }) {
-  const S = series(x).slice(0, 10);
-  const faite = estFaite(x);
-  return (
-    <span className={`pips ${S.length > 6 ? 'fin' : ''}`} role="img"
-          aria-label={faite ? `${S.filter(s => s.faite).length} séries faites sur ${S.length}` : 'À faire'}>
-      {S.map((s, i) => {
-        const e = ecart(s.rpe, x.aimedRPE);
-        return <i key={i} className={!s.faite ? '' : e === 'red' ? 'x' : e === 'hot' ? 'h' : 'd'} />;
-      })}
-    </span>
-  );
+/** « 2 sur 4 », le temps que l'exercice est en cours ; rien avant, ni après. */
+export function EnCours({ x }: { x: ExerciseEditing }) {
+  const S = series(x);
+  const n = S.filter(s => s.faite).length;
+  return n && n < S.length ? <span className="mut pt">{n} sur {S.length}</span> : null;
 }
 
 /* ── Menus ── */
@@ -182,7 +174,7 @@ export function Champ({ valeur, onValider, className = '', label, colonne, ...p 
 
 /** Un champ s'écrit quand on le quitte ; fermer l'onglet ne le quitte pas. La saisie part donc
  *  AVANT la garde de `patchs-en-attente`, qui retient l'onglet tant qu'il reste à enregistrer. */
-function useAvantDePartir(aEcrire: boolean, ecrire: () => void) {
+export function useAvantDePartir(aEcrire: boolean, ecrire: () => void) {
   const dernier = useRef(ecrire);
   dernier.current = ecrire;
   useEffect(() => {

@@ -68,9 +68,16 @@ export function useBlockContent(
     queryKey: cleContenuDeBloc(programId, blockId),
     queryFn: () => contenuDeBloc(programId, blockId),
     enabled: Boolean(programId && blockId),
-    // La même fraîcheur que l'arbre qu'elle remplace : ce contenu change à
-    // chaque frappe du coach, contrairement à la charpente (5 min).
-    staleTime: 30_000,
+    /** ⚠️ TOUJOURS PÉRIMÉ : LE CACHE N'EST QU'UN PREMIER AFFICHAGE. L'éditeur écrit ligne
+     *  par ligne sans jamais reporter sa saisie ici. Avec une fraîcheur, une page
+     *  rechargée dans ce délai repart de la copie d'avant la saisie, et la série
+     *  notée ensuite réécrit la liste entière sans les précédentes. Chaque montage,
+     *  changement de bloc et retour sur l'onglet relit donc le serveur ; l'éditeur
+     *  n'adopte pas la relecture tant qu'une écriture attend.
+     *
+     *  ⚠️ PAS `refetchOnMount: 'always'` : le bloc n'est connu qu'après le montage, et
+     *  une clé qui change ne regarde que la péremption. */
+    staleTime: 0,
     /** ⚠️ SANS CE `gcTime`, LA PERSISTANCE NE SERT À RIEN — et elle échouerait
      *  EN SILENCE (FRE-118). Le persister ne sauvegarde que ce qui est ENCORE
      *  dans le cache mémoire ; par défaut, une requête sans observateur est

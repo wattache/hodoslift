@@ -18,7 +18,7 @@ import { NATURES, type Mode } from './contexte';
 import { court } from './dates';
 import { Ic } from './icones';
 import { estAtteint, ObjectifsDuBloc, PointsTechniques } from './objectifs';
-import { estFaite, fr, moyenne, rpeDeLaLigne, tonnes, volumeFait, volumePrevu } from './seance';
+import { ecartMoyen, estFaite, fr, moyenne, rpeDeLaLigne, tonnes, volumeFait, volumePrevu } from './seance';
 
 export type Editeur = ReturnType<typeof useTrainingEditor>;
 export const natures = (m: Mode): string[] => (m === 'athlete' ? ['training', 'warmup'] : NATURES[m]);
@@ -99,12 +99,13 @@ export function EnteteDeSemaine({ editor, mode, athleteId, programId, lib, vue, 
   const ouverts = techniques.filter(t => !t.closLe);
   const allerA = (macroId = '', blockId = '', weekId = '') => { select({ macroId, blockId, weekId }); };
 
+  // L'athlète ne pose ni objectif ni point technique : vide, le bouton ne lui apprend rien.
   const panneaux = (
     <>
-      <button type="button" className="b g" aria-expanded={panneau === 'obj'} onClick={() => setPanneau(p => (p === 'obj' ? null : 'obj'))}>
-        Objectifs <span className="ter">{objectifs.filter(estAtteint).length} sur {objectifs.length}</span></button>
-      <button type="button" className="b g" aria-expanded={panneau === 'tech'} onClick={() => setPanneau(p => (p === 'tech' ? null : 'tech'))}>
-        Technique <span className="ter">{ouverts.length}</span></button>
+      {(mode !== 'athlete' || objectifs.length > 0) && <button type="button" className="b g" aria-expanded={panneau === 'obj'} onClick={() => setPanneau(p => (p === 'obj' ? null : 'obj'))}>
+        Objectifs <span className="ter">{objectifs.filter(estAtteint).length} sur {objectifs.length}</span></button>}
+      {(mode !== 'athlete' || techniques.length > 0) && <button type="button" className="b g" aria-expanded={panneau === 'tech'} onClick={() => setPanneau(p => (p === 'tech' ? null : 'tech'))}>
+        Technique <span className="ter">{ouverts.length}</span></button>}
     </>
   );
 
@@ -164,7 +165,7 @@ export function EnteteDeSemaine({ editor, mode, athleteId, programId, lib, vue, 
       </div>
 
       {vue === 'semaine' && block && (
-        <div className="row">
+        <div className={`row ${mode === 'athlete' ? 'lue' : ''}`}>
           {(semaines.length > 0 || mode !== 'athlete') && (
             <div className="seg" role="group" aria-label="Semaines">
               {semaines.map(w => (
@@ -186,7 +187,7 @@ export function EnteteDeSemaine({ editor, mode, athleteId, programId, lib, vue, 
             <div className="kp">
               <span><b>{L.filter(l => l.length > 0 && l.every(estFaite)).length} sur {L.filter(l => l.length > 0).length}</b> séances</span>
               {vp > 0 && <span><b>{tonnes(tout.reduce((a, x) => a + volumeFait(x), 0))}</b> sur {tonnes(vp)} prévues</span>}
-              {m !== null && <span><b className={v !== null && m > v + 0.05 ? 'hot' : ''}>RPE {fr(Math.round(m * 10) / 10)}</b>{v !== null && ` visé ${fr(Math.round(v * 10) / 10)}`}</span>}
+              {m !== null && <span><b className={ecartMoyen(m, v)}>RPE {fr(Math.round(m * 10) / 10)}</b>{v !== null && ` visé ${fr(Math.round(v * 10) / 10)}`}</span>}
             </div>
           )}
           <div className="r1" style={{ gap: 0 }}>{panneaux}</div>
