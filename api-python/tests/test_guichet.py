@@ -105,18 +105,17 @@ def test_une_seance_REALISEE_est_dans_la_file_avec_ses_mesures(monde):
     """La fixture porte UNE séance avec trace (un RPE ressenti sur le SQUAT).
 
     ⚠️ LE TONNAGE EST VÉRIFIÉ AU KILO PRÈS, et c'est le point : `ff_tonnage` a
-    déménagé la formule de l'ETL. 10 000 kg est ce que l'ancienne formule inline
-    rendait sur cette fixture — SQUAT 5×5×100, PULL UP 3×7×60 (le réalisé
-    prime), DIPS au poids du corps (NULL, pas 0), PLANK en secondes (NULL), et
-    six lignes de 3×8×60. Warmup et rehab sont hors mesure."""
+    déménagé la formule de l'ETL. Deux lignes portent une trace : SQUAT 5×5×100
+    et PULL UP 3×7×60 (le réalisé prime), 3 760 kg. Les autres sont prescrites et
+    n'entrent que dans le total. Warmup et rehab sont hors mesure."""
     monde.execute(text("UPDATE training_exercises SET athlete_feedback = 'dur mais bien' "
                        "WHERE name = 'SQUAT' AND position = 0"))
     [d] = _seances("coach-1")
     assert d["athlete"] == {"athleteId": LEGACY, "firstName": "Léa", "lastName": "Martin", "programId": "p1"}
     assert d["sessionId"] == _seance_id(monde)
     assert d["blockName"] == "Accumulation" and d["weekNumber"] == 1
-    assert d["seriesTenues"] == d["seriesTotal"] == 32
-    assert d["tonnageKg"] == 10000
+    assert (d["seriesTenues"], d["seriesTotal"]) == (8, 32)
+    assert d["tonnageKg"] == 3760
     assert d["rpeVise"] == 7.0
     assert d["retours"] == ["dur mais bien"]
     assert [x["name"] for x in d["exercices"]][:3] == ["SQUAT", "PULL UP", "DIPS"]
@@ -526,3 +525,19 @@ def test_la_liste_dit_la_semaine_en_cours_et_ce_qui_la_suit(monde):
 def test_la_liste_ne_montre_que_les_athletes_suivis(monde):
     assert [x["athleteId"] for x in _en_cours("kine-1")] == [LEGACY]
     assert _en_cours("autre-coach") == []
+
+
+def test_seul_ce_qui_est_FAIT_compte_dans_les_mesures(monde):
+    """Une ligne de plus, prescrite et jamais notée : elle entre dans le TOTAL
+    prévu, pas dans ce qui a été tenu ni soulevé.
+    MUTATION QUI ROUGIT : retirer `TRACE_ARBRE` des mesures."""
+    avant = _seances("coach-1")[0]
+    monde.execute(text(
+        "INSERT INTO training_exercises (session_id, position, name, sets, reps, weight, aimed_rpe) "
+        "VALUES (CAST(:s AS uuid), 90, 'BENCH PRESS', '12', '5', '100', '10')"), {"s": _seance_id(monde)})
+    [apres] = [d for d in _seances("coach-1") if d["sessionId"] == avant["sessionId"]]
+    assert apres["seriesTotal"] == avant["seriesTotal"] + 12
+    assert (apres["seriesTenues"], apres["tonnageKg"], apres["rpeVise"]) == \
+        (avant["seriesTenues"], avant["tonnageKg"], avant["rpeVise"])
+    [ajoutee] = [x for x in apres["exercices"] if x["name"] == "BENCH PRESS"]
+    assert (ajoutee["seriesTenues"], ajoutee["seriesTotal"]) == (0, 12)

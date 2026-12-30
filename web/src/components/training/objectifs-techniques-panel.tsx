@@ -8,7 +8,8 @@ import {
 import type { ObjectifTechnique } from "@/api/types";
 import { Combobox } from "@/components/ui/combobox";
 import { useConfirm } from "@/components/ui/confirm-dialog";
-import { daysBetween, formatShort, todayISO } from "@/lib/dates-ui";
+import { todayIso } from "@/lib/dates";
+import { daysBetween, formatShort } from "@/lib/dates-ui";
 import { cn } from "@/lib/utils";
 
 /** LE JOURNAL DES OBJECTIFS TECHNIQUES (FRE-122).
@@ -276,7 +277,7 @@ function Entree({ o, peutEcrire, corriger, supprimer, confirm }: {
               {/* ⚠️ EN DORÉ : c'est la durée qui dit qu'un objectif traîne, et
                   c'est la seule chose que ce journal sait dire que la liste à
                   cocher ne disait pas. */}
-              {' · '}<span className="text-gold">{duree(t, o.creeLe, todayISO())}</span>
+              {' · '}<span className="text-gold">{duree(t, o.creeLe, todayIso())}</span>
             </>
           )}
         </p>

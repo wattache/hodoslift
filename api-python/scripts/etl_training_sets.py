@@ -122,7 +122,7 @@ WITH prescription AS (
         -- déménagement est le sujet : la LECTURE VIVANTE du suivi la calcule
         -- désormais elle aussi. Deux appelants, une définition — la recopier
         -- ici, c'est deux définitions d'une même notion qui divergeront.
-        ff_series_tenues(e.sets, e.felt_rpe_by_set) AS sets,
+        ff_series_tenues(e.sets, ff_ressentis(e.sets, e.felt_rpe, e.felt_rpe_by_set)) AS sets,
         -- ⚠️ LES SÉRIES PRESCRITES, GARDÉES — et gardées EN COLONNE, pas
         -- seulement comme calcul intermédiaire. Sans elles, une semaine où
         -- l'athlète a échoué ressemble à une semaine où il n'est pas venu.
@@ -165,7 +165,15 @@ WITH prescription AS (
         -- fonction, `docs/postgres-schema.sql`. `test_etl_training_sets.py`
         -- tient toujours les résultats — c'est lui qui prouve que rien n'a bougé.
         ff_tonnage(e.sets, e.reps, e.reps_done, e.reps_unit, e.weight, e.weight_done,
-                   e.felt_rpe_by_set, e.reps_done_by_set, e.weight_done_by_set) AS tonnage_kg
+                   ff_ressentis(e.sets, e.felt_rpe, e.felt_rpe_by_set),
+                   e.reps_done_by_set, e.weight_done_by_set) AS tonnage_kg,
+        -- ⚠️ LE REPÈRE, PAS LA MESURE (FRE-110) : le même calcul sans aucun ressenti,
+        -- donc toutes les séries prescrites tenues. Une séance ratée tombe à zéro ;
+        -- sans repère, la courbe se lit « il n'est pas venu » alors qu'il était là
+        -- sous une barre trop lourde. Égal à `tonnage_kg` partout où rien n'a
+        -- échoué — d'où la MÊME fonction : c'est l'écart qui se dessine.
+        ff_tonnage(e.sets, e.reps, e.reps_done, e.reps_unit, e.weight, e.weight_done,
+                   NULL, e.reps_done_by_set, e.weight_done_by_set) AS tonnage_prevu_kg
     FROM training_exercises e
     JOIN training_sessions  s ON s.id = e.session_id
     JOIN training_weeks     w ON w.id = s.week_id
@@ -228,20 +236,6 @@ SELECT prescription.*,
        -- n'alertait ; ce sont les MOYENNES qui se faisaient tirer vers le bas
        -- par 2 915 zéros. C'est le [[vide_contre_null]] du projet, sous sa forme
        -- la plus discrète : un défaut qui ne change aucun total.
-       -- ⚠️ LE REPÈRE, PAS LA MESURE (FRE-110). Le même calcul avec les séries
-       -- PRESCRITES : ce que le tonnage aurait valu si toutes avaient tenu.
-       --
-       -- Il existe parce que la correction ci-dessus crée un trou visible — 51
-       -- lignes tombent à zéro, et une courbe qui plonge se lit « il n'est pas
-       -- venu » alors qu'il était là, sous une barre trop lourde. Avec les deux,
-       -- l'ÉCART devient l'information, comme `2' → 1'45"` sur le repos.
-       --
-       -- Égal à `tonnage_kg` partout où rien n'a échoué : c'est la différence
-       -- qui se dessine, donc l'affichage n'a rien à filtrer.
-       CASE WHEN reps_unit IS DISTINCT FROM 'sec'
-            THEN sets_prevus * coalesce(reps_done, reps)
-                             * coalesce(weight_done_kg, weight_kg)
-       END AS tonnage_prevu_kg,
        -- MÉCANOTRANSDUCTION (FRE-103) : le temps sous tension d'une série, en
        -- secondes. La définition vit dans `ff_mechano` — la MÊME fonction sert
        -- la lecture de l'arbre (`GET /training`), pour qu'il n'existe pas deux

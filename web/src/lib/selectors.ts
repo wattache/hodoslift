@@ -47,10 +47,10 @@ export function computeCompetitionPRs(
   const normalizedName = normalized(athleteName);
 
   for (const comp of competitions) {
-    const participant = comp.participants.find((p) => {
-      if (p.uid && uidSet.has(p.uid)) return true;
-      return !!normalizedName && normalized(p.name) === normalizedName;
-    });
+    // ⚠️ Le compte d'abord. Le nom ne reconnaît qu'un INVITÉ, sans compte : deux
+    // homonymes se prêteraient leurs records.
+    const participant = comp.participants.find((p) => !!p.uid && uidSet.has(p.uid))
+      ?? comp.participants.find((p) => !p.uid && !!normalizedName && normalized(p.name) === normalizedName);
     if (!participant) continue;
 
     for (const movementResult of participant.movements) {

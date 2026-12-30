@@ -3,7 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '@/api/client';
 import { mockResolve, mockTraining } from '@/api/mock';
 import type { PointForme } from '@/api/types';
-import { addDays, todayISO } from '@/lib/dates-ui';
+import { todayIso } from '@/lib/dates';
+import { addDays } from '@/lib/dates-ui';
 import { isFirebaseConfigured } from '@/firebase';
 
 const isMock = !isFirebaseConfigured;
@@ -24,7 +25,7 @@ const isMock = !isFirebaseConfigured;
  *  week.start_date)` vivait en double, dans l'ETL et ici en TypeScript. Il vit
  *  maintenant dans la requête, une fois. */
 export function useFormeParJour(athleteId: string | null | undefined, jours: number) {
-  const depuis = addDays(todayISO(), -(jours - 1));
+  const depuis = addDays(todayIso(), -(jours - 1));
   return useQuery<PointForme[]>({
     queryKey: ['forme-du-jour', athleteId, depuis],
     queryFn: async () => {

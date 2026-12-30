@@ -5,6 +5,7 @@ import type { BlockObjective } from "@/api/types";
 import { ObjectifDialog } from "./objectif-dialog";
 import { formatEcrit, formatMinute } from "./format";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { todayIso } from "@/lib/dates";
 import { formatShort } from "@/lib/dates-ui";
 import { createEmptyObjective } from "@/lib/training-editor";
 import { cn } from "@/lib/utils";
@@ -376,7 +377,7 @@ export function BlockObjectivesEditor({
        mais ici on ne demande pas QUAND, on demande SI. Cocher écrit aujourd'hui,
        décocher efface ; l'écriture étant un remplacement complet de la liste,
        les deux gestes passent par le même chemin. */
-    onUpdate(i, "atteintLe", o.atteintLe ? "" : new Date().toISOString().slice(0, 10));
+    onUpdate(i, "atteintLe", o.atteintLe ? "" : todayIso());
 
   /** Déplace l'objectif de la fenêtre, qui le suit à son nouveau rang. */
   const deplacer = (vers: number) => {

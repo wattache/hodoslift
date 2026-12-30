@@ -16,7 +16,7 @@
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:reel:stack": "bash scripts/e2e-reel.sh",
     "types:brokkr": "openapi-typescript ../api-python/docs/openapi.json -o src/api/brokkr.gen.ts",
-    "fixtures:brokkr": "cp ../api-python/docs/moyennes-par-serie.json src/lib/__fixtures__/moyennes-par-serie.json",
+    "fixtures:brokkr": "cp ../api-python/docs/moyennes-par-serie.json ../api-python/docs/tonnage-par-serie.json src/lib/__fixtures__/",
     "knip": "knip"
   },
   "dependencies": {

@@ -779,3 +779,23 @@ def test_le_rebuild_lève_LUI_MÊME_la_borne_de_15_s_du_rôle(seance):
     seance.execute(text("SET LOCAL statement_timeout = '15s'"))
     apply(seance)
     assert seance.execute(text("SHOW statement_timeout")).scalar() == "0"
+
+
+# --------------------------------------------------------------------------- #
+# Le repère du prescrit, et la série unique échouée
+# --------------------------------------------------------------------------- #
+
+def test_le_repère_vaut_le_tonnage_quand_rien_n_a_échoué(seance):
+    """Le graphe dessine l'ÉCART entre les deux : une charge qui varie d'une série
+    à l'autre n'en est pas un. MUTATION QUI ROUGIT : le produit des moyennes (1125)."""
+    row = projeter(seance, sets="2", reps="10", weight="100", felt_rpe="8",
+                   reps_done="7.5", weight_done="75",
+                   reps_done_by_set=["10", "5"], weight_done_by_set=["100", "50"])
+    assert (row.tonnage_kg, row.tonnage_prevu_kg) == (1250, 1250)
+
+
+def test_une_série_UNIQUE_échouée_en_global_ne_pèse_rien(seance):
+    """Un essai à une série noté FAIL : il n'y a pas de doute sur la série ratée.
+    Le repère, lui, garde ce qui était visé."""
+    row = projeter(seance, sets="1", reps="1", weight="100", felt_rpe="FAIL")
+    assert (row.sets, row.tonnage_kg, row.tonnage_prevu_kg) == (0, 0, 100)

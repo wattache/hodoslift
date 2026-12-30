@@ -6,7 +6,8 @@ import { ClipboardList, Loader2, Lock, Plus, Trash2 } from 'lucide-react';
 import {
   useBilanModelesDisponibles, useBilans, useCreerBilan, useSupprimerBilan,
 } from '@/api/hooks/use-bilans';
-import { formatJour, todayISO } from '@/lib/dates-ui';
+import { todayIso } from '@/lib/dates';
+import { formatJour } from '@/lib/dates-ui';
 import { cn } from '@/lib/utils';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { toastSaveError } from '@/lib/save-error';
@@ -40,7 +41,7 @@ export function BilanPanel({ athleteId, lectureSeule }: {
   const ouvrir = (modeleId: string) => {
     if (creer.isPending) return;
     setChoix(false);
-    creer.mutate({ modeleId, date: todayISO(), antecedents: null }, {
+    creer.mutate({ modeleId, date: todayIso(), antecedents: null }, {
       onError: toastSaveError,
       // On ouvre le bilan neuf : le créer sans y aller obligerait à le retrouver
       // dans la liste juste après l'avoir demandé.

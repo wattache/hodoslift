@@ -574,3 +574,55 @@ def test_la_CHARGE_ne_survit_que_si_quelque_chose_la_PORTE(champs, charge_attend
     sortie = semaine_suivante(bloc(
         [semaine([seance([ligne(name="EXO", weight="100", aimedRPE="8", **champs)])])]))
     assert _lignes(sortie)[0]["weight"] == charge_attendue
+
+
+# --------------------------------------------------------------------------- #
+# LA LIGNE DE TRAME D'OÙ DESCEND UNE LIGNE DE SEMAINE
+# --------------------------------------------------------------------------- #
+
+def test_deux_principes_du_même_mouvement_gardent_chacun_LEUR_incrément():
+    """MUTATION QUI ROUGIT : prendre le premier principe du même nom (T2 → 105)."""
+    commun = {"name": "SQUAT", "sets": "5", "reps": "5", "weight": "100"}
+    base = base_vide(principles=[ligne(**commun, tier=1, increment="5"), ligne(**commun, tier=2, increment="1")])
+    s2 = semaine_suivante(bloc([semaine([seance([ligne(**commun, tier=1), ligne(**commun, tier=2)])])], base))
+    assert [l["weight"] for l in _lignes(s2)] == ["105", "101"]
+
+
+def test_un_renfo_posé_deux_jours_garde_l_incrément_de_SON_jour():
+    commun = {"name": "CURL", "sets": "3", "reps": "12", "weight": "20"}
+    base = base_vide(accessories=[ligne(**commun, day="Lundi", increment="2"),
+                                  ligne(**commun, day="Jeudi", increment="0,5")])
+    s2 = semaine_suivante(bloc([semaine([seance([ligne(**commun)]),
+                                         seance([ligne(**commun)], name="Jeudi")])], base))
+    assert [_lignes(s2, i)[0]["weight"] for i in (0, 1)] == ["22", "20.5"]
+
+
+def test_un_renfo_ne_prend_pas_l_incrément_d_un_principe():
+    commun = {"name": "SQUAT", "sets": "3", "reps": "8", "weight": "60"}
+    base = base_vide(principles=[ligne(**commun, tier=1, increment="5")],
+                     accessories=[ligne(**commun, day="Lundi", increment="1")])
+    s2 = semaine_suivante(bloc([semaine([seance([ligne(**commun)])])], base))
+    assert _lignes(s2)[0]["weight"] == "61"
+
+
+def test_une_ligne_déplacée_de_jour_garde_son_incrément():
+    """Le jour DÉPARTAGE, il n'exclut pas : le coach déplace un renfo sans le perdre."""
+    commun = {"name": "CURL", "sets": "3", "reps": "12", "weight": "20"}
+    base = base_vide(accessories=[ligne(**commun, day="Jeudi", increment="2")])
+    s2 = semaine_suivante(bloc([semaine([seance([ligne(**commun)])])], base))
+    assert _lignes(s2)[0]["weight"] == "22"
+
+
+@pytest.mark.parametrize("nature", ["rehab", "warmup"])
+def test_un_principe_du_kine_garde_ses_règles(nature):
+    """Un principe a une nature : sa ligne la partage, et suit ses exceptions.
+    MUTATION QUI ROUGIT : réserver les principes à l'entraînement (105 × 3 séries
+    au lieu de 70 × 2)."""
+    commun = {"name": "SQUAT", "sets": "3", "reps": "8", "weight": "100", "tier": 1, "increment": "5", "kind": nature}
+    base = base_vide(principles=[ligne(**commun, weekRules=[{"week": 2, "sets": 2, "loadPercent": 70}])])
+    s2 = semaine_suivante(bloc([semaine([seance([ligne(**commun)])])], base))
+    assert [(l["weight"], l["sets"]) for l in _lignes(s2)] == [("70", "2")]
+    # L'échauffement du coach, lui, ne descend pas du principe de travail.
+    base = base_vide(principles=[ligne(**{**commun, "kind": "training"}, weekRules=[{"week": 2, "sets": 2}])])
+    s2 = semaine_suivante(bloc([semaine([seance([ligne(**commun)])])], base))
+    assert _lignes(s2)[0]["sets"] == "3"

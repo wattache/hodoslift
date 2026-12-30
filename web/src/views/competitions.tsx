@@ -7,7 +7,8 @@ import type { CompAttempt, Competition } from '@/api/types';
 import { newCompetitionId, useCompetitions, useDeleteCompetition, usePutCompetition } from '@/api/hooks/use-competitions';
 import { useMe } from '@/api/hooks/use-me';
 import { isUpcoming } from '@/lib/athlete';
-import { daysBetween, formatRange, todayISO } from '@/lib/dates-ui';
+import { todayIso } from '@/lib/dates';
+import { daysBetween, formatRange } from '@/lib/dates-ui';
 import { REGLEMENTS, reglementLabel, type Reglement } from '@/lib/norep-reasons';
 import { formatRis } from '@/lib/ris-score';
 import { DEFAULT_COMP_MOVEMENTS } from '@/lib/constants';
@@ -34,7 +35,7 @@ export function CompetitionsView() {
   const deleteCompetition = useDeleteCompetition();
 
   const [draft, setDraft] = useState<{ name: string; startDate: string; endDate: string; location: string; reglement: Reglement } | null>(null);
-  const today = todayISO();
+  const today = todayIso();
   const upcoming = competitions.filter(c => isUpcoming(c, today)).sort((a, b) => a.startDate.localeCompare(b.startDate));
   const done = competitions.filter(c => !isUpcoming(c, today)).sort((a, b) => b.startDate.localeCompare(a.startDate));
   // Le coach de la structure — ou l'admin, qui crée dans celle qu'il regarde
@@ -79,7 +80,7 @@ export function CompetitionsView() {
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
       <div className="flex items-center justify-end">
         {canWrite && !draft && (
-          <Button size="sm" className="h-8 bg-gold text-gold-foreground hover:bg-gold/90" onClick={() => setDraft({ name: '', startDate: todayISO(), endDate: todayISO(), location: '', reglement: 'fnsl' })}>
+          <Button size="sm" className="h-8 bg-gold text-gold-foreground hover:bg-gold/90" onClick={() => setDraft({ name: '', startDate: todayIso(), endDate: todayIso(), location: '', reglement: 'fnsl' })}>
             <Plus className="h-3.5 w-3.5" /> {t('competition.nouvelleCompetition')}
           </Button>
         )}
@@ -161,7 +162,7 @@ function CompetitionRow({ comp, canDelete, onOpen, onDelete }: {
 }) {
   const { t } = useTranslation();
   const upcoming = isUpcoming(comp);
-  const days = daysBetween(todayISO(), comp.startDate);
+  const days = daysBetween(todayIso(), comp.startDate);
   const total = comp.participants.reduce((sum, p) => sum + p.movements.reduce((s, m) => s + bestWeight(m.attempts), 0), 0);
   // ⚠️ SERVI PAR BROKKR (FRE-92). Cet écran recalculait le RIS depuis les
   // essais, `competition-detail` le tirait du SCORE, et `athletes` du TOTAL DU

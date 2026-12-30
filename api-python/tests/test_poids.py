@@ -10,7 +10,7 @@ Ce que ces specs gardent :
      cible, bornée à la cible.
   4. Le départ se pose par l'athlète ou son coach, jamais dans le futur.
 """
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 from sqlalchemy import text
 
@@ -171,3 +171,30 @@ def test_une_categorie_ouverte_ne_vise_rien(auth_as, sql):
 
 def test_un_athlete_inconnu_rend_404(auth_as, sql):
     assert auth_as(uid="coach-1").get("/athletes/inconnu/poids/semaines", headers=_AUTH).status_code == 404
+
+
+def test_le_jour_est_celui_de_PARIS_pas_du_serveur(auth_as, sql, monkeypatch):
+    """Entre minuit et deux heures à Paris, le conteneur (UTC) est encore la veille :
+    la pesée du jour y serait refusée comme future.
+    MUTATION QUI ROUGIT : `date.today()` dans la route."""
+    from app.socle import jour as jour_mod
+
+    # Le VRAI jour, avancé d'un an : `date.today()` ne peut pas tomber dessus.
+    demain_dans_un_an = datetime.now(timezone.utc).replace(hour=23, minute=30) + timedelta(days=365)
+
+    class Horloge(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return demain_dans_un_an.astimezone(tz)
+
+    monkeypatch.setattr(jour_mod, "datetime", Horloge)
+    a_paris = demain_dans_un_an.date() + timedelta(days=1)
+    c = auth_as(uid="coach-1")
+
+    def poser(le: date) -> int:
+        return c.put("/athletes/a1/poids/depart", json={"kg": 98, "date": le.isoformat()}, headers=_AUTH).status_code
+    assert poser(a_paris) == 200
+    assert poser(a_paris + timedelta(days=1)) == 422
+    # Le journal sans borne finit ce jour-là, lui aussi.
+    _peser(sql, a_paris, 97.5)
+    assert list(c.get("/athletes/a1/daily-logs", headers=_AUTH).json()) == [a_paris.isoformat()]

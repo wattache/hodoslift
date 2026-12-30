@@ -1,5 +1,26 @@
 """Où en est l'athlète sur un objectif de bloc (FRE-254) — la règle, sans base."""
-from app.entrainement.avancement_objectifs import avancement
+import pytest
+from sqlalchemy import text
+
+from app.entrainement.avancement_objectifs import avancement, lignes_realisees
+
+
+@pytest.fixture
+def monde_seance(pg):
+    """Un programme `p1` avec UNE séance vide."""
+    pg.execute(text("INSERT INTO users (uid, email) VALUES ('coach-1','c@x.fr')"))
+    pg.execute(text("INSERT INTO coaches (uid) VALUES ('coach-1')"))
+    athlete = pg.execute(text("INSERT INTO athletes (coach_uid, first_name) VALUES ('coach-1','A') RETURNING id")).scalar()
+    pg.execute(text("INSERT INTO programs (id, coach_uid, athlete_id) VALUES ('p1','coach-1',:a)"), {"a": athlete})
+    macro = pg.execute(text("INSERT INTO training_macros (program_id, legacy_id, number) "
+                            "VALUES ('p1','m1',1) RETURNING id")).scalar()
+    bloc = pg.execute(text("INSERT INTO training_blocks (macro_id, legacy_id, number) "
+                           "VALUES (:m,'b1',1) RETURNING id"), {"m": macro}).scalar()
+    semaine = pg.execute(text("INSERT INTO training_weeks (block_id, legacy_id, number) "
+                              "VALUES (:b,'w1',1) RETURNING id"), {"b": bloc}).scalar()
+    pg.execute(text("INSERT INTO training_sessions (week_id, legacy_id, position, name) "
+                    "VALUES (:w,'s1',0,'Lundi')"), {"w": semaine})
+    return pg
 
 
 def ligne(semaine, charge, name="SQUAT", tier=1, variant=None, format=None, tempo=None):
@@ -120,3 +141,43 @@ def test_pas_de_plan_sans_la_ligne_ou_hors_des_kilos():
 def test_une_semaine_jouee_au_dela_du_plan_reste_visible():
     s = avancement(objectif(), [ligne(5, 75)], [base()])["semaines"]
     assert s[-1] == {"semaine": 5, "prevu": None, "fait": 75.0}
+
+
+# --------------------------------------------------------------------------- #
+# La charge FAITE se lit par série tenue
+# --------------------------------------------------------------------------- #
+
+def _faites(pg, **colonnes):
+    pg.execute(text("DELETE FROM training_exercises"))
+    seance = pg.execute(text("SELECT id FROM training_sessions LIMIT 1")).scalar()
+    champs = {"name": "SQUAT", "sets": "3", "reps": "5", "weight": "100", "tier": 1, "felt_rpe": "8", **colonnes}
+    pg.execute(text(f"INSERT INTO training_exercises (session_id, position, {', '.join(champs)}) "
+                    f"VALUES (:s, 0, {', '.join(':' + c for c in champs)})"), {"s": seance, **champs})
+    return [float(l["charge"]) for lignes in lignes_realisees(pg, program_id="p1").values() for l in lignes]
+
+
+def test_la_charge_faite_est_celle_de_la_série_tenue_la_plus_lourde(monde_seance):
+    """MUTATIONS QUI ROUGISSENT : la moyenne (140) ; la série échouée (150)."""
+    assert _faites(monde_seance, weight_done="140", weight_done_by_set=["130", "140", "150"]) == [150.0]
+    assert _faites(monde_seance, weight_done="140", weight_done_by_set=["130", "140", "150"],
+                   felt_rpe="FAIL", felt_rpe_by_set=["8", "9", "FAIL"]) == [140.0]
+
+
+def test_un_échec_n_atteint_pas_un_objectif(monde_seance):
+    assert _faites(monde_seance, felt_rpe="FAIL") == []
+    assert _faites(monde_seance, felt_rpe="FAIL", felt_rpe_by_set=["FAIL"]) == []
+
+
+
+
+def test_un_objectif_posé_sur_une_ligne_du_kiné_avance_avec_elle(monde_seance):
+    """L'objectif se mesure sur la nature de SA ligne de trame.
+    MUTATION QUI ROUGIT : n'admettre que l'entraînement (`sans_mesure`)."""
+    def etat(nature_faite, nature_trame):
+        _faites(monde_seance, kind=nature_faite)
+        [lignes] = lignes_realisees(monde_seance, program_id="p1").values()
+        return avancement(objectif(exercise="SQUAT", variant=None, format=None, tempo=None, weight_min="120"),
+                          lignes, [base(name="SQUAT", variant=[], format=None, tempo=None, kind=nature_trame)])
+    assert etat("rehab", "rehab")["fait"] == 100.0
+    assert etat("rehab", "training")["etat"] == "sans_mesure"
+    assert etat("training", "rehab")["etat"] == "sans_mesure"

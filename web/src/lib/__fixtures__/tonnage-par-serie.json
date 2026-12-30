@@ -1,0 +1,29 @@
+{
+  "_pourquoi": [
+    "LA TABLE DE RÉFÉRENCE DU TONNAGE D'UNE LIGNE — lue par les DEUX suites.",
+    "La règle vit en SQL (`ff_tonnage`), pour les courbes et la file du coach, et en",
+    "TypeScript (`lib/tonnage.ts`), parce que le chiffre suit la frappe sans réseau.",
+    "`null` : la ligne n'a pas de tonnage. `0` : on sait que rien n'a été déplacé."
+  ],
+  "cas": [
+    {"dit": "rien de saisi : la consigne", "ligne": {"sets": "5", "reps": "5", "weight": "100"}, "attendu": 2500},
+    {"dit": "le réalisé prime, reps et charge", "ligne": {"sets": "3", "reps": "8", "weight": "60", "repsDone": "10", "weightDone": "62,5"}, "attendu": 1875},
+    {"dit": "une fourchette vaut sa borne basse", "ligne": {"sets": "3", "reps": "8-10", "weight": "20"}, "attendu": 480},
+    {"dit": "une somme de produits, pas un rectangle", "ligne": {"sets": "2", "reps": "10", "weight": "100", "repsDone": "7.5", "weightDone": "75", "repsDoneBySet": ["10", "5"], "weightDoneBySet": ["100", "50"]}, "attendu": 1250},
+    {"dit": "sans échec, toutes les séries prescrites comptent", "ligne": {"sets": "4", "reps": "5", "weight": "100", "feltRPE": "8", "feltRPEBySet": ["8", "8", "8"]}, "attendu": 2000},
+    {"dit": "un échec : seules les séries notées et tenues", "ligne": {"sets": "4", "reps": "5", "weight": "100", "feltRPE": "FAIL", "feltRPEBySet": ["7", "", "8", "FAIL"]}, "attendu": 1000},
+    {"dit": "la série tenue APRÈS l'échec garde SA charge", "ligne": {"sets": "3", "reps": "5", "weight": "100", "weightDone": "105", "feltRPE": "FAIL", "feltRPEBySet": ["8", "FAIL", "8"], "weightDoneBySet": ["100", "105", "110"]}, "attendu": 1050},
+    {"dit": "une case vide garde sa consigne, pas la moyenne des autres", "ligne": {"sets": "3", "reps": "5", "weight": "100", "weightDone": "110", "feltRPE": "8", "feltRPEBySet": ["8", "", ""], "weightDoneBySet": ["110", "", ""]}, "attendu": 1550},
+    {"dit": "des reps saisies à moitié, de même", "ligne": {"sets": "3", "reps": "5", "weight": "100", "repsDone": "8", "feltRPE": "8", "repsDoneBySet": ["8", "", ""]}, "attendu": 1800},
+    {"dit": "sans consigne lisible, la moyenne à défaut", "ligne": {"sets": "2", "reps": "5", "weight": "lourd", "weightDone": "110", "feltRPE": "8", "weightDoneBySet": ["110", ""]}, "attendu": 1100},
+    {"dit": "un détail aux cases toutes vides n'est pas un détail", "ligne": {"sets": "2", "reps": "5", "weight": "100", "repsDone": "6", "weightDone": "110", "feltRPE": "8", "repsDoneBySet": ["", ""], "weightDoneBySet": ["", ""]}, "attendu": 1320},
+    {"dit": "sans nombre de séries, un échec noté suffit à compter les autres", "ligne": {"reps": "5", "weight": "100", "feltRPE": "FAIL", "feltRPEBySet": ["8", "FAIL"]}, "attendu": 500},
+    {"dit": "tout échoué : zéro", "ligne": {"sets": "3", "reps": "5", "weight": "100", "feltRPE": "FAIL", "feltRPEBySet": ["FAIL", "FAIL", "FAIL"]}, "attendu": 0},
+    {"dit": "une seule série, échouée en global : on sait laquelle", "ligne": {"sets": "1", "reps": "1", "weight": "100", "feltRPE": "FAIL"}, "attendu": 0},
+    {"dit": "plusieurs séries, échec global sans détail : on ne sait pas laquelle", "ligne": {"sets": "3", "reps": "5", "weight": "100", "feltRPE": "FAIL"}, "attendu": 1500},
+    {"dit": "des secondes ne se multiplient pas", "ligne": {"sets": "3", "reps": "60", "repsUnit": "sec", "weight": "40"}, "attendu": null},
+    {"dit": "sans charge, pas de tonnage", "ligne": {"sets": "3", "reps": "9"}, "attendu": null},
+    {"dit": "au poids du corps, pas de tonnage", "ligne": {"sets": "3", "reps": "9", "weight": "PDC"}, "attendu": null},
+    {"dit": "zéro kilo est une charge", "ligne": {"sets": "3", "reps": "9", "weight": "0"}, "attendu": 0}
+  ]
+}

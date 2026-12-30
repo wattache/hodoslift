@@ -17,3 +17,23 @@ describe('les records de compétition suivent le tirage', () => {
     expect(prs['PULL UP']).toBeUndefined();
   });
 });
+
+/** Le nom ne sert qu'aux invités : un participant LIÉ se reconnaît à son compte.
+ *  MUTATION QUI ROUGIT : comparer le nom d'un participant qui porte un `uid`. */
+describe('les records de compétition sont ceux du bon athlète', () => {
+  const essai = (weight: number) => [{ name: 'SQUAT', attempts: [{ weight, result: 'rep' }] }];
+  const comp = (participants: object[]) =>
+    ({ name: 'Open', date: '2026-10-04', participants }) as unknown as Competition;
+
+  it('un homonyme lié à un autre compte ne lui prête pas ses barres', () => {
+    const homonyme = { name: 'Léa Martin', uid: 'autre', movements: essai(150) };
+    const elle = { name: 'Léa Martin', uid: 'lea', movements: essai(100) };
+    expect(computeCompetitionPRs([comp([homonyme, elle])], ['lea'], 'Léa Martin').SQUAT?.weight).toBe(100);
+    expect(computeCompetitionPRs([comp([homonyme])], ['lea'], 'Léa Martin').SQUAT).toBeUndefined();
+  });
+
+  it('un invité sans compte se reconnaît encore à son nom', () => {
+    const invitee = { name: 'lea martin', movements: essai(90) };
+    expect(computeCompetitionPRs([comp([invitee])], ['lea'], 'Léa Martin').SQUAT?.weight).toBe(90);
+  });
+});

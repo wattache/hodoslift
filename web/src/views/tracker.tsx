@@ -7,7 +7,8 @@ import type { CyclePhase, DailyLogEntry } from '@/api/types';
 import { useFormeParJour } from '@/api/hooks/use-forme';
 import { useAthleteSelection } from '@/lib/athlete-selection';
 import { PHASES } from '@/lib/cycle';
-import { addDays, todayISO } from '@/lib/dates-ui';
+import { todayIso } from '@/lib/dates';
+import { addDays } from '@/lib/dates-ui';
 import { cn } from '@/lib/utils';
 import { DatePicker } from '@/components/ui/date-picker';
 import { DailyChart } from '@/components/dashboard/daily-chart';
@@ -55,7 +56,7 @@ type MetricKey = (typeof METRICS)[number]['key'];
 type LogRow = { date: string } & Pick<DailyLogEntry, MetricKey | 'cycle'>;
 
 function buildLast(days: number, byDate: Record<string, Omit<LogRow, 'date'>>): LogRow[] {
-  const start = addDays(todayISO(), -(days - 1));
+  const start = addDays(todayIso(), -(days - 1));
   return Array.from({ length: days }, (_, i) => {
     const d = addDays(start, i);
     return { date: d, ...(byDate[d] ?? {}) };
@@ -118,8 +119,8 @@ export function TrackerView() {
   const series = useMemo(() => buildLast(range, logsByDate), [range, logsByDate]);
 
   // Date saisie — aujourd'hui par défaut, mais rattrapable. Bornée à aujourd'hui.
-  const [entryDate, setEntryDate] = useState(todayISO());
-  const isToday = entryDate === todayISO();
+  const [entryDate, setEntryDate] = useState(todayIso());
+  const isToday = entryDate === todayIso();
   const entry: LogRow = { date: entryDate, ...(logsByDate[entryDate] ?? {}) };
   // `== null` attrape l'absence ET le nul : depuis que le type vient du contrat,
   // les deux sont possibles et veulent dire la même chose — « pas saisi ».
@@ -173,15 +174,15 @@ export function TrackerView() {
               <DatePicker
                 value={entryDate}
                 title={t('tracker.entryDay')}
-                min={addDays(todayISO(), -59)}
-                max={todayISO()}
-                onChange={v => setEntryDate(v || todayISO())}
+                min={addDays(todayIso(), -59)}
+                max={todayIso()}
+                onChange={v => setEntryDate(v || todayIso())}
                 className="h-7"
               />
               {!isToday && (
                 <button
                   type="button"
-                  onClick={() => setEntryDate(todayISO())}
+                  onClick={() => setEntryDate(todayIso())}
                   className="text-[11px] text-muted-foreground underline hover:text-foreground"
                 >
                   {t('tracker.revenirAAujourdhui')}

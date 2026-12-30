@@ -18,6 +18,7 @@ from datetime import date as date_cls, timedelta
 
 from fastapi import APIRouter, Depends, Query, status
 
+from app.socle.jour import aujourd_hui
 from app.socle.erreurs import erreurs
 from app.socle.audit import log_write
 from app.socle.auth import verify_token
@@ -261,7 +262,7 @@ def list_signalements(jours: int = Query(default=30, ge=1, le=365),
     """
     with get_session() as session:
         rows = metier.signalements(session, uid=claims["uid"], structure=structure,
-                                   depuis=date_cls.today() - timedelta(days=jours - 1))
+                                   depuis=aujourd_hui() - timedelta(days=jours - 1))
     return [{
         "athleteId": r["legacy_id"],
         "firstName": r["first_name"] or "",

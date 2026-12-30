@@ -536,3 +536,16 @@ def test_une_serie_SANS_charge_notee_ne_concourt_pas_non_plus(monde):
     records = _records(monde)
     assert records[("SQUAT", 5)]["weight"] == 80, (
         "seule la série notée compte : 120 est la moyenne, pas une charge tenue")
+
+
+# --------------------------------------------------------------------------- #
+# Seul le TRAVAIL fait un record
+# --------------------------------------------------------------------------- #
+
+@pytest.mark.parametrize("colonne, valeur", [("kind", "warmup"), ("kind", "rehab"), ("reps_unit", "sec")])
+def test_un_échauffement_une_rééducation_ou_un_gainage_n_est_pas_un_record(monde, colonne, valeur):
+    s = _semaine(monde)
+    _ligne(monde, s, weight="200", reps="5")
+    monde["pg"].execute(text(f"UPDATE training_exercises SET {colonne} = :v"), {"v": valeur})
+    _ligne(monde, s, weight="100", reps="5")
+    assert [(r["reps"], r["weight"]) for r in lire_records(monde["pg"], "p1")] == [(5, 100.0)]
