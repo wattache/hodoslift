@@ -16,7 +16,7 @@ import type { Me } from '@/api/types';
 
 const ME: Me = {
   uid: 'u1', email: 'a@x.fr', displayName: 'A',
-  isCoach: false, isKine: false, isAdmin: false, athleteId: 'ath-1',
+  isCoach: false, isKine: false, composeLesBilans: false, isAdmin: false, athleteId: 'ath-1',
 } as Me;
 
 const entrees = (over: Partial<EntreesDuGate> = {}): EntreesDuGate => ({
@@ -53,7 +53,7 @@ describe('etatDuGate', () => {
     // Vu depuis SCAPPULIFT, qu'il administre sans y coacher ni s'y entraîner.
     const adminIci = {
       ...ME, athleteId: null,
-      structures: [{ slug: 'scappulift', nom: 'SCAPPULIFT', isCoach: false, isKine: false, athleteId: null, isAdmin: true }],
+      structures: [{ slug: 'scappulift', nom: 'SCAPPULIFT', isCoach: false, isKine: false, composeLesBilans: false, athleteId: null, isAdmin: true }],
     } as Me;
     expect(etatDuGate(entrees({ me: adminIci })).quoi).toBe('ok');
     const nulleParAdmin = { ...adminIci, structures: [{ ...adminIci.structures![0], isAdmin: false }] } as Me;

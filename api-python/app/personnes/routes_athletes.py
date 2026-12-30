@@ -127,7 +127,7 @@ def link_athlete(claims: dict = Depends(verify_token)) -> dict:
 # (`motif: fiche_deja_liee`) au lieu d'accuser le coach.
 
 
-@router.get("/mine", response_model=list[AthleteMine], response_model_exclude_unset=True, responses=erreurs(401))
+@router.get("/mine", response_model=list[AthleteMine], response_model_exclude_unset=True, responses=erreurs(401, 403))
 def list_my_athletes(
     claims: dict = Depends(verify_token),
     structure: str | None = Query(default=None, max_length=64,
@@ -224,7 +224,7 @@ def fermer_acces_support(athlete_id: str, claims: dict = Depends(require_admin))
     return {"ok": True, "supportJusquAu": None}
 
 
-@router.get("/suivis", response_model=list[AthletePublic], response_model_exclude_unset=True, responses=erreurs(401))
+@router.get("/suivis", response_model=list[AthletePublic], response_model_exclude_unset=True, responses=erreurs(401, 403))
 def list_athletes_suivis(
     claims: dict = Depends(verify_token),
     structure: str | None = Query(default=None, max_length=64,
@@ -246,7 +246,7 @@ def list_athletes_suivis(
     return [metier.map_common(row) for row in rows]
 
 
-@router.get("/signalements", response_model=list[Signalement], responses=erreurs(401))
+@router.get("/signalements", response_model=list[Signalement], responses=erreurs(401, 403))
 def list_signalements(jours: int = Query(default=30, ge=1, le=365),
                       structure: str | None = Query(
                           default=None, max_length=64,
@@ -408,7 +408,7 @@ def set_athlete_kine(
 
 
 @router.patch("/{athlete_id}/archive", response_model=AthleteArchiveEcrit,
-              responses=erreurs(401, 404))
+              responses=erreurs(401, 403, 404))
 def set_athlete_archive(
     athlete_id: str,
     payload: AthleteArchive,

@@ -184,7 +184,7 @@ export function useCompetitionAvailability(competitionId: string | undefined) {
 }
 
 /** Les athlètes qu'on peut inscrire à cette compétition : TOUS ceux de sa
- *  structure, pour tout coach (FRE-190). Sur un plateau, tous les coachs gèrent
+ *  structure, pour tout coach (FRE-190), et les siens d'un autre club. Sur un plateau, tous les coachs gèrent
  *  tous les inscrits — la liste ne se limite pas aux athlètes de l'appelant. */
 export function useAthletesInscriptibles(competitionId: string | undefined) {
   return useQuery<AthleteInscriptible[]>({

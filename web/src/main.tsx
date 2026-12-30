@@ -179,7 +179,7 @@ const router = enBeta ? null : createBrowserRouter([
       // HORS de l'espace athlète : il n'est scopé à personne, il les traverse.
       { path: '/signalements', element: withSuspense(<SignalementsView />) },
       // Les MODÈLES de bilan — hors espace athlète : un modèle n'appartient à
-      // personne en particulier, c'est le catalogue de la kiné.
+      // aucun athlète, c'est le catalogue des kinés du club.
       { path: '/bilan-modeles', element: withSuspense(<BilanModelesView />) },
       // LA DOCUMENTATION DU PRODUIT — hors de l'espace athlète : une règle de
       // calcul ne décrit personne, et s'y trouvait dupliquée autant de fois

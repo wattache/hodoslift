@@ -79,6 +79,9 @@ class StructureDeMoi(BaseModel):
     nom: str
     isCoach: bool
     isKine: bool
+    # ⚠️ Pas `isKine`, vrai aussi pour qui SUIT un athlète d'ici sans y exercer :
+    # celui-là ne voit pas les modèles de bilan du club.
+    composeLesBilans: bool
     # La fiche athlète du compte DANS cette structure, s'il en a une là.
     athleteId: str | None = None
     # Admin de CETTE structure (FRE-265) — pas de la plateforme (`Me.isAdmin`).
@@ -129,6 +132,8 @@ class MoiLu(BaseModel):
     displayName: str
     isCoach: bool
     isKine: bool
+    # Kiné déclaré dans au moins un club : ce que `require_kine` demande.
+    composeLesBilans: bool
     isAdmin: bool
     # PAS de `programId` : la route ne le rend pas.
     athleteId: str | None = None

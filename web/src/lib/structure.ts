@@ -80,5 +80,6 @@ export function structureCourante(
  *  structures (serveur d'avant FRE-13) passe tel quel. */
 export function vuDepuis(me: Me, structure: StructureDeMoi | null): Me {
   if (!structure) return me;
-  return { ...me, isCoach: structure.isCoach, isKine: structure.isKine, athleteId: structure.athleteId ?? null };
+  return { ...me, isCoach: structure.isCoach, isKine: structure.isKine,
+           composeLesBilans: structure.composeLesBilans, athleteId: structure.athleteId ?? null };
 }

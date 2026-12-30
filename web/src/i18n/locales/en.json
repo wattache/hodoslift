@@ -1524,6 +1524,10 @@
         "title": "This account is not a physio",
         "hint": "Declare it as physio before assigning."
       },
+      "athlete_d_un_autre_club": {
+        "title": "Athlete from another club",
+        "hint": "Only their coach can enter them with their profile. Add them as a guest, by name."
+      },
       "email_non_verifie": {
         "title": "Address not verified",
         "hint": "Confirm your address before continuing."

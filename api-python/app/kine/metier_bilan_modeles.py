@@ -1,5 +1,7 @@
 """Les modèles de bilan en base : le catalogue, la lecture en arbre, les recherches.
 
+⚠️ UN MODÈLE APPARTIENT À UN CLUB (`bilan_modeles.structure`) : chaque recherche
+passe par ceux où l'appelant est kiné. Celui d'un autre club n'existe pas — 404.
 ⚠️ L'appartenance au modèle fait partie de la RECHERCHE (`rubrique_ou_404`,
 `test_ou_404`) : une rubrique ou un test d'un autre modèle n'existe pas — 404.
 ⚠️ Le compte de tests (`NB_TESTS`) ignore les tests RETIRÉS : il annonce ce qu'un
@@ -38,14 +40,19 @@ COMPTES_DU_CATALOGUE = f"""
     (SELECT count(*) FROM bilans b WHERE b.modele_id = m.id) AS nb_bilans
 """
 
+# Les modèles des clubs où `:uid` est kiné.
+_DE_SES_CLUBS = "m.structure IN (SELECT structure FROM kines_de_structure WHERE uid = :uid)"
+
 LISTE_SQL = text(
     f"SELECT m.id, m.nom, m.description, m.archive, {COMPTES_DU_CATALOGUE} "
-    "FROM bilan_modeles m ORDER BY m.archive, m.nom"
+    f"FROM bilan_modeles m WHERE {_DE_SES_CLUBS} "
+    "AND (CAST(:structure AS text) IS NULL OR m.structure = :structure) "
+    "ORDER BY m.archive, m.nom"
 )
 
 _UN_SQL = text(
     f"SELECT m.id, m.nom, m.description, m.archive, {COMPTES_DU_CATALOGUE} "
-    "FROM bilan_modeles m WHERE m.id = CAST(:mid AS uuid)"
+    f"FROM bilan_modeles m WHERE m.id = CAST(:mid AS uuid) AND {_DE_SES_CLUBS}"
 )
 
 RUBRIQUES_SQL = text(
@@ -91,6 +98,20 @@ def test_lu(r) -> dict:
     }
 
 
+_IMAGES_HORS_CLUB_SQL = text(
+    """
+    SELECT count(*) FROM unnest(CAST(:ids AS uuid[])) AS voulue(id)
+     WHERE NOT EXISTS (SELECT 1 FROM bilan_test_medias tm
+                        WHERE tm.test_id = CAST(:t AS uuid) AND tm.media_id = voulue.id)
+       AND NOT EXISTS (SELECT 1 FROM bilan_medias_demo d
+                         JOIN bilan_modeles m ON m.structure = d.structure
+                         JOIN bilan_rubriques r ON r.modele_id = m.id
+                         JOIN bilan_tests t ON t.rubrique_id = r.id
+                        WHERE t.id = CAST(:t AS uuid) AND d.id = voulue.id)
+    """
+)
+
+
 def reposer_les_images(session, test_id: str, media_ids: list[str]) -> None:
     """Remplace la liste ENTIÈRE des images du test, dans l'ordre reçu.
 
@@ -101,7 +122,16 @@ def reposer_les_images(session, test_id: str, media_ids: list[str]) -> None:
     ⚠️ Les DOUBLONS sont écartés ici plutôt que laissés heurter la clé primaire :
     une image deux fois dans un test est un double-clic, et un 500 y répondrait
     mal.
+
+    ⚠️ Une image se prend dans la photothèque du CLUB du modèle — ou se garde si le
+    test la montre déjà : un modèle copié d'un club à l'autre emporte les siennes.
+
+    Raises:
+        ErreurMetier: `media_introuvable` (404).
     """
+    if session.execute(_IMAGES_HORS_CLUB_SQL, {"t": test_id, "ids": media_ids}).scalar():
+        raise ErreurMetier("media_introuvable", status.HTTP_404_NOT_FOUND,
+                           "image absente de la photothèque du club")
     session.execute(text("DELETE FROM bilan_test_medias WHERE test_id = CAST(:t AS uuid)"),
                     {"t": test_id})
     vus: set[str] = set()
@@ -120,8 +150,13 @@ def resume(r) -> dict:
     }
 
 
-def modele_ou_404(session, modele_id: str):
-    ligne = session.execute(_UN_SQL, {"mid": modele_id}).mappings().first()
+def modele_ou_404(session, modele_id: str, uid: str):
+    """Le modèle, cherché dans les clubs où `uid` est kiné.
+
+    Raises:
+        ErreurMetier: `modele_introuvable` (404).
+    """
+    ligne = session.execute(_UN_SQL, {"mid": modele_id, "uid": uid}).mappings().first()
     if ligne is None:
         raise ErreurMetier("modele_introuvable", status.HTTP_404_NOT_FOUND,
                            "modèle de bilan introuvable")
@@ -158,8 +193,8 @@ def test_ou_404(session, test_id: str, modele_id: str):
     return ligne
 
 
-def lire_modele(session, modele_id: str) -> dict:
-    ligne = modele_ou_404(session, modele_id)
+def lire_modele(session, modele_id: str, uid: str) -> dict:
+    ligne = modele_ou_404(session, modele_id, uid)
     rubriques = session.execute(RUBRIQUES_SQL, {"mid": modele_id}).mappings().all()
     tests = session.execute(_TESTS_SQL, {"mid": modele_id}).mappings().all()
     par_rubrique: dict[str, list] = {}
@@ -187,15 +222,16 @@ _COLONNES_TEST = {"libelle": "libelle", "protocole": "protocole",
                   "ordre": "ordre", "retire": "retire"}
 
 
-def modeles(session) -> list:
-    return session.execute(LISTE_SQL).mappings().all()
+def modeles(session, uid: str, structure: str | None) -> list:
+    """Ceux de ses clubs ; `structure` n'en garde qu'un, et n'en ouvre aucun."""
+    return session.execute(LISTE_SQL, {"uid": uid, "structure": structure}).mappings().all()
 
 
-def creer_le_modele(session, nom: str, description, uid: str):
+def creer_le_modele(session, nom: str, description, uid: str, structure: str):
     return session.execute(text(
-        "INSERT INTO bilan_modeles (nom, description, cree_par) "
-        "VALUES (:nom, :desc, :uid) RETURNING id"),
-        {"nom": nom, "desc": description, "uid": uid}).scalar()
+        "INSERT INTO bilan_modeles (nom, description, cree_par, structure) "
+        "VALUES (:nom, :desc, :uid, :structure) RETURNING id"),
+        {"nom": nom, "desc": description, "uid": uid, "structure": structure}).scalar()
 
 
 def dupliquer_le_contenu(session, source_id: str, modele_id) -> None:

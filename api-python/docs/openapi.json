@@ -94,6 +94,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Authentifié, mais hors de son périmètre.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2351,6 +2361,16 @@
               }
             }
           },
+          "403": {
+            "description": "Authentifié, mais hors de son périmètre.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -2671,6 +2691,16 @@
               }
             }
           },
+          "403": {
+            "description": "Authentifié, mais hors de son périmètre.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -2747,6 +2777,16 @@
           },
           "401": {
             "description": "Jeton absent, expiré ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authentifié, mais hors de son périmètre.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3193,6 +3233,16 @@
               }
             }
           },
+          "403": {
+            "description": "Authentifié, mais hors de son périmètre.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
           "404": {
             "description": "La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403.",
             "content": {
@@ -3244,6 +3294,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Authentifié, mais hors de son périmètre.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3284,6 +3344,16 @@
           },
           "401": {
             "description": "Jeton absent, expiré ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authentifié, mais hors de son périmètre.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3792,6 +3862,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Authentifié, mais hors de son périmètre.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3832,6 +3912,16 @@
           },
           "401": {
             "description": "Jeton absent, expiré ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authentifié, mais hors de son périmètre.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3889,6 +3979,16 @@
           },
           "401": {
             "description": "Jeton absent, expiré ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authentifié, mais hors de son périmètre.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4762,7 +4862,7 @@
           "competitions"
         ],
         "summary": "Get Athletes Inscriptibles",
-        "description": "Les athlètes que ce coach peut inscrire : TOUS ceux de la structure (FRE-190).\n\nSur un plateau, tous les coachs gèrent tous les inscrits, et l'écriture le\npermet déjà (`put_competition`) : la liste proposée suit, au lieu de se\nlimiter aux athlètes de l'appelant.\n\nRaises:\n    ErreurMetier: `reserve_aux_coachs` (403) ; `competition_introuvable` (404)\n        hors de sa structure, ou absente.",
+        "description": "Les athlètes que ce coach peut inscrire : TOUS ceux du club de la compétition\n(FRE-190), et les siens d'un autre club.\n\nSur un plateau, tous les coachs gèrent tous les inscrits. C'est la règle que\nl'écriture applique (`metier.fiches_des_participants`).\n\nRaises:\n    ErreurMetier: `reserve_aux_coachs` (403) ; `competition_introuvable` (404)\n        hors de sa structure, ou absente.",
         "operationId": "get_athletes_inscriptibles_competitions__comp_id__athletes_get",
         "security": [
           {
@@ -9239,6 +9339,16 @@
               }
             }
           },
+          "403": {
+            "description": "Authentifié, mais hors de son périmètre.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -9524,16 +9634,42 @@
         "summary": "List Modeles",
         "description": "Le catalogue, archivés compris — la kiné doit pouvoir les désarchiver.",
         "operationId": "list_modeles_bilan_modeles_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "structure",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Un de ses clubs ; absent = tous les siens",
+              "title": "Structure"
+            },
+            "description": "Un de ses clubs ; absent = tous les siens"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/ModeleAuCatalogue"
                   },
-                  "type": "array",
                   "title": "Response List Modeles Bilan Modeles Get"
                 }
               }
@@ -9558,30 +9694,40 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
+        }
       },
       "post": {
         "tags": [
           "bilan-modeles"
         ],
         "summary": "Create Modele",
-        "description": "Crée un modèle, vide ou par DUPLICATION.\n\n⚠️ La DUPLICATION est la voie normale (§6) : un bilan spécialisé naît du\nbilan complet, puis on élague.\n\nLes tests RETIRÉS ne sont pas recopiés : dupliquer part de ce que le modèle\ncontient, pas de son historique. Les images, elles, suivent.",
+        "description": "Crée un modèle, vide ou par DUPLICATION.\n\n⚠️ La DUPLICATION est la voie normale (§6) : un bilan spécialisé naît du\nbilan complet, puis on élague.\n\nLes tests RETIRÉS ne sont pas recopiés : dupliquer part de ce que le modèle\ncontient, pas de son historique. Les images, elles, suivent.\n\nRaises:\n    ErreurMetier: `reserve_aux_kines` (403) dans un club où l'on n'est pas kiné.",
         "operationId": "create_modele_bilan_modeles_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ModeleCree"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "201": {
@@ -9634,12 +9780,7 @@
               }
             }
           }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
+        }
       }
     },
     "/bilan-modeles/{modele_id}": {
@@ -10462,11 +10603,32 @@
           "bilans"
         ],
         "summary": "Lister Medias",
-        "description": "Le catalogue, du plus récent au plus ancien.\n\nC'est l'ordre dans lequel on retrouve ce qu'on vient de déposer.",
+        "description": "Le catalogue de ses clubs, du plus récent au plus ancien.\n\nC'est l'ordre dans lequel on retrouve ce qu'on vient de déposer.",
         "operationId": "lister_medias_bilan_medias_demo_get",
         "security": [
           {
             "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "structure",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Un de ses clubs ; absent = tous les siens",
+              "title": "Structure"
+            },
+            "description": "Un de ses clubs ; absent = tous les siens"
           }
         ],
         "responses": {
@@ -10503,6 +10665,16 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
         }
       },
@@ -10511,7 +10683,7 @@
           "bilans"
         ],
         "summary": "Televerser Media",
-        "description": "Dépose une image de démonstration dans le seau PRIVÉ.\n\n⚠️ Brokkr écrit LUI-MÊME plutôt que de délivrer une URL d'upload signée :\nc'est ce qui permet de VÉRIFIER (taille, format réel) avant que le fichier\nn'existe. Une URL signée laisserait le client déposer ce qu'il veut.\n\n⚠️ Le chemin est FABRIQUÉ ici, jamais reçu : laisser le client nommer l'objet\nle laisserait écraser celui d'un autre test.\n\nRaises:\n    ErreurMetier: `media_trop_lourd` (413).",
+        "description": "Dépose une image de démonstration dans le seau PRIVÉ.\n\n⚠️ Brokkr écrit LUI-MÊME plutôt que de délivrer une URL d'upload signée :\nc'est ce qui permet de VÉRIFIER (taille, format réel) avant que le fichier\nn'existe. Une URL signée laisserait le client déposer ce qu'il veut.\n\n⚠️ Le chemin est FABRIQUÉ ici, jamais reçu : laisser le client nommer l'objet\nle laisserait écraser celui d'un autre test.\n\nRaises:\n    ErreurMetier: `media_trop_lourd` (413), `reserve_aux_kines` (403).",
         "operationId": "televerser_media_bilan_medias_demo_post",
         "security": [
           {
@@ -10534,6 +10706,25 @@
               ],
               "title": "Legende"
             }
+          },
+          {
+            "name": "structure",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Où elle se range ; absent = le premier club où l'on est kiné",
+              "title": "Structure"
+            },
+            "description": "Où elle se range ; absent = le premier club où l'on est kiné"
           }
         ],
         "requestBody": {
@@ -10616,7 +10807,7 @@
           "bilans"
         ],
         "summary": "List Modeles Disponibles",
-        "description": "Les modèles proposables, pour le choix à la création.\n\n⚠️ Sous le préfixe ATHLÈTE bien qu'elle n'en dépende pas : c'est ce qui lui\ndonne son autorisation. Le catalogue n'est pas lisible par n'importe quel\nauthentifié, mais l'athlète doit pouvoir choisir en ouvrant son bilan.",
+        "description": "Les modèles proposables, pour le choix à la création.\n\n⚠️ Ceux du club de l'ATHLÈTE et de son kiné, pas ceux de l'appelant : les\nmodèles d'un autre club ne se proposent pas. Le catalogue lui-même reste aux\nkinés ; l'athlète choisit ici, en ouvrant son bilan.",
         "operationId": "list_modeles_disponibles_athletes__athlete_id__bilans_modeles_get",
         "security": [
           {
@@ -12480,6 +12671,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Authentifié, mais hors de son périmètre.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -12514,6 +12715,16 @@
           },
           "401": {
             "description": "Jeton absent, expiré ou invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authentifié, mais hors de son périmètre.",
             "content": {
               "application/json": {
                 "schema": {
@@ -17026,6 +17237,7 @@
               "bilan_introuvable",
               "douleur_introuvable",
               "modele_introuvable",
+              "media_introuvable",
               "note_introuvable",
               "rubrique_introuvable",
               "test_introuvable",
@@ -17095,6 +17307,7 @@
               "objectifs_perimes",
               "objectif_en_double",
               "competition_perimee",
+              "athlete_d_un_autre_club",
               "coach_inconnu",
               "coach_d_une_autre_structure",
               "photo_trop_lourde",
@@ -20302,6 +20515,18 @@
               }
             ],
             "title": "Dupliquerde"
+          },
+          "structure": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Structure"
           }
         },
         "additionalProperties": false,
@@ -20495,6 +20720,10 @@
             "type": "boolean",
             "title": "Iskine"
           },
+          "composeLesBilans": {
+            "type": "boolean",
+            "title": "Composelesbilans"
+          },
           "isAdmin": {
             "type": "boolean",
             "title": "Isadmin"
@@ -20529,6 +20758,7 @@
           "displayName",
           "isCoach",
           "isKine",
+          "composeLesBilans",
           "isAdmin",
           "structures"
         ],
@@ -24633,6 +24863,10 @@
             "type": "boolean",
             "title": "Iskine"
           },
+          "composeLesBilans": {
+            "type": "boolean",
+            "title": "Composelesbilans"
+          },
           "athleteId": {
             "anyOf": [
               {
@@ -24656,6 +24890,7 @@
           "nom",
           "isCoach",
           "isKine",
+          "composeLesBilans",
           "isAdmin"
         ],
         "title": "StructureDeMoi",

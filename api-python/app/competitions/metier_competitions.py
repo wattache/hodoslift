@@ -333,12 +333,42 @@ _DEL_ATTEMPTS = text(
 _DEL_PARTICIPANTS = text("DELETE FROM competition_participants WHERE competition_id = :cid")
 _DEL_MOVEMENTS = text("DELETE FROM competition_movements WHERE competition_id = :cid")
 
-_ATHLETE_MAP_SQL = text("SELECT user_uid, id FROM athletes WHERE user_uid IS NOT NULL")
+# ⚠️ QUI L'ON INSCRIT : un athlète du club de la compétition, un athlète qu'on
+# coache, ou quelqu'un qui y est déjà — un collègue enregistre la liste ENTIÈRE,
+# et n'en chasse personne. `athletes_inscriptibles` propose les deux premiers.
+_DU_CLUB_OU_A_MOI = f"(a.structure = :structure OR {porte_un_lien('coach')})"
+
+_FICHES_DES_PARTICIPANTS_SQL = text(
+    f"""
+    SELECT a.user_uid, a.id,
+           {_DU_CLUB_OU_A_MOI}
+           OR EXISTS (SELECT 1 FROM competition_participants p
+                        JOIN competitions k ON k.id = p.competition_id
+                       WHERE k.legacy_id = :legacy AND p.athlete_id = a.id) AS admis
+      FROM athletes a WHERE a.user_uid = ANY(:uids)
+    """
+)
 
 
-def athlete_map(session) -> dict:
-    """user_uid → athlete uuid (résolution des participants liés)."""
-    return {u: i for u, i in session.execute(_ATHLETE_MAP_SQL).all()}
+def fiches_des_participants(session, participants: list[Participant], *, uid: str,
+                            legacy: str, structure: str) -> dict:
+    """user_uid → fiche, pour les participants liés à un compte.
+
+    ⚠️ Un résultat entre dans les records de la fiche : l'athlète d'un autre club
+    se refuse, au lieu de s'inscrire à son insu. On peut l'ajouter en INVITÉ, par
+    son nom. Un compte sans fiche n'est pas ici : il reste un invité.
+
+    Raises:
+        ErreurMetier: `athlete_d_un_autre_club` (422).
+    """
+    noms = {p.uid: p.name for p in participants if p.uid}
+    lignes = session.execute(_FICHES_DES_PARTICIPANTS_SQL, {
+        "uids": list(noms), "uid": uid, "legacy": legacy, "structure": structure}).all()
+    refuses = sorted(noms[u] for u, _, admis in lignes if not admis)
+    if refuses:
+        raise ErreurMetier("athlete_d_un_autre_club", status.HTTP_422_UNPROCESSABLE_CONTENT,
+                           f"d'un autre club, et pas suivi par ce coach : {', '.join(refuses)}")
+    return {u: fiche for u, fiche, _ in lignes}
 
 
 # --------------------------------------------------------------------------- #
@@ -913,19 +943,18 @@ def competitions_de_mes_athletes(session, uid: str) -> set:
         f"WHERE {porte_un_lien('coach')}"), {"uid": uid}).all()}
 
 
-# Les athlètes de la structure de la compétition, pour l'écran d'inscription
-# (FRE-190). Les archivés restent : une compétition passée continue de les nommer.
+# Pour l'écran d'inscription (FRE-190) — la règle que l'écriture applique. Les
+# archivés restent : une compétition passée continue de les nommer.
 _INSCRIPTIBLES_SQL = text(
     "SELECT a.legacy_id, a.first_name, a.last_name, a.user_uid, a.weight_kg, a.gender "
-    "FROM athletes a JOIN competitions k ON k.structure = a.structure "
-    "WHERE k.legacy_id = :legacy ORDER BY a.first_name, a.last_name")
+    f"FROM athletes a WHERE {_DU_CLUB_OU_A_MOI} ORDER BY a.first_name, a.last_name")
 
 
-def athletes_inscriptibles(session, *, legacy) -> list[dict]:
+def athletes_inscriptibles(session, *, structure: str, uid: str) -> list[dict]:
     return [
         {"id": r["legacy_id"], "firstName": r["first_name"] or "", "lastName": r["last_name"] or "",
          "linkedUserId": r["user_uid"],
          "weight": float(r["weight_kg"]) if r["weight_kg"] is not None else None,
          "gender": r["gender"]}
-        for r in session.execute(_INSCRIPTIBLES_SQL, {"legacy": legacy}).mappings().all()
+        for r in session.execute(_INSCRIPTIBLES_SQL, {"structure": structure, "uid": uid}).mappings().all()
     ]

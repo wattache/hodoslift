@@ -15,14 +15,14 @@ from app.socle.schemas_ecriture import Confirmation
 router = APIRouter(tags=["push"])
 
 
-@router.get("/push/vapid", response_model=ClePubliquePush, responses=erreurs(401))
+@router.get("/push/vapid", response_model=ClePubliquePush, responses=erreurs(401, 403))
 def cle_publique(claims: dict = Depends(verify_token)) -> dict:
     """La clé publique VAPID — `null` tant que le serveur n'en a pas : le front
     ne propose alors pas le réglage, plutôt qu'un abonnement qui ne recevra rien."""
     return {"clePublique": settings.vapid_public_key or None}
 
 
-@router.post("/users/me/push", response_model=Confirmation, responses=erreurs(401))
+@router.post("/users/me/push", response_model=Confirmation, responses=erreurs(401, 403))
 def s_abonner(payload: AbonnementPush, claims: dict = Depends(verify_token)) -> dict:
     """Enregistre l'abonnement de CE navigateur pour l'appelant."""
     uid = claims["uid"]
@@ -34,7 +34,7 @@ def s_abonner(payload: AbonnementPush, claims: dict = Depends(verify_token)) -> 
     return {"ok": True}
 
 
-@router.post("/users/me/push/retrait", response_model=Confirmation, responses=erreurs(401))
+@router.post("/users/me/push/retrait", response_model=Confirmation, responses=erreurs(401, 403))
 def se_desabonner(payload: RetraitPush, claims: dict = Depends(verify_token)) -> dict:
     """Retire l'abonnement de CE navigateur. Idempotent : un endpoint inconnu
     ou déjà parti ne fait rien."""

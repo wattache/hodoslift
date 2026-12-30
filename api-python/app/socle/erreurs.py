@@ -271,6 +271,7 @@ CODES: dict[str, str] = {
     "bilan_introuvable": "Aucun bilan kiné pour cet identifiant, chez cet athlète.",
     "douleur_introuvable": "Aucune douleur suivie pour cet identifiant, chez cet athlète.",
     "modele_introuvable": "Aucun modèle de bilan pour cet identifiant.",
+    "media_introuvable": "Aucune image pour cet identifiant, dans la photothèque du club.",
     "note_introuvable": "Aucune note de suivi pour cet identifiant, chez cet athlète.",
     "rubrique_introuvable": "Aucune rubrique pour cet identifiant, dans ce modèle.",
     "test_introuvable": "Aucun test pour cet identifiant, dans ce modèle.",
@@ -431,6 +432,8 @@ CODES: dict[str, str] = {
     # la liste ENTIÈRE des participants et de leurs essais. Le conflit est rendu
     # visible ; la saisie concurrente n'est pas ouverte.
     "competition_perimee": "La compétition a changé depuis sa lecture : recharger avant d'enregistrer.",
+    # Son résultat entrerait dans ses records à son insu : en invité, il s'ajoute.
+    "athlete_d_un_autre_club": "Cet athlète est d'un autre club, et l'appelant ne le coache pas.",
     "coach_inconnu": "Le coach visé n'existe pas en base.",
     # FRE-13 — la fiche ne change pas de structure ; le coach doit être de la sienne.
     "coach_d_une_autre_structure": "Ce coach n'est pas de la structure de l'athlète.",

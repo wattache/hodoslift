@@ -233,7 +233,7 @@ def _nombre(v) -> float | None:
     return None if v is None else float(v)
 
 
-@router.get("", response_model=Guichet, responses=erreurs(401))
+@router.get("", response_model=Guichet, responses=erreurs(401, 403))
 def lire_le_guichet(claims: dict = Depends(verify_token)) -> dict:
     """Rend la file de travail de l'appelant, dans l'ordre où il doit la traiter.
 
@@ -339,7 +339,7 @@ _EN_COURS_SQL = text(f"""
 """)
 
 
-@router.get("/athletes", response_model=list[AthleteEnCours], responses=erreurs(401))
+@router.get("/athletes", response_model=list[AthleteEnCours], responses=erreurs(401, 403))
 def lire_les_athletes_en_cours(claims: dict = Depends(verify_token)) -> list[dict]:
     """Rend, pour chaque athlète que l'appelant suit, où il en est dans son programme."""
     with get_session() as conn:

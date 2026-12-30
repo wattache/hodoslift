@@ -1639,6 +1639,10 @@
         "title": "To konto nie jest fizjoterapeutą",
         "hint": "Zadeklaruj je jako fizjoterapeutę przed przypisaniem."
       },
+      "athlete_d_un_autre_club": {
+        "title": "Zawodnik z innego klubu",
+        "hint": "Tylko jego trener może go zgłosić z profilem. Dodaj go jako gościa, po nazwisku."
+      },
       "email_non_verifie": {
         "title": "Adres niezweryfikowany",
         "hint": "Potwierdź adres, zanim przejdziesz dalej."

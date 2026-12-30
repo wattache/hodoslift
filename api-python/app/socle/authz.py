@@ -338,12 +338,14 @@ def require_membre(claims: dict = Depends(verify_token)) -> dict:
 
 
 def require_kine(claims: dict = Depends(verify_token)) -> dict:
-    """Dépendance FastAPI : n'autorise que les kinés déclarés.
+    """Dépendance FastAPI : n'autorise que les kinés déclarés dans un club.
 
-    ⚠️ SANS PORTE DÉROBÉE POUR LE COACH : comme `require_coach` ne lit que
-    `coaches`, celle-ci ne lit que `kines`. Cette garde protège la
-    COMPOSITION des modèles de bilan : décider quels tests cliniques existent, et
-    sous quel protocole, est un acte de praticien (bilan-kine.md §6).
+    ⚠️ SANS PORTE DÉROBÉE POUR LE COACH. Cette garde protège la COMPOSITION des
+    modèles de bilan : décider quels tests cliniques existent, et sous quel
+    protocole, est un acte de praticien (bilan-kine.md §6). Le coach qu'un athlète
+    a CHOISI comme kiné a une ligne dans `kines` et aucun club : il ne passe pas.
+    ⚠️ Elle dit « est kiné », pas « de ce club-ci » : le modèle se cherche ensuite
+    dans SES clubs (`metier_bilan_modeles.modele_ou_404`).
 
     L'admin n'y est pas non plus : administrer les comptes n'est pas exercer.
     Pour dépanner, on donne le rôle ; on n'élargit pas la garde.
@@ -351,7 +353,7 @@ def require_kine(claims: dict = Depends(verify_token)) -> dict:
     Raises:
         ErreurMetier: 403 `reserve_aux_kines`.
     """
-    if not compte(claims["uid"]).kine:
+    if not compte(claims["uid"]).kine_structures:
         raise ErreurMetier("reserve_aux_kines",
             status_code=status.HTTP_403_FORBIDDEN,
             detail="réservé aux kinés",

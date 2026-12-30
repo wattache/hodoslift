@@ -65,10 +65,11 @@ const mockKine: Me = {
   displayName: 'Kiné Démo',
   isCoach: false,
   isKine: true,
+  composeLesBilans: true,
   isAdmin: false,
   athleteId: null,
   structures: [
-    { slug: 'french-forge', nom: 'French Forge', isCoach: false, isKine: true, athleteId: null, isAdmin: false },
+    { slug: 'french-forge', nom: 'French Forge', isCoach: false, isKine: true, composeLesBilans: true, athleteId: null, isAdmin: false },
   ],
 };
 
@@ -90,6 +91,7 @@ const mockCoach: Me = {
   // maquette FRE-97/98 : « dev-mock n'est pas kiné, donc cette partie passe
   // toujours à la trappe des tests. »
   isKine: true,
+  composeLesBilans: true,
   isAdmin: true,
   athleteId: 'mock-lea',
   // ⚠️ DEUX STRUCTURES (FRE-13), pour que le menu de choix EXISTE en dev-mock :
@@ -97,8 +99,8 @@ const mockCoach: Me = {
   // SCAPPULIFT — le cas de Nico, à l'envers. Zoé y est son athlète
   // (`mockStructureDe`).
   structures: [
-    { slug: 'french-forge', nom: 'French Forge', isCoach: true, isKine: true, athleteId: 'mock-lea', isAdmin: false },
-    { slug: 'scappulift', nom: 'SCAPPULIFT', isCoach: true, isKine: false, athleteId: null, isAdmin: false },
+    { slug: 'french-forge', nom: 'French Forge', isCoach: true, isKine: true, composeLesBilans: true, athleteId: 'mock-lea', isAdmin: false },
+    { slug: 'scappulift', nom: 'SCAPPULIFT', isCoach: true, isKine: false, composeLesBilans: false, athleteId: null, isAdmin: false },
   ],
 };
 

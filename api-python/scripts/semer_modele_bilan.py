@@ -31,10 +31,11 @@ from app.kine.semis_bilan import (  # noqa: E402
     MODELE_DESCRIPTION, MODELE_NOM, RUBRIQUES, TESTS,
 )
 
-_EXISTE_SQL = text("SELECT id FROM bilan_modeles WHERE nom = :nom")
+_EXISTE_SQL = text("SELECT id FROM bilan_modeles WHERE nom = :nom AND structure = 'french-forge'")
 
 _MODELE_SQL = text(
-    "INSERT INTO bilan_modeles (nom, description) VALUES (:nom, :desc) RETURNING id"
+    "INSERT INTO bilan_modeles (nom, description, structure) "
+    "VALUES (:nom, :desc, 'french-forge') RETURNING id"
 )
 
 _RUBRIQUE_SQL = text(

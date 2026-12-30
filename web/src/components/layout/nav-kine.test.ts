@@ -13,7 +13,7 @@ import { sectionAdmin, sectionKine } from './nav-kine';
 
 const compte = (r: Partial<Me>): Me => ({
   uid: 'u', email: 'u@x.fr', displayName: 'U',
-  isCoach: false, isKine: false, isAdmin: false, athleteId: null, structures: [], ...r,
+  isCoach: false, isKine: false, composeLesBilans: false, isAdmin: false, athleteId: null, structures: [], ...r,
 });
 
 const vers = (entrees: ReturnType<typeof sectionKine>) => entrees.map(e => e.to);
@@ -28,7 +28,7 @@ describe('sectionKine', () => {
   });
 
   it('donne à la KINÉ les deux, et la Bibliothèque qu’elle entretient (FRE-247)', () => {
-    expect(vers(sectionKine(compte({ isKine: true }))))
+    expect(vers(sectionKine(compte({ isKine: true, composeLesBilans: true }))))
       .toEqual(['/signalements', '/bilan-modeles', '/library']);
   });
 
@@ -36,8 +36,14 @@ describe('sectionKine', () => {
     // Le cas réel du premier jour : quelqu'un porte les deux rôles. Une
     // composition écrite avec deux `if` indépendants dupliquerait l'entrée
     // commune — l'écran afficherait deux fois « Signalements ».
-    expect(vers(sectionKine(compte({ isCoach: true, isKine: true }))))
+    expect(vers(sectionKine(compte({ isCoach: true, isKine: true, composeLesBilans: true }))))
       .toEqual(['/signalements', '/bilan-modeles']);
+  });
+
+  it('ne propose pas les modèles à qui SUIT un athlète d’ici sans y exercer', () => {
+    // MUTATION QUI ROUGIT : garder l'entrée sur `isKine` — l'écran s'ouvre vide
+    // et « Nouveau modèle » se fait refuser.
+    expect(vers(sectionKine(compte({ isCoach: true, isKine: true })))).toEqual(['/signalements']);
   });
 
   it('ne donne RIEN à un athlète, ni à un profil absent', () => {

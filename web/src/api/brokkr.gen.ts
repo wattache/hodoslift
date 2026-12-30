@@ -1344,11 +1344,11 @@ export interface paths {
         };
         /**
          * Get Athletes Inscriptibles
-         * @description Les athlètes que ce coach peut inscrire : TOUS ceux de la structure (FRE-190).
+         * @description Les athlètes que ce coach peut inscrire : TOUS ceux du club de la compétition
+         *     (FRE-190), et les siens d'un autre club.
          *
-         *     Sur un plateau, tous les coachs gèrent tous les inscrits, et l'écriture le
-         *     permet déjà (`put_competition`) : la liste proposée suit, au lieu de se
-         *     limiter aux athlètes de l'appelant.
+         *     Sur un plateau, tous les coachs gèrent tous les inscrits. C'est la règle que
+         *     l'écriture applique (`metier.fiches_des_participants`).
          *
          *     Raises:
          *         ErreurMetier: `reserve_aux_coachs` (403) ; `competition_introuvable` (404)
@@ -2563,6 +2563,9 @@ export interface paths {
          *
          *     Les tests RETIRÉS ne sont pas recopiés : dupliquer part de ce que le modèle
          *     contient, pas de son historique. Les images, elles, suivent.
+         *
+         *     Raises:
+         *         ErreurMetier: `reserve_aux_kines` (403) dans un club où l'on n'est pas kiné.
          */
         post: operations["create_modele_bilan_modeles_post"];
         delete?: never;
@@ -2707,7 +2710,7 @@ export interface paths {
         };
         /**
          * Lister Medias
-         * @description Le catalogue, du plus récent au plus ancien.
+         * @description Le catalogue de ses clubs, du plus récent au plus ancien.
          *
          *     C'est l'ordre dans lequel on retrouve ce qu'on vient de déposer.
          */
@@ -2725,7 +2728,7 @@ export interface paths {
          *     le laisserait écraser celui d'un autre test.
          *
          *     Raises:
-         *         ErreurMetier: `media_trop_lourd` (413).
+         *         ErreurMetier: `media_trop_lourd` (413), `reserve_aux_kines` (403).
          */
         post: operations["televerser_media_bilan_medias_demo_post"];
         delete?: never;
@@ -2745,9 +2748,9 @@ export interface paths {
          * List Modeles Disponibles
          * @description Les modèles proposables, pour le choix à la création.
          *
-         *     ⚠️ Sous le préfixe ATHLÈTE bien qu'elle n'en dépende pas : c'est ce qui lui
-         *     donne son autorisation. Le catalogue n'est pas lisible par n'importe quel
-         *     authentifié, mais l'athlète doit pouvoir choisir en ouvrant son bilan.
+         *     ⚠️ Ceux du club de l'ATHLÈTE et de son kiné, pas ceux de l'appelant : les
+         *     modèles d'un autre club ne se proposent pas. Le catalogue lui-même reste aux
+         *     kinés ; l'athlète choisit ici, en ouvrant son bilan.
          */
         get: operations["list_modeles_disponibles_athletes__athlete_id__bilans_modeles_get"];
         put?: never;
@@ -4839,7 +4842,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "erreur_interne" | "route_introuvable" | "methode_non_autorisee" | "token_invalide" | "email_non_verifie" | "reserve_aux_coachs" | "reserve_aux_admins" | "reserve_au_staff" | "reserve_aux_kines" | "reserve_aux_membres" | "athlete_hors_perimetre" | "programme_hors_perimetre" | "champs_reserves_au_staff" | "prescription_reservee_au_staff" | "nature_reservee" | "champs_reserves_au_kine" | "athlete_introuvable" | "programme_introuvable" | "utilisateur_introuvable" | "structure_inconnue" | "profil_introuvable" | "profil_requis_avant_photo" | "competition_introuvable" | "evenement_introuvable" | "bilan_introuvable" | "douleur_introuvable" | "modele_introuvable" | "note_introuvable" | "rubrique_introuvable" | "test_introuvable" | "resultat_introuvable" | "video_introuvable" | "entree_introuvable" | "record_introuvable" | "seance_introuvable" | "signalement_introuvable" | "exercice_introuvable" | "objet_arbre_introuvable" | "identifiant_pris" | "objectif_introuvable" | "suppression_introuvable" | "coach_encore_reference" | "kine_a_des_athletes" | "note_d_un_autre" | "kine_deja_attitre" | "bilan_deja_finalise" | "bilan_incomplet" | "mouvement_inconnu" | "proposition_inapplicable" | "test_non_bilateral" | "test_sans_mesure" | "cote_sans_gene_ni_douleur" | "vue_non_demandee" | "video_pas_arrivee" | "modele_vide" | "modele_utilise" | "rubrique_non_vide" | "test_utilise" | "email_fige_par_le_compte" | "email_fige_par_le_dossier_kine" | "slug_deja_pris" | "slug_immuable" | "entree_deja_existante" | "dernier_bloc" | "annulation_impossible" | "semaine_deja_remplie" | "semaine_suivante_existe" | "semaine_non_alignable" | "bloc_du_kine_non_demarre" | "base_sans_dates" | "essais_perdus" | "slug_requis" | "pas_un_kine" | "identifiant_invalide" | "pas_un_lift_de_competition" | "jour_hors_competition" | "categorie_exige_le_genre" | "categorie_invalide" | "motif_exige_un_echec" | "verdict_sans_charge" | "annonce_en_baisse" | "categorie_dans_deux_flights" | "flight_en_double" | "fin_avant_debut" | "competition_trop_longue" | "date_invalide" | "date_future" | "intervalle_inverse" | "competition_hors_exercices" | "domaine_hors_exercices" | "video_hors_exercices" | "reordonnancement_incoherent" | "seance_d_une_autre_semaine" | "objectifs_perimes" | "objectif_en_double" | "competition_perimee" | "coach_inconnu" | "coach_d_une_autre_structure" | "photo_trop_lourde" | "media_trop_lourd" | "media_format_refuse" | "photo_pas_png" | "base_injoignable" | "videotheque_indisponible" | "redacteur_indisponible" | "trop_de_propositions" | "corps_invalide";
+            code: "erreur_interne" | "route_introuvable" | "methode_non_autorisee" | "token_invalide" | "email_non_verifie" | "reserve_aux_coachs" | "reserve_aux_admins" | "reserve_au_staff" | "reserve_aux_kines" | "reserve_aux_membres" | "athlete_hors_perimetre" | "programme_hors_perimetre" | "champs_reserves_au_staff" | "prescription_reservee_au_staff" | "nature_reservee" | "champs_reserves_au_kine" | "athlete_introuvable" | "programme_introuvable" | "utilisateur_introuvable" | "structure_inconnue" | "profil_introuvable" | "profil_requis_avant_photo" | "competition_introuvable" | "evenement_introuvable" | "bilan_introuvable" | "douleur_introuvable" | "modele_introuvable" | "media_introuvable" | "note_introuvable" | "rubrique_introuvable" | "test_introuvable" | "resultat_introuvable" | "video_introuvable" | "entree_introuvable" | "record_introuvable" | "seance_introuvable" | "signalement_introuvable" | "exercice_introuvable" | "objet_arbre_introuvable" | "identifiant_pris" | "objectif_introuvable" | "suppression_introuvable" | "coach_encore_reference" | "kine_a_des_athletes" | "note_d_un_autre" | "kine_deja_attitre" | "bilan_deja_finalise" | "bilan_incomplet" | "mouvement_inconnu" | "proposition_inapplicable" | "test_non_bilateral" | "test_sans_mesure" | "cote_sans_gene_ni_douleur" | "vue_non_demandee" | "video_pas_arrivee" | "modele_vide" | "modele_utilise" | "rubrique_non_vide" | "test_utilise" | "email_fige_par_le_compte" | "email_fige_par_le_dossier_kine" | "slug_deja_pris" | "slug_immuable" | "entree_deja_existante" | "dernier_bloc" | "annulation_impossible" | "semaine_deja_remplie" | "semaine_suivante_existe" | "semaine_non_alignable" | "bloc_du_kine_non_demarre" | "base_sans_dates" | "essais_perdus" | "slug_requis" | "pas_un_kine" | "identifiant_invalide" | "pas_un_lift_de_competition" | "jour_hors_competition" | "categorie_exige_le_genre" | "categorie_invalide" | "motif_exige_un_echec" | "verdict_sans_charge" | "annonce_en_baisse" | "categorie_dans_deux_flights" | "flight_en_double" | "fin_avant_debut" | "competition_trop_longue" | "date_invalide" | "date_future" | "intervalle_inverse" | "competition_hors_exercices" | "domaine_hors_exercices" | "video_hors_exercices" | "reordonnancement_incoherent" | "seance_d_une_autre_semaine" | "objectifs_perimes" | "objectif_en_double" | "competition_perimee" | "athlete_d_un_autre_club" | "coach_inconnu" | "coach_d_une_autre_structure" | "photo_trop_lourde" | "media_trop_lourd" | "media_format_refuse" | "photo_pas_png" | "base_injoignable" | "videotheque_indisponible" | "redacteur_indisponible" | "trop_de_propositions" | "corps_invalide";
             /** Detail */
             detail: string;
             /** Status */
@@ -5807,6 +5810,8 @@ export interface components {
             description?: string | null;
             /** Dupliquerde */
             dupliquerDe?: string | null;
+            /** Structure */
+            structure?: string | null;
         };
         /** ModeleLu */
         ModeleLu: {
@@ -5881,6 +5886,8 @@ export interface components {
             isCoach: boolean;
             /** Iskine */
             isKine: boolean;
+            /** Composelesbilans */
+            composeLesBilans: boolean;
             /** Isadmin */
             isAdmin: boolean;
             /** Athleteid */
@@ -7272,6 +7279,8 @@ export interface components {
             isCoach: boolean;
             /** Iskine */
             isKine: boolean;
+            /** Composelesbilans */
+            composeLesBilans: boolean;
             /** Athleteid */
             athleteId?: string | null;
             /** Isadmin */
@@ -7872,6 +7881,15 @@ export interface operations {
             };
             /** @description Jeton absent, expiré ou invalide. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Authentifié, mais hors de son périmètre. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9416,6 +9434,15 @@ export interface operations {
                     "application/json": components["schemas"]["Erreur"];
                 };
             };
+            /** @description Authentifié, mais hors de son périmètre. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -9627,6 +9654,15 @@ export interface operations {
                     "application/json": components["schemas"]["Erreur"];
                 };
             };
+            /** @description Authentifié, mais hors de son périmètre. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -9662,6 +9698,15 @@ export interface operations {
             };
             /** @description Jeton absent, expiré ou invalide. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Authentifié, mais hors de son périmètre. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9973,6 +10018,15 @@ export interface operations {
                     "application/json": components["schemas"]["Erreur"];
                 };
             };
+            /** @description Authentifié, mais hors de son périmètre. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
             /** @description La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403. */
             404: {
                 headers: {
@@ -10020,6 +10074,15 @@ export interface operations {
                     "application/json": components["schemas"]["Erreur"];
                 };
             };
+            /** @description Authentifié, mais hors de son périmètre. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
         };
     };
     patch_my_preferences_users_me_preferences_patch: {
@@ -10046,6 +10109,15 @@ export interface operations {
             };
             /** @description Jeton absent, expiré ou invalide. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Authentifié, mais hors de son périmètre. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10407,6 +10479,15 @@ export interface operations {
                     "application/json": components["schemas"]["Erreur"];
                 };
             };
+            /** @description Authentifié, mais hors de son périmètre. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
         };
     };
     s_abonner_users_me_push_post: {
@@ -10433,6 +10514,15 @@ export interface operations {
             };
             /** @description Jeton absent, expiré ou invalide. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Authentifié, mais hors de son périmètre. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10475,6 +10565,15 @@ export interface operations {
             };
             /** @description Jeton absent, expiré ou invalide. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Authentifié, mais hors de son périmètre. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -14141,6 +14240,15 @@ export interface operations {
                     "application/json": components["schemas"]["Erreur"];
                 };
             };
+            /** @description Authentifié, mais hors de son périmètre. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -14345,7 +14453,10 @@ export interface operations {
     };
     list_modeles_bilan_modeles_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Un de ses clubs ; absent = tous les siens */
+                structure?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -14377,6 +14488,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -15013,7 +15133,10 @@ export interface operations {
     };
     lister_medias_bilan_medias_demo_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Un de ses clubs ; absent = tous les siens */
+                structure?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -15047,12 +15170,23 @@ export interface operations {
                     "application/json": components["schemas"]["Erreur"];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     televerser_media_bilan_medias_demo_post: {
         parameters: {
             query?: {
                 legende?: string | null;
+                /** @description Où elle se range ; absent = le premier club où l'on est kiné */
+                structure?: string | null;
             };
             header?: never;
             path?: never;
@@ -16394,6 +16528,15 @@ export interface operations {
                     "application/json": components["schemas"]["Erreur"];
                 };
             };
+            /** @description Authentifié, mais hors de son périmètre. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
         };
     };
     lire_les_athletes_en_cours_guichet_athletes_get: {
@@ -16416,6 +16559,15 @@ export interface operations {
             };
             /** @description Jeton absent, expiré ou invalide. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Authentifié, mais hors de son périmètre. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

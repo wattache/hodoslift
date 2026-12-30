@@ -175,7 +175,9 @@ function MenuDuStaff() {
   const [ajout, setAjout] = useState(false);
   const dansLEspace = ONGLETS.some(o => pathname.startsWith(o.to));
   const outils = kineSeul
-    ? [['/signalements', 'coeur', 'Pôle santé'], ['/bilan-modeles', 'doc', 'Modèles de bilan'], ['/library', 'lib', 'Bibliothèque'], ['/competitions', 'cup', 'Compétitions']]
+    ? [['/signalements', 'coeur', 'Pôle santé'],
+      // ⚠️ Pas `isKine`, vrai aussi pour qui suit un athlète d'ici sans y exercer.
+      ...(r.me?.composeLesBilans ? [['/bilan-modeles', 'doc', 'Modèles de bilan']] : []), ['/library', 'lib', 'Bibliothèque'], ['/competitions', 'cup', 'Compétitions']]
     : [...(r.me?.isCoach || r.me?.isAdmin ? [['/library', 'lib', 'Bibliothèque']] : []), ['/competitions', 'cup', 'Compétitions'],
       // Le pôle santé se lit entre gens du staff.
       ...(r.me?.isCoach ? [['/signalements', 'coeur', 'Pôle santé']] : [])];
@@ -250,7 +252,7 @@ function Compte({ theme, setTheme }: { theme: Theme; setTheme: (t: Theme) => voi
   return (
     <Menu entrees={[
       sienne && { t: 'Mon profil', ic: 'user', f: () => { r.setSelectedId(sienne.id); void navigate('/profil'); } },
-      r.me?.isCoach && r.me.isKine && { t: 'Modèles de bilan', ic: 'doc', f: va('/bilan-modeles') },
+      r.me?.isCoach && r.me.composeLesBilans && { t: 'Modèles de bilan', ic: 'doc', f: va('/bilan-modeles') },
       r.me?.isCoach && { t: 'Ma page publique', ic: 'page', f: va('/ma-page') },
       (r.me?.isAdmin || courante?.isAdmin) && { t: 'Admin', ic: 'admin', f: va('/admin') },
       r.staff && { t: 'Documentation', ic: 'doc', f: va('/documentation') },

@@ -70,7 +70,7 @@ def health_db() -> dict:
     return {"ok": True, "bornes": bornes}
 
 
-@router.get("/whoami", responses=erreurs(401))
+@router.get("/whoami", responses=erreurs(401, 403))
 def whoami(claims: dict = Depends(verify_token)) -> dict:
     """Renvoie l'identité dérivée du token — prouve que l'auth marche."""
     return {"uid": claims["uid"], "email": claims.get("email")}

@@ -772,8 +772,11 @@ SELECT d.athlete_id, l.log_date,
 -- LE MODÈLE — composé par la kiné
 -- ══════════════════════════════════════════════════════════════════════════
 
+-- ⚠️ UN MODÈLE APPARTIENT À UN CLUB, et n'existe pas pour les autres : seuls ses
+-- kinés le voient, le composent et le dupliquent.
 CREATE TABLE bilan_modeles (
     id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    structure   text NOT NULL DEFAULT 'french-forge' REFERENCES structures(slug),
     nom         text NOT NULL,          -- « Bilan complet », « Cycliste »
     description text,
     cree_par    text REFERENCES kines(uid) ON DELETE SET NULL,
@@ -811,6 +814,8 @@ CREATE INDEX bilan_rubriques_modele ON bilan_rubriques (modele_id, ordre);
 
 CREATE TABLE bilan_medias_demo (
     id      uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    -- La photothèque est au club, comme les modèles qu'elle illustre.
+    structure text NOT NULL DEFAULT 'french-forge' REFERENCES structures(slug),
     -- Chemin de l'objet dans le seau PRIVÉ. Le nom du seau n'est pas stocké :
     -- il vient de l'environnement, donc changer d'hébergeur ne demande pas de
     -- réécrire des lignes.

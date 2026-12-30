@@ -133,6 +133,8 @@ class ModeleCree(BaseModel):
     nom: str = Field(min_length=1, max_length=120)
     description: str | None = None
     dupliquerDe: str | None = None
+    # Le club où il naît ; absent = le premier où l'on est kiné.
+    structure: str | None = Field(default=None, max_length=64)
 
 
 class ModelePatch(BaseModel):

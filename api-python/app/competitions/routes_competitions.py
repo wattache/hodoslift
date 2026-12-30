@@ -63,7 +63,8 @@ def put_competition(
         sienne = (metier.structure_de_comp(session, legacy=comp_id)
                   or structure_ecrite(session, uid, structure))
         metier.validate_competition_movements(session, payload.movementNames, sienne)
-        internal = metier.participants_to_internal(payload.participants, metier.athlete_map(session))
+        internal = metier.participants_to_internal(payload.participants, metier.fiches_des_participants(
+            session, payload.participants, uid=uid, legacy=comp_id, structure=sienne))
         metier.validate_competes_on(
             [(p["name"], p["competes_on"]) for p in internal], payload.startDate, payload.endDate
         )
@@ -152,7 +153,9 @@ def patch_competition(
         parts_changed = "participants" in provided
         internal = None
         if parts_changed:  # nouveaux participants → contre la plage effective
-            internal = metier.participants_to_internal(payload.participants, metier.athlete_map(session))
+            internal = metier.participants_to_internal(payload.participants, metier.fiches_des_participants(
+                session, payload.participants, uid=uid, legacy=comp_id,
+                structure=metier.structure_de_comp(session, legacy=comp_id)))
             metier.validate_competes_on([(p["name"], p["competes_on"]) for p in internal], eff_start, eff_end)
             metier.validate_weight_categories(session, internal)
             metier.validate_attempt_norep(internal)
@@ -290,11 +293,11 @@ def list_competitions(
 
 @router.get("/{comp_id}/athletes", response_model=list[AthleteInscriptible], responses=erreurs(401, 403, 404))
 def get_athletes_inscriptibles(comp_id: IdentifiantDeChemin, claims: dict = Depends(verify_token)) -> list[dict]:
-    """Les athlètes que ce coach peut inscrire : TOUS ceux de la structure (FRE-190).
+    """Les athlètes que ce coach peut inscrire : TOUS ceux du club de la compétition
+    (FRE-190), et les siens d'un autre club.
 
-    Sur un plateau, tous les coachs gèrent tous les inscrits, et l'écriture le
-    permet déjà (`put_competition`) : la liste proposée suit, au lieu de se
-    limiter aux athlètes de l'appelant.
+    Sur un plateau, tous les coachs gèrent tous les inscrits. C'est la règle que
+    l'écriture applique (`metier.fiches_des_participants`).
 
     Raises:
         ErreurMetier: `reserve_aux_coachs` (403) ; `competition_introuvable` (404)
@@ -305,10 +308,11 @@ def get_athletes_inscriptibles(comp_id: IdentifiantDeChemin, claims: dict = Depe
     if not qui.coach and not qui.admin:
         raise ErreurMetier("reserve_aux_coachs", status.HTTP_403_FORBIDDEN, "réservé aux coachs")
     with get_session() as session:
-        if metier.structure_de_comp(session, legacy=comp_id) is None:
+        structure = metier.structure_de_comp(session, legacy=comp_id)
+        if structure is None:
             raise ErreurMetier("competition_introuvable", status.HTTP_404_NOT_FOUND, "compétition introuvable")
         metier.exiger_sa_structure(session, uid, comp_id)
-        return metier.athletes_inscriptibles(session, legacy=comp_id)
+        return metier.athletes_inscriptibles(session, structure=structure, uid=uid)
 
 
 @router.get("/{comp_id}/availability", response_model=list[LigneDeMatrice], responses=erreurs(401, 403, 404))

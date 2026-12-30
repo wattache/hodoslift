@@ -69,13 +69,13 @@ def list_modeles_disponibles(athlete_id: str,
                              access: AthleteAccess = Depends(_ACCES)) -> dict:
     """Les modèles proposables, pour le choix à la création.
 
-    ⚠️ Sous le préfixe ATHLÈTE bien qu'elle n'en dépende pas : c'est ce qui lui
-    donne son autorisation. Le catalogue n'est pas lisible par n'importe quel
-    authentifié, mais l'athlète doit pouvoir choisir en ouvrant son bilan.
+    ⚠️ Ceux du club de l'ATHLÈTE et de son kiné, pas ceux de l'appelant : les
+    modèles d'un autre club ne se proposent pas. Le catalogue lui-même reste aux
+    kinés ; l'athlète choisit ici, en ouvrant son bilan.
     """
     with get_session() as session:
-        metier.uuid_athlete(session, athlete_id)
-        lignes = metier.modeles_disponibles(session)
+        aid = metier.uuid_athlete(session, athlete_id)
+        lignes = metier.modeles_disponibles(session, aid)
     return {"modeles": [
         {"id": str(m["id"]), "nom": m["nom"], "description": m["description"],
          "archive": m["archive"], "nbTests": m["nb_tests"]}
@@ -133,7 +133,7 @@ def create_bilan(athlete_id: str, payload: BilanCree,
     with get_session() as session:
         aid = metier.uuid_athlete(session, athlete_id)
 
-        modele = metier.modele_a_copier_ou_404(session, payload.modeleId)
+        modele = metier.modele_a_copier_ou_404(session, payload.modeleId, aid)
         kine = metier.kine_de_l_athlete(session, aid)
         kine_uid = uid if uid == kine else None
 

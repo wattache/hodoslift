@@ -35,15 +35,28 @@ RESULTATS_SQL = text(
     """
 )
 
+# Ce dont un bilan de CET athlète peut partir : les modèles de son club, et ceux
+# des clubs où son kiné exerce.
+#
+# ⚠️ LES DEUX, parce que le lien kiné est libre entre clubs : sans la seconde
+# branche, qui suit un athlète d'ailleurs ne lui ferait pas passer son propre
+# bilan. ⚠️ La même règle borne la liste ET la création.
+_POUR_CET_ATHLETE = """
+    (m.structure = (SELECT a.structure FROM athletes a WHERE a.id = CAST(:aid AS uuid))
+     OR m.structure IN (SELECT k.structure FROM kines_de_structure k
+                          JOIN athletes a ON a.kine_uid = k.uid
+                         WHERE a.id = CAST(:aid AS uuid)))
+"""
+
 # Les modèles proposables à la création : ni archivés, ni vides.
 MODELES_DISPO_SQL = text(
-    """
+    f"""
     SELECT m.id, m.nom, m.description, m.archive,
            (SELECT count(*) FROM bilan_tests t
             JOIN bilan_rubriques r ON r.id = t.rubrique_id
             WHERE r.modele_id = m.id AND NOT t.retire) AS nb_tests
     FROM bilan_modeles m
-    WHERE NOT m.archive
+    WHERE NOT m.archive AND {_POUR_CET_ATHLETE}
     ORDER BY m.nom
     """
 )
@@ -244,8 +257,8 @@ _COLONNES_RESULTAT = {"ressenti": "ressenti", "cote": "cote", "detail": "detail"
                       "chargeKg": "charge_kg", "commentaireKine": "commentaire_kine"}
 
 
-def modeles_disponibles(session) -> list:
-    return session.execute(MODELES_DISPO_SQL).mappings().all()
+def modeles_disponibles(session, aid: str) -> list:
+    return session.execute(MODELES_DISPO_SQL, {"aid": aid}).mappings().all()
 
 
 def bilans_de(session, aid: str) -> list:
@@ -256,15 +269,15 @@ def resultats_de(session, bilan_id: str) -> list:
     return session.execute(RESULTATS_SQL, {"bid": bilan_id}).mappings().all()
 
 
-def modele_a_copier_ou_404(session, modele_id: str):
-    """Le modèle dont un bilan va copier les tests.
+def modele_a_copier_ou_404(session, modele_id: str, aid: str):
+    """Le modèle dont un bilan de cet athlète va copier les tests.
 
     Raises:
         ErreurMetier: `modele_introuvable` (404).
     """
     modele = session.execute(text(
-        "SELECT id, nom FROM bilan_modeles WHERE id = CAST(:mid AS uuid)"),
-        {"mid": modele_id}).mappings().first()
+        f"SELECT m.id, m.nom FROM bilan_modeles m WHERE m.id = CAST(:mid AS uuid) AND {_POUR_CET_ATHLETE}"),
+        {"mid": modele_id, "aid": aid}).mappings().first()
     if modele is None:
         raise ErreurMetier("modele_introuvable", status.HTTP_404_NOT_FOUND,
                            "modèle de bilan introuvable")

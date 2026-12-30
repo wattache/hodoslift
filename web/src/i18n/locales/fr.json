@@ -1524,6 +1524,10 @@
         "title": "Ce compte n’est pas kiné",
         "hint": "Déclare-le kiné avant de l’assigner."
       },
+      "athlete_d_un_autre_club": {
+        "title": "Athlète d'un autre club",
+        "hint": "Seul son coach peut l'inscrire avec sa fiche. Ajoute-le en invité, par son nom."
+      },
       "email_non_verifie": {
         "title": "Adresse non vérifiée",
         "hint": "Confirme ton adresse avant de continuer."
