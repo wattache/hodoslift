@@ -24,6 +24,7 @@ from app.socle.authz import ProgramAccess, require_program_access
 from app.socle.perimetre import natures_ecrites, refuser_la_nature, refuser_prescription
 from app.entrainement.ecriture import ecriture_du_programme
 from app.entrainement.prescription import (
+    BOOLEENS,
     vide_vaut_absence,
 )
 # ⚠️ TOUTES les écritures de ce fichier horodatent la séance, par la MÊME
@@ -78,6 +79,8 @@ def patch_exercise(
     fourni = {k: vide_vaut_absence(k, v)
               for k, v in payload.model_dump(exclude_unset=True).items()
               if k not in _LECTURE_SEULE}
+    # Un drapeau n'a pas d'absence en base : `null` y veut dire « non ».
+    fourni |= {drapeau: False for drapeau in BOOLEENS if fourni.get(drapeau, True) is None}
     # ⚠️ Un tableau VIDE, ou dont toutes les cases le sont, devient `NULL` : `''`
     # contre `NULL`, sur un type tableau. Une case vide au milieu garde sa place.
     # Le suivi (`_SERIES_PAR_LIFT_SQL`) marque une ligne « faite » sur
@@ -101,6 +104,9 @@ def patch_exercise(
             *metier.natures_du_groupe(conn, ligne["session_id"], ligne["group_id"]),
             *metier.natures_du_groupe(conn, ligne["session_id"], fourni.get("groupId")),
         ], fourni)
+        # Le corps ne portait que des champs dérivés : il n'y a rien à écrire.
+        if not fourni:
+            return {"ok": True, "written": []}
         if fourni.get("kind") == "rehab" and ligne["kind"] != "rehab":
             metier.exiger_un_bloc_du_kine(conn, ligne["session_id"])
         # AVANT de bâtir le SET : `metier.derivations` retire du patch les

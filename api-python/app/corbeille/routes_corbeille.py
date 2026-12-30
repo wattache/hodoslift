@@ -36,6 +36,7 @@ def annuler_la_suppression(
     Raises:
         ErreurMetier: `suppression_introuvable` (404), `annulation_impossible` (409)."""
     with ecriture_du_programme(program_id) as conn:
+        bloc_kine_prevu.exiger_l_attente_entiere(conn, program_id, access.claims["uid"], str(geste))
         remises = metier.annuler(conn, geste=str(geste), program_id=program_id,
                                  uid=access.claims["uid"])
         # La semaine revient avec les lignes du kiné : elles n'attendent plus.

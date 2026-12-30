@@ -1484,6 +1484,10 @@
         "title": "Last block of the macrocycle",
         "hint": "A macrocycle keeps at least one block."
       },
+      "competition_trop_longue": {
+        "title": "The competition is too long",
+        "hint": "Check the year of both dates."
+      },
       "fin_avant_debut": {
         "title": "Inconsistent dates",
         "hint": "The end date comes before the start date."
@@ -1622,6 +1626,10 @@
       "semaine_non_alignable": {
         "title": "Week 1 can no longer follow the template",
         "hint": "It has been trained, or the block already has a following week. The template was not changed."
+      },
+      "trop_de_propositions": {
+        "title": "Too many requests in a short time",
+        "hint": "Try again later, or edit the template by hand."
       },
       "redacteur_indisponible": {
         "title": "Assisted drafting is not responding",

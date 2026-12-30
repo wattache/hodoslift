@@ -8,14 +8,20 @@ _ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 def validate_iso_date(value: str) -> str:
-    """Vérifie le format YYYY-MM-DD ET que la date calendaire est valide."""
+    """Vérifie le format YYYY-MM-DD, que la date existe, et que son siècle est plausible.
+
+    ⚠️ « 2926 » est une faute de frappe, et elle coûte : une plage de dates se
+    déplie jour par jour."""
     if not _ISO_DATE.match(value):
         raise ValueError("date attendue au format YYYY-MM-DD")
     try:
-        date_cls.fromisoformat(value)
+        annee = date_cls.fromisoformat(value).year
     except ValueError:
         raise ValueError("date invalide")
+    if not 1900 <= annee <= 2100:
+        raise ValueError("année invraisemblable")
     return value
+
 
 def vide_en_none(v):
     """`''` → None, AVANT que le vocabulaire ou le motif ne s'applique.

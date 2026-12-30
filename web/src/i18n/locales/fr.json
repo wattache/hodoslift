@@ -1484,6 +1484,10 @@
         "title": "Dernier bloc du macrocycle",
         "hint": "Un macrocycle garde au moins un bloc."
       },
+      "competition_trop_longue": {
+        "title": "La compétition dure trop longtemps",
+        "hint": "Vérifie l’année des deux dates."
+      },
       "fin_avant_debut": {
         "title": "Dates incohérentes",
         "hint": "La date de fin précède la date de début."
@@ -1622,6 +1626,10 @@
       "semaine_non_alignable": {
         "title": "La semaine 1 ne peut plus suivre la trame",
         "hint": "Elle a été entraînée, ou le bloc a déjà une semaine suivante. La trame n’a pas été modifiée."
+      },
+      "trop_de_propositions": {
+        "title": "Trop de demandes en peu de temps",
+        "hint": "Réessaie plus tard, ou retouche la trame à la main."
       },
       "redacteur_indisponible": {
         "title": "La rédaction assistée ne répond pas",

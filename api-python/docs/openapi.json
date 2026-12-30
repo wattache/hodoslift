@@ -4504,7 +4504,7 @@
           "competitions"
         ],
         "summary": "Patch Competition",
-        "description": "Patch partiel — tout coach de sa structure. Les champs absents restent inchangés.\n\nSi `movementNames` OU `participants` change, les DEUX sont réinsérés ensemble :\nles essais référencent le `movement_id`, on ne recrée pas les mouvements sans\nre-câbler les essais.\n\nRaises:\n    ErreurMetier: `competition_perimee` (409) si `version` n'est plus celle de\n        la base ; `fin_avant_debut` (422).",
+        "description": "Patch partiel — tout coach de sa structure. Les champs absents restent inchangés.\n\nSi `movementNames` OU `participants` change, les DEUX sont réinsérés ensemble :\nles essais référencent le `movement_id`, on ne recrée pas les mouvements sans\nre-câbler les essais.\n\nRaises:\n    ErreurMetier: `competition_perimee` (409) si `version` n'est plus celle de\n        la base ; `fin_avant_debut`, `competition_trop_longue` (422).",
         "operationId": "patch_competition_competitions__comp_id__patch",
         "security": [
           {
@@ -8008,7 +8008,7 @@
           "training"
         ],
         "summary": "Propose Base",
-        "description": "Traduit des retouches DÉCRITES en une trame proposée — sans rien écrire.\n\nLe coach lit ensuite la proposition dans la grille (`week-diff`) et\nl'enregistre, ou non, par `PUT /base`.\n\nRaises:\n    ErreurMetier: `redacteur_indisponible` (503), `proposition_inapplicable`\n        (422) — par `redacteur.proposer`.",
+        "description": "Traduit des retouches DÉCRITES en une trame proposée — sans rien écrire.\n\nLe coach lit ensuite la proposition dans la grille (`week-diff`) et\nl'enregistre, ou non, par `PUT /base`.\n\nRaises:\n    ErreurMetier: `trop_de_propositions` (429) ; `redacteur_indisponible` (503),\n        `proposition_inapplicable` (422) — par `redacteur.proposer`.",
         "operationId": "propose_base_programs__program_id__blocks__block_id__base_proposal_post",
         "security": [
           {
@@ -8078,6 +8078,16 @@
           },
           "404": {
             "description": "La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Trop de demandes : réessayer plus tard.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8540,6 +8550,7 @@
           "training"
         ],
         "summary": "Delete Session",
+        "description": "Supprime une séance et ses lignes.\n\n⚠️ SAUF LES LIGNES DU KINÉ D'UNE SEMAINE À VENIR : elles passent à la séance\nvoisine (`garder_les_lignes_de_la_seance`).\n\nRaises:\n    ErreurMetier: `objet_arbre_introuvable` (404) ; `semaine_non_alignable`\n        (409), quand il ne reste pas de séance et qu'une semaine du kiné\n        attend déjà à cette date.",
         "operationId": "delete_session_programs__program_id__sessions__session_id__delete",
         "security": [
           {
@@ -8599,6 +8610,16 @@
           },
           "404": {
             "description": "La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflit avec l'état existant (unicité, ou dépendance qui empêche).",
             "content": {
               "application/json": {
                 "schema": {
@@ -17061,6 +17082,7 @@
               "categorie_dans_deux_flights",
               "flight_en_double",
               "fin_avant_debut",
+              "competition_trop_longue",
               "date_invalide",
               "date_future",
               "intervalle_inverse",
@@ -17081,6 +17103,7 @@
               "base_injoignable",
               "videotheque_indisponible",
               "redacteur_indisponible",
+              "trop_de_propositions",
               "corps_invalide"
             ],
             "title": "Code"

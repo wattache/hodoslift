@@ -1599,6 +1599,10 @@
         "title": "Ostatni blok makrocyklu",
         "hint": "Makrocykl zachowuje przynajmniej jeden blok."
       },
+      "competition_trop_longue": {
+        "title": "Zawody trwają zbyt długo",
+        "hint": "Sprawdź rok w obu datach."
+      },
       "fin_avant_debut": {
         "title": "Niespójne daty",
         "hint": "Data końca jest przed datą początku."
@@ -1737,6 +1741,10 @@
       "semaine_non_alignable": {
         "title": "Tydzień 1 nie może już podążać za szablonem",
         "hint": "Został już przetrenowany albo blok ma kolejny tydzień. Szablon nie został zmieniony."
+      },
+      "trop_de_propositions": {
+        "title": "Zbyt wiele próśb w krótkim czasie",
+        "hint": "Spróbuj ponownie później albo popraw szablon ręcznie."
       },
       "redacteur_indisponible": {
         "title": "Asystent redakcji nie odpowiada",

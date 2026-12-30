@@ -510,7 +510,7 @@ def week_diff(program_id: str, block_id: str, payload: BaseCompare,
 
 
 @router.post("/blocks/{block_id}/base/proposal", response_model=PropositionDeTrame,
-             responses=erreurs(401, 403, 404, 503))
+             responses=erreurs(401, 403, 404, 429, 503))
 def propose_base(program_id: str, block_id: str, payload: BaseProposal,
                  access: ProgramAccess = Depends(_coach_seul)) -> dict:
     """Traduit des retouches DÉCRITES en une trame proposée — sans rien écrire.
@@ -519,11 +519,12 @@ def propose_base(program_id: str, block_id: str, payload: BaseProposal,
     l'enregistre, ou non, par `PUT /base`.
 
     Raises:
-        ErreurMetier: `redacteur_indisponible` (503), `proposition_inapplicable`
-            (422) — par `redacteur.proposer`."""
+        ErreurMetier: `trop_de_propositions` (429) ; `redacteur_indisponible` (503),
+            `proposition_inapplicable` (422) — par `redacteur.proposer`."""
     with get_session() as conn:
         metier.verifier(conn, "bloc", program_id, block_id)
         vocabulaire = vocabulaire_du_programme(conn, program_id)
+    redacteur.compter_la_demande(access.claims["uid"])
     # ⚠️ La connexion est RENDUE avant l'appel au modèle : il dure des secondes, et
     # le pool est plus petit que le nombre de requêtes qu'une instance accepte.
     proposition = redacteur.proposer(payload.base.model_dump(), payload.text, vocabulaire,
@@ -835,9 +836,18 @@ def create_session(program_id: str, week_id: str, payload: SessionCreate,
     return {"ok": True, "id": str(session_id)}
 
 
-@router.delete("/sessions/{session_id}", response_model=SuppressionAnnulable, responses=erreurs(401, 403, 404))
+@router.delete("/sessions/{session_id}", response_model=SuppressionAnnulable, responses=erreurs(401, 403, 404, 409))
 def delete_session(program_id: str, session_id: str,
                    access: ProgramAccess = Depends(_coach_seul)) -> dict:
+    """Supprime une séance et ses lignes.
+
+    ⚠️ SAUF LES LIGNES DU KINÉ D'UNE SEMAINE À VENIR : elles passent à la séance
+    voisine (`garder_les_lignes_de_la_seance`).
+
+    Raises:
+        ErreurMetier: `objet_arbre_introuvable` (404) ; `semaine_non_alignable`
+            (409), quand il ne reste pas de séance et qu'une semaine du kiné
+            attend déjà à cette date."""
     with ecriture_du_programme(program_id) as conn:
         seance = metier.verifier(conn, "seance", program_id, session_id)
         # ⚠️ Compté AVANT d'effacer : le journal est le seul endroit où une
@@ -845,6 +855,8 @@ def delete_session(program_id: str, session_id: str,
         detruit = metier.contenu_realise(conn, "seance", program_id, session_id)
         with corbeille.geste_annulable(conn, program_id=program_id,
                                        uid=access.claims["uid"]) as annulation:
+            bloc_kine_prevu.garder_les_lignes_de_la_seance(conn, program_id, seance,
+                                                           access.claims["uid"], annulation)
             metier.supprimer_l_objet(conn, "seance", session_id)
             repositionner(conn, "training_sessions", "week_id", seance["week_id"])
     log_write(uid=access.claims["uid"], resource="training_session",

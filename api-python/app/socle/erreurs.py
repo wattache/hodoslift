@@ -188,6 +188,7 @@ _DESCRIPTIONS: dict[int, str] = {
     413: "Fichier trop volumineux.",
     415: "Type de fichier refusé.",
     422: "Corps ou paramètre refusé par le contrat.",
+    429: "Trop de demandes : réessayer plus tard.",
     503: "Dépendance indisponible.",
 }
 
@@ -303,7 +304,7 @@ CODES: dict[str, str] = {
     "bilan_incomplet": "Un bilan ne se finalise que complet : il reste des tests à renseigner.",
     # ⚠️ Levé depuis une violation de CLÉ ÉTRANGÈRE vers `library_entries`, pas
     # depuis une liste de noms en Python (FRE-122) : c'est la base qui refuse,
-    # `_mouvement_inconnu` traduit.
+    # `_refus_de_la_base` traduit.
     "mouvement_inconnu": "Ce mouvement n'existe pas dans la bibliothèque.",
     # La rédaction assistée (`redacteur.py`) : le modèle n'a pas rendu de retouche
     # applicable — refus, plafond de tours, réponse coupée. Rien n'est écrit.
@@ -407,6 +408,7 @@ CODES: dict[str, str] = {
     "categorie_dans_deux_flights": "Une catégorie de poids ne passe que dans un flight.",
     "flight_en_double": "Deux flights d'une même compétition portent le même nom.",
     "fin_avant_debut": "La date de fin précède la date de début.",
+    "competition_trop_longue": "La compétition dure trop de jours : une date est fausse.",
     "date_invalide": "Date absente, mal formée, ou hors des bornes admises.",
     "date_future": "le poids de départ ne se pose pas dans le futur",
     "intervalle_inverse": "La borne de début est postérieure à celle de fin.",
@@ -442,6 +444,7 @@ CODES: dict[str, str] = {
     # Clé absente, service en panne ou délai dépassé : la trame se retouche
     # toujours à la main.
     "redacteur_indisponible": "La rédaction assistée ne répond pas pour le moment.",
+    "trop_de_propositions": "Trop de demandes à la rédaction assistée dans l'heure.",
     # — Le filet ————————————————————————————————————————————
     # ⚠️ La validation de Pydantic a son code à elle, distinct des 422 MÉTIER :
     # c'est la FORME du corps qui ne colle pas, pas une règle du domaine. Les
@@ -561,12 +564,19 @@ def installer(app) -> None:
         detail = exc.detail if isinstance(exc.detail, str) else str(exc.detail)
         return _json({"code": code, "detail": detail, "status": exc.status_code})
 
-    def _mouvement_inconnu(exc: Exception) -> JSONResponse | None:
-        """Traduit en 422 `mouvement_inconnu` un nom d'exercice hors bibliothèque.
+    # Une contrainte de la base qui garde une SAISIE → le code du refus.
+    _REFUS_DE_LA_BASE = {
+        "_mouvement_fkey": ("mouvement_inconnu", "ce mouvement n'existe pas dans la bibliothèque"),
+        "training_weeks_dates": ("fin_avant_debut", "la semaine finirait avant de commencer"),
+        "douleurs_fin_apres_debut": ("fin_avant_debut", "la douleur finirait avant de commencer"),
+    }
 
-        ⚠️ C'est une faute de SAISIE, pas un incident (FRE-123) : les colonnes qui
-        portent un mouvement référencent `library_entries`, et la base refuse un
-        nom inventé. Sans cette traduction, c'est un 500 et une alerte Sentry.
+    def _refus_de_la_base(exc: Exception) -> JSONResponse | None:
+        """Traduit en 422 ce qu'une contrainte de la base refuse d'une saisie.
+
+        ⚠️ C'est une faute de SAISIE, pas un incident (FRE-123) : un mouvement hors
+        bibliothèque, une fin avant son début. Sans cette traduction, c'est un 500
+        et une alerte Sentry — et le front réessaie sans fin.
 
         ⚠️ Posé ICI et non dans chaque route : plusieurs chemins d'écriture
         heurtent ces contraintes, et un `except` oublié repartirait en 500. La
@@ -577,14 +587,11 @@ def installer(app) -> None:
         """
         cause = getattr(exc, "orig", exc)
         texte = str(cause)
-        if "_mouvement_fkey" not in texte:
-            return None
-        logger.info("mouvement hors bibliothèque refusé par la base")
-        return _json({
-            "code": "mouvement_inconnu",
-            "detail": "ce mouvement n'existe pas dans la bibliothèque",
-            "status": 422,
-        })
+        for contrainte, (code, detail) in _REFUS_DE_LA_BASE.items():
+            if contrainte in texte:
+                logger.info("saisie refusée par la base : %s", code)
+                return _json({"code": code, "detail": detail, "status": 422})
+        return None
 
     def _base_occupee(exc: Exception) -> bool:
         """La base n'a-t-elle rien jugé de l'écriture : verrou tenu trop longtemps,
@@ -616,7 +623,7 @@ def installer(app) -> None:
         `capture_exception` est appelé sans condition : le SDK ne fait rien s'il
         n'est pas initialisé.
         """
-        connue = _mouvement_inconnu(exc)
+        connue = _refus_de_la_base(exc)
         if connue is not None:
             return connue
         logger.exception("erreur imprévue : %s", exc)

@@ -674,6 +674,21 @@ describe('un geste structurel qui ÉCHOUE resynchronise', () => {
     expect(result.current.macros[0].blocks[0].weeks[0].sessions).toHaveLength(1);
   });
 
+  /** Le serveur passe les lignes du kiné à la séance voisine : l'écran, qui a
+   *  retiré la séance entière, ne le sait qu'en relisant. */
+  it('une séance supprimée qui portait des lignes du KINÉ relit l’arbre', async () => {
+    const rafraichir = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
+    api.delete.mockImplementation(garde('geste-1'));
+    const { result } = monter();
+    await act(async () => { result.current.updateExercise(0, 0, 'kind', 'rehab'); await vi.advanceTimersByTimeAsync(5_000); });
+    rafraichir.mockClear();
+
+    await act(async () => { result.current.removeSession(0); await vi.advanceTimersByTimeAsync(0); });
+
+    expect(rafraichir).toHaveBeenCalledWith({ queryKey: ['training', 'prog-1'] });
+    rafraichir.mockRestore();
+  });
+
   it('une ligne supprimée se propose à l’annulation, sous SA formule', async () => {
     api.delete.mockImplementationOnce(garde('geste-2'));
     const { result } = monter();

@@ -494,19 +494,23 @@ export function useTrainingEditor(
     return false;
   }, [ecrire, programId, qc]);
 
-  /** Remet ce qu'une suppression a emporté, puis RELIT l'arbre : le serveur
-   *  seul sait ce qu'il a remis — l'objet, ce qu'il entraînait, et la place de
-   *  ses voisins. Refusée, `appelStructurel` relit aussi.
+  /** Relit l'arbre après un geste dont le serveur seul connaît tout l'effet.
    *
    *  ⚠️ ET L'ÉCRAN ADOPTE CETTE RELECTURE D'OFFICE (`adopterLaRelecture`) : elle
    *  rend souvent l'arbre que le cache tenait déjà. */
+  const relireLArbre = useCallback(async () => {
+    if (!programId) return;
+    await Promise.all(clesDeLArbre(programId).map(queryKey => qc.invalidateQueries({ queryKey })));
+    adopterLaRelecture();
+  }, [programId, qc]);
+
+  /** Remet ce qu'une suppression a emporté, puis relit : l'objet, ce qu'il
+   *  entraînait, et la place de ses voisins. Refusée, `appelStructurel` relit aussi. */
   const annulerLaSuppression = useCallback(async (annulation: string) => {
     const remise = await appelStructurel(() =>
       api.post<unknown>(`/programs/${programId}/suppressions/${annulation}/annulation`));
-    if (!remise) return;
-    await Promise.all(clesDeLArbre(programId).map(queryKey => qc.invalidateQueries({ queryKey })));
-    adopterLaRelecture();
-  }, [appelStructurel, programId, qc]);
+    if (remise) await relireLArbre();
+  }, [appelStructurel, programId, relireLArbre]);
 
   /** Une suppression. `emporte` : ce que l'objet entraîne avec lui — ses
    *  patchs en attente meurent avec, sur le disque comme en mémoire. */
@@ -902,8 +906,10 @@ export function useTrainingEditor(
     const emportes = [cible?.id, ...(cible?.exercises ?? []).map(e => e.id)].filter((id): id is string => !!id);
     oublierPatchs(emportes);
     if (!cible?.id) return;
-    void supprimer('sessions', cible.id, emportes);
-  }, [updateWeek, supprimer, oublierPatchs]);
+    // Le serveur garde les lignes du kiné dans une autre séance : lui seul sait laquelle.
+    const auKine = (cible.exercises ?? []).some(e => e.kind === 'rehab');
+    void supprimer('sessions', cible.id, emportes).then(ok => (ok && auKine ? relireLArbre() : undefined));
+  }, [updateWeek, supprimer, oublierPatchs, relireLArbre]);
 
   const moveSession = useCallback((from: number, to: number) => {
     if (from === to) return;

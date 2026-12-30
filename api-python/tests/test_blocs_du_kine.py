@@ -565,6 +565,83 @@ def test_recreer_la_semaine_qui_ouvrait_un_bloc_du_kine_le_rouvre(monde, jour):
     assert [n for n, _, _ in _lignes_de(monde, _semaine_de(monde, 3)["J1"])] == ["ROWING", "SQUAT", "CURL"]
 
 
+def _seances(monde, numero: int) -> list[tuple[str, list[str]]]:
+    """Les séances de la semaine, dans l'ordre, avec les noms de leurs lignes."""
+    return [(r.name, r.lignes) for r in monde["pg"].execute(text(
+        "SELECT s.name, array_remove(array_agg(e.name ORDER BY e.position), NULL) AS lignes "
+        "  FROM training_sessions s LEFT JOIN training_exercises e ON e.session_id = s.id "
+        " WHERE s.week_id = (SELECT week_id FROM training_sessions WHERE id = CAST(:s AS uuid)) "
+        " GROUP BY s.id ORDER BY s.position"), {"s": _semaine_de(monde, numero)["J1"]})]
+
+
+def test_supprimer_une_seance_garde_les_lignes_du_kine_dans_la_semaine(monde):
+    """Le coach retire un jour d'une semaine à venir : ce que le kiné y avait
+    prescrit passe à la séance voisine. Annuler le remet où il était.
+
+    MUTATION QUI ROUGIT : `garder_les_lignes_de_la_seance` retiré de
+    `delete_session` (LEG CURL disparaît)."""
+    _le_kine_arrive_en_semaine_2(monde)
+    coach, j1 = client_de(_COACH), _semaine_de(monde, 2)["J1"]
+    semaine = str(monde["pg"].execute(text(
+        "SELECT week_id FROM training_sessions WHERE id = CAST(:s AS uuid)"), {"s": j1}).scalar())
+    r = coach.post(f"/programs/p1/weeks/{semaine}/sessions", headers=AUTH, json={"name": "J9"})
+    assert r.status_code == 201, r.text[:300]
+    avant = _seances(monde, 2)
+
+    r = coach.delete(f"/programs/p1/sessions/{j1}", headers=AUTH)
+    assert r.status_code == 200, r.text[:300]
+    restantes = [r[0] for r in monde["pg"].execute(text(
+        "SELECT e.name FROM training_exercises e JOIN training_sessions s ON s.id = e.session_id "
+        "WHERE s.week_id = CAST(:w AS uuid) AND e.kind = 'rehab'"), {"w": semaine})]
+    assert restantes == ["LEG CURL"]
+    assert _attente(monde) == []
+
+    r = coach.post(f"/programs/p1/suppressions/{r.json()['annulation']}/annulation", headers=AUTH)
+    assert r.status_code == 200, r.text[:300]
+    assert _seances(monde, 2) == avant
+
+
+def test_supprimer_la_derniere_seance_fait_attendre_les_lignes_du_kine(monde):
+    """Sans séance voisine, elles attendent — et reviennent dans la première que
+    le coach repose dans la semaine."""
+    _le_kine_arrive_en_semaine_2(monde)
+    coach, seances = client_de(_COACH), _semaine_de(monde, 2)
+    semaine = str(monde["pg"].execute(text(
+        "SELECT week_id FROM training_sessions WHERE id = CAST(:s AS uuid)"), {"s": seances["J1"]}).scalar())
+    for identifiant in seances.values():
+        assert coach.delete(f"/programs/p1/sessions/{identifiant}", headers=AUTH).status_code == 200
+    assert _attente(monde) == ["2026-09-14"]
+
+    r = coach.post(f"/programs/p1/weeks/{semaine}/sessions", headers=AUTH, json={"name": "J1"})
+    assert r.status_code == 201, r.text[:300]
+    assert _attente(monde) == []
+    assert "LEG CURL" in dict(_seances(monde, 2))["J1"]
+
+
+def test_annuler_apres_la_pose_ailleurs_ne_double_pas_les_lignes_du_kine(monde):
+    """La semaine supprimée est revenue autrement : ses lignes du kiné sont déjà
+    posées dans une autre semaine. L'annulation est refusée, rien n'est doublé.
+
+    MUTATION QUI ROUGIT : `exiger_l_attente_entiere` retiré de l'annulation."""
+    _le_kine_arrive_en_semaine_2(monde)
+    assert _plus_semaine(monde, _COACH).status_code == 201
+    coach = client_de(_COACH)
+    semaine = {n: str(monde["pg"].execute(text(
+        "SELECT week_id FROM training_sessions WHERE id = CAST(:s AS uuid)"),
+        {"s": _semaine_de(monde, n)["J1"]}).scalar()) for n in (2, 3)}
+    geste = coach.delete(f"/programs/p1/weeks/{semaine[2]}", headers=AUTH).json()["annulation"]
+    assert _attente(monde) == ["2026-09-14"]
+    # Toute écriture de date pose ce qui attend : ici, dans l'ancienne semaine 3.
+    r = coach.patch(f"/programs/p1/weeks/{semaine[3]}", headers=AUTH, json={"endDate": "2026-09-28"})
+    assert r.status_code == 200, r.text[:300]
+    assert _attente(monde) == []
+
+    r = coach.post(f"/programs/p1/suppressions/{geste}/annulation", headers=AUTH)
+    assert (r.status_code, r.json().get("code")) == (409, "annulation_impossible")
+    assert monde["pg"].execute(text(
+        "SELECT count(*) FROM training_exercises WHERE name = 'LEG CURL'")).scalar() == 1
+
+
 def test_le_kine_prolonge_meme_si_le_coach_a_ajoute_une_semaine_entre_temps(monde):
     """`apresSemaine` garde contre une semaine EN DOUBLE, et le kiné n'en crée
     jamais : la semaine neuve du coach est justement celle qui l'attend."""

@@ -1300,7 +1300,7 @@ export interface paths {
          *
          *     Raises:
          *         ErreurMetier: `competition_perimee` (409) si `version` n'est plus celle de
-         *             la base ; `fin_avant_debut` (422).
+         *             la base ; `fin_avant_debut`, `competition_trop_longue` (422).
          */
         patch: operations["patch_competition_competitions__comp_id__patch"];
         trace?: never;
@@ -2185,8 +2185,8 @@ export interface paths {
          *     l'enregistre, ou non, par `PUT /base`.
          *
          *     Raises:
-         *         ErreurMetier: `redacteur_indisponible` (503), `proposition_inapplicable`
-         *             (422) — par `redacteur.proposer`.
+         *         ErreurMetier: `trop_de_propositions` (429) ; `redacteur_indisponible` (503),
+         *             `proposition_inapplicable` (422) — par `redacteur.proposer`.
          */
         post: operations["propose_base_programs__program_id__blocks__block_id__base_proposal_post"];
         delete?: never;
@@ -2314,7 +2314,18 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete Session */
+        /**
+         * Delete Session
+         * @description Supprime une séance et ses lignes.
+         *
+         *     ⚠️ SAUF LES LIGNES DU KINÉ D'UNE SEMAINE À VENIR : elles passent à la séance
+         *     voisine (`garder_les_lignes_de_la_seance`).
+         *
+         *     Raises:
+         *         ErreurMetier: `objet_arbre_introuvable` (404) ; `semaine_non_alignable`
+         *             (409), quand il ne reste pas de séance et qu'une semaine du kiné
+         *             attend déjà à cette date.
+         */
         delete: operations["delete_session_programs__program_id__sessions__session_id__delete"];
         options?: never;
         head?: never;
@@ -4828,7 +4839,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "erreur_interne" | "route_introuvable" | "methode_non_autorisee" | "token_invalide" | "email_non_verifie" | "reserve_aux_coachs" | "reserve_aux_admins" | "reserve_au_staff" | "reserve_aux_kines" | "reserve_aux_membres" | "athlete_hors_perimetre" | "programme_hors_perimetre" | "champs_reserves_au_staff" | "prescription_reservee_au_staff" | "nature_reservee" | "champs_reserves_au_kine" | "athlete_introuvable" | "programme_introuvable" | "utilisateur_introuvable" | "structure_inconnue" | "profil_introuvable" | "profil_requis_avant_photo" | "competition_introuvable" | "evenement_introuvable" | "bilan_introuvable" | "douleur_introuvable" | "modele_introuvable" | "note_introuvable" | "rubrique_introuvable" | "test_introuvable" | "resultat_introuvable" | "video_introuvable" | "entree_introuvable" | "record_introuvable" | "seance_introuvable" | "signalement_introuvable" | "exercice_introuvable" | "objet_arbre_introuvable" | "identifiant_pris" | "objectif_introuvable" | "suppression_introuvable" | "coach_encore_reference" | "kine_a_des_athletes" | "kine_deja_attitre" | "bilan_deja_finalise" | "bilan_incomplet" | "mouvement_inconnu" | "proposition_inapplicable" | "test_non_bilateral" | "test_sans_mesure" | "cote_sans_gene_ni_douleur" | "vue_non_demandee" | "video_pas_arrivee" | "modele_vide" | "modele_utilise" | "rubrique_non_vide" | "test_utilise" | "email_fige_par_le_compte" | "email_fige_par_le_dossier_kine" | "slug_deja_pris" | "slug_immuable" | "entree_deja_existante" | "dernier_bloc" | "annulation_impossible" | "semaine_deja_remplie" | "semaine_suivante_existe" | "semaine_non_alignable" | "bloc_du_kine_non_demarre" | "base_sans_dates" | "essais_perdus" | "slug_requis" | "pas_un_kine" | "identifiant_invalide" | "pas_un_lift_de_competition" | "jour_hors_competition" | "categorie_exige_le_genre" | "categorie_invalide" | "motif_exige_un_echec" | "verdict_sans_charge" | "annonce_en_baisse" | "categorie_dans_deux_flights" | "flight_en_double" | "fin_avant_debut" | "date_invalide" | "date_future" | "intervalle_inverse" | "competition_hors_exercices" | "domaine_hors_exercices" | "video_hors_exercices" | "reordonnancement_incoherent" | "seance_d_une_autre_semaine" | "objectifs_perimes" | "objectif_en_double" | "competition_perimee" | "coach_inconnu" | "coach_d_une_autre_structure" | "photo_trop_lourde" | "media_trop_lourd" | "media_format_refuse" | "photo_pas_png" | "base_injoignable" | "videotheque_indisponible" | "redacteur_indisponible" | "corps_invalide";
+            code: "erreur_interne" | "route_introuvable" | "methode_non_autorisee" | "token_invalide" | "email_non_verifie" | "reserve_aux_coachs" | "reserve_aux_admins" | "reserve_au_staff" | "reserve_aux_kines" | "reserve_aux_membres" | "athlete_hors_perimetre" | "programme_hors_perimetre" | "champs_reserves_au_staff" | "prescription_reservee_au_staff" | "nature_reservee" | "champs_reserves_au_kine" | "athlete_introuvable" | "programme_introuvable" | "utilisateur_introuvable" | "structure_inconnue" | "profil_introuvable" | "profil_requis_avant_photo" | "competition_introuvable" | "evenement_introuvable" | "bilan_introuvable" | "douleur_introuvable" | "modele_introuvable" | "note_introuvable" | "rubrique_introuvable" | "test_introuvable" | "resultat_introuvable" | "video_introuvable" | "entree_introuvable" | "record_introuvable" | "seance_introuvable" | "signalement_introuvable" | "exercice_introuvable" | "objet_arbre_introuvable" | "identifiant_pris" | "objectif_introuvable" | "suppression_introuvable" | "coach_encore_reference" | "kine_a_des_athletes" | "kine_deja_attitre" | "bilan_deja_finalise" | "bilan_incomplet" | "mouvement_inconnu" | "proposition_inapplicable" | "test_non_bilateral" | "test_sans_mesure" | "cote_sans_gene_ni_douleur" | "vue_non_demandee" | "video_pas_arrivee" | "modele_vide" | "modele_utilise" | "rubrique_non_vide" | "test_utilise" | "email_fige_par_le_compte" | "email_fige_par_le_dossier_kine" | "slug_deja_pris" | "slug_immuable" | "entree_deja_existante" | "dernier_bloc" | "annulation_impossible" | "semaine_deja_remplie" | "semaine_suivante_existe" | "semaine_non_alignable" | "bloc_du_kine_non_demarre" | "base_sans_dates" | "essais_perdus" | "slug_requis" | "pas_un_kine" | "identifiant_invalide" | "pas_un_lift_de_competition" | "jour_hors_competition" | "categorie_exige_le_genre" | "categorie_invalide" | "motif_exige_un_echec" | "verdict_sans_charge" | "annonce_en_baisse" | "categorie_dans_deux_flights" | "flight_en_double" | "fin_avant_debut" | "competition_trop_longue" | "date_invalide" | "date_future" | "intervalle_inverse" | "competition_hors_exercices" | "domaine_hors_exercices" | "video_hors_exercices" | "reordonnancement_incoherent" | "seance_d_une_autre_semaine" | "objectifs_perimes" | "objectif_en_double" | "competition_perimee" | "coach_inconnu" | "coach_d_une_autre_structure" | "photo_trop_lourde" | "media_trop_lourd" | "media_format_refuse" | "photo_pas_png" | "base_injoignable" | "videotheque_indisponible" | "redacteur_indisponible" | "trop_de_propositions" | "corps_invalide";
             /** Detail */
             detail: string;
             /** Status */
@@ -13374,6 +13385,15 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+            /** @description Trop de demandes : réessayer plus tard. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
             /** @description Dépendance indisponible. */
             503: {
                 headers: {
@@ -13628,6 +13648,15 @@ export interface operations {
             };
             /** @description La ressource n'existe pas. Un OBJET (ligne, séance, bilan, note) qui existe mais appartient à un autre programme ou à un autre athlète répond 404 lui aussi, pour ne pas révéler son existence. Un PROGRAMME ou une FICHE qui existe hors du périmètre de l'appelant répond 403. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erreur"];
+                };
+            };
+            /** @description Conflit avec l'état existant (unicité, ou dépendance qui empêche). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

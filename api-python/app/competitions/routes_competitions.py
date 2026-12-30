@@ -20,7 +20,9 @@ from app.socle.auth import verify_token
 from app.socle.authz import compte, require_membre
 from app.socle.structures import slugs_de, structure_ecrite
 from app.socle.db import get_session
-from app.competitions.schemas_competition import CoachAvailabilityPut, CompetitionCreate, CompetitionPatch
+from app.competitions.schemas_competition import (
+    DUREE_MAX_JOURS, CoachAvailabilityPut, CompetitionCreate, CompetitionPatch, dure_trop,
+)
 from app.competitions.schemas_competition_lecture import (
     AthleteInscriptible,
     CompetitionLue,
@@ -109,7 +111,7 @@ def patch_competition(
 
     Raises:
         ErreurMetier: `competition_perimee` (409) si `version` n'est plus celle de
-            la base ; `fin_avant_debut` (422).
+            la base ; `fin_avant_debut`, `competition_trop_longue` (422).
     """
     uid = claims["uid"]
     if not compte(uid).coach:
@@ -142,6 +144,8 @@ def patch_competition(
         new_end = payload.endDate if payload.endDate is not None else existing_end
         if dates_changed and new_end < new_start:
             raise ErreurMetier("fin_avant_debut", status.HTTP_422_UNPROCESSABLE_CONTENT, "endDate ne peut pas précéder startDate")
+        if dates_changed and dure_trop(new_start, new_end):
+            raise ErreurMetier("competition_trop_longue", status.HTTP_422_UNPROCESSABLE_CONTENT, f"une compétition dure {DUREE_MAX_JOURS} jours au plus")
         eff_start, eff_end = (new_start, new_end) if dates_changed else (existing_start, existing_end)
 
         mv_changed = "movementNames" in provided

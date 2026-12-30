@@ -37,6 +37,7 @@ export const CODES_TRADUITS = [
   // Le report de la trame sur la semaine 1, et la rédaction assistée : trois
   // refus dont le remède est le même — retoucher la trame à la main.
   'semaine_non_alignable', 'redacteur_indisponible', 'proposition_inapplicable',
+  'trop_de_propositions',
   // Le coach sur une ligne du kiné, ou l'inverse : l'écran n'y offre aucun champ,
   // le refus ne se lit donc que d'un onglet ouvert avant le changement de lien.
   'nature_reservee',
@@ -51,7 +52,7 @@ export const CODES_TRADUITS = [
   // déploiement gardait son bouton actif et récoltait « refusé » suivi du
   // détail brut. `make contrat` empêche désormais un déploiement dans cet état.
   'base_sans_dates',
-  'fin_avant_debut', 'date_invalide',
+  'fin_avant_debut', 'competition_trop_longue', 'date_invalide',
   // ⚠️ `trop_d_objectifs` A ÉTÉ RETIRÉ ICI AUSSI (FRE-124). La borne est passée
   // dans le contrat Pydantic, donc le serveur ne lève plus ce code — il
   // répond 422 de validation. Le garder aurait laissé le front attendre un
