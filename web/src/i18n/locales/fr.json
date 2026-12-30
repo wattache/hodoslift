@@ -1659,6 +1659,10 @@
         "title": "Un essai jugé porte sa charge",
         "hint": "Annonce la charge de l'essai, puis juge-le."
       },
+      "note_d_un_autre": {
+        "title": "Cette note est d’un autre kiné",
+        "hint": "Seul son auteur la corrige ou la supprime. Ajoute la tienne."
+      },
       "kine_deja_attitre": {
         "title": "Tu as déjà un kiné",
         "hint": "C’est ton coach qui peut le changer."
@@ -1895,6 +1899,7 @@
     }
   },
   "suiviKine": {
+    "dUnAutre": "d’un autre kiné",
     "ajouter": "Ajouter",
     "ajouterUnAntecedent": "Ajouter un antécédent",
     "annuler": "Annuler",

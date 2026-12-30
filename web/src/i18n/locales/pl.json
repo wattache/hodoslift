@@ -1774,6 +1774,10 @@
         "title": "Oceniona próba musi mieć obciążenie",
         "hint": "Zgłoś obciążenie próby, a potem ją oceń."
       },
+      "note_d_un_autre": {
+        "title": "Ta notatka jest innego fizjoterapeuty",
+        "hint": "Tylko autor może ją poprawić lub usunąć. Dodaj własną."
+      },
       "kine_deja_attitre": {
         "title": "Masz już fizjoterapeutę",
         "hint": "Zmienić może go tylko twój trener."
@@ -2018,6 +2022,7 @@
     }
   },
   "suiviKine": {
+    "dUnAutre": "innego fizjoterapeuty",
     "ajouter": "Dodaj",
     "ajouterUnAntecedent": "Dodaj wpis",
     "annuler": "Anuluj",

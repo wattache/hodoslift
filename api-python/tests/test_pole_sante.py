@@ -305,13 +305,40 @@ def test_on_ne_choisit_que_dans_la_liste_proposee(monde):
     assert _kine_de(monde, "leg-3") is None
 
 
-def test_le_coach_choisi_DEVIENT_kine_de_la_structure(monde):
+def test_le_coach_choisi_devient_le_kine_de_CET_athlete_et_de_lui_seul(monde):
+    """MUTATION QUI ROUGIT : le poser kiné de la structure (`metier_roles.poser`),
+    ou ne plus exiger un kiné DÉCLARÉ dans `KINE_DECLARE_SQL`."""
+    monde.execute(text("INSERT INTO users (uid, email) VALUES ('ath-5', 'a5@x.fr')"))
+    monde.execute(text("INSERT INTO athletes (legacy_id, coach_uid, first_name, user_uid, structure) "
+                       "VALUES ('leg-5', 'coach-4', 'Zoé', 'ath-5', 'sans-kine')"))
     r = client_de("ath-4").put("/athletes/leg-4/kine-choisi", json={"kineUid": "coach-4"})
     assert r.status_code == 200, r.text
     assert _kine_de(monde, "leg-4") == "coach-4"
-    assert monde.execute(text(
-        "SELECT structure FROM kines_de_structure WHERE uid = 'coach-4'")).scalars().all() == ["sans-kine"]
     assert "leg-4" in _patients("coach-4")
+    assert client_de("coach-4").get("/athletes/leg-4/bilans").status_code == 200
+
+    # Il ne se nomme pas chez ses autres athlètes : c'est à eux de le choisir.
+    coach = client_de("coach-4")
+    r = coach.patch("/athletes/leg-5/kine", json={"kineUid": "coach-4"})
+    assert (r.status_code, r.json()["code"]) == (422, "pas_un_kine")
+    assert _kine_de(monde, "leg-5") is None
+    assert coach.get("/kines", params={"athlete": "leg-5"}).json() == []
+    assert client_de("ath-5").get("/athletes/leg-5/kines-disponibles").json() == {
+        "kineUid": None, "kines": [{"uid": "coach-4", "displayName": "Coach Quatre", "estLeCoach": True}]}
+    # Renvoyer le kiné déjà en place ne nomme personne.
+    assert client_de("coach-4").patch("/athletes/leg-4/kine", json={"kineUid": "coach-4"}).status_code == 200
+
+
+@pytest.mark.parametrize("structure", [None, "sans-kine"])
+def test_l_admin_peut_ensuite_le_DECLARER_kine(monde, structure):
+    """Alors il se nomme où il coache, comme tout kiné."""
+    monde.execute(text("INSERT INTO users (uid, email, is_admin) VALUES ('admin', 'ad@x.fr', true)"))
+    client_de("ath-4").put("/athletes/leg-4/kine-choisi", json={"kineUid": "coach-4"})
+    r = client_de("admin").put("/users/coach-4/kine", json={"isKine": True, **({"structure": structure} if structure else {})})
+    assert r.status_code == 200, r.text
+    assert monde.execute(text("SELECT count(*) FROM kines_de_structure WHERE uid = 'coach-4'")).scalar() == 1
+    monde.execute(text("UPDATE athletes SET kine_uid = NULL WHERE legacy_id = 'leg-4'"))
+    assert client_de("coach-4").patch("/athletes/leg-4/kine", json={"kineUid": "coach-4"}).status_code == 200
 
 
 def test_l_athlete_choisit_il_ne_CHANGE_pas(monde):

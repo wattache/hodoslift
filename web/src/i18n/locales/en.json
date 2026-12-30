@@ -1659,6 +1659,10 @@
         "title": "A judged attempt carries its load",
         "hint": "Declare the attempt’s load, then judge it."
       },
+      "note_d_un_autre": {
+        "title": "This note is by another physio",
+        "hint": "Only its author can edit or delete it. Add your own."
+      },
       "kine_deja_attitre": {
         "title": "You already have a physio",
         "hint": "Your coach is the one who can change it."
@@ -1895,6 +1899,7 @@
     }
   },
   "suiviKine": {
+    "dUnAutre": "by another physio",
     "ajouter": "Add",
     "ajouterUnAntecedent": "Add an entry",
     "annuler": "Cancel",

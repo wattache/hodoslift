@@ -141,7 +141,7 @@ _DISPONIBLES_SQL = text("""
      WHERE NOT EXISTS (SELECT 1 FROM kines_d_ici)
      ORDER BY display_name, uid
 """)
-_FICHE_SQL = text("SELECT kine_uid, structure FROM athletes WHERE legacy_id = :legacy")
+_FICHE_SQL = text("SELECT kine_uid FROM athletes WHERE legacy_id = :legacy")
 
 
 def disponibles(session, *, legacy: str) -> dict:
@@ -171,8 +171,8 @@ def choisir(session, *, legacy: str, kine: str) -> None:
     qui le remplace (`PATCH /athletes/{id}/kine`). Rechoisir le même est un
     succès — le geste rejoué ne dit rien de neuf.
 
-    ⚠️ LE COACH CHOISI DEVIENT KINÉ de la structure de la fiche : `kine_uid`
-    vise `kines`, et c'est ce lien qui lui ouvre les bilans.
+    ⚠️ LE COACH CHOISI DEVIENT LE KINÉ DE CET ATHLÈTE, et de lui seul : c'est le
+    lien qui lui ouvre les bilans. Il n'est déclaré kiné d'aucune structure.
 
     Raises:
         ErreurMetier: `pas_un_kine` (422) — hors de la liste proposée ;
@@ -186,7 +186,7 @@ def choisir(session, *, legacy: str, kine: str) -> None:
         raise ErreurMetier("pas_un_kine", status.HTTP_422_UNPROCESSABLE_CONTENT,
                            "ce n'est pas un kiné proposé à cet athlète")
     if choisi["estLeCoach"]:
-        metier_roles.poser(session, metier_roles.KINE, kine, fiche["structure"])
+        metier_roles.poser_kine_sans_structure(session, kine)
     if session.execute(_CHOISIR_SQL, {"legacy": legacy, "kine": kine}).first() is None:
         raise ErreurMetier("kine_deja_attitre", status.HTTP_409_CONFLICT,
                            "cet athlète a déjà un kiné attitré : c'est son coach qui le change")

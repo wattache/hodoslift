@@ -296,6 +296,7 @@ CODES: dict[str, str] = {
     "kine_a_des_athletes": "Rétrogradation refusée : ce kiné suit encore des athlètes.",
     # L'athlète CHOISIT son kiné tant qu'il n'en a pas ; ensuite, c'est son coach
     # qui le change.
+    "note_d_un_autre": "Cette note est signée d'un autre kiné : elle se lit, elle ne se corrige pas.",
     "kine_deja_attitre": "L'athlète a déjà un kiné attitré : il ne s'en choisit pas un autre.",
     # Bilan kiné. `bilan_deja_finalise` couvre trois refus — écrire un résultat,
     # rouvrir, supprimer — parce que c'est UNE règle : un bilan finalisé est une
@@ -626,7 +627,9 @@ def installer(app) -> None:
         connue = _refus_de_la_base(exc)
         if connue is not None:
             return connue
-        logger.exception("erreur imprévue : %s", exc)
+        # Le nom seul : la trace jointe porte déjà le texte, et cette ligne-ci part
+        # chez Sentry en fil d'Ariane de l'incident suivant.
+        logger.exception("erreur imprévue : %s", type(exc).__name__)
         try:
             import sentry_sdk
 

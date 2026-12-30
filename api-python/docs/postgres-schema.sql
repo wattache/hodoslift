@@ -194,8 +194,9 @@ CREATE TABLE kines (
     uid        text PRIMARY KEY REFERENCES users(uid) ON DELETE CASCADE,
     created_at timestamptz NOT NULL DEFAULT now(),
     -- ⚠️ NE SERT QU'À SA NAISSANCE (`ff_premiere_structure`) : où il exerce se
-    -- lit dans `kines_de_structure`.
-    structure  text NOT NULL DEFAULT 'french-forge' REFERENCES structures(slug)
+    -- lit dans `kines_de_structure`. NULL : le coach qu'un athlète a choisi comme
+    -- kiné. Il l'est pour cet athlète, et n'est déclaré kiné nulle part.
+    structure  text DEFAULT 'french-forge' REFERENCES structures(slug)
 );
 
 -- OÙ UN KINÉ EXERCE : une ligne par structure, jumelle de `coachs_de_structure`.
@@ -214,8 +215,10 @@ CREATE TABLE kines_de_structure (
 -- les autres structures s'y ajoutent une à une.
 CREATE FUNCTION ff_premiere_structure() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-  EXECUTE format('INSERT INTO %I (uid, structure) VALUES ($1, $2) ON CONFLICT DO NOTHING', TG_ARGV[0])
-    USING NEW.uid, NEW.structure;
+  IF NEW.structure IS NOT NULL THEN
+    EXECUTE format('INSERT INTO %I (uid, structure) VALUES ($1, $2) ON CONFLICT DO NOTHING', TG_ARGV[0])
+      USING NEW.uid, NEW.structure;
+  END IF;
   RETURN NULL;
 END $$;
 CREATE TRIGGER premiere_structure AFTER INSERT ON coaches

@@ -179,3 +179,105 @@ def test_sentry_n_emporte_PAS_les_variables_locales(monkeypatch):
     monkeypatch.setattr(obs.settings, "sentry_dsn", "https://cle@exemple.invalid/1")
     obs.installer()
     assert recu.get("include_local_variables") is False
+
+
+# --------------------------------------------------------------------------- #
+# CE QUI PART VRAIMENT — le vrai SDK, avec un transport qui garde tout
+# --------------------------------------------------------------------------- #
+
+_SECRET = "hernie discale L5"
+
+
+@pytest.fixture
+def envois(monkeypatch):
+    """Les enveloppes telles que Sentry les recevrait, en texte."""
+    import sentry_sdk
+    from sentry_sdk.transport import Transport
+
+    import app.socle.observabilite as obs
+    recus: list[str] = []
+
+    class Garde(Transport):
+        def capture_envelope(self, envelope):
+            recus.append(envelope.serialize().decode())
+
+    init = sentry_sdk.init
+    monkeypatch.setattr(sentry_sdk, "init", lambda **k: init(
+        **{**k, "transport": Garde, "traces_sample_rate": 1.0}))
+    monkeypatch.setattr(obs.settings, "sentry_dsn", "https://cle@exemple.invalid/1")
+    obs.installer()
+    sentry_sdk.get_isolation_scope().clear()
+    yield recus
+    sentry_sdk.get_isolation_scope().clear()
+    sentry_sdk.get_global_scope().set_client(None)
+
+
+def _erreur_postgres() -> Exception:
+    import psycopg
+    from sqlalchemy.exc import IntegrityError
+    return IntegrityError("INSERT INTO douleurs", {}, psycopg.errors.CheckViolation(
+        f"new row violates check constraint\nDETAIL:  Failing row contains ({_SECRET})."))
+
+
+def _erreur_de_validation() -> Exception:
+    from pydantic import TypeAdapter, ValidationError
+    try:
+        TypeAdapter(int).validate_python(_SECRET)
+    except ValidationError as exc:
+        return exc
+
+
+def _enveloppee() -> Exception:
+    """Un texte de Postgres qu'aucun motif ne reconnaît, cité par une autre erreur :
+    seule la CHAÎNE dit qu'il recopie une valeur."""
+    import psycopg
+    cause = psycopg.errors.DatetimeFieldOverflow(f'date/time field value out of range: "{_SECRET}"')
+    try:
+        raise RuntimeError(f"écriture ratée : {cause}") from cause
+    except RuntimeError as exc:
+        return exc
+
+
+@pytest.mark.parametrize("fabriquer", [_erreur_postgres, _erreur_de_validation, _enveloppee])
+def test_une_ecriture_ratée_n_emporte_pas_la_LIGNE(envois, fabriquer):
+    """⚠️ L'ERREUR PART DEUX FOIS : l'exception, et la ligne de log qui la raconte.
+    MUTATION QUI ROUGIT : ne plus nettoyer `logentry` dans `_nettoyer`."""
+    import logging
+    try:
+        raise fabriquer()
+    except Exception as exc:  # noqa: BLE001
+        logging.getLogger("app").exception("erreur imprévue : %s", exc)
+    assert envois, "rien n'est parti : la spec ne prouve rien"
+    assert _SECRET not in "".join(envois)
+
+
+def test_la_ligne_de_log_ne_revient_pas_en_FIL_D_ARIANE(envois):
+    """L'incident d'après rejoue les lignes d'avant. MUTATION QUI ROUGIT : garder
+    le `data` des miettes, ou le texte après « DETAIL »."""
+    import logging
+    journal = logging.getLogger("app")
+    journal.warning("écriture ratée : %s", _erreur_postgres())
+    journal.warning("donnée refusée : %s", _erreur_de_validation())
+    journal.info("audit", extra={"audit_fields": {"docPath": "athletes/4UsjDzSJkaLS1fMBk5ck", "note": _SECRET}})
+    journal.error("autre chose")
+    parti = "".join(envois)
+    assert "autre chose" in parti
+    assert _SECRET not in parti and "4UsjDzSJkaLS1fMBk5ck" not in parti
+
+
+def test_une_MESURE_ne_dit_pas_de_quel_athlète_il_s_agit(envois):
+    """Une requête sur dix part en mesure de performance, réussie ou non.
+    MUTATION QUI ROUGIT : retirer `before_send_transaction`."""
+    import sentry_sdk
+    url = "https://api/athletes/4UsjDzSJkaLS1fMBk5ck/douleurs"
+    with sentry_sdk.start_transaction(
+            op="http.server", name="/athletes/{athlete_id}/douleurs", source="route") as mesure:
+        mesure.set_data("url", url)
+        sentry_sdk.get_isolation_scope().add_event_processor(
+            lambda e, _: {**e, "request": {"url": url, "query_string": "jour=2026-03-01"}})
+        with sentry_sdk.start_span(op="http.client", name=f"GET {url}") as etape:
+            etape.set_data("url", url)
+            etape.set_data("http.query", f"zone={_SECRET}")
+    parti = "".join(envois)
+    assert "/athletes/{id}/douleurs" in parti
+    assert "4UsjDzSJkaLS1fMBk5ck" not in parti and "2026-03-01" not in parti and _SECRET not in parti

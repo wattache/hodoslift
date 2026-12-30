@@ -391,7 +391,7 @@ def set_athlete_kine(
         # un coach apprendrait qu'un uid est kiné en visant l'athlète d'un confrère.
         if metier.athlete_du_coach(session, legacy=athlete_id, coach=uid) is None:
             raise ErreurMetier("athlete_introuvable", status.HTTP_404_NOT_FOUND, "athlète introuvable")
-        if kine_uid is not None and metier.kine_exists(session, kine=kine_uid) is None:
+        if kine_uid is not None and metier.kine_declare(session, kine=kine_uid, legacy=athlete_id) is None:
             raise ErreurMetier("pas_un_kine", 
                 status.HTTP_422_UNPROCESSABLE_CONTENT,
                 "cet utilisateur n'est pas un kiné déclaré",

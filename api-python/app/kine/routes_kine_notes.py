@@ -6,6 +6,9 @@ praticien — une hypothèse, pas un constat : la montrer à l'athlète l'inqui�
 sans contexte, et censurerait ce que le kiné y écrit. Élargir plus tard est
 trivial ; resserrer après qu'on a écrit franchement ne l'est pas.
 
+⚠️ Une note est SIGNÉE : le kiné suivant lit celles d'avant et ajoute les siennes ;
+seul l'auteur corrige ou supprime.
+
 ⚠️ C'est un JOURNAL, pas un bloc-notes : des entrées qui s'empilent, la dernière
 disant l'état courant. Un texte unique qu'on réécrit perdrait comment on y est
 arrivé.
@@ -51,6 +54,16 @@ def _lue(r) -> dict:
         "creeLe": r["cree_le"].isoformat(),
         "modifieLe": r["modifie_le"].isoformat(),
     }
+
+
+def _sa_note(session, note_id: str, aid: str, uid: str) -> None:
+    """Exige que la note existe ici et qu'elle soit de l'appelant.
+
+    Raises:
+        ErreurMetier: `note_introuvable` (404), `note_d_un_autre` (403)."""
+    if _note_ou_404(session, note_id, aid)["kine_uid"] != uid:
+        raise ErreurMetier("note_d_un_autre", status.HTTP_403_FORBIDDEN,
+                           "cette note est signée d'un autre kiné")
 
 
 def _note_ou_404(session, note_id: str, aid: str):
@@ -109,7 +122,7 @@ def corriger(athlete_id: str, note_id: UuidDeChemin, payload: NoteEcrite,
     uid = access.claims["uid"]
     with get_session() as session:
         aid = _uuid_athlete(session, athlete_id)
-        _note_ou_404(session, note_id, aid)
+        _sa_note(session, note_id, aid, uid)
         # ⚠️ `clock_timestamp()` et non `now()`, qui rend l'heure de DÉBUT DE
         # TRANSACTION : un test qui écrit puis corrige dans la même transaction
         # lirait deux fois la même valeur, et « modifie_le bouge » serait
@@ -128,10 +141,11 @@ def corriger(athlete_id: str, note_id: UuidDeChemin, payload: NoteEcrite,
                responses=erreurs(401, 403, 404))
 def supprimer(athlete_id: str, note_id: UuidDeChemin,
               access: AthleteAccess = Depends(_ACCES)) -> None:
+    uid = access.claims["uid"]
     with get_session() as session:
         aid = _uuid_athlete(session, athlete_id)
-        _note_ou_404(session, note_id, aid)
+        _sa_note(session, note_id, aid, uid)
         session.execute(text("DELETE FROM kine_notes WHERE id = CAST(:nid AS uuid)"),
                         {"nid": note_id})
-    log_write(uid=access.claims["uid"], resource="note_kine",
+    log_write(uid=uid, resource="note_kine",
               doc_path=f"athletes/{athlete_id}/notes-kine/{note_id}", fields=["delete"])

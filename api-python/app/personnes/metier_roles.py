@@ -3,7 +3,8 @@
 Être coach, c'est une ligne dans `coaches`, que les clés étrangères visent ; OÙ
 il coache, c'est une ligne par structure dans `coachs_de_structure`. Même forme
 pour les kinés (`kines`, `kines_de_structure`). La ligne du rôle naît avec la
-première structure et part avec la dernière.
+première structure et part avec la dernière — sauf pour le coach qu'un athlète
+choisit comme kiné (`poser_kine_sans_structure`).
 
 ⚠️ UNE STRUCTURE S'AJOUTE, ELLE N'EN REMPLACE AUCUNE : French Forge prête son
 kiné à ElGustoLift, il reste kiné de French Forge.
@@ -15,6 +16,7 @@ from fastapi import status
 from sqlalchemy import text
 
 from app.socle.erreurs import ErreurMetier
+from app.socle.structures import PREMIERE
 
 
 class Role(NamedTuple):
@@ -50,6 +52,10 @@ def poser(session, role: Role, uid: str, structure: str | None) -> None:
     if structure is None:
         session.execute(text(f"INSERT INTO {role.table} (uid) VALUES (:uid) ON CONFLICT DO NOTHING"),
                         {"uid": uid})
+        # Un kiné que seul un athlète avait choisi n'en a encore aucune.
+        session.execute(text(f"INSERT INTO {role.appartenances} (uid, structure) SELECT :uid, :s "
+                             f"WHERE NOT EXISTS (SELECT 1 FROM {role.appartenances} WHERE uid = :uid)"),
+                        {"uid": uid, "s": PREMIERE})
         return
     # Un rôle neuf naît dans cette structure, et `ff_premiere_structure` en fait
     # sa première appartenance ; pour qui a déjà le rôle, seule la seconde
@@ -57,6 +63,16 @@ def poser(session, role: Role, uid: str, structure: str | None) -> None:
     for table in (role.table, role.appartenances):
         session.execute(text(f"INSERT INTO {table} (uid, structure) VALUES (:uid, :s) ON CONFLICT DO NOTHING"),
                         {"uid": uid, "s": structure})
+
+
+def poser_kine_sans_structure(session, uid: str) -> None:
+    """Rend `uid` choisissable par `athletes.kine_uid`, sans le déclarer kiné nulle part.
+
+    ⚠️ C'EST L'ADMIN QUI DÉCLARE UN KINÉ. Un athlète qui choisit son coach lui ouvre
+    SES bilans : avec une structure, ce coach serait proposé à tous et pourrait se
+    nommer chez ses autres athlètes."""
+    session.execute(text("INSERT INTO kines (uid, structure) VALUES (:uid, NULL) ON CONFLICT DO NOTHING"),
+                    {"uid": uid})
 
 
 def _quitter(session, role: Role, uid: str, structure: str) -> bool:

@@ -106,6 +106,11 @@ def effacer(chemin: str) -> None:
         pass
 
 
+def chemins_du_seau() -> list[str]:
+    """Tous les objets du seau — pour chercher ceux que plus aucune ligne ne nomme."""
+    return [objet.name for objet in _seau().list_blobs()]
+
+
 def effacer_sans_bruit(chemins: list[str]) -> None:
     """Retire des objets du seau APRÈS que la base a validé leur disparition.
 

@@ -108,6 +108,20 @@ def test_supprimer_une_note(monde):
     assert c.get(_url(), headers=_AUTH).json() == []
 
 
+def test_le_kine_suivant_LIT_les_notes_et_n_y_touche_pas(monde):
+    """Une note est signée : réécrite par un autre, elle prêterait à son auteur ce
+    qu'il n'a pas observé. MUTATION QUI ROUGIT : ne plus comparer `kine_uid`."""
+    note = _client("kine-1").post(_url(), headers=_AUTH, json={"contenu": "genou qui craque"}).json()
+    monde.execute(text("UPDATE athletes SET kine_uid = 'kine-2'"))
+    c = _client("kine-2")
+    refus = [c.patch(_url(f"/{note['id']}"), headers=_AUTH, json={"contenu": "rien à signaler"}),
+             c.delete(_url(f"/{note['id']}"), headers=_AUTH)]
+    assert [(r.status_code, r.json()["code"]) for r in refus] == [(403, "note_d_un_autre")] * 2
+    assert c.post(_url(), headers=_AUTH, json={"contenu": "la mienne"}).status_code == 201
+    assert sorted((n["kineUid"], n["contenu"]) for n in c.get(_url(), headers=_AUTH).json()) == [
+        ("kine-1", "genou qui craque"), ("kine-2", "la mienne")]
+
+
 @pytest.mark.parametrize("contenu", ["", "   ", "\n\t "])
 def test_une_note_VIDE_est_refusee(monde, contenu):
     """Une note sans texte est un clic de trop, pas une information — et elle
