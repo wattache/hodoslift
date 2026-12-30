@@ -94,6 +94,23 @@ l'existant en le détruisant.
 
 Sur une machine neuve, `make bac-a-sable` crée le volume de lui-même.
 
+### Le harnais réel sur une machine neuve
+
+Il lui faut Node (avec `npx`), les outils Firebase pour l'émulateur, Chromium
+pour Playwright, et un bac à sable qui porte le schéma :
+
+```bash
+brew install node@24
+npm install -g firebase-tools
+(cd web && npm ci && npx playwright install chromium)
+make bac-a-sable-vide       # le schéma du dépôt, aucune donnée réelle
+scripts/e2e-reel.sh
+```
+
+`bac-a-sable-vide` ne touche qu'à une base vide. `seeds/bibliotheque.sql` porte
+les exercices que les specs emploient : une spec qui en demande un nouveau
+l'ajoute là.
+
 ### Le remplir
 
 ```bash

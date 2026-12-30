@@ -98,20 +98,15 @@ test('PERSONNE ne détache plus par l’API — la route a disparu', async () =>
   expect((await profil(ATHLETE)).athleteId, 'toujours lié').toBe('e2e-athlete');
 });
 
-test('deux comptes SANS ADRESSE coexistent — l’autre bout de FRE-77', async () => {
-  /** ⚠️ LE MÊME DÉFAUT, PAR LE CÔTÉ REPRODUCTIBLE. Le routeur écrit `''` quand
-   *  le jeton ne porte pas d'adresse, et `users.email` était `UNIQUE` : deux
-   *  comptes sans email suffisaient à faire tomber `/users/me` en 500, sans
-   *  qu'aucune adresse ne soit vraiment en double. C'est `vide contre NULL`, le
-   *  défaut le plus récurrent de ce projet, arbitré par une contrainte de base.
-   *
-   *  La personne lisait « Serveur injoignable » sur la toute première route
-   *  appelée après connexion — un message qui annonce un incident passager
-   *  alors que la panne était PERMANENTE pour elle. */
+test('un compte SANS ADRESSE s’arrête à la porte, et n’entre pas dans la base', async () => {
+  /** Un rôle se donne à une adresse : un jeton qui n'en prouve aucune ne passe pas
+   *  (`socle/auth.py`), et `/users/me` n'enregistre rien. Deux de suite, parce que
+   *  c'est à deux adresses vides que la base se plaignait (FRE-77) : la personne
+   *  doit lire un refus qui dit sa cause, jamais une erreur 500. */
   for (const sub of ['e2e-sans-adresse-1', 'e2e-sans-adresse-2']) {
     const r = await appel('/users/me', { sub });
-    const moi = await r.json();
-    expect(r.status, `${sub} : ${JSON.stringify(moi)}`).toBe(200);
-    expect(moi.email).toBe('');
+    expect(r.status, sub).toBe(403);
+    expect((await r.json()).code).toBe('email_non_verifie');
   }
+  expect(colonne("SELECT count(*) FROM users WHERE uid LIKE 'e2e-sans-adresse-%'")).toBe('0');
 });

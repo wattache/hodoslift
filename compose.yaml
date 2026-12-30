@@ -21,7 +21,9 @@ services:
     image: postgres:16
     container_name: ff-training
     environment:
-      POSTGRES_PASSWORD: postgres
+      # Celui de `scripts/e2e-reel.sh`, `mprocs-local.yaml` et `.env.local-pg`. Il ne
+      # sert qu'à la création du volume : un volume existant garde le sien.
+      POSTGRES_PASSWORD: local
       POSTGRES_DB: ff
     ports:
       - "55433:5432"

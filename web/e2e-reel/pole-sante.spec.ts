@@ -9,7 +9,8 @@ import { ATHLETE, BROKKR, KINE, arbre, colonne, jeton, jourLocal, nettoyer, patc
  *    2. « 1/3 » se compte au serveur, sur les lignes kiné vraiment notées ;
  *    3. l'athlète sans kiné attitré qui signale choisit dans une LISTE, et le
  *       choisi devient son kiné — par les deux gestes qui notent une douleur ;
- *    4. dans une structure sans kiné, la liste montre le coach, qui le devient ;
+ *    4. dans une structure sans kiné, la liste montre le coach, qui devient le
+ *       sien sans devenir celui du club ;
  *    5. les listes sont BORNÉES : à la structure regardée, au kiné attitré, et
  *       le sélecteur d'une fiche aux kinés de sa structure.
  *
@@ -198,8 +199,10 @@ test('dans une structure sans kiné, la liste montre le coach — qui devient ki
   await feuille(page).getByRole('button', { name: 'Signaler à Coach E2E' }).click();
   await expect(feuille(page)).toHaveCount(0);
   await expect.poll(() => fiche('kine_uid')).toBe('e2e-coach');
-  // Le rôle est posé dans CETTE structure, pas ailleurs.
-  expect(colonne(`SELECT string_agg(structure, ',') FROM kines_de_structure WHERE uid = 'e2e-coach'`)).toBe('scappulift');
+  // ⚠️ LE KINÉ DE CET ATHLÈTE, PAS CELUI DU CLUB : seul un admin déclare un kiné.
+  // Une structure ici le proposerait à tous, et lui ouvrirait leurs bilans.
+  expect(colonne(`SELECT count(*) FROM kines WHERE uid = 'e2e-coach'`)).toBe('1');
+  expect(colonne(`SELECT count(*) FROM kines_de_structure WHERE uid = 'e2e-coach'`)).toBe('0');
 });
 
 /** Change de structure par le geste réel : ouvrir la liste, cliquer la carte. */

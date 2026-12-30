@@ -1,4 +1,4 @@
-.PHONY: help install gen contrat dev dev-local web api-python api livrer bac-a-sable bac-a-sable-remplir anciennes-origines
+.PHONY: help install gen contrat dev dev-local web api-python api livrer bac-a-sable bac-a-sable-vide bac-a-sable-remplir anciennes-origines
 
 help: ## Affiche cette aide
 	@grep -E '^[a-zA-Z0-9_.-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
@@ -186,6 +186,24 @@ bac-a-sable: ## Démarre le bac à sable Postgres (:55433) et attend qu'il répo
 		docker exec ff-training pg_isready -U postgres -d ff >/dev/null 2>&1 && { echo "· prêt"; exit 0; }; \
 		sleep 1; done; \
 		echo "⛔ le bac à sable ne répond pas"; exit 1
+
+# Le bac à sable SANS la production : le schéma du dépôt et une bibliothèque
+# minimale, de quoi jouer le harnais réel. Les comptes et le programme de test,
+# c'est `scripts/e2e-reel.sh` qui les sème.
+#
+# ⚠️ ELLE NE TOUCHE QU'À UNE BASE VIDE : une copie de la production ou un bac à
+# sable déjà monté s'arrête ici, rien n'est rejoué dessus. Le registre reçoit
+# toutes les migrations parce que `postgres-schema.sql` décrit leur résultat.
+bac-a-sable-vide: bac-a-sable ## Monte le bac à sable depuis le schéma du dépôt (aucune donnée réelle)
+	@n=$$(docker exec ff-training psql -U postgres -d ff -tAc \
+		"SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'") || exit 1; \
+		[ "$$n" = 0 ] || { echo "⛔ la base ff porte déjà $$n tables : rien n'est touché"; exit 1; }
+	@{ cat api-python/docs/postgres-schema.sql; \
+		for f in api-python/docs/migrations/*.sql; do \
+			echo "INSERT INTO schema_migrations (fichier) VALUES ('$$(basename $$f)') ON CONFLICT DO NOTHING;"; done; \
+		cat seeds/bibliotheque.sql; } \
+		| docker exec -i ff-training psql -v ON_ERROR_STOP=1 -q -1 -U postgres -d ff >/dev/null
+	@echo "· schéma et bibliothèque posés"
 
 # ⚠️ CETTE CIBLE LIT LA PRODUCTION ET LA COPIE SUR TON POSTE. Ce sont de vraies
 # données : noms, mesures, antécédents, bilans kiné. Décision assumée (28/08) —

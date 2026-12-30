@@ -75,6 +75,12 @@ VALUES ('e2e0e2e0-0000-4000-8000-000000000002', 'e2e-identite', 'e2e-coach',
         'Identité', 'E2E', 'identite-e2e@french-forge.test', 'e2e-identite-ancien')
 ON CONFLICT (id) DO NOTHING;
 
+-- Le compte de l'émulateur, celui que la fiche attend : l'écran Admin le cherche
+-- avant qu'aucune spec ne l'ait connecté.
+INSERT INTO users (uid, email, display_name)
+VALUES ('e2e-identite', 'identite-e2e@french-forge.test', 'Identité E2E')
+ON CONFLICT (uid) DO NOTHING;
+
 -- INCONDITIONNEL : le parcours e2e DÉTACHE puis RE-rattache cette fiche. Sans ce
 -- retour à l'état initial, la deuxième exécution du harnais partirait d'une fiche
 -- déjà rattachée au bon compte — et la spec de l'impasse n'aurait plus d'impasse
@@ -114,3 +120,9 @@ WHERE id = 'e2e0e2e0-0000-4000-8000-000000000003'
 INSERT INTO programs (id, coach_uid, athlete_id)
 VALUES ('e2e-program-double', 'e2e-coach-athlete', 'e2e0e2e0-0000-4000-8000-000000000003')
 ON CONFLICT (id) DO NOTHING;
+
+
+-- L'app enregistre la langue à la PREMIÈRE connexion d'un compte. Les specs qui
+-- comparent la base avant et après y verraient une écriture qui n'est pas la leur.
+UPDATE users SET preferences = preferences || '{"langue": "fr", "progression": null}'
+WHERE uid LIKE 'e2e-%' AND NOT preferences ? 'langue';
