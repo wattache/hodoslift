@@ -127,10 +127,13 @@ let programmeCharpente = 'prog-1';
  *  est une conséquence, la demande incohérente est la cause. */
 const contenusDemandes: { programId: string | null; blockId: string | null }[] = [];
 
+/** La charpente que le cache tient encore pendant que la nouvelle se lit ; `null`, rien ne se relit. */
+let charpenteEnCache: ReturnType<typeof charpente> | null = null;
+
 vi.mock('@/api/hooks/use-structure', () => ({
   useProgramStructure: (programId: string | null | undefined) => (
     programId === programmeCharpente
-      ? { data: charpente(), isLoading: false }
+      ? { data: charpenteEnCache ?? charpente(), isLoading: false, isFetching: charpenteEnCache !== null }
       : { data: undefined, isLoading: true }),
 }));
 vi.mock('@/api/hooks/use-block-content', () => ({
@@ -142,11 +145,11 @@ vi.mock('@/api/hooks/use-block-content', () => ({
     contenus().get(blockId ?? ''),
   useBlockContent: (programId: string | null, blockId: string | null) => {
     if (blockId) contenusDemandes.push({ programId, blockId });
-    return { data: contenus().get(blockId ?? ''), isLoading: false };
+    return { data: contenus().get(blockId ?? ''), isLoading: false, isFetching: false };
   },
 }));
 
-const { useTrainingEditor } = await import('@/lib/training-editor');
+const { createEmptyObjective, useTrainingEditor } = await import('@/lib/training-editor');
 // Le bandeau se lit en français : jsdom, lui, annonce un navigateur anglais.
 await (await import('@/i18n')).default.changeLanguage('fr');
 const { createEmptyExercise, createEmptyBlockBase } = await import('@/lib/exercise');
@@ -210,6 +213,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   macrosServeur = arbre();
   programmeCharpente = 'prog-1';
+  charpenteEnCache = null;
   contenusDemandes.length = 0;
   // ⚠️ UN `localStorage` FOURNI À LA MAIN, et ce n'est pas une coquetterie :
   // Node expose un global expérimental du même nom qui MASQUE celui de jsdom et
@@ -281,6 +285,39 @@ describe('le garde-fou du resync', () => {
     // pendant le debounce repeindrait l'écran avec l'état d'AVANT — la valeur
     // tapée disparaîtrait sous les yeux du coach, sans erreur nulle part.
     expect(result.current.hasPendingWrites()).toBe(true);
+  });
+
+  it('⚠️ le contenu relu AVANT la charpente ne ramène pas l’objectif d’avant', async () => {
+    const { result, rerender } = monter();
+    const objectifs = () => result.current.macros[0].blocks[0].objectives;
+    const avant = charpente();
+    act(() => { result.current.addObjective({ ...createEmptyObjective(), exercise: 'SQUAT' }); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(DEBOUNCE * 2); });
+    expect(result.current.hasPendingWrites()).toBe(false);
+
+    // Le serveur a l'objectif. Le contenu est relu, la charpente pas encore.
+    macrosServeur = arbre();
+    macrosServeur[0].blocks[0].objectives = [{ ...createEmptyObjective(), id: 'obj-1', exercise: 'SQUAT' }];
+    charpenteEnCache = avant;
+    rerender({ programId: 'prog-1' });
+    expect(objectifs()).toMatchObject([{ exercise: 'SQUAT' }]);
+
+    charpenteEnCache = null;
+    rerender({ programId: 'prog-1' });
+    expect(objectifs()).toMatchObject([{ id: 'obj-1', exercise: 'SQUAT' }]);
+  });
+
+  it('⚠️ une relecture qui n’apporte rien ne repeint pas l’état d’avant', async () => {
+    const { result, rerender } = monter();
+    act(() => { result.current.updateExercise(0, 0, 'weight', '80'); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(DEBOUNCE * 2); });
+    expect(result.current.hasPendingWrites()).toBe(false);
+
+    charpenteEnCache = charpente();
+    rerender({ programId: 'prog-1' });
+    charpenteEnCache = null;
+    rerender({ programId: 'prog-1' });
+    expect(result.current.macros[0].blocks[0].weeks[0].sessions?.[0].exercises[0].weight).toBe('80');
   });
 
   it('⚠️ une CRÉATION en vol le protège aussi (FRE-120)', async () => {

@@ -14,7 +14,6 @@ import { chaineSansLacher, debutDansLEmom, leReposSeSaisit, lesSeriesSeSaisissen
 import { partDuVisiteur } from '@/lib/natures';
 import { naviguerAuClavier } from '@/lib/navigation-clavier';
 import { ciblesDeRecopie, type ChampRecopiable } from '@/lib/recopie';
-import { useEnLigne } from '@/lib/reseau';
 import { RPE_OPTIONS, rpeToNumber } from '@/lib/rpe';
 import { appliquerLePas, ecrituresDePrescription, type ChampDePrescription } from '@/lib/saisie-coach';
 import { seanceAOuvrir } from '@/lib/realise';
@@ -22,8 +21,9 @@ import { useLocalStorageState } from '@/lib/storage';
 import { afficherVariantes } from '@/lib/variantes';
 import { chargeSaisie } from '@/lib/weight';
 import { Champ, EnCours, Fenetre, FenetreTexte, Menu, Zone } from './briques';
+import { depotSurLaSeance, finDe, GestesDeLaLigne, prise, useDepotSurLaLigne, useGestesDeLaLigne, type SurUneLigne } from './gestes-ligne';
 import { BarreDesJours, estLeJour, groupesDe, JourDe, nomSeance, souleve } from './colonnes';
-import { NATURES, useRegard } from './contexte';
+import { NATURES, useRegard, type Domaine } from './contexte';
 import { AUJ, court } from './dates';
 import type { Editeur } from './entete';
 import { Ic } from './icones';
@@ -32,7 +32,6 @@ import {
   demi, ditRPE, ecart, ecartMoyen, estFaite, etat, fr, kg, mmss, moyenne, nomEx, point, precisions, reps, repos, rpeDeLaLigne, series, tours, trouve, volume, type GroupeLu,
 } from './seance';
 
-type Domaine = keyof typeof NATURES;
 const UNITES = { kg: 'kg', reps: 'répétitions', rpe: 'de RPE', sets: 'série' } as const;
 /** Un exercice, désigné depuis un autre écran. */
 export interface Repere { si: number; id: string }
@@ -42,12 +41,6 @@ interface Commun {
   domaine: Domaine; techniques: ReadonlyMap<string, ObjectifTechnique[]>;
 }
 const cle = (x: ExerciseEditing, si: number, ei: number) => x.id ?? `${si}-${ei}`;
-
-/** Où se pose une ligne qui arrive dans une séance : après la dernière de son auteur, celles du kiné restant en tête. */
-const finDe = (s: SessionEditing, domaine: Domaine) => {
-  const part = partDuVisiteur(s.exercises, new Set(NATURES[domaine]));
-  return part.rangVrai(part.miennes.length);
-};
 
 /** Le bloc du coach tel que le kiné le lit : ses semaines à lui, à leur numéro.
  *  Pour la lecture seulement : l'éditeur écrit dans la semaine choisie, pas dans cet objet. */
@@ -208,8 +201,6 @@ function useRecopie(s: SessionEditing, si: number, editor: Editeur): Recopie {
   };
 }
 
-const GLISSE = 'text/hl-ligne';
-
 function Seance({ s, si, contexte, ouvertes, basculer, ...p }: Commun & {
   s: SessionEditing; si: number; contexte: string; ouvertes: ReadonlySet<string>; basculer: (id: string) => void;
 }) {
@@ -240,14 +231,7 @@ function Seance({ s, si, contexte, ouvertes, basculer, ...p }: Commun & {
   const ajouter = () => editor.addExercise(si, kine ? 'rehab' : 'training');
   return (
     <section className={`day ${estLeJour(s, editor.selection.week) ? 'au' : ''}`}
-             onDragOver={ev => { if (ev.dataTransfer.types.includes(GLISSE)) ev.preventDefault(); }}
-             onDrop={ev => {
-               // Lâchée hors des lignes, celle d'une autre séance se range en fin de séance.
-               const [dsi, dei] = ev.dataTransfer.getData(GLISSE).split(',').map(Number);
-               if (Number.isNaN(dei) || dei === undefined || dsi === si) return;
-               ev.preventDefault();
-               editor.moveExerciseToSession(dsi, dei, si, finDe(s, domaine));
-             }}>
+             {...depotSurLaSeance(editor, s, si, domaine)}>
       <div className="dh"><h3>{nomSeance(s, si)}</h3><JourDe s={s} w={editor.selection.week} /><span>{lignes.filter(estFaite).length} sur {lignes.length}</span>
         <div className="s">
           {sans > 0 && <span className="hot">{sans} sans RPE</span>}
@@ -344,7 +328,7 @@ function Ligne({ editor, lib, sel, setSel, athlete, domaine, techniques, recopie
   s: SessionEditing; si: number; ei: number; x: ExerciseEditing; g: GroupeLu; etiquette: string | number; rangs: number[]; ouverte: boolean; basculer: () => void;
 }) {
   const [fen, setFen] = useState(false);
-  const [survol, setSurvol] = useState(false);
+  const { survol, ...depot } = useDepotSurLaLigne(editor, si, ei);
   const { block, weekIndex } = editor.selection;
   const av = trouve(block?.weeks[weekIndex - 1], s, si, x);
   const ap = trouve(block?.weeks[weekIndex + 1], s, si, x);
@@ -364,17 +348,10 @@ function Ligne({ editor, lib, sel, setSel, athlete, domaine, techniques, recopie
   const viser = () => setSel(id);
   return (
     <>
-      <div data-rangee data-seance={si} data-ligne={ei} className={`w ln ${sel === id ? 'sel' : ''} ${survol ? 'over' : ''}`} onFocus={viser} onClick={viser}
-           onDragOver={ev => { if (ev.dataTransfer.types.includes(GLISSE)) { ev.preventDefault(); setSurvol(true); } }} onDragLeave={() => setSurvol(false)}
-           onDrop={ev => {
-             setSurvol(false);
-             const [dsi, dei] = ev.dataTransfer.getData(GLISSE).split(',').map(Number);
-             if (Number.isNaN(dei) || dei === undefined) return;
-             ev.preventDefault();
-             ev.stopPropagation();
-             if (dsi === si) { if (dei !== ei) editor.moveExercise(si, dei, ei); } else editor.moveExerciseToSession(dsi, dei, si, ei);
-           }}>
-        <div className="num" draggable title="Glisser pour déplacer" onDragStart={ev => { ev.dataTransfer.setData(GLISSE, `${si},${ei}`); ev.dataTransfer.effectAllowed = 'move'; }}>
+      <div data-rangee data-seance={si} data-ligne={ei} className={`w ln ${sel === id ? 'sel' : ''} ${survol}`} onFocus={viser} onClick={viser}
+           {...depot}>
+        <div className="num" title="Glisser pour déplacer" {...prise(si, ei)}>
+          <i className="prise"><Ic n="prise" /></i>
           <span className={g.nature === 'emom' && g.id ? 'min' : ''}>{etiquette}</span>
           <div><button type="button" disabled={place <= 0} aria-label="Monter" onClick={() => editor.moveExercise(si, ei, rangs[place - 1])}><Ic n="haut" /></button>
             <button type="button" disabled={place >= rangs.length - 1} aria-label="Descendre" onClick={() => editor.moveExercise(si, ei, rangs[place + 1])}><Ic n="chev" /></button></div>
@@ -384,7 +361,8 @@ function Ligne({ editor, lib, sel, setSel, athlete, domaine, techniques, recopie
             {points.length > 0 && <PointsDuMouvement l={points} nom={nom} />}
             {note && <button type="button" className="not" title={note} onClick={basculer}>{note}</button>}
             {video && <a className="k pt" href={video} target="_blank" rel="noreferrer">Vidéo</a>}
-            <button type="button" className="add" onClick={() => setFen(true)}>+ précision</button></div></div>
+            <button type="button" className="add" onClick={() => setFen(true)}>+ précision</button></div>
+          <GestesDeLaLigne x={x} s={s} si={si} ei={ei} g={g} rangs={rangs} editor={editor} setSel={setSel} nom={nom} /></div>
         <span className="ter coupe" title={av ? kg(av.weightDone || av.weight) : undefined}>{av ? kg(av.weightDone || av.weight) || '–' : ''}</span><span className="ter pt">{av ? `${tours(av)} × ${reps(av)}` : ''}</span><span className="ter">{rav !== null ? demi(rav) : ''}</span>
         {g.id ? <span className={`mut ${cible('sets', ei)}`} title="Réglé pour tout le groupe">{g.sets || '–'}</span>
           : <div className={`c ${cible('sets', ei)}`}><Champ colonne="sets" label={`Séries, ${nom}`} inputMode="numeric" placeholder=" " valeur={x.sets ?? ''} onValider={v => ecrire('sets', v)} />{poignee('sets', ei)}</div>}
@@ -457,20 +435,9 @@ function Progression({ editor, s, ei }: { editor: Editeur; s: SessionEditing; ei
 const ReposPris = ({ x }: { x: ExerciseEditing }) => ((x.restActual ?? '').trim()
   ? <p className="mut">Repos pris : {mmss(x.restActual) || x.restActual}{mmss(x.rest) && `, prévu ${mmss(x.rest)}`}</p> : null);
 
-function Detail({ x, s, si, ei, g, rangs, editor, athlete, domaine, setSel }: Pick<Commun, 'domaine' | 'setSel'> & {
-  x: ExerciseEditing; s: SessionEditing; si: number; ei: number; g: GroupeLu; rangs: number[]; editor: Editeur; athlete: string;
-}) {
-  const confirmer = useConfirm();
-  const enLigne = useEnLigne();
-  const suivant = rangs[rangs.indexOf(ei) + 1];
-  const y = suivant === undefined ? undefined : s.exercises[suivant];
-  const lier = () => {
-    if (!y) return;
-    const gid = x.groupId?.trim() || `biset-${s.id}-${ei}-${suivant}`;
-    if (!g.id) { editor.updateExercise(si, ei, 'groupId', gid); editor.updateExercise(si, suivant, 'groupId', gid); editor.updateExercise(si, ei, 'groupKind', 'biset'); return; }
-    editor.updateExercise(si, suivant, 'groupId', gid);
-    editor.updateExercise(si, suivant, 'groupKind', natureDe(x));
-  };
+function Detail({ athlete, domaine, ...p }: SurUneLigne & Pick<Commun, 'domaine'> & { athlete: string }) {
+  const { x, s, si, ei, editor } = p;
+  const { enLigne, liable, ditLier, lier, dupliquer, supprimer } = useGestesDeLaLigne(p);
   const seances = editor.selection.week?.sessions ?? [];
   return (
     <div className="more">
@@ -480,14 +447,12 @@ function Detail({ x, s, si, ei, g, rangs, editor, athlete, domaine, setSel }: Pi
           <h4 style={{ marginTop: 12 }}>Lien vidéo</h4><Champ className="in" label="Lien vidéo" placeholder="https://" valeur={x.link ?? ''} onValider={v => editor.updateExercise(si, ei, 'link', v)} /></div></div>
       <Progression editor={editor} s={s} ei={ei} />
       <div className="ma">
-        <button type="button" className="b p" disabled={!y || !!y.groupId?.trim()} onClick={lier}><Ic n="link" />{g.id ? 'Ajouter la suivante au groupe' : 'Lier à la suivante'}</button>
+        <button type="button" className="b p" disabled={!liable} onClick={lier}><Ic n="link" />{ditLier}</button>
         <Menu entrees={[{ h: 'Déplacer vers' }, ...seances.flatMap((d, i) => (i === si ? [] : [{ t: nomSeance(d, i), f: () => editor.moveExerciseToSession(si, ei, i, finDe(d, domaine)) }]))]}>
           <button type="button" className="b p" disabled={seances.length < 2}>Déplacer vers…</button></Menu>
         <button type="button" className="b p" disabled={!enLigne} title={enLigne ? undefined : 'Disponible au retour du réseau'}
-                onClick={async () => { const copie = await editor.duplicateExercise(si, ei); if (copie) setSel(copie); }}><Ic n="cop" />Dupliquer</button>
-        <button type="button" className="b p x" onClick={async () => {
-          if (!estFaite(x) || await confirmer({ title: `Supprimer ${nomEx(x.name)} ?`, description: 'Son résultat part avec.', confirmLabel: 'Supprimer', tone: 'destructive' })) editor.removeExercise(si, ei);
-        }}><Ic n="bin" />Supprimer</button>
+                onClick={dupliquer}><Ic n="cop" />Dupliquer</button>
+        <button type="button" className="b p x" onClick={supprimer}><Ic n="bin" />Supprimer</button>
       </div>
     </div>
   );

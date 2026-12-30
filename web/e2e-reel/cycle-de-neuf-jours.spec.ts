@@ -64,7 +64,8 @@ test('passer à neuf jours écrit J8 et J9, et pousse la fin de S1 d’autant', 
     // la semaine sept — et J8 comme J9 tomberaient hors de leur propre semaine.
     fin: '2026-09-15',
   });
-  expect(colonne(`SELECT day_split->8->'tiers'->>'SQUAT' ${DU_BLOC}`)).toBe('1');
+  // Le tier s'enregistre après les jours : les voir en base ne dit pas qu'il y est déjà.
+  await expect.poll(() => colonne(`SELECT day_split->8->'tiers'->>'SQUAT' ${DU_BLOC}`), { timeout: 10_000 }).toBe('1');
 });
 
 test('la génération nomme les séances par jour de cycle', async ({ page }) => {

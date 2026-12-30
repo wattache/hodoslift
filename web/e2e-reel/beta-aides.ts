@@ -1,6 +1,6 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 
-import { expect, test as base, type Page, type Response } from '@playwright/test';
+import { expect, test as base, type Locator, type Page, type Response } from '@playwright/test';
 
 import { ATHLETE, BASE, BROKKR, COACH, COACH_ATHLETE, colonne, FRONT, KINE, nettoyer, PROGRAMME, S1_DATEE, seConnecter } from './aides';
 
@@ -221,6 +221,26 @@ export async function tirerVersLeBas(page: Page): Promise<void> {
   for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + i * 40 }] });
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await expect(page.locator('.fe')).toHaveCount(0);
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+}
+
+/** Une liste plus haute que sa place avance sous la molette, puis revient sous le doigt. */
+export async function defileAuDoigtEtALaMolette(page: Page, liste: Locator): Promise<void> {
+  const haut = () => liste.evaluate(e => e.scrollTop);
+  await liste.evaluate(e => Promise.all(e.getAnimations({ subtree: true }).map(a => a.finished)));
+  expect(await liste.evaluate(e => e.scrollHeight - e.clientHeight), 'la liste doit dépasser, sinon rien n’est éprouvé').toBeGreaterThan(60);
+  const b = (await liste.boundingBox())!;
+  const [x, y] = [b.x + b.width / 2, b.y + b.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.wheel(0, 5000);
+  await expect.poll(haut, 'à la molette').toBeGreaterThan(60);
+  const bas = await haut();
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: y - 40 }] });
+  for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - 40 + i * 10 }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect.poll(haut, 'au doigt').toBeLessThan(bas - 20);
   await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
 }
 

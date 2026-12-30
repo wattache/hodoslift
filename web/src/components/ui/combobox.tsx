@@ -3,6 +3,7 @@ import * as PopoverPrimitive from '@radix-ui/react-popover';
 import { Check, ChevronsUpDown, TriangleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
+import { DEFILE_HORS_FENETRE } from '@/lib/defile-hors-fenetre';
 import { cn } from '@/lib/utils';
 
 /** Repli pour la recherche : casse et accents ignorés.
@@ -93,7 +94,7 @@ function Panneau({
         className="h-8 w-full border-b border-border bg-transparent px-2.5 text-sm outline-none placeholder:text-muted-foreground/60"
       />
 
-      <div ref={listRef} className="max-h-56 overflow-y-auto p-1">
+      <div ref={listRef} className="max-h-56 overflow-y-auto overscroll-contain p-1">
         {rows.length === 0 && (
           // `whitespace-pre-line` : le message tient en deux phrases, le
           // constat puis la marche à suivre — c'est le seul indice restant.
@@ -311,6 +312,7 @@ function Contenu({ children }: { children: React.ReactNode }) {
       <PopoverPrimitive.Content
         align="start"
         sideOffset={4}
+        {...DEFILE_HORS_FENETRE}
         onOpenAutoFocus={e => {
           // Radix focalise le conteneur ; on veut le champ de recherche pour
           // pouvoir filtrer sans un clic de plus.

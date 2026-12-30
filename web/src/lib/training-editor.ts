@@ -316,7 +316,7 @@ export function useTrainingEditor(
    *  charpente il n'y a pas de bloc, donc pas de requête ; la charpente arrive,
    *  la sélection se pose sur un bloc, son contenu se demande ; il arrive, la
    *  fusion le pose SANS déplacer la sélection (mêmes ids). */
-  const { data: structure, isLoading: chargeCharpente } = useProgramStructure(programId);
+  const { data: structure, isLoading: chargeCharpente, isFetching: relitCharpente } = useProgramStructure(programId);
   /** ⚠️ CE QUI N'EST PAS ENCORE PARTI DOIT QUAND MÊME S'AFFICHER (FRE-120). Le
    *  cache de lecture porte la semaine telle que le SERVEUR l'a donnée ; la file
    *  porte ce que l'athlète a tapé sans réseau. Au rechargement, seul le premier
@@ -350,7 +350,7 @@ export function useTrainingEditor(
       : null),
     [blocSelectionne, structure]);
   const contenuDuBloc = useBlockContent(programId, blocId);
-  const { data: contenu, isLoading: chargeContenu } = contenuDuBloc;
+  const { data: contenu, isLoading: chargeContenu, isFetching: relitContenu } = contenuDuBloc;
   /** Hors ligne, sur un bloc jamais ouvert : il n'y a rien à montrer, et il faut
    *  le DIRE (FRE-118).
    *
@@ -406,6 +406,9 @@ export function useTrainingEditor(
    *  serveur a remis la séance et l'écran reste sans elle. */
   const [relecture, adopterLaRelecture] = useReducer((n: number) => n + 1, 0);
 
+  /** Ce que le dernier resync a regardé : la fin d'une relecture qui n'apporte rien n'en refait pas un. */
+  const dejaLu = useRef<readonly unknown[]>([]);
+
   // Resync serveur → local, sauf édition locale non persistée.
   useEffect(() => {
     if (!structure) return;
@@ -416,12 +419,19 @@ export function useTrainingEditor(
     // exception, changer de bloc pendant qu'un patch vole afficherait une
     // semaine vide jusqu'au prochain retour de focus.
     const memeBloc = blocFusionne.current === blocId;
+    // ⚠️ LES DEUX MOITIÉS SE POSENT ENSEMBLE. Elles se relisent en parallèle : poser
+    // la première arrivée à côté du cache de l'autre ramène l'écran à l'état d'avant
+    // le dernier geste, et le clic suivant s'écrit sur cet état-là.
+    if (memeBloc && blocId && (relitCharpente || relitContenu)) return;
+    const lu = [structure, contenu, blocId, fileHorsLigne, relecture];
+    if (memeBloc && lu.every((v, i) => v === dejaLu.current[i])) return;
+    dejaLu.current = lu;
     if (hasPendingWrites() && memeBloc) return;
     const suivant = appliquerLaFile(fusionner(structure, blocId, contenu), fileHorsLigne);
     blocFusionne.current = contenu ? blocId : null;
     setMacros(suivant);
     macrosRef.current = deepClone(suivant);
-  }, [hasPendingWrites, structure, contenu, blocId, fileHorsLigne, relecture]);
+  }, [hasPendingWrites, structure, contenu, blocId, fileHorsLigne, relecture, relitCharpente, relitContenu]);
 
   const commit = useCallback((next: MacrocycleEditing[]) => {
     macrosRef.current = next;

@@ -3,6 +3,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import * as Popover from '@radix-ui/react-popover';
 
 import type { ExerciseEditing } from '@/api/types';
+import { DEFILE_HORS_FENETRE } from '@/lib/defile-hors-fenetre';
 import { Ic } from './icones';
 import { series } from './seance';
 
@@ -76,7 +77,7 @@ export function Menu({ entrees, children, align = 'start', recherche }: {
     <Popover.Root open={ouvert} onOpenChange={o => { setOuvert(o); setQ(''); }}>
       <Popover.Trigger asChild>{children}</Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content className="pop" align={align} sideOffset={6} collisionPadding={10}>
+        <Popover.Content className="pop" align={align} sideOffset={6} collisionPadding={10} {...DEFILE_HORS_FENETRE}>
           {recherche && <input className="q" autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder={recherche} aria-label={recherche}
             onKeyDown={e => {
               if (e.key !== 'Enter') return;

@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
 import { arbre, COACH, poserDuRealise, poserUneBase, poserUnMacro, S1_DATEE } from './aides';
-import { choisirAuMenu, confirmer, geste, ouvrir, sansEcrire, test, tirerVersLeBas } from './beta-aides';
+import { choisirAuMenu, confirmer, defileAuDoigtEtALaMolette, geste, ouvrir, sansEcrire, test, tirerVersLeBas } from './beta-aides';
 
 /** LA TRAME, dans la bêta : chaque réglage part seul, vers la trame. Une semaine déjà
  *  écrite ne bouge que par « Générer » ou « Reporter », après un oui. */
@@ -71,6 +71,42 @@ test('la répartition dit le départ et l’arrivée ; à l’étroit, l’arriv
   });
 });
 
+test('trame vide : les jours ont la même largeur, et chaque case montre où poser un principal', async ({ page }) => {
+  await poser({ ...TRAME, principles: [], accessories: [], selectedPrincipaux: ['SQUAT', 'DIPS'], daySplit: ['J1', 'J2', 'J3', 'J4', 'J5', 'J6', 'J7'].map(day => ({ day, tiers: {} })) });
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await ouvrirLaTrame(page);
+  const cases = type(page).locator('.ba-q.q0');
+  await expect(cases).toHaveCount(14);
+  // Le « + » se lit sans survol : la souris est ailleurs.
+  await page.mouse.move(0, 0);
+  for (const plus of await cases.locator('span').all()) expect(await plus.evaluate(e => Number(getComputedStyle(e).opacity))).toBe(1);
+  const largeurs = (jours = '.ba-jh') => type(page).locator(jours).evaluateAll(l => l.map(e => Math.round(e.getBoundingClientRect().width)));
+  const memeLargeur = async (jours?: string) => { const L = await largeurs(jours); expect(Math.max(...L) - Math.min(...L), L.join(', ')).toBeLessThanOrEqual(1); };
+  await memeLargeur();
+  // Chaque « + » tombe au milieu de sa case, sous le nom de son jour.
+  const milieux = (sel: string) => type(page).locator(sel).evaluateAll(l => l.map(e => {
+    const texte = document.createRange(); texte.selectNodeContents(e);
+    const r = (e.matches('span') ? e : texte).getBoundingClientRect(), bande = e.closest('.ba-b')!.getBoundingClientRect();
+    return { x: r.x + r.width / 2, dy: r.y + r.height / 2 - bande.y - bande.height / 2 };
+  }));
+  const noms = await milieux('.ba-jh');
+  for (const [i, m] of (await milieux('.ba-q.q0 span')).entries()) {
+    expect(Math.abs(m.x - noms[i % 7].x), `case ${i}, de côté`).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(m.dy), `case ${i}, de haut`).toBeLessThanOrEqual(1.5);
+  }
+  await sansEcrire(async () => {
+    await page.getByRole('button', { name: 'Squat, Mardi : rien' }).click();
+    await role(page, /Primaire.*nouvelle ligne/);
+    await ecrireDans(page.getByRole('dialog'), 'Séries', '3');
+    await ecrireDans(page.getByRole('dialog'), 'Répétitions', '5');
+  });
+  await page.getByRole('dialog').getByRole('button', { name: 'Ajouter à la trame' }).click();
+  await expect(type(page).getByTitle(/^Modifier Squat/)).toBeVisible();
+  // Le jour rempli peut prendre un peu plus ; les six autres se partagent le reste, à égalité.
+  await memeLargeur('.ba-jh.off');
+  expect(await type(page).locator('.ba-gd').evaluate(e => e.scrollWidth - e.clientWidth)).toBe(0);
+});
+
 test('ouvrir la trame, la lire et la quitter n’écrit rien', async ({ page }) => {
   await poser();
   await sansEcrire(async () => {
@@ -128,6 +164,23 @@ test('renforcement : ajouter, régler, supprimer', async ({ page }) => {
   }, { '+ renfo B1/trame/J2/BENCH PRESS': { day: 'J2', kind: null } });
   await geste(async () => { await choisirAuMenu(page, page.getByRole('button', { name: 'Actions sur Pull up' }), 'Supprimer'); await confirmer(page, 'Supprimer'); },
     { [`- ${A('PULL UP')}`]: {}, 'renfo B1/trame/J2/BENCH PRESS': { position: [2, 1] } });
+});
+
+test('une longue liste ouverte depuis une fenêtre défile à la molette et au doigt', async ({ page }) => {
+  await poser();
+  await ouvrirLaTrame(page);
+  await sansEcrire(async () => {
+    await page.getByRole('button', { name: 'Dips', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Variantes' }).click();
+    await defileAuDoigtEtALaMolette(page, page.getByPlaceholder(/Rechercher|Search/).locator('xpath=following-sibling::div'));
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Principale', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Choisir le mouvement' }).click();
+    await defileAuDoigtEtALaMolette(page, page.locator('.pop'));
+  });
 });
 
 test('une principale neuve n’entre dans la trame qu’à « Ajouter », avec ses jours, sa progression et sa règle', async ({ page }) => {

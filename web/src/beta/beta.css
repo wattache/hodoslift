@@ -288,7 +288,7 @@
 .hl .vide .b { margin-top:16px }
 .hl .vide .rd { width:56px; height:56px; margin:0 auto 16px }
 .hl .cols { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(292px,1fr); gap:14px; overflow-x:auto; padding-bottom:6px; align-items:stretch }
-.hl .co4 { position:relative; border-radius:22px; background:var(--card); overflow:clip; display:flex; flex-direction:column; min-height:calc(100dvh - 214px) }
+.hl .co4 { position:relative; border-radius:22px; background:var(--card); overflow:clip; display:flex; flex-direction:column }
 .hl .co4.au::after, .hl .day.au::after { background:color-mix(in oklab,var(--gold) 80%,transparent) }
 .hl .co4 header { background:var(--bande); padding:13px 18px 12px; display:grid; grid-template-columns:1fr auto; gap:3px 10px; align-items:baseline }
 .hl .co4 header h3 { font-size:23px; letter-spacing:-.03em }
@@ -296,6 +296,18 @@
 .hl .co4 .aj { color:var(--goldt)!important; font-weight:500 }
 .hl .ci { display:grid; grid-template-columns:1fr auto; gap:3px 10px; width:100%; text-align:left; padding:11px 18px; border-bottom:1px solid var(--line); align-items:center }
 .hl .ci:hover { background:var(--line) }
+.hl .cil { position:relative; cursor:grab }
+.hl .cil:active { cursor:grabbing }
+.hl .cil .ci { cursor:pointer }
+.hl .cil>.prise { position:absolute; left:2px; top:0; bottom:0; width:15px; display:grid; place-items:center; color:var(--ter) }
+.hl .cil:hover>.prise { color:var(--fg) }
+.hl .cil>.prise svg { width:13px; height:13px }
+/* Les gestes prennent la place de « Fait » au survol : le RPE reste lisible au-dessus. */
+.hl .cil>.gst { top:30px; right:11px; translate:none; opacity:0; pointer-events:none }
+.hl .cil>.gst button { width:32px; height:32px }
+.hl .cil:is(:hover,:focus-within)>.gst { opacity:1; pointer-events:auto }
+.hl .cil:is(:hover,:focus-within) .af { visibility:hidden }
+@media not (pointer:fine) { .hl .cil>:is(.prise,.gst) { display:none } .hl .cil:is(:hover,:focus-within) .af { visibility:visible } }
 .hl .ci .rp { font-size:14px; color:var(--ter); white-space:nowrap; justify-self:end }
 .hl .ci .rp b { color:var(--fg); margin-left:4px }
 .hl .ci .rp b.hot { color:var(--hot) }
@@ -318,7 +330,7 @@
 .hl .lt { color:var(--gc); font-weight:600; font-size:14px; margin-right:9px }
 .hl .ed { display:grid; grid-template-columns:minmax(0,1fr) 304px; gap:16px; align-items:start }
 .hl .wk { container:wk/inline-size; min-width:0 }
-.hl .w { display:grid; grid-template-columns:26px minmax(136px,1fr) 56px 64px 32px 42px 54px 74px 58px 48px 60px 44px 98px 52px 48px 28px; gap:0 4px; align-items:center; padding:0 10px 0 12px; position:relative }
+.hl .w { display:grid; grid-template-columns:36px minmax(136px,1fr) 56px 64px 32px 42px 54px 74px 58px 48px 60px 44px 98px 52px 48px 28px; gap:0 4px; align-items:center; padding:0 10px 0 4px; position:relative }
 .hl .w>* { grid-row:1; text-align:right; white-space:nowrap; min-width:0; z-index:1 }
 .hl .w>.l { text-align:left }
 .hl .w>.coupe { overflow:hidden; text-overflow:ellipsis }
@@ -343,11 +355,19 @@
 .hl .ln { min-height:46px; border-top:1px solid var(--line) }
 .hl .dh+.ln, .hl .gh+.ln { border-top:0 }
 .hl .ln:hover .pf { filter:brightness(1.1) }
-.hl .ln.over { box-shadow:0 -2px 0 var(--gold) }
+.hl :is(.ln,.cil).over { box-shadow:0 -2px 0 var(--gold); position:relative; z-index:1 }
+.hl :is(.ln,.cil).over.bas { box-shadow:0 2px 0 var(--gold) }
 .hl .ln.drag { opacity:.4 }
 .hl .ln.sel { background:var(--sel); box-shadow:inset 3px 0 0 var(--gold) }
 .hl .ln.sel .pf { background:color-mix(in oklab,var(--sel) 86%,var(--fg)) }
 .hl .nm { display:flex; flex-direction:column; align-items:flex-start; padding:5px 0; white-space:normal!important }
+.hl .ln .nm { position:relative; min-height:40px; justify-content:center; padding-right:84px }
+.hl .gst { position:absolute; right:0; top:50%; translate:0 -50%; display:flex; border-radius:10px }
+.hl .gst button { width:27px; height:36px; display:grid; place-items:center; border-radius:9px; color:var(--ter) }
+.hl .gst button:hover, .hl .gst button:focus-visible { background:var(--cell2); color:var(--fg) }
+.hl .gst button.x:hover, .hl .gst button.x:focus-visible { color:var(--red) }
+.hl .gst button:disabled { opacity:.4 }
+.hl .gst svg { width:15px; height:15px }
 .hl .nm>button:first-child { font-weight:600; line-height:1.25; text-align:left; border-radius:8px; padding:2px 6px; margin-left:-6px }
 .hl .nm>button:hover { background:var(--line2) }
 .hl .chips { display:flex; flex-wrap:wrap; gap:2px 8px; align-items:center }
@@ -359,9 +379,15 @@
 .hl .ln:hover .add, .hl .ln:focus-within .add, .hl .ln.sel .add { opacity:1!important }
 .hl .nm .chips:has(.add:only-child) { height:0; overflow:visible }
 .hl .ln:hover .chips:has(.add:only-child), .hl .ln.sel .chips:has(.add:only-child), .hl .ln:focus-within .chips:has(.add:only-child) { height:auto }
-.hl .num { position:relative; height:40px; display:grid; place-items:center; color:var(--ter); cursor:grab; font-size:14px }
+.hl .num { position:relative; height:40px; display:grid; grid-template-columns:13px minmax(0,1fr); place-items:center; color:var(--ter); cursor:grab; font-size:14px }
 .hl .grp .num span { color:var(--gc); font-weight:600 }
-.hl .num div { position:absolute; inset:0; display:none; flex-direction:column }
+.hl .num:active { cursor:grabbing }
+.hl .num .prise { display:grid; place-items:center; color:var(--ter) }
+.hl .num .prise svg { width:15px; height:15px }
+.hl .num:hover .prise { color:var(--fg) }
+/* Le glisser-déposer est un geste de souris : au doigt, « Monter » et « Descendre » restent. */
+@media not (pointer:fine) { .hl .num { grid-template-columns:minmax(0,1fr) } .hl .num .prise { display:none } }
+.hl .num div { position:absolute; inset:0 0 0 13px; display:none; flex-direction:column }
 .hl .num div button { flex:1; display:grid; place-items:center; border-radius:7px }
 .hl .num div button:hover { background:var(--cell2); color:var(--fg) }
 .hl .num svg { width:13px; height:13px }
@@ -438,12 +464,18 @@
 .hl .inc .c { width:52px; height:30px; background:var(--inset); box-shadow:inset 0 0 0 1px var(--line2) }
 .hl .inc .c input { color:var(--fg); text-align:center }
 .hl .rac { display:flex; justify-content:space-between; font-size:12.5px; color:var(--ter) }
+/* La colonne du nom est trop courte pour porter les gestes : ils viennent au survol, par-dessus. */
+@container wk (max-width:1049px) {
+  .hl .ln .nm { padding-right:0 }
+  .hl .gst { opacity:0; pointer-events:none; background:var(--cell2); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px) }
+  .hl .ln:hover .gst, .hl .ln:focus-within .gst, .hl .ln.sel .gst { opacity:1; pointer-events:auto }
+}
 @container wk (max-width:930px) {
-  .hl .w { grid-template-columns:24px minmax(130px,1fr) 52px 62px 0 40px 50px 68px 52px 46px 54px 40px 96px 0 0 26px }
+  .hl .w { grid-template-columns:34px minmax(130px,1fr) 52px 62px 0 40px 50px 68px 52px 46px 54px 40px 96px 0 0 26px }
   .hl .w>:nth-child(5), .hl .w>:nth-child(14), .hl .w>:nth-child(15), .hl .wh .g.sv { display:none }
 }
 @container wk (max-width:740px) {
-  .hl .w { grid-template-columns:22px minmax(120px,1fr) 0 0 0 38px 48px 64px 50px 44px 50px 38px 74px 0 0 26px }
+  .hl .w { grid-template-columns:32px minmax(120px,1fr) 0 0 0 38px 48px 64px 50px 44px 50px 38px 74px 0 0 26px }
   .hl .w>:nth-child(3), .hl .w>:nth-child(4), .hl .wh .g.av1 { display:none }
   .hl .dh .s .fo, .hl .dh .s .to { display:none }
 }
@@ -459,7 +491,7 @@
 .hl .osem small { font-size:12.5px; color:var(--ter); margin-right:5px }
 .hl .osem .ok { color:var(--goldt); font-weight:600 }
 .hl .osem .sous { color:var(--fg); font-weight:600 }
-.hl .pop { position:relative; z-index:60; border-radius:20px; padding:7px; min-width:230px; max-width:340px; max-height:400px; overflow:auto }
+.hl .pop { position:relative; z-index:60; border-radius:20px; padding:7px; min-width:230px; max-width:340px; max-height:400px; overflow:auto; overscroll-behavior:contain }
 .hl .pop button.m { display:flex; align-items:center; gap:11px; width:100%; min-height:42px; padding:0 13px; border-radius:13px; text-align:left }
 .hl .pop button.m:hover:not(:disabled), .hl .pop button.m:focus-visible { background:var(--line2); outline:0 }
 .hl .pop .m svg { width:16px; height:16px; color:var(--mut) }
@@ -680,7 +712,6 @@
   .hl .pg>h1 .r1 { margin-left:auto; width:auto }
   .hl .pg>h1 .r1:has(.in) { width:100% }
   .hl .cols { grid-auto-flow:row; grid-auto-columns:auto; overflow:visible; gap:10px }
-  .hl .co4 { min-height:0 }
   .hl .wk .dh { position:static; flex-wrap:wrap; padding:8px 6px 8px 16px }
   .hl .wk { overflow-x:auto }
   .hl .wk .stick, .hl .wk .day { min-width:640px }

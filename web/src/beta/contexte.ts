@@ -8,6 +8,7 @@ export type Mode = 'athlete' | 'coach' | 'kine';
 const estMode = (v: unknown): v is Mode => v === 'athlete' || v === 'coach' || v === 'kine';
 
 export const NATURES: Record<'coach' | 'kine', ExerciseKind[]> = { coach: ['training', 'warmup'], kine: ['rehab'] };
+export type Domaine = keyof typeof NATURES;
 
 /** À quel titre on ouvre la fiche affichée.
  *

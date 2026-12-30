@@ -372,8 +372,12 @@ export function Trame({ entete, naturesEcrites, domaine, blockLabel, programId, 
     return { series, enRPE, depart: arrivee ? depart : '', bout: arrivee?.v ?? depart, ton: !enRPE ? '' : arrivee?.ton ?? teinte(p.aimedRPE) };
   };
   /** Le départ et l'arrivée demandent la place d'une colonne large ; sans elle, l'arrivée reste seule. */
-  const placeVoulue = 130 + jours.reduce((n, d) => n + (!occupe(d) ? 44 : mouvements.some(m => d.tiers[m] && lignesDe(m, d.tiers[m]).some(({ p }) => caseDe(p).depart)) ? 184 : 116), 0);
-  const serre = largeur - 38 < placeVoulue;
+  const place = largeur - 38 - 130;
+  const pris = (large: number) => jours.reduce((n, d) => n + (!occupe(d) ? 0 : mouvements.some(m => d.tiers[m] && lignesDe(m, d.tiers[m]).some(({ p }) => caseDe(p).depart)) ? large : 116), 0);
+  const vides = jours.filter(d => !occupe(d)).length;
+  const serre = place < pris(184) + 44 * vides;
+  /** Les jours ont tous la même largeur ; seul un jour rempli prend plus, et les vides se partagent le reste. */
+  const fins = !!vides && Math.min(place / jours.length, (place - pris(serre ? 116 : 184)) / vides) < 132;
   const ditLaCase = (p: Principle, i: number) => {
     const c = caseDe(p);
     const rpe = c.enRPE && <u>RPE</u>;
@@ -517,9 +521,9 @@ export function Trame({ entete, naturesEcrites, domaine, blockLabel, programId, 
               })] : [{ h: 'Coche « Objectif du bloc » dans la fiche d’une principale' }])}>
                 <button type="button" className="b ba-obs"><Ic n="cup" />{objectifs.length ? plur(objectifs.length, 'objectif') : 'Objectifs'}</button></Menu>
             </div>
-            {mouvements.length > 0 ? <div className="ba-gd"><div className={`ba-gr ${tel ? '' : `plein ${serre ? 'serre' : ''}`}`} style={{ '--j': jours.length, ...(tel ? {} : { gridTemplateColumns: `minmax(118px,auto) ${jours.map(d => (occupe(d) ? 'auto' : serre ? '36px' : '44px')).join(' ')}` }) } as CSSProperties}>
+            {mouvements.length > 0 ? <div className="ba-gd"><div className={`ba-gr ${tel ? '' : `plein ${serre ? 'serre' : ''}`}`} style={{ '--j': jours.length, ...(tel ? {} : { gridTemplateColumns: `minmax(118px,auto) ${jours.map(d => `minmax(${occupe(d) ? 'max-content' : serre ? '36px' : '44px'},1fr)`).join(' ')}` }) } as CSSProperties}>
               <div className="ba-b h"><span />{jours.map(d => <Menu key={d.day} align="center" entrees={[{ h: vide(d) ? `${nomDe(d)}, repos` : nomDe(d) }, !vide(d) && !parMouvement && { t: 'Aller à la journée', ic: 'cal', f: () => allerAuJour(d) }, { t: 'Renommer', ic: 'pen', f: () => setJourNomme(d) }]}>
-                <button type="button" className={`ba-jh ${occupe(d) ? '' : 'off'}`} title={nomDe(d)} aria-label={nomDe(d)}>{tel || !occupe(d) ? courtDe(d) : nomDe(d)}</button></Menu>)}</div>
+                <button type="button" className={`ba-jh ${occupe(d) ? '' : 'off'}`} title={nomDe(d)} aria-label={nomDe(d)}>{tel || (fins && !occupe(d)) ? courtDe(d) : nomDe(d)}</button></Menu>)}</div>
               {mouvements.map((m, i) => (
                 <div key={m} className="ba-b">
                   <Menu entrees={[{ t: 'Monter', ic: 'haut', off: i === 0, f: () => deplacerLeMouvement(i, i - 1) }, { t: 'Descendre', ic: 'chev', off: i === mouvements.length - 1, f: () => deplacerLeMouvement(i, i + 1) },
@@ -529,7 +533,7 @@ export function Trame({ entete, naturesEcrites, domaine, blockLabel, programId, 
                     const r = d.tiers[m] ?? 0;
                     const cl = `q${r} ${occupe(d) ? '' : 'off'}`;
                     const dit = `${nomEx(m)}, ${nomDe(d)} : ${ROLES[r as Role] ?? 'rien'}`;
-                    if (tel || !r) return <Menu key={d.day} align="center" entrees={() => choixDuRole(m, d)}><button type="button" className={`ba-q ${cl}`} aria-label={dit}><span>{r || <Ic n="plus" />}</span></button></Menu>;
+                    if (tel || !r) return <Menu key={d.day} align="center" entrees={() => choixDuRole(m, d)}><button type="button" className={`ba-q ${cl}`} aria-label={dit} title={r ? undefined : `Ajouter ${nomEx(m)}, ${ditLe(d)}`}><span>{r || <Ic n="plus" />}</span></button></Menu>;
                     const L = lignesDe(m, r);
                     return (
                       <div key={d.day} className={`ba-q pleine ${cl}`}><Menu entrees={() => choixDuRole(m, d)}><button type="button" className="ba-qr" aria-label={dit}><span>{r}</span></button></Menu>

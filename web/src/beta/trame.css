@@ -2,7 +2,6 @@
 .hl .tr-s { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:14px 20px }
 .hl .tr-s>div { flex:1 1 320px }
 .hl .tr-s ul { margin:6px 0 0; padding:0; list-style:none; color:var(--mut); display:grid; gap:2px }
-.hl .tr-p .co4 { min-height:0 }
 .hl .ba { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; container-type:normal }
 .hl .ba button:focus-visible { outline:2px solid var(--gold); outline-offset:2px }
 .hl .ba-type { margin-bottom:4px }
@@ -162,16 +161,16 @@
 /* La répartition porte les charges : une bande par mouvement, une colonne par jour, des chiffres qui tombent d'aplomb. */
 .hl .ba-b { display:contents }
 .hl .ba-gd { overflow-x:auto }
-.hl .ba-gr.plein { gap:6px 0; min-width:max-content }
-.hl .ba-gr.plein .ba-b { display:grid; grid-column:1/-1; grid-template-columns:subgrid; align-items:start; padding:7px 0; border-radius:16px; background:var(--card2) }
-.hl .ba-gr.plein .ba-b.h { background:none; padding:0; align-items:center }
-.hl .ba-gr.plein .ba-jh { text-align:left; padding:0 8px 0 44px; color:var(--mut); font-size:14.5px }
-.hl .ba-gr.plein .ba-jh.off { text-align:center; padding:0; color:var(--ter) }
-.hl .ba-gr.plein .ba-mv { align-self:stretch; display:grid; align-content:start; min-height:32px; padding:3px 14px 0; font-size:18px; font-weight:700; letter-spacing:-.025em; white-space:nowrap }
+.hl .ba-gr.plein { gap:6px 0 }
+.hl .ba-gr.plein .ba-b { display:grid; grid-column:1/-1; grid-template-columns:subgrid; align-items:center; padding:7px 0; border-radius:16px; background:var(--card2) }
+.hl .ba-gr.plein .ba-b.h { background:none; padding:0 }
+.hl .ba-gr.plein .ba-jh { padding:0 4px; color:var(--mut); font-size:14.5px }
+.hl .ba-gr.plein .ba-jh.off { color:var(--ter) }
+.hl .ba-gr.plein .ba-mv { display:grid; align-content:center; min-height:32px; padding:0 14px; font-size:18px; font-weight:700; letter-spacing:-.025em; white-space:nowrap }
 .hl .ba-gr.plein .ba-q { background:none; min-height:32px; border-radius:12px }
-.hl .ba-gr.plein .ba-q.q0 { align-self:stretch; margin:0 4px }
+.hl .ba-gr.plein .ba-q.q0 { align-self:stretch; margin:0 4px; padding:0 }
 .hl .ba-gr.plein .ba-q.q0:hover { background:var(--cell) }
-.hl .ba-q.pleine { grid-template-columns:30px max-content; gap:2px; padding:0 4px 0 6px; place-items:start; justify-content:start }
+.hl .ba-q.pleine { grid-template-columns:30px max-content; gap:2px; padding:0 4px 0 6px; place-items:start; justify-content:center }
 .hl .ba-qr { position:relative; display:grid; place-items:center; width:30px; height:32px; border-radius:50% }
 .hl .ba-qr::before { content:""; position:absolute; inset:-6px -3px }
 .hl .ba-gr.plein .ba-qr span { width:26px; height:26px; font-size:13px }
@@ -179,7 +178,10 @@
 .hl .ba-q.pleine>div { display:grid }
 .hl .ba-qc { display:grid; grid-template-columns:minmax(38px,max-content) 45px 14px minmax(34px,auto); align-items:baseline; gap:0 2px; min-height:32px; padding:5px 6px; border-radius:9px; text-align:left; font-variant-numeric:tabular-nums; white-space:nowrap }
 .hl .ba-gr.serre .ba-qc { grid-template-columns:minmax(40px,max-content) minmax(34px,auto); gap:0 5px; padding:5px 4px }
-.hl .ba-gr.serre .ba-mv { padding:3px 8px 0 12px }
+.hl .ba-gr.serre .ba-mv { padding:0 8px 0 12px }
+/* Sans charge, rien à aligner : la case ne garde pas la place des chiffres absents. */
+.hl .ba-gr .ba-qc:not(:has(b)) { grid-template-columns:auto }
+.hl .ba-qc:not(:has(b)) :is(em,s) { display:none }
 .hl .ba-qc:hover { background:var(--cell) }
 .hl .ba-qc i { font-style:normal; color:var(--mut); font-size:14px }
 .hl .ba-qc :is(em,s) { font-style:normal; text-align:right; text-decoration:none; color:var(--ter); font-weight:500; font-size:14px }
@@ -191,9 +193,11 @@
 
 .hl .ba-cr { display:flex; align-items:center; gap:11px; padding:5px 0; text-align:left }
 .hl .ba-cr small { display:block; color:var(--mut); font-size:13px; font-weight:400 }
-.hl .ba-q.q0 span { opacity:0; color:var(--mut) }
-.hl .ba-q.q0 svg { width:16px; height:16px }
-.hl .ba-q.q0:is(:hover,:focus-visible,[data-state=open]) span { opacity:1 }
+/* La place d'une pastille, en creux : c'est là que le mouvement se pose. */
+.hl .ba-q.q0 span { color:var(--ter); box-shadow:inset 0 0 0 1px var(--line2) }
+.hl .ba-gr.plein .ba-q.q0 span { width:26px; height:26px }
+.hl .ba-q.q0 svg { width:13px; height:13px }
+.hl .ba-q.q0:is(:hover,:focus-visible,[data-state=open]) span { color:var(--fg); box-shadow:inset 0 0 0 1.5px var(--mut) }
 .hl .ba-q.q0[data-state=open] { box-shadow:inset 0 0 0 1.5px var(--gold) }
 
 /* La fiche d'une principale */

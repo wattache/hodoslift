@@ -147,7 +147,7 @@ export function Entrainement() {
       {entete()}
       <BlocKinePrevu programId={a.programId} pourLAthlete={false} />
       {forme === 'liste' ? <Edition key={week.id} editor={editor} lib={lib} athlete={nom} contexte={contexte} depart={jour} />
-        : <Colonnes week={week} natures={NATURES.coach} onOuvrir={(si, x) => setFiche({ si, id: x.id ?? '' })} onNote={(si, ei, v) => editor.updateExercise(si, ei, 'coachNote', v)} />}
+        : <Colonnes week={week} natures={NATURES.coach} editor={editor} onOuvrir={(si, x) => setFiche({ si, id: x.id ?? '' })} onNote={(si, ei, v) => editor.updateExercise(si, ei, 'coachNote', v)} />}
       {fiche && forme === 'colonnes' && <FicheExercice editor={editor} athlete={nom} {...fiche} onFermer={() => setFiche(null)}
         onModifier={() => { setJour(fiche); setFiche(null); setForme('liste'); }} />}
     </>

@@ -3,6 +3,8 @@ import { useState, type ReactNode } from 'react';
 import type { ExerciseEditing, SessionEditing, WeekEditing } from '@/api/types';
 import { EnCours, FenetreTexte, Menu } from './briques';
 import { addDays, AUJ, court, nomDuJour } from './dates';
+import type { Editeur } from './entete';
+import { depotSurLaSeance, GestesDeLaLigne, prise, useDepotSurLaLigne, type SurUneLigne } from './gestes-ligne';
 import { Ic } from './icones';
 import { estFaite, etat, finie, groupes, nomEx, precisions, reps, series, tonnes, volume, volumeFait, volumePrevu, type GroupeLu } from './seance';
 
@@ -59,9 +61,10 @@ export function BarreDesJours({ week, natures, si, onChoisir, tous }: {
   );
 }
 
-/** La semaine en lecture : une colonne par jour. Toucher un exercice ouvre sa fiche, sans quitter la vue. */
-export function Colonnes({ week, natures, onOuvrir, onNote }: {
-  week: WeekEditing; natures: string[]; onOuvrir?: (si: number, x: ExerciseEditing) => void; onNote?: (si: number, ei: number, note: string) => void;
+/** La semaine, une colonne par jour. Toucher un exercice ouvre sa fiche, sans quitter la vue ;
+ *  avec `editor`, le coach le glisse, le duplique et le supprime sur place. */
+export function Colonnes({ week, natures, editor, onOuvrir, onNote }: {
+  week: WeekEditing; natures: string[]; editor?: Editeur; onOuvrir?: (si: number, x: ExerciseEditing) => void; onNote?: (si: number, ei: number, note: string) => void;
 }) {
   const [fen, setFen] = useState<{ si: number; x: ExerciseEditing } | null>(null);
   return (
@@ -69,11 +72,12 @@ export function Colonnes({ week, natures, onOuvrir, onNote }: {
       {(week.sessions ?? []).map((s, si) => {
         const G = groupesDe(s, natures);
         const l = G.flatMap(g => g.exercices.map(e => e.exercice));
+        const rangs = G.flatMap(g => g.exercices.map(e => e.index));
         const kine = natures.includes('rehab') ? [] : s.exercises.filter(x => x.kind === 'rehab');
         const retour = l.find(x => (x.athleteFeedback ?? '').trim());
         const note = l.find(x => (x.coachNote ?? '').trim());
         return (
-          <section key={s.id ?? si} className={`co4 ${estLeJour(s, week) ? 'au' : ''}`}>
+          <section key={s.id ?? si} className={`co4 ${estLeJour(s, week) ? 'au' : ''}`} {...(editor && depotSurLaSeance(editor, s, si, 'coach'))}>
             <header><h3>{nomSeance(s, si)}</h3><JourDe s={s} w={week} /><span>{l.filter(estFaite).length} sur {l.length} faits</span><b>{souleve(l)}</b></header>
             {kine.length > 0 && (
               <div className="grp kn"><div className="gt"><b><Ic n="coeur" />Kiné</b>{kine.length} exercice{kine.length > 1 ? 's' : ''}</div>
@@ -85,9 +89,10 @@ export function Colonnes({ week, natures, onOuvrir, onNote }: {
             )}
             {G.length === 0 && <p className="vide">Aucun exercice.</p>}
             {G.map(g => {
-              const items: ReactNode = g.exercices.map(({ exercice }, k) => (
-                <Ligne key={exercice.id ?? k} x={exercice} lettre={g.id ? `${g.lettre}${k + 1}` : ''} onClick={onOuvrir && (() => onOuvrir(si, exercice))} />
-              ));
+              const items: ReactNode = g.exercices.map(({ exercice, index }, k) => {
+                const ligne = <Ligne key={exercice.id ?? k} x={exercice} lettre={g.id ? `${g.lettre}${k + 1}` : ''} onClick={onOuvrir && (() => onOuvrir(si, exercice))} />;
+                return editor ? <LigneMobile key={exercice.id ?? k} x={exercice} s={s} si={si} ei={index} g={g} rangs={rangs} editor={editor}>{ligne}</LigneMobile> : ligne;
+              });
               return g.id ? <div key={g.id} className={`grp ${g.chrono ? 'chr' : ''}`}><TitreDeGroupe g={g} />{items}</div> : items;
             })}
             {(retour || note || s.formOfTheDay || (onNote && l.length > 0)) && (
@@ -106,6 +111,18 @@ export function Colonnes({ week, natures, onOuvrir, onNote }: {
       })}
       {fen && onNote && <FenetreTexte titre="Ta note" aide={fen.x.athleteFeedback ? `« ${fen.x.athleteFeedback} »` : undefined} label={nomEx(fen.x.name)} long valeur={fen.x.coachNote ?? ''}
         onFermer={() => setFen(null)} onValider={v => onNote(fen.si, (week.sessions ?? [])[fen.si].exercises.findIndex(y => y.id === fen.x.id), v)} />}
+    </div>
+  );
+}
+
+/** Toute la tuile s'attrape ; sa poignée le dit. Les boutons restent hors de celui qui ouvre la fiche. */
+function LigneMobile({ children, ...p }: SurUneLigne & { children: ReactNode }) {
+  const { survol, ...depot } = useDepotSurLaLigne(p.editor, p.si, p.ei);
+  return (
+    <div className={`cil ${survol}`} data-ligne={p.ei} {...prise(p.si, p.ei)} {...depot}>
+      <i className="prise" title="Glisser pour déplacer"><Ic n="prise" /></i>
+      {children}
+      <GestesDeLaLigne {...p} nom={nomEx(p.x.name) || 'Exercice à choisir'} sansLien />
     </div>
   );
 }

@@ -33,6 +33,9 @@ test('la trame composée sans réseau est gardée, survit au rechargement, et ar
   await page.getByRole('button', { name: /Éditer la BASE|Edit the block template/ }).click();
   await expect(page.getByRole('button', { name: 'Accessoire' })).toBeVisible({ timeout: 15_000 });
 
+  // Une lecture encore en route qui répondrait après la coupure dirait le réseau revenu.
+  await page.waitForLoadState('networkidle');
+
   // Internet tombe, la box reste : aucune requête n'atteint plus brokkr.
   await page.route(`${BROKKR}/**`, route => route.abort('failed'));
 

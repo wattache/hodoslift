@@ -51,7 +51,7 @@ test('ouvrir, déplier, changer de vue et parcourir les cases n’écrit rien', 
     await page.keyboard.press('Escape');
     await expect(page.getByLabel('Charge, Squat')).toHaveValue('100');
     await page.getByRole('group', { name: 'Affichage' }).getByRole('button', { name: 'Colonnes' }).click();
-    await page.locator('.cols').getByRole('button', { name: /Squat/ }).click();
+    await page.locator('.cols').getByRole('button', { name: /^Squat/ }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Fermer' }).click();
     await page.getByRole('group', { name: 'Affichage' }).getByRole('button', { name: 'Trame' }).click();
     await expect(page.getByRole('heading', { name: 'Trame', exact: true })).toBeVisible();
@@ -158,6 +158,74 @@ test('lier deux lignes, régler le groupe, puis délier', async ({ page }) => {
   await geste(() => page.getByRole('button', { name: 'Sans lâcher' }).click(), { [L('SQUAT')]: { unbroken: [false, true] } });
   await geste(() => page.getByRole('button', { name: 'Délier' }).click(),
     { [L('SQUAT')]: { group_id: [gid, null], group_kind: ['biset', null], unbroken: [true, false] }, [L('DIPS')]: { group_id: [gid, null], group_kind: ['biset', null] } });
+});
+
+test('ligne pliée : lier, dupliquer et supprimer sans ouvrir le détail', async ({ page }) => {
+  await semaine();
+  await poserDuRealise({ DIPS: { feltRPE: '8', weightDone: '20' } });
+  await ouvrirLaListe(page);
+  const surLaLigne = async (nom: string, geste: string) => {
+    await ligne(page, nom).hover();
+    await ligne(page, nom).getByRole('button', { name: `${geste} ${nom}`, exact: true }).click();
+  };
+  const gid: unknown = expect.stringMatching(/^biset-/);
+  await geste(() => surLaLigne('Squat', 'Lier à la suivante,'),
+    { [L('SQUAT')]: { group_id: [null, gid], group_kind: [null, 'biset'] }, [L('DIPS')]: { group_id: [null, gid], group_kind: [null, 'biset'] } });
+  // La dernière d'une séance n'a rien après elle : pas de bouton qui ne ferait rien.
+  await expect(ligne(page, 'Bench press').getByRole('button', { name: /^(Lier|Ajouter la suivante)/ })).toHaveCount(0);
+  await geste(() => page.getByRole('button', { name: 'Délier' }).click(),
+    { [L('SQUAT')]: { group_id: [gid, null], group_kind: ['biset', null] }, [L('DIPS')]: { group_id: [gid, null], group_kind: ['biset', null] } });
+  // Un résultat ne part pas sans un oui.
+  await sansEcrire(async () => {
+    await surLaLigne('Dips', 'Supprimer');
+    await page.getByRole('dialog').getByRole('button', { name: 'Annuler' }).click();
+  });
+  await surLaLigne('Squat', 'Dupliquer');
+  await expect(page.locator('[data-ligne]').filter({ hasText: 'Squat' })).toHaveCount(2);
+  await expect(page.locator('.more')).toHaveCount(0);
+});
+
+test('un exercice se glisse par sa poignée, visible sans survol', async ({ page }) => {
+  await semaine();
+  await ouvrirLaListe(page);
+  await page.mouse.move(0, 0);
+  await expect(ligne(page, 'Squat').locator('.prise svg')).toBeVisible();
+  await geste(() => ligne(page, 'Squat').locator('.prise').dragTo(ligne(page, 'Dips').locator('.nm')),
+    { [L('SQUAT')]: { position: [0, 1] }, [L('DIPS')]: { position: [1, 0] } });
+});
+
+test('en colonnes : glisser, dupliquer et supprimer sans quitter la vue', async ({ page }) => {
+  await semaine();
+  await poserDuRealise({ DIPS: { feltRPE: '8', weightDone: '20' } });
+  await ouvrir(page, COACH, '/training', { forme: 'colonnes' });
+  const jour = (i: number) => page.locator('.co4').nth(i);
+  const tuile = (nom: string) => page.locator('.co4 [data-ligne]').filter({ has: page.getByRole('button', { name: new RegExp(`^${nom}`) }) });
+  await expect(tuile('Squat').locator('.prise svg')).toBeVisible();
+  // Les colonnes ont la hauteur de la plus remplie, pas celle de la page.
+  const hauteurs = await page.locator('.co4').evaluateAll(l => l.map(e => Math.round(e.getBoundingClientRect().height)));
+  expect(Math.max(...hauteurs) - Math.min(...hauteurs)).toBeLessThanOrEqual(1);
+  expect(hauteurs[0]).toBeLessThan(450);
+
+  await geste(() => tuile('Squat').dragTo(tuile('Dips')), { [L('SQUAT')]: { position: [0, 1] }, [L('DIPS')]: { position: [1, 0] } });
+  // Sous la dernière tuile d'un autre jour : elle s'y range en dernier.
+  await geste(() => tuile('Bench press').dragTo(jour(1).locator('footer'), { targetPosition: { x: 20, y: 8 } }), { [L('BENCH PRESS')]: { position: [2, 1] } });
+  await expect(jour(1).locator('[data-ligne]')).toHaveText([/^Deadlift/, /^Bench press/]);
+  await expect(jour(0).locator('[data-ligne]')).toHaveCount(2);
+
+  // Un résultat ne part pas sans un oui.
+  await sansEcrire(async () => {
+    await tuile('Dips').hover();
+    await tuile('Dips').getByRole('button', { name: 'Supprimer Dips' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Annuler' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+  await tuile('Squat').hover();
+  await tuile('Squat').getByRole('button', { name: 'Dupliquer Squat' }).click();
+  await expect(tuile('Squat')).toHaveCount(2);
+  await tuile('Deadlift').hover();
+  await tuile('Deadlift').getByRole('button', { name: 'Supprimer Deadlift' }).click();
+  await expect(tuile('Deadlift')).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
 test('monter, descendre et changer de séance déplacent la ligne sans rien réécrire d’elle', async ({ page }) => {
