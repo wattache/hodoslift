@@ -112,6 +112,16 @@ export function estUneReponseDuServeur(e: unknown): e is ApiError {
 /** La même question, posée dans l'autre sens — DÉRIVÉE, jamais réécrite. */
 export const jamaisParvenueAuServeur = (e: unknown): boolean => !estUneReponseDuServeur(e);
 
+/** Les statuts qui disent « pas maintenant », jamais « non » : session à
+ *  rafraîchir, trop de demandes, passerelle ou base injoignable. */
+const STATUTS_PASSAGERS = new Set([401, 408, 425, 429, 502, 503, 504]);
+
+/** L'écriture mérite-t-elle d'être GARDÉE pour plus tard ? Oui tant que le
+ *  serveur ne l'a pas jugée. Un 500 n'en est pas : c'est une panne sur CETTE
+ *  écriture, la garder sans fin bloquerait toutes les suivantes. */
+export const aGarderPourPlusTard = (e: unknown): boolean =>
+  jamaisParvenueAuServeur(e) || (estUneReponseDuServeur(e) && STATUTS_PASSAGERS.has(e.status));
+
 export function saveErrorParts(e: unknown): { title: string; description?: string } {
   const t = i18n.t.bind(i18n);
 

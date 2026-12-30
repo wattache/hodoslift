@@ -271,17 +271,22 @@ def replace_objectives(program_id: str, block_id: str, payload: ObjectivesReplac
         metier.verifier(conn, "bloc", program_id, block_id)
         # ⚠️ La version se relit DANS la transaction d'écriture (FRE-163) : lue
         # avant, elle laisserait la fenêtre qu'elle prétend fermer.
-        actuelle = version_des_objectifs(objectifs_du_bloc(conn, block_id))
-        if payload.version != actuelle:
+        en_base = objectifs_du_bloc(conn, block_id)
+        actuelle = version_des_objectifs(en_base)
+        # Un bloc créé hors ligne n'a rien lu (`''`) : il n'a rien à écraser non plus.
+        a_jour = payload.version == actuelle or (not payload.version and not en_base)
+        sortie = metier.remplacer_les_objectifs(conn, block_id, objectifs)
+        # Relue plutôt que recalculée de ce qui a été reçu : c'est ce que la
+        # prochaine lecture rendra, donc ce que la prochaine écriture comparera.
+        nouvelle = version_des_objectifs(objectifs_du_bloc(conn, block_id))
+        # ⚠️ La liste DÉJÀ en base n'est pas un conflit : c'est le renvoi d'un envoi
+        # dont la réponse s'est perdue. Lever ici annule ce qui vient d'être écrit.
+        if not a_jour and nouvelle != actuelle:
             raise ErreurMetier(
                 "objectifs_perimes",
                 status.HTTP_409_CONFLICT,
                 "les objectifs du bloc ont changé depuis leur lecture — recharger avant d'enregistrer",
             )
-        sortie = metier.remplacer_les_objectifs(conn, block_id, objectifs)
-        # Relue plutôt que recalculée de ce qui a été reçu : c'est ce que la
-        # prochaine lecture rendra, donc ce que la prochaine écriture comparera.
-        nouvelle = version_des_objectifs(objectifs_du_bloc(conn, block_id))
     log_write(uid=access.claims["uid"], resource="block_objectives",
               doc_path=f"programs/{program_id}/blocks/{block_id}/objectives",
               fields=["objectives"], count=len(objectifs))

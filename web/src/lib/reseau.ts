@@ -20,6 +20,14 @@ function notifier(): void {
   for (const f of abonnes) f();
 }
 
+/** Appelée quand une réponse arrive APRÈS une panne constatée. C'est le seul
+ *  signal de retour sur une box sans internet : `online` n'y est jamais émis. */
+const auRetour = new Set<() => void>();
+export function surRetourDuReseau(f: () => void): () => void {
+  auRetour.add(f);
+  return () => { auRetour.delete(f); };
+}
+
 export function signalerPanneReseau(): void {
   if (enPanne) return;
   enPanne = true;
@@ -30,6 +38,7 @@ export function signalerReseauRevenu(): void {
   if (!enPanne) return;
   enPanne = false;
   notifier();
+  for (const f of auRetour) f();
 }
 
 export function estEnLigne(): boolean {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Calendar, Check, ChevronDown, Eye, Pencil, Plus, Quote, Target, Trophy, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Goal, OneRepMax, RecordDeForce } from '@/api/types';
@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 
 interface Props {
+  athleteId: string | null | undefined;
   goals: Goal[];
   /** ⚠️ LES RECORDS, POUR DIRE LA DISTANCE. `dashboard.tsx` les a déjà — il les
    *  passe à `AllTimePrTable` juste au-dessus. Une prop, aucune donnée nouvelle,
@@ -42,7 +43,13 @@ interface Props {
 /** Objectifs de l'athlète — shape du contrat brokkr (strings, createdAt/achievedAt).
  *  Le « deadline » de l'ancien front a été retiré : jamais persisté (le champ
  *  n'existe pas côté serveur), sa saisie partait dans le vide. */
-export function GoalsList({ goals: initialGoals, onReplace, mouvements,
+/** ⚠️ UNE LISTE PAR ATHLÈTE. Changer d'athlète démonte celle qu'on éditait — donc
+ *  l'enregistre — au lieu de recouvrir la saisie par la liste du suivant. */
+export function GoalsList(props: Props) {
+  return <Liste key={props.athleteId} {...props} />;
+}
+
+function Liste({ goals: initialGoals, onReplace, mouvements,
                             records = [], manualPRs, competitionPRs, oneRM }: Props) {
   const { t } = useTranslation();
   const [goals, setGoals] = useState<Goal[]>(initialGoals);
@@ -52,6 +59,13 @@ export function GoalsList({ goals: initialGoals, onReplace, mouvements,
   useEffect(() => {
     setGoals(initialGoals);
   }, [initialGoals]);
+
+  // Quitter l'écran referme l'édition : ce qui a été tapé s'enregistre.
+  const enSuspens = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    enSuspens.current = editMode && goals !== initialGoals ? () => onReplace?.(goals) : null;
+  });
+  useEffect(() => () => enSuspens.current?.(), []);
 
   // Édition de champ : state local, persisté à la sortie du mode édition.
   const update = (id: string, patch: Partial<Goal>) =>

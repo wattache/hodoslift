@@ -145,7 +145,7 @@ export function Apercu() {
       </div>
 
       {r.canView && <ObjectifsDeLaSaison buts={buts} mouvements={mouvements} records={records} manuels={manuels} compet={compet}
-        occupe={remplacer.isPending} onRemplacer={r.canEdit ? L => remplacer.mutate(L, { onError }) : undefined} />}
+        occupe={remplacer.isPending} onRemplacer={r.canEdit ? L => remplacer.mutate(L) : undefined} />}
       <CompetitionsPassees palmares={palmares} />
       {r.canView && <RecordsPersonnels records={records} manuels={manuels} compet={compet} onPoser={r.canManage ? poserPr : undefined} />}
       <ChargesEnPourcent key={a.id} max={palmares?.unRm ?? a.currentOneRM ?? {}} saisi={a.currentOneRM ?? {}} athleteId={a.id}

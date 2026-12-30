@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState } from 'react';
 import { ArrowLeft, Plus, Check, Pencil, Radio, Table2 } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -6,19 +6,19 @@ import { Input } from '@/components/ui/input';
 import { useAthletesInscriptibles, useCompetitions, usePatchCompetition, useWeightCategories } from '@/api/hooks/use-competitions';
 import { useMe } from '@/api/hooks/use-me';
 import { athleteFullName } from '@/lib/athlete';
-import { createEmptyParticipant, computeScore } from '@/lib/comp-helpers';
+import { createEmptyParticipant } from '@/lib/comp-helpers';
 import { REGLEMENTS, reglementLabel, type Reglement } from '@/lib/norep-reasons';
 import type { RisGender } from '@/lib/ris-score';
 import { formatRange } from '@/lib/dates-ui';
 import { DatePicker } from '@/components/ui/date-picker';
 import { useTranslation } from 'react-i18next';
-import { toastSaveError } from '@/lib/save-error';
 import { CoachAvailabilitySection } from '@/components/competition/coach-availability';
 import { Plateau } from '@/components/competition/plateau';
 import { FeuillesDePreparation } from '@/components/competition/feuilles-de-preparation';
 import { cn } from '@/lib/utils';
 import { ClassementAuRis } from '@/components/competition/classements';
 import type { Attempt, Comp, Participant } from '@/components/competition/types';
+import { useParticipants, type EnvoiCompetition } from '@/components/competition/use-participants';
 import type { Flight } from '@/api/types';
 
 /** L'écran d'une compétition : son en-tête, le Plateau (la feuille de match et
@@ -37,7 +37,7 @@ export interface SelectableAthlete {
 
 export function CompetitionDetail({ comp, onUpdate, onBack, athletes = [], canWrite, ecritureEnVol = false }: {
   comp: Comp;
-  onUpdate: (patch: Partial<Comp>) => void;
+  onUpdate: EnvoiCompetition;
   /** Une écriture est partie et n'est pas revenue : ce que le serveur rend
    *  d'ici là date d'avant elle. */
   ecritureEnVol?: boolean;
@@ -47,7 +47,6 @@ export function CompetitionDetail({ comp, onUpdate, onBack, athletes = [], canWr
   canWrite: boolean;
 }) {
   const { t } = useTranslation();
-  const [participants, setParticipants] = useState<Participant[]>(comp.participants ?? []);
 
   const [adding, setAdding] = useState<{ name: string; uid?: string; bodyweight: string; gender: '' | RisGender; category: string; competesOn: string } | null>(null);
   // Édition des méta de la compétition (nom / date / lieu) — l'endpoint le
@@ -73,54 +72,7 @@ export function CompetitionDetail({ comp, onUpdate, onBack, athletes = [], canWr
   const end = comp.endDate ?? start;
   const multiDay = end > start;
 
-  // Persistance debouncée : l'UI se met à jour instantanément (setParticipants),
-  // mais on ne persiste (onUpdate → write) qu'après ~600ms sans nouvelle frappe.
-  // Une rafale de saisies (poids, rep/norep…) = UN seul write au lieu d'un par
-  // interaction. Chaque write envoie l'état complet, donc coalescer sur le
-  // dernier est sûr.
-  const onUpdateRef = useRef(onUpdate);
-  onUpdateRef.current = onUpdate;
-  const flushTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pending = useRef<Participant[] | null>(null);
-
-  const flush = useCallback(() => {
-    if (flushTimer.current) { clearTimeout(flushTimer.current); flushTimer.current = null; }
-    if (pending.current) { onUpdateRef.current({ participants: pending.current }); pending.current = null; }
-  }, []);
-
-  // Flush au démontage (ex. retour arrière) pour ne pas perdre la dernière édition.
-  useEffect(() => flush, [flush]);
-
-  // Resync depuis le remote (onSnapshot). Garde-fou : ne pas écraser une édition
-  // locale non encore persistée (sinon un snapshot d'une écriture précédente
-  // ferait « clignoter » les frappes en cours). Au CHANGEMENT de compétition, on
-  // resync toujours (et on abandonne le pending de l'ancienne).
-  // ⚠️ NI UNE ÉCRITURE EN VOL : la relecture qui arrive pendant elle est partie
-  // AVANT, et ne porte pas ce qu'on vient d'envoyer. La prendre retirerait le
-  // dernier verdict de l'écran ; le geste suivant, qui renvoie tout, l'effacerait
-  // de la base. Une ref, pas une dépendance : la fin de l'écriture ne doit pas
-  // rejouer le resync sur l'instantané périmé — la relecture d'après s'en charge.
-  const enVol = useRef(ecritureEnVol);
-  enVol.current = ecritureEnVol;
-  const syncedId = useRef(comp.id);
-  useEffect(() => {
-    const compChanged = comp.id !== syncedId.current;
-    if (compChanged) {
-      syncedId.current = comp.id;
-      pending.current = null;
-      if (flushTimer.current) { clearTimeout(flushTimer.current); flushTimer.current = null; }
-    }
-    if (!compChanged && (pending.current || enVol.current)) return;
-    setParticipants(comp.participants ?? []);
-  }, [comp.id, comp.participants]);
-
-  const commit = (next: Participant[]) => {
-    const scored = next.map(p => ({ ...p, score: computeScore(p.movements) }));
-    setParticipants(scored);           // UI instantanée
-    pending.current = scored;          // mémorise le dernier état
-    if (flushTimer.current) clearTimeout(flushTimer.current);
-    flushTimer.current = setTimeout(flush, 600);
-  };
+  const { participants, poser: commit, vider: flush, ecrire } = useParticipants(comp, ecritureEnVol, onUpdate);
 
   const addParticipant = () => {
     if (!adding || !adding.name.trim()) return;
@@ -142,7 +94,7 @@ export function CompetitionDetail({ comp, onUpdate, onBack, athletes = [], canWr
     // Patch des seules méta : les participants ne sont pas touchés (le serveur
     // ne remplace le sous-arbre que si on le lui envoie). Rétrécir la plage
     // sous un jour de passage existant est refusé côté serveur (422).
-    onUpdate({
+    void ecrire({
       name: editMeta.name.trim(),
       startDate: editMeta.startDate,
       endDate: editMeta.endDate || editMeta.startDate,
@@ -319,7 +271,7 @@ export function CompetitionDetail({ comp, onUpdate, onBack, athletes = [], canWr
                  onRemoveParticipant={removeParticipant} categories={catsByGender}
                  jours={multiDay ? { start, end } : null}
                  flights={flights}
-                 onSaveFlights={f => { setFlights(f); flush(); onUpdate({ flights: f } as Partial<Comp>); }}
+                 onSaveFlights={f => { setFlights(f); flush(); void ecrire({ flights: f } as Partial<Comp>); }}
                  classementGeneral={<ClassementAuRis participants={participants} />} />
       )}
 
@@ -353,12 +305,8 @@ export function CompetitionDetailView() {
       onBack={() => void navigate('/competitions')}
       canWrite={!!me?.isCoach || !!me?.isAdmin}
       ecritureEnVol={patchCompetition.isPending}
-      onUpdate={patch =>
-        patchCompetition.mutate(
-          { id: comp.id, patch: patch as Parameters<typeof patchCompetition.mutate>[0]['patch'] },
-          { onError: toastSaveError },
-        )
-      }
+      onUpdate={(patch, lecture) => patchCompetition.mutateAsync(
+        { id: comp.id, lecture, patch: patch as Parameters<typeof patchCompetition.mutate>[0]['patch'] })}
       // uid = linkedUserId (l'uid d'AUTH), pas l'id du doc athlète : c'est lui
       // qui rattache un participant à sa fiche côté serveur.
       athletes={inscriptibles.map(a => ({

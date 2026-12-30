@@ -151,7 +151,7 @@ export function DashboardView() {
                         { onError, onSettled: () => void qc.invalidateQueries({ queryKey: ['palmares', athlete.id] }) });
   };
 
-  const persistGoals = (next: Goal[]) => replaceGoals.mutate(next, { onError });
+  const persistGoals = (next: Goal[]) => replaceGoals.mutate(next);
 
   /* ⚠️ LES MAXIMA DE COMPÉTITION, pour que l'écart d'un objectif dise la même
      chose que la grille des records — qui les fusionne depuis toujours. Même
@@ -306,7 +306,7 @@ export function DashboardView() {
         />
       )}
 
-      {sel.canView && <GoalsList goals={goals} mouvements={mouvementsDeCompetition}
+      {sel.canView && <GoalsList athleteId={athleteId} goals={goals} mouvements={mouvementsDeCompetition}
                                  records={records} manualPRs={manualPrMap}
                                  competitionPRs={competitionPRs}
                                  oneRM={athlete.currentOneRM}

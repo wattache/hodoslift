@@ -21439,7 +21439,6 @@
           "version": {
             "type": "string",
             "maxLength": 64,
-            "minLength": 1,
             "title": "Version"
           }
         },

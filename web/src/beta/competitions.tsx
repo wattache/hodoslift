@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
@@ -13,7 +13,7 @@ import type { Attempt, Comp, Participant, SetAttempt } from '@/components/compet
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { athleteFullName, isUpcoming } from '@/lib/athlete';
 import {
-  TIER_DEFS, chainedInheritedTiers, chargeAnnoncee, classementAuRis, classementDuGroupe, computeScore, createEmptyParticipant,
+  TIER_DEFS, chainedInheritedTiers, chargeAnnoncee, classementAuRis, classementDuGroupe, createEmptyParticipant,
   flightsEnLice, ordreDuTour, plancherDAnnonce, premierTourOuvert,
 } from '@/lib/comp-helpers';
 import { DEFAULT_COMP_MOVEMENTS } from '@/lib/constants';
@@ -26,6 +26,7 @@ import { Champ, Fenetre, Seg, Vide, plur } from './briques';
 import { Burger } from './coque';
 import { AUJ, daysBetween, jourCourt } from './dates';
 import { Ic } from './icones';
+import { useParticipants, type EnvoiCompetition } from './use-participants';
 import './lot-d.css';
 import './competitions.css';
 
@@ -167,43 +168,16 @@ export function Competition() {
   }
   return (
     <Detail key={c.id} comp={c as unknown as Comp} ecrit={!!me?.isCoach || !!me?.isAdmin} enVol={patch.isPending} onToutes={() => void navigate('/competitions')}
-            onUpdate={p => patch.mutate({ id: c.id, patch: p as Parameters<typeof patch.mutate>[0]['patch'] }, { onError: toastSaveError })}
+            onUpdate={(p, lecture) => patch.mutateAsync({ id: c.id, lecture, patch: p as Parameters<typeof patch.mutate>[0]['patch'] })}
             inscriptibles={inscriptibles.map(a => ({ uid: a.linkedUserId ?? undefined, name: athleteFullName(a) || a.id, bodyweight: a.weight ?? undefined, gender: a.gender ?? undefined }))} />
   );
 }
 
-/** Les participants, écrits tout de suite à l'écran et groupés vers le serveur.
- *
- *  ⚠️ L'état du serveur ne remplace l'écran que si rien n'est en attente ni en
- *  vol : sinon une réponse en retard efface l'essai qu'on vient de saisir. */
-function useParticipants(comp: Comp, enVol: boolean, onUpdate: (p: Partial<Comp>) => void) {
-  const [P, setP] = useState<Participant[]>(comp.participants ?? []);
-  const ecrire = useRef(onUpdate);
-  const vol = useRef(enVol);
-  useEffect(() => { ecrire.current = onUpdate; vol.current = enVol; });
-  const attente = useRef<Participant[] | null>(null);
-  const minuterie = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const vider = useCallback(() => {
-    if (minuterie.current) { clearTimeout(minuterie.current); minuterie.current = null; }
-    if (attente.current) { ecrire.current({ participants: attente.current }); attente.current = null; }
-  }, []);
-  useEffect(() => vider, [vider]);
-  useEffect(() => { if (!attente.current && !vol.current) setP(comp.participants ?? []); }, [comp.participants]);
-  const poser = (suite: Participant[]) => {
-    const S = suite.map(p => ({ ...p, score: computeScore(p.movements) }));
-    setP(S);
-    attente.current = S;
-    if (minuterie.current) clearTimeout(minuterie.current);
-    minuterie.current = setTimeout(vider, 600);
-  };
-  return { P, poser, vider };
-}
-
 function Detail({ comp, ecrit, enVol, inscriptibles, onUpdate, onToutes }: {
-  comp: Comp; ecrit: boolean; enVol: boolean; inscriptibles: Inscriptible[]; onUpdate: (p: Partial<Comp>) => void; onToutes: () => void;
+  comp: Comp; ecrit: boolean; enVol: boolean; inscriptibles: Inscriptible[]; onUpdate: EnvoiCompetition; onToutes: () => void;
 }) {
   const { t } = useTranslation();
-  const { P, poser, vider } = useParticipants(comp, enVol, onUpdate);
+  const { participants: P, poser, vider, ecrire } = useParticipants(comp, enVol, onUpdate);
   const { data: categories = { M: [], F: [] } } = useWeightCategories();
   const { data: dispos = [] } = useCompetitionAvailability(comp.id);
   const [choix, setVue] = useState<VueC | null>(null);
@@ -211,7 +185,7 @@ function Detail({ comp, ecrit, enVol, inscriptibles, onUpdate, onToutes }: {
   // Les groupes qu'on vient d'écrire, tant que le serveur ne les a pas rendus.
   const [ecrits, setEcrits] = useState<{ depuis: Flight[] | undefined; flights: Flight[] } | null>(null);
   const flights = ecrits && ecrits.depuis === comp.flights ? ecrits.flights : comp.flights ?? [];
-  const poserFlights = (f: Flight[]) => { setEcrits({ depuis: comp.flights, flights: f }); vider(); onUpdate({ flights: f }); };
+  const poserFlights = (f: Flight[]) => { setEcrits({ depuis: comp.flights, flights: f }); vider(); void ecrire({ flights: f }); };
 
   const mouvements = comp.movementNames?.length ? comp.movementNames : [...DEFAULT_COMP_MOVEMENTS];
   const essais = comp.maxAttempts || 3;
@@ -249,7 +223,7 @@ function Detail({ comp, ecrit, enVol, inscriptibles, onUpdate, onToutes }: {
                     onChange={(pi, p) => poser(P.map((x, i) => i === pi ? { ...x, ...p } : x))} onRetirer={pi => poser(P.filter((_, i) => i !== pi))} />}
 
       {fen === 'meta' && <FenetreCompetition titre="Modifier la compétition" ok="Enregistrer" onFermer={() => setFen(null)}
-                                             depart={{ name: comp.name, startDate: debut, endDate: fin, location: comp.location, reglement }} onValider={onUpdate} />}
+                                             depart={{ name: comp.name, startDate: debut, endDate: fin, location: comp.location, reglement }} onValider={p => void ecrire(p)} />}
       {fen === 'athlete' && <AjoutAthlete inscriptibles={inscriptibles} inscrits={P} categories={categories} jours={jours} onFermer={() => setFen(null)}
                                           onAjoute={p => poser([...P, { ...(createEmptyParticipant(mouvements, essais) as Participant), ...p }])} />}
       {fen === 'groupes' && <Groupes flights={flights} categories={categories} onSave={poserFlights} onFermer={() => setFen(null)} />}

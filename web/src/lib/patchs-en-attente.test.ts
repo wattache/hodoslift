@@ -50,8 +50,8 @@ const toastSaveError = vi.fn();
 // ⚠️ `jamaisParvenueAuServeur` N'EST PAS BOUCHONNÉE, et c'est délibéré : c'est
 // ELLE qui décide si une frappe est gardée ou abandonnée. La remplacer ici
 // reviendrait à tester la décision contre elle-même.
-const { jamaisParvenueAuServeur } = await vi.importActual<typeof import('@/lib/save-error')>('@/lib/save-error');
-vi.mock('@/lib/save-error', () => ({ toastSaveError, jamaisParvenueAuServeur }));
+const { aGarderPourPlusTard, jamaisParvenueAuServeur } = await vi.importActual<typeof import('@/lib/save-error')>('@/lib/save-error');
+vi.mock('@/lib/save-error', () => ({ toastSaveError, aGarderPourPlusTard, jamaisParvenueAuServeur }));
 
 /** Le disque, en mémoire. jsdom n'a pas d'IndexedDB — et le bouchonner ici vaut
  *  mieux qu'un polyfill : on peut alors AFFIRMER ce qui y est écrit, qui est

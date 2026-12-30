@@ -155,14 +155,11 @@ describe('ce qui est gardé', () => {
     expect((await lireLaFile()).map(e => `${e.genre}:${e.id}`)).toEqual(['patch:ex-9', 'suppression:s1']);
   });
 
-  it('⚠️ supprimer ce qu’on venait de créer sans réseau : les deux gestes s’ANNULENT', async () => {
-    // Envoyer la suppression seule ne serait qu'un 404 sur un objet que le
-    // serveur n'a jamais vu ; envoyer la création puis la suppression, deux
-    // écritures pour rien.
+  it('⚠️ supprimer ce qu’on venait de créer : la suppression RESTE, le serveur a pu recevoir la création', async () => {
     await garderPourPlusTard(creation('sessions', 's9', 'w1'));
     await garderPourPlusTard(frappe('ex-9', { weight: '70' }));
     await garderPourPlusTard(suppression('sessions', 's9'), ['s9']);
-    expect((await lireLaFile()).map(e => `${e.genre}:${e.id}`)).toEqual(['patch:ex-9']);
+    expect((await lireLaFile()).map(e => `${e.genre}:${e.id}`)).toEqual(['patch:ex-9', 'suppression:s9']);
   });
 
   it('une création SOUS un objet supprimé part avec lui', async () => {
@@ -231,11 +228,12 @@ describe('le rejeu', () => {
   it('⚠️ une frappe faite PENDANT le rejeu n’est pas effacée avec ce qui est parti', async () => {
     await garderPourPlusTard(frappe('ex-1', { weight: '80' }));
     // La correction arrive pendant que le PATCH est en vol : elle fusionne, et
-    // c'est un geste neuf. Le rejeu a envoyé l'ancien, pas celui-là.
+    // c'est un geste neuf. Le rejeu a envoyé l'ancien : il envoie celui-là ensuite.
     api.patch.mockImplementationOnce(async () => { await garderPourPlusTard(frappe('ex-1', { weight: '100' })); });
 
-    expect(await rejouerLaFile()).toBe(1);
-    expect(await lireLaFile()).toEqual([rangee(frappe('ex-1', { weight: '100' }))]);
+    expect(await rejouerLaFile()).toBe(2);
+    expect(api.patch.mock.calls.map(c => c[1])).toEqual([{ weight: '80' }, { weight: '100' }]);
+    expect(await lireLaFile()).toEqual([]);
   });
 
   it('une suppression repart en DELETE, un ordre en PUT sur son parent, un déplacement en PUT sur la ligne', async () => {

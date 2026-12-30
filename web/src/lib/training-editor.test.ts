@@ -58,8 +58,8 @@ const toast = vi.hoisted(() => vi.fn<(message: string, options: Bandeau) => void
 vi.mock('sonner', () => ({ toast }));
 
 const toastSaveError = vi.fn();
-const { jamaisParvenueAuServeur } = await vi.importActual<typeof import('@/lib/save-error')>('@/lib/save-error');
-vi.mock('@/lib/save-error', () => ({ toastSaveError, jamaisParvenueAuServeur }));
+const { aGarderPourPlusTard, jamaisParvenueAuServeur } = await vi.importActual<typeof import('@/lib/save-error')>('@/lib/save-error');
+vi.mock('@/lib/save-error', () => ({ toastSaveError, aGarderPourPlusTard, jamaisParvenueAuServeur }));
 
 /** jsdom n'a pas d'IndexedDB, où la file d'écritures se persiste (FRE-118). */
 const disque = new Map<string, unknown>();
@@ -548,6 +548,20 @@ describe('FRE-86 — les pertes silencieuses', () => {
     // parle d'un « problème d'enregistrement » alors qu'il n'y a plus rien à
     // enregistrer. Le message envoie chercher au mauvais endroit.
     expect(api.patch).not.toHaveBeenCalled();
+  });
+
+  /** MUTATION QUI ROUGIT : sortir de `removeExercise` quand la ligne est en création. */
+  it('supprimer une ligne dont la création VOLE encore la supprime aussi en base, après elle', async () => {
+    let naitre!: (v: unknown) => void;
+    api.post.mockImplementationOnce(() => new Promise(r => { naitre = r; }));
+    const { result } = monter();
+    await act(async () => { void result.current.addExercise(0); });
+    const lignes = result.current.macros[0].blocks[0].weeks[0].sessions![0].exercises;
+    const neuve = lignes[lignes.length - 1].id;
+    await act(async () => { result.current.removeExercise(0, lignes.length - 1); await vi.advanceTimersByTimeAsync(0); });
+    expect(api.delete).not.toHaveBeenCalled();
+    await act(async () => { naitre({}); await vi.advanceTimersByTimeAsync(0); });
+    expect(api.delete).toHaveBeenCalledWith(`/programs/prog-1/exercises/${neuve}`);
   });
 });
 

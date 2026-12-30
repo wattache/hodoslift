@@ -62,5 +62,6 @@ class ObjectivesReplace(BaseModel):
     # (`objectivesVersion`). Même mécanisme que `GoalsReplace` : ce PUT remplace
     # la liste ENTIÈRE, et sans elle un onglet resté ouvert efface en silence ce
     # qu'un autre appareil vient d'écrire. REQUISE, sans porte de sortie : le
-    # client qui ne l'enverrait pas est précisément celui qui écrase.
-    version: str = Field(min_length=1, max_length=64)
+    # client qui ne l'enverrait pas est précisément celui qui écrase. `''` dit
+    # « rien lu » (un bloc créé hors ligne) et ne vaut que sur une liste vide.
+    version: str = Field(max_length=64)

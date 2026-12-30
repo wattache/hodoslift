@@ -805,9 +805,9 @@ export function useTrainingEditor(
     // Le patch en attente meurt avec la ligne : le laisser partir donnerait un
     // 404 et un toast qui envoie chercher au mauvais endroit (FRE-86).
     oublierPatchs([cible?.id]);
-    // Sans identité SERVEUR, la ligne n'existe que localement (créée à l'instant,
-    // pas encore acquittée) : la retirer de l'écran suffit.
-    if (!cible?.id || estEnCreation(cible.id)) return;
+    // ⚠️ MÊME SI SA CRÉATION VOLE ENCORE : la retirer du seul écran la laisserait
+    // en base, et elle reviendrait à la relecture. La file attend la création.
+    if (!cible?.id) return;
     // Le serveur tient le même invariant de son côté : le nettoyage du groupe
     // resté seul y est fait aussi, pour qu'il ne dépende pas du client.
     void supprimer('exercises', cible.id, [cible.id]);
@@ -901,7 +901,7 @@ export function useTrainingEditor(
     // La séance emporte ses lignes : leurs patchs en attente aussi (FRE-86).
     const emportes = [cible?.id, ...(cible?.exercises ?? []).map(e => e.id)].filter((id): id is string => !!id);
     oublierPatchs(emportes);
-    if (!cible?.id || estEnCreation(cible.id)) return;
+    if (!cible?.id) return;
     void supprimer('sessions', cible.id, emportes);
   }, [updateWeek, supprimer, oublierPatchs]);
 
