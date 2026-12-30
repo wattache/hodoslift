@@ -341,6 +341,52 @@ def test_l_admin_peut_ensuite_le_DECLARER_kine(monde, structure):
     assert client_de("coach-4").patch("/athletes/leg-4/kine", json={"kineUid": "coach-4"}).status_code == 200
 
 
+def _retirer_le_role_de_coach_4(monde, **structure):
+    monde.execute(text("INSERT INTO users (uid, email, is_admin) VALUES ('admin', 'ad@x.fr', true)"))
+    return client_de("admin").put("/users/coach-4/coach", json={"isCoach": False, **structure})
+
+
+def _roles_de_coach_4(monde) -> tuple[int, int]:
+    return tuple(monde.execute(text(
+        "SELECT (SELECT count(*) FROM coaches WHERE uid = 'coach-4'), "
+        "       (SELECT count(*) FROM kines WHERE uid = 'coach-4')")).one())
+
+
+@pytest.mark.parametrize("structure", [{}, {"structure": "sans-kine"}], ids=["partout", "sa_derniere"])
+def test_le_coach_choisi_comme_kine_garde_son_role_tant_qu_il_suit(monde, structure):
+    """L'athlète passe chez un autre coach et garde son kiné : sans le rôle de coach,
+    ce kiné ne serait déclaré nulle part (`role_dans_au_moins_une_structure`).
+    MUTATION QUI ROUGIT : ne plus compter ces suivis dans ce qui retient un coach."""
+    assert client_de("ath-4").put("/athletes/leg-4/kine-choisi", json={"kineUid": "coach-4"}).status_code == 200
+    monde.execute(text("UPDATE athletes SET coach_uid = 'coach-1', structure = 'french-forge' "
+                       "WHERE legacy_id = 'leg-4'"))
+    r = _retirer_le_role_de_coach_4(monde, **structure)
+    assert (r.status_code, r.json().get("code")) == (409, "coach_encore_reference")
+    assert "1 athlète dont il est le kiné" in r.json()["detail"]
+    assert _roles_de_coach_4(monde) == (1, 1)
+    assert monde.execute(text("SELECT count(*) FROM coachs_de_structure WHERE uid = 'coach-4'")).scalar() == 1
+
+
+@pytest.mark.parametrize("structure", [{}, {"structure": "sans-kine"}], ids=["partout", "sa_derniere"])
+def test_le_role_de_coach_emporte_le_kine_choisi_que_plus_personne_ne_garde(monde, structure):
+    """MUTATION QUI ROUGIT : laisser la ligne `kines` derrière lui."""
+    assert client_de("ath-4").put("/athletes/leg-4/kine-choisi", json={"kineUid": "coach-4"}).status_code == 200
+    monde.execute(text("UPDATE athletes SET coach_uid = 'coach-1', structure = 'french-forge', kine_uid = NULL "
+                       "WHERE legacy_id = 'leg-4'"))
+    assert _retirer_le_role_de_coach_4(monde, **structure).status_code == 200
+    assert _roles_de_coach_4(monde) == (0, 0)
+
+
+def test_un_kine_DECLARE_le_reste_en_perdant_son_role_de_coach(monde):
+    """Il a sa structure de kiné : ses suivis ne le retiennent pas comme coach.
+    MUTATION QUI ROUGIT : compter ou retirer sans regarder `kines_de_structure`."""
+    monde.execute(text("INSERT INTO kines (uid, structure) VALUES ('coach-4', 'sans-kine')"))
+    monde.execute(text("UPDATE athletes SET coach_uid = 'coach-1', structure = 'french-forge', "
+                       "kine_uid = 'coach-4' WHERE legacy_id = 'leg-4'"))
+    assert _retirer_le_role_de_coach_4(monde).status_code == 200
+    assert _roles_de_coach_4(monde) == (0, 1)
+
+
 def test_l_athlete_choisit_il_ne_CHANGE_pas(monde):
     """Rechoisir le même ne dit rien de neuf ; en choisir un autre est refusé,
     et laisse le premier en place."""

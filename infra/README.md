@@ -120,7 +120,7 @@ cd ../brokkr && make deploy       # bascule le service dessus
 
 Le compte de service de brokkr ne déploie rien et n'a pas de clé : il fait
 tourner le service, c'est tout. Construire et déployer passent par le compte
-gcloud d'une personne (`GCLOUD_COMPTE`, `api-python/cloudrun.mk`).
+gcloud d'une personne (`GCLOUD_COMPTE`, `cloudrun.mk`).
 
 ## Médias publics du site vitrine
 

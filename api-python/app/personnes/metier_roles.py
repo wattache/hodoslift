@@ -88,6 +88,10 @@ def _quitter(session, role: Role, uid: str, structure: str) -> bool:
 # le lien (CASCADE ou SET NULL). Chacune se compte DANS une structure (`:s`), ou
 # partout (`:s` NULL).
 #
+# ⚠️ ET CEUX QUI L'ONT CHOISI COMME KINÉ, qu'aucune clé ne protège : sans club de
+# kiné, seul son rôle de coach le rattache à une équipe. Ils ne retiennent que le
+# rôle entier, pas le départ d'une structure parmi d'autres.
+#
 # ⚠️ `library_entries.created_by` N'EN FAIT PAS PARTIE : il référence `users`
 # (l'auteur peut être un kiné), en SET NULL — une trace d'auteur, jamais lue pour
 # autoriser.
@@ -104,7 +108,15 @@ _CE_QUI_RETIENT_LE_COACH = (
      f"WHERE p.coach_uid = :uid AND {_ICI.format(colonne='a.structure')}"),
     ("compétition", "compétitions",
      f"SELECT count(*) FROM competitions k WHERE k.created_by = :uid AND {_ICI.format(colonne='k.structure')}"),
+    ("athlète dont il est le kiné", "athlètes dont il est le kiné",
+     "SELECT count(*) FROM athletes a WHERE a.kine_uid = :uid AND CAST(:s AS text) IS NULL "
+     "AND NOT EXISTS (SELECT 1 FROM kines_de_structure d WHERE d.uid = a.kine_uid)"),
 )
+
+# Le kiné que seul un athlète avait choisi : sa ligne part avec son rôle de coach.
+_RETIRER_LE_KINE_SANS_STRUCTURE_SQL = text(
+    "DELETE FROM kines k WHERE k.uid = :uid "
+    "AND NOT EXISTS (SELECT 1 FROM kines_de_structure d WHERE d.uid = k.uid)")
 
 
 def ce_qui_retient_le_coach(session, uid: str, structure: str | None = None) -> list[str]:
@@ -134,7 +146,8 @@ def retirer_le_coach(session, uid: str, structure: str | None) -> None:
 
     ⚠️ QUITTER UNE STRUCTURE, C'EST Y LAISSER CE QU'ON Y SUIT : ce qui l'y
     retient refuse le départ, sinon ses fiches resteraient derrière lui, hors de
-    toute liste. Sa dernière structure quittée, la ligne `coaches` part aussi.
+    toute liste. Sa dernière structure quittée, la ligne `coaches` part aussi, et
+    avec elle celle du kiné qu'il n'était que par le choix d'un athlète.
 
     Raises:
         ErreurMetier: `coach_encore_reference` (409), qui nomme ce qui retient.
@@ -148,6 +161,7 @@ def retirer_le_coach(session, uid: str, structure: str | None) -> None:
             return
     _refuser_si_retenu(session, uid)
     session.execute(text("DELETE FROM coaches WHERE uid = :uid"), {"uid": uid})
+    session.execute(_RETIRER_LE_KINE_SANS_STRUCTURE_SQL, {"uid": uid})
 
 
 _SUIVIS_ICI_SQL = text("SELECT count(*) FROM athletes WHERE kine_uid = :uid AND structure = :s")
