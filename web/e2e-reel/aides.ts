@@ -45,7 +45,8 @@ export async function jeton(compte: { sub: string; email?: string } = COACH): Pr
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        postBody: `id_token=${encodeURIComponent(JSON.stringify(compte))}&providerId=google.com`,
+        // Google vérifie toujours l'adresse, et brokkr refuse un compte sans preuve.
+        postBody: `id_token=${encodeURIComponent(JSON.stringify({ ...compte, email_verified: true }))}&providerId=google.com`,
         requestUri: 'http://localhost',
         returnSecureToken: true,
       }),

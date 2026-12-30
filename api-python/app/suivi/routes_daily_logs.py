@@ -16,6 +16,7 @@ from datetime import date as date_cls, timedelta
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import text
 
+from app.socle.jour import aujourd_hui
 from app.socle.erreurs import erreurs
 from app.socle.audit import log_write
 from app.socle.authz import AthleteAccess, require_athlete_access
@@ -133,7 +134,7 @@ def list_daily_logs(
     to: str | None = Query(default=None),
     access: AthleteAccess = Depends(require_athlete_access("owner_or_staff")),
 ) -> dict:
-    to_date = _validate_date(to) if to else date_cls.today()
+    to_date = _validate_date(to) if to else aujourd_hui()
     from_date = _validate_date(from_) if from_ else to_date - timedelta(days=29)
     if from_date > to_date:
         raise ErreurMetier("intervalle_inverse", status.HTTP_422_UNPROCESSABLE_CONTENT, "from > to")

@@ -1484,6 +1484,10 @@
         "title": "Dernier bloc du macrocycle",
         "hint": "Un macrocycle garde au moins un bloc."
       },
+      "competition_trop_longue": {
+        "title": "La compétition dure trop longtemps",
+        "hint": "Vérifie l’année des deux dates."
+      },
       "fin_avant_debut": {
         "title": "Dates incohérentes",
         "hint": "La date de fin précède la date de début."
@@ -1519,6 +1523,10 @@
       "pas_un_kine": {
         "title": "Ce compte n’est pas kiné",
         "hint": "Déclare-le kiné avant de l’assigner."
+      },
+      "athlete_d_un_autre_club": {
+        "title": "Athlète d'un autre club",
+        "hint": "Seul son coach peut l'inscrire avec sa fiche. Ajoute-le en invité, par son nom."
       },
       "email_non_verifie": {
         "title": "Adresse non vérifiée",
@@ -1623,6 +1631,10 @@
         "title": "La semaine 1 ne peut plus suivre la trame",
         "hint": "Elle a été entraînée, ou le bloc a déjà une semaine suivante. La trame n’a pas été modifiée."
       },
+      "trop_de_propositions": {
+        "title": "Trop de demandes en peu de temps",
+        "hint": "Réessaie plus tard, ou retouche la trame à la main."
+      },
       "redacteur_indisponible": {
         "title": "La rédaction assistée ne répond pas",
         "hint": "Réessaie dans un instant, ou retouche la trame à la main."
@@ -1630,6 +1642,10 @@
       "proposition_inapplicable": {
         "title": "La description n’a pas pu être traduite",
         "hint": "Reformule-la plus simplement, ou retouche la trame à la main."
+      },
+      "semaine_suivante_existe": {
+        "title": "Le bloc a déjà une semaine de plus",
+        "hint": "Elle vient d’être ajoutée depuis un autre écran. Elle s’affiche maintenant : vérifie-la avant d’en ajouter une autre."
       },
       "semaine_deja_remplie": {
         "title": "La semaine contient déjà des séances",
@@ -1646,6 +1662,10 @@
       "verdict_sans_charge": {
         "title": "Un essai jugé porte sa charge",
         "hint": "Annonce la charge de l'essai, puis juge-le."
+      },
+      "note_d_un_autre": {
+        "title": "Cette note est d’un autre kiné",
+        "hint": "Seul son auteur la corrige ou la supprime. Ajoute la tienne."
       },
       "kine_deja_attitre": {
         "title": "Tu as déjà un kiné",
@@ -1883,6 +1903,7 @@
     }
   },
   "suiviKine": {
+    "dUnAutre": "d’un autre kiné",
     "ajouter": "Ajouter",
     "ajouterUnAntecedent": "Ajouter un antécédent",
     "annuler": "Annuler",

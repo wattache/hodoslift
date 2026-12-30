@@ -6,6 +6,7 @@ import { ligneEstFaite } from '@/lib/realise';
 import { isTraining } from '@/lib/exercise-kind';
 import { ecartDesRessentis, rpeToNumber } from '@/lib/rpe';
 import { parseSeconds } from '@/lib/time';
+import { exerciseTonnage, tonnagePrevu } from '@/lib/tonnage';
 import { afficherVariantes } from '@/lib/variantes';
 import { chargeSaisie } from '@/lib/weight';
 
@@ -115,15 +116,9 @@ export function mmss(v: string | number | null | undefined): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-/* ── Volume : le même calcul que `lib/tonnage`, prévu et fait séparés ── */
-function volumeDe(x: ExerciseEditing, l: { reps: string; kg: string }[]): number {
-  if (!isTraining(x) || x.repsUnit === 'sec') return 0;
-  return l.reduce((a, s) => a + (parseInt(s.reps, 10) || 0) * (chargeSaisie(s.kg) ?? 0), 0);
-}
-export const volumeFait = (x: ExerciseEditing) =>
-  volumeDe(x, series(x).filter(s => s.faite && s.rpe !== 'FAIL'));
-export const volumePrevu = (x: ExerciseEditing) =>
-  volumeDe(x, Array.from({ length: tours(x) }, () => ({ reps: txt(x.reps), kg: txt(x.weight) })));
+/* ── Volume : la règle est dans `lib/tonnage`, le fait et le prévu séparés ── */
+export const volumeFait = (x: ExerciseEditing) => (ligneEstFaite(x) ? exerciseTonnage(x) : 0);
+export const volumePrevu = (x: ExerciseEditing) => (isTraining(x) ? tonnagePrevu(x) ?? 0 : 0);
 export const tonnes = (k: number) => (k >= 1000 ? `${fr(Math.round(k / 100) / 10)} t` : `${Math.round(k)} kg`);
 
 export const moyenne = (l: (number | null)[]): number | null => {

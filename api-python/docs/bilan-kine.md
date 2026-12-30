@@ -416,6 +416,11 @@ blessure sur une articulation, par exemple). Ajouter une rubrique, un test, son
 média de démonstration. Retirer un test : il disparaît des prochains bilans,
 jamais des anciens.
 
+⚠️ **Un modèle appartient à un club.** Ses kinés le voient, le composent et le
+dupliquent ; pour un autre club il n'existe pas, et chacun fait le sien. La
+photothèque suit la même règle. Un bilan part d'un modèle du club de l'athlète,
+ou d'un club où son kiné exerce : on peut suivre quelqu'un d'un autre club.
+
 ⚠️ **Seule la kiné compose** — décidé le 2026-08-21. Les coachs ne créent ni ne
 modifient de modèle, et ne téléversent donc aucun média de démonstration : le
 lot B ne concerne qu'un rôle, ce qui simplifie autant l'autorisation que

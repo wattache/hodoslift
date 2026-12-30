@@ -2,11 +2,11 @@ import { del, get, set } from 'idb-keyval';
 
 import { useEffect, useState } from 'react';
 
-import { api } from '@/api/client';
+import { api, ApiError } from '@/api/client';
 import { auth } from '@/firebase';
-import type { BaseReplace, BlockBase, BlockCreate, ExerciseLineCreate, ExerciseMove, ExerciseOrder, MacroCreate, MacrocycleEditing, SessionCreate, SessionOrder, SuppressionAnnulable } from '@/api/types';
+import type { BaseReplace, BlockBase, ObjectifsRemplaces, ObjectivesReplace, BlockCreate, ExerciseLineCreate, ExerciseMove, ExerciseOrder, MacroCreate, MacrocycleEditing, SessionCreate, SessionOrder, SuppressionAnnulable } from '@/api/types';
 import { createEmptyBlockBase, createEmptyExercise } from '@/lib/exercise';
-import { jamaisParvenueAuServeur } from '@/lib/save-error';
+import { aGarderPourPlusTard, toastSaveError } from '@/lib/save-error';
 
 /** LES GESTES QUI ATTENDENT LE RÉSEAU, SUR LE DISQUE — FRE-118.
  *
@@ -100,7 +100,18 @@ export type CreationEnAttente = { genre: 'creation'; programId: string; id: stri
   | { cible: 'exercises'; corps: ExerciseLineCreate }
 );
 
-export type Geste = PatchEnAttente | BaseEnAttente | SuppressionEnAttente | OrdreEnAttente | DeplacementEnAttente | CreationEnAttente;
+/** La liste d'objectifs d'un bloc, remplacée en entier. La version est celle
+ *  qu'on croyait remplacer : si quelqu'un d'autre a écrit depuis, le serveur
+ *  refuse (409) au lieu d'effacer. */
+export interface ObjectifsEnAttente {
+  genre: 'objectifs';
+  programId: string;
+  /** L'identifiant du bloc. */
+  id: string;
+  corps: ObjectivesReplace;
+}
+
+export type Geste = PatchEnAttente | BaseEnAttente | ObjectifsEnAttente | SuppressionEnAttente | OrdreEnAttente | DeplacementEnAttente | CreationEnAttente;
 
 /** Un geste rangé porte une CLÉ, l'identité de ce rangement-là.
  *
@@ -109,15 +120,20 @@ export type Geste = PatchEnAttente | BaseEnAttente | SuppressionEnAttente | Ordr
  *  dit rien. Or pendant qu'un geste part, une frappe peut le fusionner — et la
  *  fusion est un geste NEUF, avec une clé neuve : ce que le rejeu a envoyé
  *  s'efface, ce qui s'est ajouté reste, même sur le même objet. */
-export type EcritureEnAttente = Geste & { cle: string; uid?: string };
+export type EcritureEnAttente = Geste & {
+  cle: string; uid?: string;
+  /** Combien de fois le serveur a PLANTÉ (500) dessus, et la dernière. */
+  essais?: number; planteLe?: number;
+};
 
 /** ⚠️ UN GESTE APPARTIENT AU COMPTE QUI L'A FAIT (FRE-262). Un téléphone se
  *  partage : rejoué sous le jeton du compte suivant, le geste de A s'écrirait au
  *  nom de B — ou serait refusé et perdu. Le rejeu et l'affichage ne voient que
  *  ceux du compte connecté ; ceux d'un autre attendent son retour. Un geste sans
  *  `uid` (rangé avant cette règle) reste à qui est connecté. */
-const compteCourant = () => auth?.currentUser?.uid;
-const estAMoi = (e: EcritureEnAttente) => !e.uid || e.uid === compteCourant();
+export const compteCourant = (): string | undefined => auth?.currentUser?.uid;
+const estA = (e: EcritureEnAttente, uid: string | undefined) => !e.uid || e.uid === uid;
+const estAMoi = (e: EcritureEnAttente) => estA(e, compteCourant());
 
 let compteur = 0;
 const cleNeuve = () => `${Date.now().toString(36)}-${(++compteur).toString(36)}`;
@@ -158,9 +174,18 @@ async function ecrire(file: EcritureEnAttente[]): Promise<void> {
  *  réseau — le renommage est arrivé, la suppression jamais. */
 let tour: Promise<unknown> = Promise.resolve();
 function enSerie<T>(travail: () => Promise<T>): Promise<T> {
-  const mien = tour.then(travail, travail);
+  const garde = () => entreOnglets('eitri-file', travail);
+  const mien = tour.then(garde, garde);
   tour = mien.catch(() => undefined);
   return mien;
+}
+
+/** Deux onglets partagent le disque, pas la mémoire : la file en série d'un
+ *  onglet n'arrête pas l'autre. Le verrou du navigateur, si. Là où il manque
+ *  (contexte non sécurisé), on garde la série de l'onglet. */
+function entreOnglets<T>(nom: string, travail: () => Promise<T>): Promise<T> {
+  const verrous = globalThis.navigator?.locks;
+  return verrous ? verrous.request(nom, travail) as Promise<T> : travail();
 }
 
 /** La file, telle qu'elle est MAINTENANT — pour l'afficher. */
@@ -252,12 +277,14 @@ export function appliquerLaFile(
   macros = materialiser(macros, creations);
   const patchs = new Map<string, Record<string, unknown>>();
   const bases = new Map<string, BaseEnAttente['corps']>();
+  const objectifs = new Map<string, ObjectivesReplace['objectives']>();
   const supprimes = new Set<string>();
   const ordres = new Map<string, string[]>();
   const deplacements: DeplacementEnAttente[] = [];
   for (const e of file) {
     if (e.genre === 'patch') patchs.set(`${e.cible}/${e.id}`, e.patch);
     else if (e.genre === 'base') bases.set(e.id, e.corps);
+    else if (e.genre === 'objectifs') objectifs.set(e.id, e.corps.objectives);
     else if (e.genre === 'suppression') supprimes.add(e.id);
     else if (e.genre === 'ordre') ordres.set(`${e.cible}/${e.id}`, e.ids);
     else if (e.genre === 'deplacement') deplacements.push(e);
@@ -284,6 +311,7 @@ export function appliquerLaFile(
         ...b,
         ...patch('blocks', b.id),
         ...(trame ? { base: trame.base } : {}),
+        ...(objectifs.has(b.id) ? { objectives: objectifs.get(b.id) as typeof b.objectives } : {}),
         weeks: b.weeks.filter(vivant).map(w => {
           // Une ligne déplacée d'une séance à l'autre : on la sort, on la repose.
           const sessions = w.sessions?.filter(vivant).map(s => ({ ...s, exercises: s.exercises.filter(vivant) }));
@@ -339,31 +367,69 @@ function vise(e: Geste, ids: Set<string>): boolean {
  *
  *  `emporte` : les objets que ce geste fait disparaître — une suppression, et
  *  tout ce qu'elle entraîne (les séances d'une semaine, leurs lignes). Ce qui
- *  les visait encore sort de la file : rejoué, ce ne serait qu'un 404. */
-export function garderPourPlusTard(geste: Geste, emporte: Iterable<string> = []): Promise<void> {
-  return enSerie(() => garder(geste, emporte));
+ *  les visait encore sort de la file : rejoué, ce ne serait qu'un 404.
+ *
+ *  `uid` : le compte qui a FAIT le geste. Entre le geste et son échec, il a pu se
+ *  déconnecter : l'appelant qui a attendu une réponse donne celui du départ. */
+export async function garderPourPlusTard(
+  geste: Geste, emporte: Iterable<string> = [], uid: string | undefined = compteCourant(),
+): Promise<void> {
+  await enSerie(() => garder(geste, emporte, uid));
+  // ⚠️ RIEN D'AUTRE NE LE FERAIT REPARTIR : après un 503, `online` ne vient pas.
+  armerLaRelance();
 }
 
-async function garder(geste: Geste, emporte: Iterable<string>): Promise<void> {
+async function garder(geste: Geste, emporte: Iterable<string>, uid: string | undefined): Promise<void> {
   const disparus = new Set(emporte);
-  const avant = await lireTout();
-  const file = avant.filter(e => !vise(e, disparus));
-  // ⚠️ SUPPRIMER CE QU'ON VENAIT DE CRÉER, SANS RÉSEAU : les deux gestes
-  // s'annulent. La création est déjà sortie avec `emporte` ; envoyer la
-  // suppression seule ne serait qu'un 404 sur un objet que le serveur n'a
-  // jamais vu.
-  if (geste.genre === 'suppression' && avant.some(e => estAMoi(e) && e.genre === 'creation' && e.id === geste.id)) {
-    await ecrire(file);
-    return;
-  }
-  const meme = (e: EcritureEnAttente) => estAMoi(e) && memeGeste(e, geste);
+  // ⚠️ UNE SUPPRESSION SE GARDE TOUJOURS, même si la création attend encore ici :
+  // le serveur a pu la recevoir (réponse perdue, rejeu en cours). S'il ne l'a
+  // jamais vue, le rejeu admet son 404.
+  const file = (await lireTout()).filter(e => !vise(e, disparus));
+  const meme = (e: EcritureEnAttente) => estA(e, uid) && memeGeste(e, geste);
   const ancienne = file.find(meme);
-  const uid = compteCourant();
   const auteur = uid ? { uid } : {};
-  const fusion: EcritureEnAttente = geste.genre === 'patch' && ancienne?.genre === 'patch'
-    ? { ...geste, cle: cleNeuve(), ...auteur, patch: { ...ancienne.patch, ...geste.patch } }
-    : { ...geste, cle: cleNeuve(), ...auteur };
+  const fusion: EcritureEnAttente = { ...(ancienne ? fusionner(ancienne, geste) : geste), cle: cleNeuve(), ...auteur };
   await ecrire([...file.filter(e => !meme(e)), fusion]);
+}
+
+/** Deux gestes sur le même objet n'en font qu'un, sans rien perdre du premier.
+ *
+ *  ⚠️ UNE TRAME SE REMPLACE, PAS CE QUI L'ACCOMPAGNE. Le redatage des semaines
+ *  (`weekDates`) ne part qu'avec la frappe qui change la date, et `natures` dit
+ *  QUELLES lignes le serveur prend : la seconde version ne les répète pas. */
+export function fusionner(avant: Geste, apres: Geste): Geste {
+  if (avant.genre === 'patch' && apres.genre === 'patch') {
+    return { ...apres, patch: { ...avant.patch, ...apres.patch } };
+  }
+  if (avant.genre === 'base' && apres.genre === 'base') {
+    const { natures: a, weekDates } = avant.corps;
+    const { natures: b } = apres.corps;
+    const corps = { ...(weekDates ? { weekDates } : {}), ...apres.corps };
+    if (a && b) corps.natures = [...new Set([...a, ...b])];
+    else delete corps.natures;   // absente = toutes les natures
+    return { ...apres, corps };
+  }
+  // La version est celle qu'on a LUE : la première gardée la porte.
+  if (avant.genre === 'objectifs' && apres.genre === 'objectifs') {
+    return { ...apres, corps: { ...apres.corps, version: avant.corps.version } };
+  }
+  return apres;
+}
+
+/** Le serveur vient d'accepter ce geste : ce que le disque portait encore de
+ *  PLUS VIEUX sur la même chose ne doit pas repartir par-dessus. Un patch ne
+ *  retire que ses propres champs ; les autres gestes du même objet restent. */
+export function acquitter(geste: Geste): Promise<void> {
+  return enSerie(async () => {
+    const file = await lireTout();
+    const reste = file.flatMap((e): EcritureEnAttente[] => {
+      if (!estAMoi(e) || !memeGeste(e, geste)) return [e];
+      if (e.genre !== 'patch' || geste.genre !== 'patch') return [];
+      const patch = Object.fromEntries(Object.entries(e.patch).filter(([champ]) => !(champ in geste.patch)));
+      return Object.keys(patch).length ? [{ ...e, patch }] : [];
+    });
+    if (JSON.stringify(reste) !== JSON.stringify(file)) await ecrire(reste);
+  });
 }
 
 /** Retire tout ce qui visait ces objets. */
@@ -381,8 +447,9 @@ export function oublier(ids: Iterable<string>): Promise<void> {
  *  autre chose quand la requête n'est jamais partie.
  *
  *  Rend l'identifiant d'ANNULATION quand le serveur garde ce que le geste a
- *  défait — une suppression, aujourd'hui — et rien sinon. */
-export async function envoyer(e: Geste): Promise<string | undefined> {
+ *  défait — une suppression, aujourd'hui — et la VERSION de la liste
+ *  d'objectifs qu'il vient d'écrire. */
+export async function envoyer(e: Geste): Promise<{ annulation?: string; version?: string }> {
   const racine = `/programs/${e.programId}`;
   switch (e.genre) {
     case 'patch':
@@ -391,13 +458,15 @@ export async function envoyer(e: Geste): Promise<string | undefined> {
       // d'où ils ressortent sans garantie de forme — un modèle posé ici
       // décrirait ce qu'on ESPÈRE avoir rangé, pas ce qu'on relit.
       await api.patch<unknown, Record<string, unknown>>(`${racine}/${e.cible}/${e.id}`, e.patch);
-      return;
+      return {};
     case 'base':
       await api.put<unknown, BaseReplace>(`${racine}/blocks/${e.id}/base`, e.corps);
-      return;
+      return {};
+    case 'objectifs':
+      return { version: (await api.put<ObjectifsRemplaces, ObjectivesReplace>(`${racine}/blocks/${e.id}/objectives`, e.corps)).version };
     case 'suppression':
       // `Partial` : un serveur en retard d'une version supprime sans rien garder.
-      return (await api.delete<Partial<SuppressionAnnulable> | undefined>(`${racine}/${e.cible}/${e.id}`))?.annulation;
+      return { annulation: (await api.delete<Partial<SuppressionAnnulable> | undefined>(`${racine}/${e.cible}/${e.id}`))?.annulation };
     case 'ordre':
       // On envoie la liste COMPLÈTE des ids : le serveur vérifie qu'il ne
       // manque ni n'entre personne, ce qu'un « déplace X en position 3 » ne
@@ -407,23 +476,51 @@ export async function envoyer(e: Geste): Promise<string | undefined> {
       } else {
         await api.put<unknown, ExerciseOrder>(`${racine}/sessions/${e.id}/exercises/order`, { exerciseIds: e.ids });
       }
-      return;
+      return {};
     case 'deplacement':
       await api.put<unknown, ExerciseMove>(`${racine}/exercises/${e.id}/seance`,
                                            { sessionId: e.sessionId, position: e.position });
-      return;
+      return {};
     case 'creation':
       // Le corps porte l'identité choisie : rejoué, brokkr retrouve l'objet.
       switch (e.cible) {
-        case 'macros': await api.post<unknown, MacroCreate>(`${racine}/macros`, e.corps); return;
-        case 'blocks': await api.post<unknown, BlockCreate>(`${racine}/macros/${e.parent}/blocks`, e.corps); return;
-        case 'sessions': await api.post<unknown, SessionCreate>(`${racine}/weeks/${e.parent}/sessions`, e.corps); return;
-        case 'exercises': await api.post<unknown, ExerciseLineCreate>(`${racine}/sessions/${e.parent}/exercises`, e.corps); return;
+        case 'macros': await api.post<unknown, MacroCreate>(`${racine}/macros`, e.corps); return {};
+        case 'blocks': await api.post<unknown, BlockCreate>(`${racine}/macros/${e.parent}/blocks`, e.corps); return {};
+        case 'sessions': await api.post<unknown, SessionCreate>(`${racine}/weeks/${e.parent}/sessions`, e.corps); return {};
+        case 'exercises': await api.post<unknown, ExerciseLineCreate>(`${racine}/sessions/${e.parent}/exercises`, e.corps); return {};
       }
   }
 }
 
-/** Un rejeu à la fois : `online` et le démarrage de l'app peuvent le demander
+/** Émis à la fin de chaque rejeu, avec ce qui a bougé : l'app relit, l'éditeur
+ *  libère les frappes qu'il protégeait. Le rejeu a plusieurs déclencheurs, la
+ *  suite n'a qu'un endroit. */
+export const FILE_REJOUEE = 'eitri:file-rejouee';
+export type FinDeRejeu = CustomEvent<{ ecrites: number; refusees: number; programmes: string[] }>;
+
+/** Au-delà, un geste sur lequel le serveur PLANTE sort de la file : il
+ *  retiendrait tous les suivants. ⚠️ Un essai ne compte qu'une fois par
+ *  `RELANCE_MIN_MS` : chaque frappe demande un rejeu, et une panne de trente
+ *  secondes les épuiserait tous. */
+const ESSAIS_MAX = 5;
+const RELANCE_MIN_MS = 30_000;
+const RELANCE_MAX_MS = 10 * 60_000;
+let delaiDeRelance = RELANCE_MIN_MS;
+let relance: ReturnType<typeof setTimeout> | null = null;
+
+/** ⚠️ `online` NE SUFFIT PAS : un serveur indisponible ou une box sans internet
+ *  ne l'émettent jamais. Tant que la file attend, elle se relance seule, de
+ *  moins en moins souvent. */
+function armerLaRelance(): void {
+  if (relance) clearTimeout(relance);
+  relance = setTimeout(() => { relance = null; void rejouerLaFile(); }, delaiDeRelance);
+}
+function relancerPlusTard(): void {
+  armerLaRelance();
+  delaiDeRelance = Math.min(delaiDeRelance * 2, RELANCE_MAX_MS);
+}
+
+/** Un rejeu à la fois : `online`, le démarrage et une frappe peuvent le demander
  *  ensemble, et deux parcours simultanés enverraient chaque geste deux fois. */
 let rejeuEnCours: Promise<number> | null = null;
 
@@ -434,40 +531,68 @@ let rejeuEnCours: Promise<number> | null = null;
  *  la correction. `Promise.all` les enverrait en parallèle, et l'ordre
  *  d'arrivée deviendrait celui du réseau.
  *
- *  ⚠️ ET ON S'ARRÊTE AU PREMIER QUI NE PART PAS. Le réseau n'est pas revenu :
- *  continuer enverrait un geste AVANT celui dont il dépend — un renommage avant
- *  la création, qui serait alors refusé et perdu. Ce qui reste garde sa place.
+ *  ⚠️ ET ON S'ARRÊTE AU PREMIER QUI NE PASSE PAS. Continuer enverrait un geste
+ *  AVANT celui dont il dépend — un renommage avant la création, qui serait alors
+ *  refusé et perdu. Ce qui reste garde sa place.
  *
- *  ⚠️ UNE ÉCRITURE REFUSÉE, elle, sort de la file : le serveur a répondu, la
- *  rejouer indéfiniment ferait enfler un fichier que rien ne viderait — et
- *  masquerait le refus au lieu de le traiter. */
+ *  ⚠️ UNE ÉCRITURE REFUSÉE, elle, sort de la file, ET SE DIT : elle a été gardée
+ *  sans message, c'est ici que l'utilisateur l'apprend. */
 export function rejouerLaFile(): Promise<number> {
   if (rejeuEnCours) return rejeuEnCours;
-  rejeuEnCours = rejouer().finally(() => { rejeuEnCours = null; });
+  rejeuEnCours = entreOnglets('eitri-rejeu', rejouer).finally(() => { rejeuEnCours = null; });
   return rejeuEnCours;
 }
 
-async function rejouer(): Promise<number> {
-  const file = await lireLaFile();
-  if (!file.length) return 0;
+/** La liste vient d'être écrite : ce qui l'a retouchée pendant l'envoi part de la
+ *  version OBTENUE. Sans ça, l'auteur se ferait refuser par sa propre écriture. */
+function porterLaVersion(envoyee: ObjectifsEnAttente, version: string): Promise<void> {
+  return enSerie(async () => ecrire((await lireTout()).map(e =>
+    (e.genre === 'objectifs' && estAMoi(e) && memeGeste(e, envoyee) ? { ...e, corps: { ...e.corps, version } } : e))));
+}
 
+async function rejouer(): Promise<number> {
+  // Désarmée au DÉPART : ce qui se range pendant le rejeu la réarme, et la fin ne
+  // doit pas l'effacer.
+  if (relance) { clearTimeout(relance); relance = null; }
   let ecrites = 0;
+  let refusees = 0;
   const traitees = new Set<string>();
-  for (const e of file) {
+  const programmes = new Set<string>();
+  let echoue: { cle: string; plante?: { essais: number; planteLe: number } } | null = null;
+  // ⚠️ RELUE À CHAQUE PAS : un geste ajouté pendant l'envoi part dans la foulée,
+  // et une version fusionnée entre-temps remplace celle qu'on allait envoyer.
+  for (;;) {
+    const e = (await lireLaFile()).find(x => !traitees.has(x.cle));
+    if (!e) break;
     try {
-      await envoyer(e);
+      const { version } = await envoyer(e);
       ecrites += 1;
+      if (e.genre === 'objectifs' && version) await porterLaVersion(e, version);
     } catch (erreur) {
-      if (jamaisParvenueAuServeur(erreur)) break;
-      // Un refus : on la laisse tomber, et le toast a déjà eu lieu à la saisie.
+      if (aGarderPourPlusTard(erreur)) { echoue = { cle: e.cle }; break; }
+      if (erreur instanceof ApiError && erreur.status >= 500) {
+        const compte = Date.now() - (e.planteLe ?? 0) >= RELANCE_MIN_MS;
+        const plante = compte ? { essais: (e.essais ?? 0) + 1, planteLe: Date.now() } : { essais: e.essais ?? 0, planteLe: e.planteLe! };
+        if (plante.essais < ESSAIS_MAX) { echoue = { cle: e.cle, plante }; break; }
+      }
+      // Déjà supprimé : c'est ce qu'on voulait.
+      if (!(e.genre === 'suppression' && erreur instanceof ApiError && erreur.status === 404)) {
+        refusees += 1;
+        toastSaveError(erreur);
+      }
     }
     traitees.add(e.cle);
+    programmes.add(e.programId);
   }
-  // ⚠️ RELUE, PAS REPRISE DE MÉMOIRE : un geste a pu s'ajouter — ou fusionner
-  // sur l'un de ceux-ci, sous une clé neuve — pendant l'envoi. Il reste.
-  await enSerie(async () => {
-    const maintenant = await lireTout();
-    await ecrire(maintenant.filter(e => !traitees.has(e.cle)));
-  });
+  if (traitees.size || echoue?.plante) {
+    await enSerie(async () => {
+      const maintenant = await lireTout();
+      await ecrire(maintenant.filter(e => !traitees.has(e.cle))
+        .map(e => (echoue?.plante && e.cle === echoue.cle ? { ...e, ...echoue.plante } : e)));
+    });
+  }
+  if (echoue) relancerPlusTard();
+  else delaiDeRelance = RELANCE_MIN_MS;
+  window.dispatchEvent(new CustomEvent(FILE_REJOUEE, { detail: { ecrites, refusees, programmes: [...programmes] } }));
   return ecrites;
 }

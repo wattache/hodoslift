@@ -4,6 +4,7 @@ import { clesDuQuotidien, invalider } from '@/api/cles';
 import { mockDailyLogs, mockResolve } from '@/api/mock';
 import type { DailyLogPatch, DailyLogs } from '@/api/types';
 import { isFirebaseConfigured } from '@/firebase';
+import { addDays, todayIso } from '@/lib/dates';
 
 const isMock = !isFirebaseConfigured;
 
@@ -14,10 +15,8 @@ export function useDailyLogs(athleteId: string | null | undefined, days = 30) {
     queryKey: ['daily-logs', athleteId, days],
     queryFn: () => {
       if (isMock) return mockResolve(mockDailyLogs);
-      const to = new Date().toISOString().slice(0, 10);
-      const fromDate = new Date();
-      fromDate.setDate(fromDate.getDate() - (days - 1));
-      const from = fromDate.toISOString().slice(0, 10);
+      const to = todayIso();
+      const from = addDays(to, -(days - 1));
       return api.get<DailyLogs>(`/athletes/${athleteId}/daily-logs?from=${from}&to=${to}`);
     },
     enabled: Boolean(athleteId),

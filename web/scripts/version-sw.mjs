@@ -11,10 +11,14 @@
 // est lisible par un simple `curl` sur `sw.js` — c'est devenu la sonde de
 // vérification d'après-déploiement (cf. verifier-deploiement.mjs).
 //
+// Il écrit aussi la liste des scripts et des styles du build (`FICHIERS_DU_BUILD`),
+// que le worker garde dès son installation. Les polices n'y sont pas : l'app se
+// lit sans elles.
+//
 // Ne tourne PAS en dev (Vite sert public/sw.js direct, pas dist/) — et le
 // registration script d'index.html désinscrit de toute façon le SW en local.
 
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { versionDuBuild } from './version.mjs';
@@ -41,5 +45,11 @@ if (patched === original) {
   process.exit(0);
 }
 
-writeFileSync(swPath, patched);
-console.log(`[version-sw] CACHE_NAME → eitri-${version}`);
+const fichiers = readdirSync(resolve(here, '..', 'dist', 'assets'))
+  .filter(nom => /\.(js|css)$/.test(nom)).sort().map(nom => `/assets/${nom}`);
+const complet = patched.replace('const FICHIERS_DU_BUILD = [];', `const FICHIERS_DU_BUILD = ${JSON.stringify(fichiers)};`);
+// ⚠️ LÈVE, NE PRÉVIENT PAS : un worker publié sans cette liste ne se voit qu'en salle, sans réseau.
+if (!fichiers.length || complet === patched) throw new Error('[version-sw] la liste des fichiers du build ne s’est pas écrite dans sw.js');
+
+writeFileSync(swPath, complet);
+console.log(`[version-sw] CACHE_NAME → eitri-${version}, ${fichiers.length} fichiers gardés hors ligne`);

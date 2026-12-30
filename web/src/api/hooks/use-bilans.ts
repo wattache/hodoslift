@@ -16,12 +16,11 @@ const isMock = !isFirebaseConfigured;
  *  que la kiné les compose : une seconde définition en TypeScript divergerait
  *  sans que rien ne le signale — ce projet l'a déjà payé deux fois.
  *
- *  Sous le préfixe athlète bien qu'ils n'en dépendent pas : c'est ce qui leur
- *  donne leur autorisation. Un catalogue de protocoles kiné n'a pas à être
- *  lisible par n'importe quel compte. */
+ *  ⚠️ ILS DÉPENDENT DE L'ATHLÈTE — ceux de son club et de son kiné —, donc la clé
+ *  aussi : sans lui, le choix de l'un se proposerait pour l'autre. */
 export function useBilanModelesDisponibles(athleteId: string | null | undefined) {
   return useQuery<BilanModelesDisponibles>({
-    queryKey: ['bilan-modeles-disponibles'],
+    queryKey: ['bilan-modeles-disponibles', athleteId],
     queryFn: () => (isMock
       ? mockResolve({ modeles: mockBilanModeles })
       : api.get<BilanModelesDisponibles>(`/athletes/${athleteId}/bilans/modeles`)),

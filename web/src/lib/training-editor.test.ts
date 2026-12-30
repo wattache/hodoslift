@@ -58,8 +58,8 @@ const toast = vi.hoisted(() => vi.fn<(message: string, options: Bandeau) => void
 vi.mock('sonner', () => ({ toast }));
 
 const toastSaveError = vi.fn();
-const { jamaisParvenueAuServeur } = await vi.importActual<typeof import('@/lib/save-error')>('@/lib/save-error');
-vi.mock('@/lib/save-error', () => ({ toastSaveError, jamaisParvenueAuServeur }));
+const { aGarderPourPlusTard, jamaisParvenueAuServeur } = await vi.importActual<typeof import('@/lib/save-error')>('@/lib/save-error');
+vi.mock('@/lib/save-error', () => ({ toastSaveError, aGarderPourPlusTard, jamaisParvenueAuServeur }));
 
 /** jsdom n'a pas d'IndexedDB, où la file d'écritures se persiste (FRE-118). */
 const disque = new Map<string, unknown>();
@@ -446,7 +446,9 @@ describe('FRE-86 — les pertes silencieuses', () => {
     api.post.mockImplementationOnce(async () => ({ id: 'sem-1', weekNumber: 1, sessions: [] }));
     await act(async () => { await result.current.addWeek(['rehab']); });
     expect(api.post).toHaveBeenCalledWith(
-      expect.stringContaining('/blocks/bloc-1/next-week'), { natures: ['rehab'] });
+      expect.stringContaining('/blocks/bloc-1/next-week'), { natures: ['rehab'], apresSemaine: 'sem-1' });
+    // `apresSemaine` : la dernière semaine affichée, que brokkr compare à la sienne ;
+    // `null` sur un bloc qui n'en montre aucune.
     expect(result.current.macros[0].blocks[0].weeks.map(w => w.id)).toEqual(['sem-1']);
 
     await act(async () => { await result.current.addWeek(['rehab']); });
@@ -548,6 +550,20 @@ describe('FRE-86 — les pertes silencieuses', () => {
     // parle d'un « problème d'enregistrement » alors qu'il n'y a plus rien à
     // enregistrer. Le message envoie chercher au mauvais endroit.
     expect(api.patch).not.toHaveBeenCalled();
+  });
+
+  /** MUTATION QUI ROUGIT : sortir de `removeExercise` quand la ligne est en création. */
+  it('supprimer une ligne dont la création VOLE encore la supprime aussi en base, après elle', async () => {
+    let naitre!: (v: unknown) => void;
+    api.post.mockImplementationOnce(() => new Promise(r => { naitre = r; }));
+    const { result } = monter();
+    await act(async () => { void result.current.addExercise(0); });
+    const lignes = result.current.macros[0].blocks[0].weeks[0].sessions![0].exercises;
+    const neuve = lignes[lignes.length - 1].id;
+    await act(async () => { result.current.removeExercise(0, lignes.length - 1); await vi.advanceTimersByTimeAsync(0); });
+    expect(api.delete).not.toHaveBeenCalled();
+    await act(async () => { naitre({}); await vi.advanceTimersByTimeAsync(0); });
+    expect(api.delete).toHaveBeenCalledWith(`/programs/prog-1/exercises/${neuve}`);
   });
 });
 
@@ -656,6 +672,21 @@ describe('un geste structurel qui ÉCHOUE resynchronise', () => {
     await act(async () => { toast.mock.calls[0][1].action.onClick(); await vi.advanceTimersByTimeAsync(0); });
 
     expect(result.current.macros[0].blocks[0].weeks[0].sessions).toHaveLength(1);
+  });
+
+  /** Le serveur passe les lignes du kiné à la séance voisine : l'écran, qui a
+   *  retiré la séance entière, ne le sait qu'en relisant. */
+  it('une séance supprimée qui portait des lignes du KINÉ relit l’arbre', async () => {
+    const rafraichir = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
+    api.delete.mockImplementation(garde('geste-1'));
+    const { result } = monter();
+    await act(async () => { result.current.updateExercise(0, 0, 'kind', 'rehab'); await vi.advanceTimersByTimeAsync(5_000); });
+    rafraichir.mockClear();
+
+    await act(async () => { result.current.removeSession(0); await vi.advanceTimersByTimeAsync(0); });
+
+    expect(rafraichir).toHaveBeenCalledWith({ queryKey: ['training', 'prog-1'] });
+    rafraichir.mockRestore();
   });
 
   it('une ligne supprimée se propose à l’annulation, sous SA formule', async () => {

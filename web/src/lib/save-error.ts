@@ -33,10 +33,11 @@ import i18n from '@/i18n';
  *  ticket le préconise (« en commençant par ceux que le front traite déjà »). */
 export const CODES_TRADUITS = [
   'coach_encore_reference', 'kine_a_des_athletes', 'slug_deja_pris', 'slug_immuable',
-  'entree_deja_existante', 'dernier_bloc', 'semaine_deja_remplie',
+  'entree_deja_existante', 'dernier_bloc', 'semaine_deja_remplie', 'semaine_suivante_existe',
   // Le report de la trame sur la semaine 1, et la rédaction assistée : trois
   // refus dont le remède est le même — retoucher la trame à la main.
   'semaine_non_alignable', 'redacteur_indisponible', 'proposition_inapplicable',
+  'trop_de_propositions',
   // Le coach sur une ligne du kiné, ou l'inverse : l'écran n'y offre aucun champ,
   // le refus ne se lit donc que d'un onglet ouvert avant le changement de lien.
   'nature_reservee',
@@ -51,7 +52,7 @@ export const CODES_TRADUITS = [
   // déploiement gardait son bouton actif et récoltait « refusé » suivi du
   // détail brut. `make contrat` empêche désormais un déploiement dans cet état.
   'base_sans_dates',
-  'fin_avant_debut', 'date_invalide',
+  'fin_avant_debut', 'competition_trop_longue', 'date_invalide',
   // ⚠️ `trop_d_objectifs` A ÉTÉ RETIRÉ ICI AUSSI (FRE-124). La borne est passée
   // dans le contrat Pydantic, donc le serveur ne lève plus ce code — il
   // répond 422 de validation. Le garder aurait laissé le front attendre un
@@ -59,7 +60,7 @@ export const CODES_TRADUITS = [
   // empêcher. C'est `tsc` qui l'a signalé, à la régénération des types.
   'photo_trop_lourde', 'photo_pas_png', 'pas_un_lift_de_competition',
   'categorie_exige_le_genre', 'categorie_invalide', 'jour_hors_competition',
-  'pas_un_kine', 'kine_deja_attitre', 'email_non_verifie', 'corps_invalide',
+  'pas_un_kine', 'kine_deja_attitre', 'note_d_un_autre', 'email_non_verifie', 'corps_invalide',
   // ⚠️ LE FILET ET LE ROUTAGE (FRE-79). `erreur_interne` remplace le 500 texte
   // brut sans CORS, que `save-error` ne pouvait qu'attribuer à la connexion ;
   // les deux autres remplacent des codes qui MENTAIENT (`athlete_introuvable`
@@ -79,6 +80,8 @@ export const CODES_TRADUITS = [
   // serveur, en français, un jour de match. Les sept autres sont les codes
   // qu'un geste ORDINAIRE atteint — pas des cas de laboratoire.
   'motif_exige_un_echec', 'verdict_sans_charge', 'mouvement_inconnu', 'competition_hors_exercices',
+  // L'athlète d'un autre club que l'appelant ne coache pas : il s'ajoute en invité.
+  'athlete_d_un_autre_club',
   'intervalle_inverse', 'reordonnancement_incoherent', 'essais_perdus',
   'media_trop_lourd', 'media_format_refuse',
   // ⚠️ DEUX ÉCRIVAINS SUR LA MÊME LISTE (FRE-134). L'athlète et son coach
@@ -111,6 +114,16 @@ export function estUneReponseDuServeur(e: unknown): e is ApiError {
 
 /** La même question, posée dans l'autre sens — DÉRIVÉE, jamais réécrite. */
 export const jamaisParvenueAuServeur = (e: unknown): boolean => !estUneReponseDuServeur(e);
+
+/** Les statuts qui disent « pas maintenant », jamais « non » : session à
+ *  rafraîchir, trop de demandes, passerelle ou base injoignable. */
+const STATUTS_PASSAGERS = new Set([401, 408, 425, 429, 502, 503, 504]);
+
+/** L'écriture mérite-t-elle d'être GARDÉE pour plus tard ? Oui tant que le
+ *  serveur ne l'a pas jugée. Un 500 n'en est pas : c'est une panne sur CETTE
+ *  écriture, la garder sans fin bloquerait toutes les suivantes. */
+export const aGarderPourPlusTard = (e: unknown): boolean =>
+  jamaisParvenueAuServeur(e) || (estUneReponseDuServeur(e) && STATUTS_PASSAGERS.has(e.status));
 
 export function saveErrorParts(e: unknown): { title: string; description?: string } {
   const t = i18n.t.bind(i18n);

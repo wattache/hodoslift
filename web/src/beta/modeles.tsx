@@ -4,6 +4,7 @@ import {
   useArchiverModele, useBilanModele, useBilanModeles, useCreerModele, useCreerRubrique, useCreerTest,
   usePatchModele, usePatchRubrique, usePatchTest, useSupprimerModele, useSupprimerRubrique, useSupprimerTest,
 } from '@/api/hooks/use-bilan-modeles';
+import { useSlugCourant } from '@/api/hooks/use-structure-choisie';
 import type { BilanModele, BilanTest } from '@/api/types';
 import { MediaDuTest } from '@/components/kine/media-du-test';
 import { useConfirm } from '@/components/ui/confirm-dialog';
@@ -17,8 +18,15 @@ const MESURES = [['aucune', 'Aucune'], ['secondes', 'Secondes'], ['reps', 'Rép�
 const VUES = ['face', 'profil', 'dos'] as const;
 const err = { onError: toastSaveError };
 
-/** Les modèles de bilan : la liste, puis un modèle ouvert. */
+/** Les modèles de bilan du club qu'on regarde. ⚠️ En changer referme le modèle
+ *  ouvert : sa photothèque n'est pas celle de l'autre club. */
 export function Modeles() {
+  const { slug } = useSlugCourant();
+  return <DuClub key={slug} />;
+}
+
+/** La liste, puis un modèle ouvert. */
+function DuClub() {
   const [ouvert, setOuvert] = useState<string | null>(null);
   return ouvert ? <Composeur key={ouvert} modeleId={ouvert} onFermer={() => setOuvert(null)} /> : <Liste onOuvrir={setOuvert} />;
 }

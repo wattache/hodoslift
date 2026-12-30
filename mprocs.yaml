@@ -43,8 +43,7 @@ procs:
     env:
       PYTHONUNBUFFERED: "1"
     # FastAPI/uvicorn --reload → http://localhost:8080
-    # `make dev` prend tout seul brokkr/.secrets/brokkr-sa.json (clé SA gérée
-    # par Terraform), et le DATABASE_URL du `.env` du dépôt.
+    # `make dev` prend le DATABASE_URL du `.env` du dépôt ; aucune identité Google.
     #
     # ⚠️ CE SONT LES VRAIES DONNÉES DE PRODUCTION — Postgres Neon, et Firestore
     # pour l'authentification. Les scripts sont en dry-run par défaut ; ce qui

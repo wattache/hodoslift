@@ -38,13 +38,15 @@ _MES_STRUCTURES_SQL = text(
                -- nulle part.
                (EXISTS(SELECT 1 FROM kines_de_structure k WHERE k.uid = :uid AND k.structure = s.slug)
                 OR EXISTS(SELECT 1 FROM athletes a WHERE a.kine_uid = :uid AND a.structure = s.slug)) AS est_kine,
+               -- ⚠️ Y exercer, SEUL : ce qui ouvre les modèles de bilan du club.
+               EXISTS(SELECT 1 FROM kines_de_structure k WHERE k.uid = :uid AND k.structure = s.slug) AS compose,
                (SELECT a.legacy_id FROM athletes a
                  WHERE a.user_uid = :uid AND a.structure = s.slug LIMIT 1)            AS athlete_id,
                EXISTS(SELECT 1 FROM admins_de_structure d
                        WHERE d.uid = :uid AND d.structure = s.slug)                   AS est_admin
         FROM structures s
     )
-    SELECT slug, nom, est_coach, est_kine, athlete_id, est_admin
+    SELECT slug, nom, est_coach, est_kine, compose, athlete_id, est_admin
     FROM r
     -- En être : y coacher, y exercer, y avoir sa fiche, l'administrer — ou
     -- être admin de la plateforme.
@@ -67,7 +69,7 @@ def structures_de(uid: str) -> list[dict]:
         rows = session.execute(_MES_STRUCTURES_SQL, {"uid": uid, "premiere": PREMIERE}).mappings().all()
     return [
         {"slug": r["slug"], "nom": r["nom"], "isCoach": bool(r["est_coach"]),
-         "isKine": bool(r["est_kine"]), "athleteId": r["athlete_id"],
+         "isKine": bool(r["est_kine"]), "composeLesBilans": bool(r["compose"]), "athleteId": r["athlete_id"],
          "isAdmin": bool(r["est_admin"])}
         for r in rows
     ]
@@ -106,3 +108,17 @@ def structure_ecrite(session, uid: str, demandee: str | None, kine_admis: bool =
         return demandee
     raise ErreurMetier("reserve_aux_coachs", status.HTTP_403_FORBIDDEN,
                        "on n'écrit que dans une structure où l'on coache")
+
+
+def structure_du_kine(session, uid: str, demandee: str | None) -> str:
+    """Où un KINÉ range ce qu'il compose — un modèle de bilan, une photo : un club
+    où il exerce, le premier s'il n'en nomme aucun. L'admin n'y fait pas exception.
+
+    Raises:
+        ErreurMetier: `reserve_aux_kines` (403) s'il n'exerce pas dans ce club."""
+    siennes = compte(uid, session).kine_structures
+    ou = demandee or premiere_de(siennes)
+    if ou not in siennes:
+        raise ErreurMetier("reserve_aux_kines", status.HTTP_403_FORBIDDEN,
+                           "on ne compose que dans un club où l'on est kiné")
+    return ou

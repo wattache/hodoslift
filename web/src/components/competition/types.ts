@@ -41,6 +41,8 @@ export interface Participant {
 
 export interface Comp {
   id: string; name: string; location?: string;
+  /** La version servie avec cette liste : elle repart à l'écriture. */
+  version?: string;
   /** `date` = compat (égal à startDate) ; startDate/endDate font foi. */
   date: string; startDate?: string; endDate?: string;
   maxAttempts: number; movementNames: string[]; participants: Participant[];

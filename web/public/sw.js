@@ -10,13 +10,22 @@
 // SW purge alors les caches des anciens déploiements (event `activate`).
 const CACHE_NAME = 'eitri-v1';
 
+// Le code du build, écrit ici par le même script. ⚠️ SANS LUI, L'APP NE S'OUVRE PAS
+// HORS LIGNE APRÈS UN DÉPLOIEMENT : `activate` jette l'ancien cache, et la page
+// gardée demande des fichiers que ce téléphone n'a jamais lus.
+const FICHIERS_DU_BUILD = [];
+
 self.addEventListener('install', (event) => {
+  // ⚠️ TOUT OU RIEN : un seul fichier manquant fait échouer l'installation, et
+  // l'ancien worker reste en place avec son cache complet.
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll([
       '/',
+      '/beta',
       '/marque/favicon.svg',
       '/marque/symbole.svg',
       '/manifest.json',
+      ...FICHIERS_DU_BUILD,
     ]))
   );
   self.skipWaiting();
@@ -57,7 +66,13 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       })
-      .catch(() => caches.match(request))
+      .catch(async () => {
+        const gardee = await caches.match(request);
+        if (gardee || request.mode !== 'navigate') return gardee;
+        // Une adresse jamais ouverte rend la même page que le serveur : l'app
+        // lit l'adresse elle-même (`firebase.json`, `rewrites`).
+        return caches.match(/^\/beta(\/|$)/.test(url.pathname) ? '/beta' : '/');
+      })
   );
 });
 

@@ -1,4 +1,7 @@
+import type { ExerciseKind } from '@/api/types';
+import { isTraining } from '@/lib/exercise-kind';
 import { rpeToNumber } from '@/lib/rpe';
+import { tonnagePrevu } from '@/lib/tonnage';
 
 /** LE BLOC EN TABLEAU : semaines en COLONNES, mouvements en LIGNES — FRE-114.
  *
@@ -25,6 +28,7 @@ export interface LigneLisible {
   sets?: string | null;
   reps?: string | null;
   repsUnit?: string | null;
+  kind?: ExerciseKind | null;
   weight?: string | null;
   /** ⚠️ CE QUE L'ATHLÈTE A RÉELLEMENT SOULEVÉ. La courbe le suit — cf.
    *  `courbeDeRangee`. */
@@ -78,8 +82,8 @@ export interface TableauDuBloc {
 
 /** ⚠️ UN TONNAGE QUI IGNORE LA MOITIÉ DES LIGNES EST UN CHIFFRE FAUX, et il ne
  *  se présente pas comme tel. `sets` et `reps` sont des CHAÎNES : « 5 » se
- *  multiplie, « 5/6 », « AMRAP » et « 10-12 » non. Une somme qui les saute en
- *  silence affiche 7,4 t là où il y a 11 t, et personne ne peut le savoir.
+ *  multiplie, « 10-12 » compte pour 10, « AMRAP » ne compte pas. Une somme qui
+ *  saute des lignes en silence affiche 7,4 t là où il y a 11 t, et personne ne peut le savoir.
  *
  *  On rend donc les deux : ce qui est compté, et combien de lignes ne l'ont pas
  *  été. La vue le dit à l'écran quand ce n'est pas zéro. */
@@ -223,15 +227,11 @@ export function tonnageDeLaSeance(seance: SeanceLisible | null): Tonnage {
   let comptees = 0;
   let ignorees = 0;
   for (const ligne of seance?.exercises ?? []) {
-    // ⚠️ LES SECONDES NE SONT PAS DES RÉPÉTITIONS. Un gainage de 3 × 30 s avec
-    // 20 kg pèserait 1 800 kg dans la somme — un tonnage inventé, et le plus
-    // gros de la colonne. 490 lignes de production sont dans ce cas.
-    if (ligne.repsUnit === 'sec') { ignorees++; continue; }
-    const sets = nombre(ligne.sets);
-    const reps = nombre(ligne.reps);
-    const charge = nombre(ligne.weight);
-    if (sets === null || reps === null || charge === null) { ignorees++; continue; }
-    kg += sets * reps * charge;
+    // Un échauffement n'est pas un manque du total : il n'en fait pas partie.
+    if (!isTraining(ligne)) continue;
+    const poids = tonnagePrevu(ligne);
+    if (poids === null) { ignorees++; continue; }
+    kg += poids;
     comptees++;
   }
   return { kg, lignesComptees: comptees, lignesIgnorees: ignorees };

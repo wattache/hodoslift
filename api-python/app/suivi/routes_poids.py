@@ -1,12 +1,11 @@
 """Le suivi de poids par semaine : le départ se pose, les semaines se lisent."""
-from datetime import date
-
 from fastapi import APIRouter, Depends, status
 
 from app.socle.audit import log_write
 from app.socle.authz import AthleteAccess, require_athlete_access
 from app.socle.db import get_session
 from app.socle.erreurs import ErreurMetier, erreurs
+from app.socle.jour import aujourd_hui
 from app.socle.schemas_ecriture import Confirmation
 from app.suivi import metier_poids
 from app.suivi.schemas_poids import PoidsDepartEcrit, PoidsSemainesLu
@@ -25,7 +24,7 @@ def _fiche(conn, legacy_id: str) -> dict:
 def semaines(access: AthleteAccess = Depends(require_athlete_access("owner_or_staff"))) -> dict:
     """Le tableau par semaine : moyenne des pesées, écart depuis le départ, et
     la droite vers la pesée de la prochaine compétition (sa catégorie)."""
-    aujourdhui = date.today()
+    aujourdhui = aujourd_hui()
     with get_session() as conn:
         fiche = _fiche(conn, access.athlete_id)
         depart = fiche["depart"]
@@ -43,7 +42,7 @@ def poser_depart(payload: PoidsDepartEcrit,
 
     Raises:
         ErreurMetier: `date_future` (422) — un départ ne s'anticipe pas."""
-    if payload.date > date.today():
+    if payload.date > aujourd_hui():
         raise ErreurMetier("date_future", status.HTTP_422_UNPROCESSABLE_CONTENT, "le départ ne peut pas être dans le futur")
     with get_session() as conn:
         _fiche(conn, access.athlete_id)

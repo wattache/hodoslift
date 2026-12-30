@@ -67,6 +67,10 @@ def _cle_variantes(valeur: Any) -> str:
     return "|".join(sorted(v.upper() for v in (valeur or []) if v))
 
 
+def _cle_jour(valeur: Any) -> str:
+    return str(valeur or "").strip().lower()
+
+
 def _meme_ligne(a: dict[str, Any], b: dict[str, Any]) -> bool:
     return (
         a.get("name") == b.get("name")
@@ -79,7 +83,7 @@ def _meme_ligne(a: dict[str, Any], b: dict[str, Any]) -> bool:
 
 
 def _ligne_de_la_base(ligne: dict[str, Any], base: dict[str, Any],
-                      semaine: int = 1) -> dict[str, Any] | None:
+                      semaine: int = 1, jour: str | None = None) -> dict[str, Any] | None:
     """Rend la ligne de TRAME dont cette ligne de la semaine `semaine` descend, ou `None`.
 
     Un principe se compare tel que ses règles le font en semaine `semaine`
@@ -91,14 +95,25 @@ def _ligne_de_la_base(ligne: dict[str, Any], base: dict[str, Any],
     `sets` et `reps`, ou des séries retouchées à la main dans une semaine, la
     ligne s'éloigne de la trame et l'appariement se perd. Elle retombe alors sur
     ses propres valeurs, et les règles des semaines suivantes ne jouent plus.
+
+    ⚠️ Plusieurs lignes de trame peuvent avoir la même forme : le TIER désigne un
+    principe, le JOUR (`jour`, le nom de la séance) un renfo, puis la nature. Ils
+    DÉPARTAGENT, ils n'excluent pas : une ligne déplacée de jour reste la sienne.
+    Seule exception, un principe et sa ligne ont la même NATURE : l'échauffement
+    du coach ne descend pas du principe de travail.
     """
-    for principe in base.get("principles") or []:
-        if _meme_ligne({**principe, "sets": series_a_la_semaine(principe, semaine)}, ligne):
-            return principe
-    for accessoire in base.get("accessories") or []:
-        if _meme_ligne(accessoire, ligne):
-            return accessoire
-    return None
+    nature = ligne.get("kind") or "training"
+    principes = [p for p in base.get("principles") or []
+                 if (p.get("kind") or "training") == nature
+                 and _meme_ligne({**p, "sets": series_a_la_semaine(p, semaine)}, ligne)]
+    accessoires = [a for a in base.get("accessories") or [] if _meme_ligne(a, ligne)]
+    # `max` garde le premier à égalité : l'ordre de la trame.
+    principe = max(principes, key=lambda p: p.get("tier") == ligne.get("tier"), default=None)
+    accessoire = max(accessoires, key=lambda a: (
+        (a.get("kind") or "training") == nature, _cle_jour(a.get("day")) == _cle_jour(jour)), default=None)
+    # Une ligne sans tier est un renfo, une ligne à tier descend d'un principe.
+    premier, second = (principe, accessoire) if ligne.get("tier") else (accessoire, principe)
+    return premier if premier is not None else second
 
 
 def _series_tenues(ligne: dict[str, Any]) -> int | None:
@@ -165,7 +180,7 @@ def semaine_suivante(bloc: dict[str, Any], disques: list[float] | None = None) -
             # Le repli reste la valeur de la LIGNE : une ligne ajoutée à la main
             # n'a pas de contrepartie dans la trame, et la priver d'incrément
             # effacerait sa charge.
-            de_la_base = _ligne_de_la_base(ligne, base, numero - 1)
+            de_la_base = _ligne_de_la_base(ligne, base, numero - 1, seance.get("name"))
             # La règle de CETTE semaine (FRE-272), lue dans la trame comme l'incrément.
             regle = regle_de_la_semaine(de_la_base, numero) if de_la_base is not None else None
             pourcentage = (regle or {}).get("loadPercent")

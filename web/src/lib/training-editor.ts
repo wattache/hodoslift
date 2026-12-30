@@ -494,19 +494,23 @@ export function useTrainingEditor(
     return false;
   }, [ecrire, programId, qc]);
 
-  /** Remet ce qu'une suppression a emporté, puis RELIT l'arbre : le serveur
-   *  seul sait ce qu'il a remis — l'objet, ce qu'il entraînait, et la place de
-   *  ses voisins. Refusée, `appelStructurel` relit aussi.
+  /** Relit l'arbre après un geste dont le serveur seul connaît tout l'effet.
    *
    *  ⚠️ ET L'ÉCRAN ADOPTE CETTE RELECTURE D'OFFICE (`adopterLaRelecture`) : elle
    *  rend souvent l'arbre que le cache tenait déjà. */
+  const relireLArbre = useCallback(async () => {
+    if (!programId) return;
+    await Promise.all(clesDeLArbre(programId).map(queryKey => qc.invalidateQueries({ queryKey })));
+    adopterLaRelecture();
+  }, [programId, qc]);
+
+  /** Remet ce qu'une suppression a emporté, puis relit : l'objet, ce qu'il
+   *  entraînait, et la place de ses voisins. Refusée, `appelStructurel` relit aussi. */
   const annulerLaSuppression = useCallback(async (annulation: string) => {
     const remise = await appelStructurel(() =>
       api.post<unknown>(`/programs/${programId}/suppressions/${annulation}/annulation`));
-    if (!remise) return;
-    await Promise.all(clesDeLArbre(programId).map(queryKey => qc.invalidateQueries({ queryKey })));
-    adopterLaRelecture();
-  }, [appelStructurel, programId, qc]);
+    if (remise) await relireLArbre();
+  }, [appelStructurel, programId, relireLArbre]);
 
   /** Une suppression. `emporte` : ce que l'objet entraîne avec lui — ses
    *  patchs en attente meurent avec, sur le disque comme en mémoire. */
@@ -805,9 +809,9 @@ export function useTrainingEditor(
     // Le patch en attente meurt avec la ligne : le laisser partir donnerait un
     // 404 et un toast qui envoie chercher au mauvais endroit (FRE-86).
     oublierPatchs([cible?.id]);
-    // Sans identité SERVEUR, la ligne n'existe que localement (créée à l'instant,
-    // pas encore acquittée) : la retirer de l'écran suffit.
-    if (!cible?.id || estEnCreation(cible.id)) return;
+    // ⚠️ MÊME SI SA CRÉATION VOLE ENCORE : la retirer du seul écran la laisserait
+    // en base, et elle reviendrait à la relecture. La file attend la création.
+    if (!cible?.id) return;
     // Le serveur tient le même invariant de son côté : le nettoyage du groupe
     // resté seul y est fait aussi, pour qu'il ne dépende pas du client.
     void supprimer('exercises', cible.id, [cible.id]);
@@ -901,9 +905,11 @@ export function useTrainingEditor(
     // La séance emporte ses lignes : leurs patchs en attente aussi (FRE-86).
     const emportes = [cible?.id, ...(cible?.exercises ?? []).map(e => e.id)].filter((id): id is string => !!id);
     oublierPatchs(emportes);
-    if (!cible?.id || estEnCreation(cible.id)) return;
-    void supprimer('sessions', cible.id, emportes);
-  }, [updateWeek, supprimer, oublierPatchs]);
+    if (!cible?.id) return;
+    // Le serveur garde les lignes du kiné dans une autre séance : lui seul sait laquelle.
+    const auKine = (cible.exercises ?? []).some(e => e.kind === 'rehab');
+    void supprimer('sessions', cible.id, emportes).then(ok => (ok && auKine ? relireLArbre() : undefined));
+  }, [updateWeek, supprimer, oublierPatchs, relireLArbre]);
 
   const moveSession = useCallback((from: number, to: number) => {
     if (from === to) return;
@@ -1071,9 +1077,13 @@ export function useTrainingEditor(
     // Le kiné ne crée jamais : devant le coach, sa semaine attend avec sa date.
     const chemin = `/programs/${programId}/blocks/${block.id}/next-week`;
     semaineEnVol.current = true;
-    const res = await appelStructurel(() => natures
-      ? api.post<Week | KineBlockPlanned, WeekGenerate>(chemin, { natures })
-      : api.post<Week>(chemin)).finally(() => { semaineEnVol.current = false; });
+    // Un autre onglet a pu prolonger entre-temps : brokkr compare la dernière
+    // semaine affichée ici à la sienne, et refuse au lieu d'en ajouter une de plus.
+    // `null` se dit aussi : « il n'y en avait aucune ».
+    const apresSemaine = block.weeks.at(-1)?.id ?? null;
+    const res = await appelStructurel(() => api.post<Week | KineBlockPlanned, WeekGenerate>(chemin, {
+      ...(natures ? { natures } : {}), apresSemaine,
+    })).finally(() => { semaineEnVol.current = false; });
     if (!res) return;
     if ('plannedStart' in res) {
       invalidate();

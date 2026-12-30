@@ -12,7 +12,7 @@ import { RENDU_PAR_DEFAUT, renduRetenu } from './preference-progression';
  *  préférence suit la personne » serait faux sans que rien ne le dise. */
 
 const me = (progression: unknown): Me =>
-  ({ uid: 'w', email: 'w@x', displayName: '', isCoach: true, isKine: false, isAdmin: false, athleteId: null,
+  ({ uid: 'w', email: 'w@x', displayName: '', isCoach: true, isKine: false, composeLesBilans: false, isAdmin: false, athleteId: null,
      structures: [], preferences: { progression } } as unknown as Me);
 
 /** ⚠️ Node ≥ 22 pose son propre `globalThis.localStorage` (vide sans

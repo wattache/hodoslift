@@ -782,7 +782,9 @@ def test_role_dans_au_moins_une_structure_voit_un_coach_et_un_kine_sans_structur
     assert _compter(pg, "role_dans_au_moins_une_structure") == 1
     pg.execute(text("DELETE FROM kines_de_structure WHERE uid = 'k'"))
     assert _compter(pg, "role_dans_au_moins_une_structure") == 2
-
+    # Le coach qu'un athlète a choisi comme kiné n'a pas de structure de kiné.
+    pg.execute(text("INSERT INTO kines (uid, structure) VALUES ('c', NULL)"))
+    assert _compter(pg, "role_dans_au_moins_une_structure") == 2
 
 
 def test_lignes_dans_la_structure_de_l_athlete_voit_une_ligne_egaree(pg):

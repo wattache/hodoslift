@@ -8,6 +8,7 @@ serveur les pose ou les dérive (`metier_competitions`, `scoring`). Les envoyer
 donne un 422 — pas d'usurpation possible par le body.
 """
 
+from datetime import date as date_cls
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -105,6 +106,15 @@ def _clean_movement_names(value: list[str]) -> list[str]:
     return cleaned
 
 
+#: Une compétition tient en quelques jours. Au-delà, une date est mal tapée — et ses
+#: disponibilités se déplient jour par jour, pour chaque coach.
+DUREE_MAX_JOURS = 31
+
+
+def dure_trop(debut: str, fin: str) -> bool:
+    return (date_cls.fromisoformat(fin) - date_cls.fromisoformat(debut)).days >= DUREE_MAX_JOURS
+
+
 class CompetitionCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -147,6 +157,8 @@ class CompetitionCreate(BaseModel):
         self.endDate = self.endDate or start
         if self.endDate < self.startDate:  # ISO 'YYYY-MM-DD' → comparaison lexicale = dates
             raise ValueError("endDate ne peut pas précéder startDate")
+        if dure_trop(self.startDate, self.endDate):
+            raise ValueError(f"une compétition dure {DUREE_MAX_JOURS} jours au plus")
         return self
 
 

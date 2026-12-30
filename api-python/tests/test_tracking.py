@@ -406,9 +406,10 @@ def test_un_ECHEC_par_serie_est_une_trace_aussi(suivi):
     MUTATION QUI ROUGIT : engendrer `tracee` depuis `rpe_by_set`."""
     suivi.execute(text(
         "UPDATE training_sets SET felt_rpe_by_set_raw = ARRAY['FAIL'] WHERE weight_kg = 150"))
-    charges = {float(r.charge_max_kg) for r in
-               suivi.execute(WEEKS_SQL, {"legacy": "ath-1", "exercise": "SQUAT"}).all()}
-    assert charges == {100, 150}
+    charges = [r.charge_max_kg for r in
+               suivi.execute(WEEKS_SQL, {"legacy": "ath-1", "exercise": "SQUAT"}).all()]
+    # La semaine est là, sans charge max : rien n'y a été soulevé.
+    assert sorted(charges, key=str) == [100, None]
 
 
 @pytest.mark.parametrize("felt_rpe, par_serie, tracee", [
@@ -676,3 +677,65 @@ def test_une_courbe_par_variante_tempo_format_la_plus_travaillee_d_abord(auth_as
     assert [w["chargeMaxKg"] for w in barre["weeks"]] == [80, 82]
     # La charge max d'une semaine est celle de SA combinaison, pas du mouvement.
     assert [w["chargeMaxKg"] for w in par_cle[(("DUMBBELL",), None, None)]["weeks"]] == [30]
+
+
+# --------------------------------------------------------------------------- #
+# La charge max est celle d'une SÉRIE, pas la moyenne d'une ligne
+# --------------------------------------------------------------------------- #
+
+def test_la_charge_max_est_la_série_tenue_la_plus_lourde(auth_as, sql):
+    """3×5 à 130, 140 et 150 : 150 est ce qui a été soulevé, et une seule fois.
+    MUTATION QUI ROUGIT : lire `weight_done_kg`, la moyenne (140, « 3×5 »)."""
+    sql.execute(text(
+        "INSERT INTO training_sets (athlete_id, program_id, session_index, exercise_index, exercise, "
+        "session_date, week_number, sets, reps, weight_kg, weight_done_kg, weight_by_set, "
+        "felt_rpe_raw, felt_rpe_by_set_raw, tonnage_kg, variant) "
+        "VALUES ('a1','p1',0,0,'SQUAT','2026-08-03',1,3,5,130,140,'{130,140,150}','8','{7,8,8}',2100,'{}')"))
+    corps = auth_as(uid="coach-1").get("/athletes/a1/tracking?exercise=SQUAT", headers=_AUTH).json()
+    [semaine] = corps["weeks"]
+    assert (semaine["chargeMaxKg"], semaine["topSetFormat"], semaine["tonnageAtMaxKg"]) == (150, "1×5", 750)
+    assert semaine["tonnageTotalKg"] == 2100
+    [courbe] = corps["courbes"]
+    assert (courbe["weeks"][0]["chargeMaxKg"], courbe["weeks"][0]["topSetFormat"]) == (150, "1×5")
+
+
+def test_une_série_échouée_n_est_pas_la_charge_max(auth_as, sql):
+    sql.execute(text(
+        "INSERT INTO training_sets (athlete_id, program_id, session_index, exercise_index, exercise, "
+        "session_date, week_number, sets, reps, weight_kg, weight_done_kg, weight_by_set, "
+        "felt_rpe_raw, felt_rpe_by_set_raw, variant) "
+        "VALUES ('a1','p1',0,0,'SQUAT','2026-08-03',1,2,5,130,140,'{130,140,150}','FAIL','{8,9,FAIL}','{}')"))
+    [semaine] = auth_as(uid="coach-1").get("/athletes/a1/tracking?exercise=SQUAT", headers=_AUTH).json()["weeks"]
+    assert (semaine["chargeMaxKg"], semaine["topSetFormat"]) == (140, "1×5")
+
+
+@pytest.mark.parametrize("fait, detail, charges, attendu", [
+    # Prescrit 150, fait 100 et raté : ce n'est pas un échec au max.
+    (100, "{}", "{}", 0),
+    (150, "{}", "{}", 1),
+    # 150 tenu, puis la série allégée ratée.
+    (133, "{8,FAIL,8}", "{150,100,150}", 0),
+    (140, "{8,8,FAIL}", "{120,120,150}", 1),
+], ids=["global_allégé", "global_au_max", "allégée_ratée", "top_ratée"])
+def test_un_échec_AU_MAX_se_lit_sur_la_charge_ratée(auth_as, sql, fait, detail, charges, attendu):
+    """MUTATION QUI ROUGIT : la plus lourde des charges de la ligne, prescrit compris."""
+    sql.execute(text(
+        "INSERT INTO training_sets (athlete_id, program_id, session_index, exercise_index, exercise, "
+        "session_date, week_number, sets, reps, weight_kg, weight_done_kg, weight_by_set, "
+        "felt_rpe_raw, felt_rpe_by_set_raw, variant) VALUES "
+        "('a1','p1',0,0,'SQUAT','2026-08-03',1,3,5,150,:fait,CAST(:charges AS numeric[]),'FAIL',CAST(:detail AS text[]),'{}'),"
+        "('a1','p1',0,1,'SQUAT','2026-08-03',1,3,5,120,NULL,NULL,'8',NULL,'{}')"),
+        {"fait": fait, "detail": detail, "charges": charges})
+    [semaine] = auth_as(uid="coach-1").get("/athletes/a1/tracking?exercise=SQUAT", headers=_AUTH).json()["weeks"]
+    assert (semaine["fails"], semaine["failsAtMax"]) == (1, attendu)
+
+
+def test_une_case_vide_n_est_pas_la_charge_max(auth_as, sql):
+    """3×5 à 100, la première saisie à 110 : une seule série est à 110.
+    MUTATION QUI ROUGIT : lire la moyenne aux positions vides (« 3×5 »)."""
+    sql.execute(text(
+        "INSERT INTO training_sets (athlete_id, program_id, session_index, exercise_index, exercise, "
+        "session_date, week_number, sets, reps, weight_kg, weight_done_kg, weight_by_set, felt_rpe_raw, variant) "
+        "VALUES ('a1','p1',0,0,'SQUAT','2026-08-03',1,3,5,100,110,'{110,NULL,NULL}','8','{}')"))
+    [semaine] = auth_as(uid="coach-1").get("/athletes/a1/tracking?exercise=SQUAT", headers=_AUTH).json()["weeks"]
+    assert (semaine["chargeMaxKg"], semaine["topSetFormat"]) == (110, "1×5")

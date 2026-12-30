@@ -12,9 +12,9 @@ from fastapi import APIRouter, Depends
 
 from app.corbeille import metier_corbeille as metier
 from app.entrainement import bloc_kine_prevu
+from app.entrainement.ecriture import ecriture_du_programme
 from app.socle.audit import log_write
 from app.socle.authz import ProgramAccess, require_program_access
-from app.socle.db import get_session
 from app.socle.erreurs import erreurs
 from app.socle.schemas_ecriture import Confirmation
 
@@ -35,7 +35,8 @@ def annuler_la_suppression(
 
     Raises:
         ErreurMetier: `suppression_introuvable` (404), `annulation_impossible` (409)."""
-    with get_session() as conn:
+    with ecriture_du_programme(program_id) as conn:
+        bloc_kine_prevu.exiger_l_attente_entiere(conn, program_id, access.claims["uid"], str(geste))
         remises = metier.annuler(conn, geste=str(geste), program_id=program_id,
                                  uid=access.claims["uid"])
         # La semaine revient avec les lignes du kiné : elles n'attendent plus.

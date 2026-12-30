@@ -97,7 +97,11 @@ FIND_UNLINKED_SQL = text(
 ENSURE_USER_SQL = text(
     "INSERT INTO users (uid, email) VALUES (:uid, :email) ON CONFLICT (uid) DO NOTHING"
 )
-LINK_SQL = text("UPDATE athletes SET user_uid = :uid WHERE id = :athlete_uuid")
+# ⚠️ `user_uid IS NULL` AUSSI À L'ÉCRITURE : deux comptes qui se rattachent au même
+# instant ont tous deux lu une fiche libre. Le second ne prend rien — sauf si c'est
+# le MÊME compte, dans un second onglet : la fiche est la sienne.
+LINK_SQL = text("UPDATE athletes SET user_uid = :uid WHERE id = :athlete_uuid "
+                "AND (user_uid IS NULL OR user_uid = :uid)")
 # ⚠️ LA QUESTION QUI REND LE MESSAGE HONNÊTE (FRE-76) : une fiche porte-t-elle
 # cette adresse, mais rattachée à quelqu'un d'AUTRE ? Posée seulement quand le
 # rattachement a échoué — jamais sur le chemin qui va bien.
@@ -210,7 +214,12 @@ ATHLETE_DU_COACH_SQL = text(
     "AND EXISTS (SELECT 1 FROM liens_athlete l "
     "WHERE l.athlete_id = a.id AND l.uid = :coach AND l.lien = 'coach')"
 )
-KINE_EXISTS_SQL = text("SELECT 1 FROM kines WHERE uid = :kine")
+# ⚠️ UN KINÉ DÉCLARÉ, PAS UNE LIGNE DE `kines` : le coach qu'un athlète a choisi y
+# figure sans structure, et se nommerait chez tous ses autres athlètes. Renvoyer le
+# kiné déjà en place ne nomme personne.
+KINE_DECLARE_SQL = text(
+    "SELECT 1 WHERE EXISTS (SELECT 1 FROM kines_de_structure WHERE uid = :kine) "
+    "OR EXISTS (SELECT 1 FROM athletes WHERE legacy_id = :legacy AND kine_uid = :kine)")
 # ⚠️ LE RANGEMENT « SUIVI TERMINÉ » EST CELUI D'UN KINÉ, pas de la fiche : il
 # repart de zéro dès que `kine_uid` change. Sans kiné, la contrainte
 # `suivi_termine_seulement_avec_un_kine` le refuserait de toute façon.
@@ -334,7 +343,7 @@ def ensure_user(session, *, uid, email):
 
 
 def link(session, *, uid, athlete_uuid):
-    return session.execute(LINK_SQL, {"uid": uid, "athlete_uuid": athlete_uuid})
+    return session.execute(LINK_SQL, {"uid": uid, "athlete_uuid": athlete_uuid}).rowcount == 1
 
 
 def vu(session, *, aid, jour, uid):
@@ -408,8 +417,8 @@ def signalements(session, *, uid, depuis, structure):
                                               "structure": structure}).mappings().all()
 
 
-def kine_exists(session, *, kine):
-    return session.execute(KINE_EXISTS_SQL, {"kine": kine}).first()
+def kine_declare(session, *, kine, legacy):
+    return session.execute(KINE_DECLARE_SQL, {"kine": kine, "legacy": legacy}).first()
 
 
 def mine_own(session, *, uid, structure):

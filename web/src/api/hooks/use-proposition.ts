@@ -17,6 +17,6 @@ export function useProposition(programId: string | null | undefined, blockId: st
   return useMutation({
     mutationFn: (corps: { text: string; base: BlockBase; previous: ProposalTurn[] }) =>
       api.post<TrameProposal, BaseProposal>(
-        `/programs/${programId}/blocks/${blockId}/base/proposal`, corps),
+        `/programs/${programId}/blocks/${blockId}/base/proposal`, corps, 0),
   });
 }

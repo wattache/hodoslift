@@ -1599,6 +1599,10 @@
         "title": "Ostatni blok makrocyklu",
         "hint": "Makrocykl zachowuje przynajmniej jeden blok."
       },
+      "competition_trop_longue": {
+        "title": "Zawody trwają zbyt długo",
+        "hint": "Sprawdź rok w obu datach."
+      },
       "fin_avant_debut": {
         "title": "Niespójne daty",
         "hint": "Data końca jest przed datą początku."
@@ -1634,6 +1638,10 @@
       "pas_un_kine": {
         "title": "To konto nie jest fizjoterapeutą",
         "hint": "Zadeklaruj je jako fizjoterapeutę przed przypisaniem."
+      },
+      "athlete_d_un_autre_club": {
+        "title": "Zawodnik z innego klubu",
+        "hint": "Tylko jego trener może go zgłosić z profilem. Dodaj go jako gościa, po nazwisku."
       },
       "email_non_verifie": {
         "title": "Adres niezweryfikowany",
@@ -1738,6 +1746,10 @@
         "title": "Tydzień 1 nie może już podążać za szablonem",
         "hint": "Został już przetrenowany albo blok ma kolejny tydzień. Szablon nie został zmieniony."
       },
+      "trop_de_propositions": {
+        "title": "Zbyt wiele próśb w krótkim czasie",
+        "hint": "Spróbuj ponownie później albo popraw szablon ręcznie."
+      },
       "redacteur_indisponible": {
         "title": "Asystent redakcji nie odpowiada",
         "hint": "Spróbuj ponownie za chwilę albo popraw szablon ręcznie."
@@ -1745,6 +1757,10 @@
       "proposition_inapplicable": {
         "title": "Opisu nie udało się przełożyć",
         "hint": "Sformułuj go prościej albo popraw szablon ręcznie."
+      },
+      "semaine_suivante_existe": {
+        "title": "Ten blok ma już kolejny tydzień",
+        "hint": "Został właśnie dodany z innego ekranu. Teraz jest widoczny: sprawdź go, zanim dodasz następny."
       },
       "semaine_deja_remplie": {
         "title": "Ten tydzień ma już sesje",
@@ -1761,6 +1777,10 @@
       "verdict_sans_charge": {
         "title": "Oceniona próba musi mieć obciążenie",
         "hint": "Zgłoś obciążenie próby, a potem ją oceń."
+      },
+      "note_d_un_autre": {
+        "title": "Ta notatka jest innego fizjoterapeuty",
+        "hint": "Tylko autor może ją poprawić lub usunąć. Dodaj własną."
       },
       "kine_deja_attitre": {
         "title": "Masz już fizjoterapeutę",
@@ -2006,6 +2026,7 @@
     }
   },
   "suiviKine": {
+    "dUnAutre": "innego fizjoterapeuty",
     "ajouter": "Dodaj",
     "ajouterUnAntecedent": "Dodaj wpis",
     "annuler": "Anuluj",

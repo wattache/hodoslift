@@ -3,7 +3,8 @@
 Être coach, c'est une ligne dans `coaches`, que les clés étrangères visent ; OÙ
 il coache, c'est une ligne par structure dans `coachs_de_structure`. Même forme
 pour les kinés (`kines`, `kines_de_structure`). La ligne du rôle naît avec la
-première structure et part avec la dernière.
+première structure et part avec la dernière — sauf pour le coach qu'un athlète
+choisit comme kiné (`poser_kine_sans_structure`).
 
 ⚠️ UNE STRUCTURE S'AJOUTE, ELLE N'EN REMPLACE AUCUNE : French Forge prête son
 kiné à ElGustoLift, il reste kiné de French Forge.
@@ -15,6 +16,7 @@ from fastapi import status
 from sqlalchemy import text
 
 from app.socle.erreurs import ErreurMetier
+from app.socle.structures import PREMIERE
 
 
 class Role(NamedTuple):
@@ -50,6 +52,10 @@ def poser(session, role: Role, uid: str, structure: str | None) -> None:
     if structure is None:
         session.execute(text(f"INSERT INTO {role.table} (uid) VALUES (:uid) ON CONFLICT DO NOTHING"),
                         {"uid": uid})
+        # Un kiné que seul un athlète avait choisi n'en a encore aucune.
+        session.execute(text(f"INSERT INTO {role.appartenances} (uid, structure) SELECT :uid, :s "
+                             f"WHERE NOT EXISTS (SELECT 1 FROM {role.appartenances} WHERE uid = :uid)"),
+                        {"uid": uid, "s": PREMIERE})
         return
     # Un rôle neuf naît dans cette structure, et `ff_premiere_structure` en fait
     # sa première appartenance ; pour qui a déjà le rôle, seule la seconde
@@ -57,6 +63,16 @@ def poser(session, role: Role, uid: str, structure: str | None) -> None:
     for table in (role.table, role.appartenances):
         session.execute(text(f"INSERT INTO {table} (uid, structure) VALUES (:uid, :s) ON CONFLICT DO NOTHING"),
                         {"uid": uid, "s": structure})
+
+
+def poser_kine_sans_structure(session, uid: str) -> None:
+    """Rend `uid` choisissable par `athletes.kine_uid`, sans le déclarer kiné nulle part.
+
+    ⚠️ C'EST L'ADMIN QUI DÉCLARE UN KINÉ. Un athlète qui choisit son coach lui ouvre
+    SES bilans : avec une structure, ce coach serait proposé à tous et pourrait se
+    nommer chez ses autres athlètes."""
+    session.execute(text("INSERT INTO kines (uid, structure) VALUES (:uid, NULL) ON CONFLICT DO NOTHING"),
+                    {"uid": uid})
 
 
 def _quitter(session, role: Role, uid: str, structure: str) -> bool:
@@ -71,6 +87,10 @@ def _quitter(session, role: Role, uid: str, structure: str) -> bool:
 # référencent `coaches(uid)`, celles-ci RETIENNENT (RESTRICT) ; les autres lâchent
 # le lien (CASCADE ou SET NULL). Chacune se compte DANS une structure (`:s`), ou
 # partout (`:s` NULL).
+#
+# ⚠️ ET CEUX QUI L'ONT CHOISI COMME KINÉ, qu'aucune clé ne protège : sans club de
+# kiné, seul son rôle de coach le rattache à une équipe. Ils ne retiennent que le
+# rôle entier, pas le départ d'une structure parmi d'autres.
 #
 # ⚠️ `library_entries.created_by` N'EN FAIT PAS PARTIE : il référence `users`
 # (l'auteur peut être un kiné), en SET NULL — une trace d'auteur, jamais lue pour
@@ -88,7 +108,15 @@ _CE_QUI_RETIENT_LE_COACH = (
      f"WHERE p.coach_uid = :uid AND {_ICI.format(colonne='a.structure')}"),
     ("compétition", "compétitions",
      f"SELECT count(*) FROM competitions k WHERE k.created_by = :uid AND {_ICI.format(colonne='k.structure')}"),
+    ("athlète dont il est le kiné", "athlètes dont il est le kiné",
+     "SELECT count(*) FROM athletes a WHERE a.kine_uid = :uid AND CAST(:s AS text) IS NULL "
+     "AND NOT EXISTS (SELECT 1 FROM kines_de_structure d WHERE d.uid = a.kine_uid)"),
 )
+
+# Le kiné que seul un athlète avait choisi : sa ligne part avec son rôle de coach.
+_RETIRER_LE_KINE_SANS_STRUCTURE_SQL = text(
+    "DELETE FROM kines k WHERE k.uid = :uid "
+    "AND NOT EXISTS (SELECT 1 FROM kines_de_structure d WHERE d.uid = k.uid)")
 
 
 def ce_qui_retient_le_coach(session, uid: str, structure: str | None = None) -> list[str]:
@@ -118,7 +146,8 @@ def retirer_le_coach(session, uid: str, structure: str | None) -> None:
 
     ⚠️ QUITTER UNE STRUCTURE, C'EST Y LAISSER CE QU'ON Y SUIT : ce qui l'y
     retient refuse le départ, sinon ses fiches resteraient derrière lui, hors de
-    toute liste. Sa dernière structure quittée, la ligne `coaches` part aussi.
+    toute liste. Sa dernière structure quittée, la ligne `coaches` part aussi, et
+    avec elle celle du kiné qu'il n'était que par le choix d'un athlète.
 
     Raises:
         ErreurMetier: `coach_encore_reference` (409), qui nomme ce qui retient.
@@ -132,6 +161,7 @@ def retirer_le_coach(session, uid: str, structure: str | None) -> None:
             return
     _refuser_si_retenu(session, uid)
     session.execute(text("DELETE FROM coaches WHERE uid = :uid"), {"uid": uid})
+    session.execute(_RETIRER_LE_KINE_SANS_STRUCTURE_SQL, {"uid": uid})
 
 
 _SUIVIS_ICI_SQL = text("SELECT count(*) FROM athletes WHERE kine_uid = :uid AND structure = :s")

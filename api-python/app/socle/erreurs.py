@@ -188,6 +188,7 @@ _DESCRIPTIONS: dict[int, str] = {
     413: "Fichier trop volumineux.",
     415: "Type de fichier refusé.",
     422: "Corps ou paramètre refusé par le contrat.",
+    429: "Trop de demandes : réessayer plus tard.",
     503: "Dépendance indisponible.",
 }
 
@@ -270,6 +271,7 @@ CODES: dict[str, str] = {
     "bilan_introuvable": "Aucun bilan kiné pour cet identifiant, chez cet athlète.",
     "douleur_introuvable": "Aucune douleur suivie pour cet identifiant, chez cet athlète.",
     "modele_introuvable": "Aucun modèle de bilan pour cet identifiant.",
+    "media_introuvable": "Aucune image pour cet identifiant, dans la photothèque du club.",
     "note_introuvable": "Aucune note de suivi pour cet identifiant, chez cet athlète.",
     "rubrique_introuvable": "Aucune rubrique pour cet identifiant, dans ce modèle.",
     "test_introuvable": "Aucun test pour cet identifiant, dans ce modèle.",
@@ -295,6 +297,7 @@ CODES: dict[str, str] = {
     "kine_a_des_athletes": "Rétrogradation refusée : ce kiné suit encore des athlètes.",
     # L'athlète CHOISIT son kiné tant qu'il n'en a pas ; ensuite, c'est son coach
     # qui le change.
+    "note_d_un_autre": "Cette note est signée d'un autre kiné : elle se lit, elle ne se corrige pas.",
     "kine_deja_attitre": "L'athlète a déjà un kiné attitré : il ne s'en choisit pas un autre.",
     # Bilan kiné. `bilan_deja_finalise` couvre trois refus — écrire un résultat,
     # rouvrir, supprimer — parce que c'est UNE règle : un bilan finalisé est une
@@ -303,7 +306,7 @@ CODES: dict[str, str] = {
     "bilan_incomplet": "Un bilan ne se finalise que complet : il reste des tests à renseigner.",
     # ⚠️ Levé depuis une violation de CLÉ ÉTRANGÈRE vers `library_entries`, pas
     # depuis une liste de noms en Python (FRE-122) : c'est la base qui refuse,
-    # `_mouvement_inconnu` traduit.
+    # `_refus_de_la_base` traduit.
     "mouvement_inconnu": "Ce mouvement n'existe pas dans la bibliothèque.",
     # La rédaction assistée (`redacteur.py`) : le modèle n'a pas rendu de retouche
     # applicable — refus, plafond de tours, réponse coupée. Rien n'est écrit.
@@ -351,6 +354,9 @@ CODES: dict[str, str] = {
     "semaine_deja_remplie": (
         "La semaine porte déjà des séances : son contenu ne se remplace pas. "
         "Pour la régénérer, il faut la supprimer explicitement."
+    ),
+    "semaine_suivante_existe": (
+        "Le bloc a déjà reçu une semaine depuis sa lecture : recharger avant d'en ajouter une autre."
     ),
     # ⚠️ Reporter la trame RÉÉCRIT les lignes de la semaine 1. Ce n'est sûr que
     # là où la semaine vaut encore ce que la trame génère : une seule semaine
@@ -404,6 +410,7 @@ CODES: dict[str, str] = {
     "categorie_dans_deux_flights": "Une catégorie de poids ne passe que dans un flight.",
     "flight_en_double": "Deux flights d'une même compétition portent le même nom.",
     "fin_avant_debut": "La date de fin précède la date de début.",
+    "competition_trop_longue": "La compétition dure trop de jours : une date est fausse.",
     "date_invalide": "Date absente, mal formée, ou hors des bornes admises.",
     "date_future": "le poids de départ ne se pose pas dans le futur",
     "intervalle_inverse": "La borne de début est postérieure à celle de fin.",
@@ -425,6 +432,8 @@ CODES: dict[str, str] = {
     # la liste ENTIÈRE des participants et de leurs essais. Le conflit est rendu
     # visible ; la saisie concurrente n'est pas ouverte.
     "competition_perimee": "La compétition a changé depuis sa lecture : recharger avant d'enregistrer.",
+    # Son résultat entrerait dans ses records à son insu : en invité, il s'ajoute.
+    "athlete_d_un_autre_club": "Cet athlète est d'un autre club, et l'appelant ne le coache pas.",
     "coach_inconnu": "Le coach visé n'existe pas en base.",
     # FRE-13 — la fiche ne change pas de structure ; le coach doit être de la sienne.
     "coach_d_une_autre_structure": "Ce coach n'est pas de la structure de l'athlète.",
@@ -439,6 +448,7 @@ CODES: dict[str, str] = {
     # Clé absente, service en panne ou délai dépassé : la trame se retouche
     # toujours à la main.
     "redacteur_indisponible": "La rédaction assistée ne répond pas pour le moment.",
+    "trop_de_propositions": "Trop de demandes à la rédaction assistée dans l'heure.",
     # — Le filet ————————————————————————————————————————————
     # ⚠️ La validation de Pydantic a son code à elle, distinct des 422 MÉTIER :
     # c'est la FORME du corps qui ne colle pas, pas une règle du domaine. Les
@@ -558,12 +568,19 @@ def installer(app) -> None:
         detail = exc.detail if isinstance(exc.detail, str) else str(exc.detail)
         return _json({"code": code, "detail": detail, "status": exc.status_code})
 
-    def _mouvement_inconnu(exc: Exception) -> JSONResponse | None:
-        """Traduit en 422 `mouvement_inconnu` un nom d'exercice hors bibliothèque.
+    # Une contrainte de la base qui garde une SAISIE → le code du refus.
+    _REFUS_DE_LA_BASE = {
+        "_mouvement_fkey": ("mouvement_inconnu", "ce mouvement n'existe pas dans la bibliothèque"),
+        "training_weeks_dates": ("fin_avant_debut", "la semaine finirait avant de commencer"),
+        "douleurs_fin_apres_debut": ("fin_avant_debut", "la douleur finirait avant de commencer"),
+    }
 
-        ⚠️ C'est une faute de SAISIE, pas un incident (FRE-123) : les colonnes qui
-        portent un mouvement référencent `library_entries`, et la base refuse un
-        nom inventé. Sans cette traduction, c'est un 500 et une alerte Sentry.
+    def _refus_de_la_base(exc: Exception) -> JSONResponse | None:
+        """Traduit en 422 ce qu'une contrainte de la base refuse d'une saisie.
+
+        ⚠️ C'est une faute de SAISIE, pas un incident (FRE-123) : un mouvement hors
+        bibliothèque, une fin avant son début. Sans cette traduction, c'est un 500
+        et une alerte Sentry — et le front réessaie sans fin.
 
         ⚠️ Posé ICI et non dans chaque route : plusieurs chemins d'écriture
         heurtent ces contraintes, et un `except` oublié repartirait en 500. La
@@ -574,17 +591,33 @@ def installer(app) -> None:
         """
         cause = getattr(exc, "orig", exc)
         texte = str(cause)
-        if "_mouvement_fkey" not in texte:
-            return None
-        logger.info("mouvement hors bibliothèque refusé par la base")
-        return _json({
-            "code": "mouvement_inconnu",
-            "detail": "ce mouvement n'existe pas dans la bibliothèque",
-            "status": 422,
-        })
+        for contrainte, (code, detail) in _REFUS_DE_LA_BASE.items():
+            if contrainte in texte:
+                logger.info("saisie refusée par la base : %s", code)
+                return _json({"code": code, "detail": detail, "status": 422})
+        return None
+
+    def _base_occupee(exc: Exception) -> bool:
+        """La base n'a-t-elle rien jugé de l'écriture : verrou tenu trop longtemps,
+        interblocage, connexion perdue ou refusée, plus de connexion libre ?
+
+        ⚠️ LE STATUT DÉCIDE DU SORT DE LA SAISIE : le front garde ce qu'un 503
+        refuse, et finit par abandonner ce qu'un 500 refuse. Une requête trop
+        longue (57014) reste un 500 : la rejouer prendrait le même temps."""
+        import psycopg
+        from sqlalchemy.exc import DBAPIError
+        from sqlalchemy.exc import TimeoutError as PlusDeConnexion
+        if isinstance(exc, PlusDeConnexion):
+            return True
+        cause = exc.orig if isinstance(exc, DBAPIError) else exc
+        if not isinstance(cause, psycopg.OperationalError):
+            return False
+        etat = cause.sqlstate
+        return etat is None or etat in ("55P03", "40P01", "40001") or etat[:2] in ("08", "53") or etat[:3] == "57P"
 
     def _reponse_imprevue(exc: Exception) -> JSONResponse:
-        """La réponse 500 `erreur_interne`, APRÈS avoir signalé l'exception.
+        """La réponse 500 `erreur_interne`, ou 503 `base_injoignable` quand la base
+        n'a pas pu répondre — APRÈS avoir signalé l'exception.
 
         ⚠️ Un filet attrape-tout MARQUE l'exception comme traitée : sans envoi
         explicite, Sentry ne la verrait plus — un 500 muet à la place d'un 500
@@ -594,16 +627,22 @@ def installer(app) -> None:
         `capture_exception` est appelé sans condition : le SDK ne fait rien s'il
         n'est pas initialisé.
         """
-        connue = _mouvement_inconnu(exc)
+        connue = _refus_de_la_base(exc)
         if connue is not None:
             return connue
-        logger.exception("erreur imprévue : %s", exc)
+        # Le nom seul : la trace jointe porte déjà le texte, et cette ligne-ci part
+        # chez Sentry en fil d'Ariane de l'incident suivant.
+        logger.exception("erreur imprévue : %s", type(exc).__name__)
         try:
             import sentry_sdk
 
             sentry_sdk.capture_exception(exc)
         except ImportError:  # pragma: no cover — le paquet est une dépendance
             pass
+        if _base_occupee(exc):
+            return _json({"code": "base_injoignable",
+                          "detail": "la base de données ne répond pas — réessaie dans un instant",
+                          "status": 503})
         # ⚠️ LE DÉTAIL NE SORT PAS : un message d'exception porte parfois le
         # contenu d'une requête — un poids, une note du kiné, un fragment de SQL.
         # La trace complète reste dans les logs.

@@ -18,7 +18,9 @@ from __future__ import annotations
 
 import functools
 import logging
+import threading
 import time
+from collections import defaultdict, deque
 from typing import Any
 
 import anthropic
@@ -43,6 +45,14 @@ TOURS_MAX = 12
 #: tiennent sous les 300 s où Cloud Run coupe la requête — au-delà, la boucle
 #: tournerait pour personne.
 ECHEANCE_S = 120
+#: Échanges par compte et par heure : bien au-delà d'une séance de travail, bien en
+#: deçà d'une boucle. ⚠️ Compté PAR INSTANCE du service, en mémoire : c'est un
+#: garde-fou de coût, pas une facturation.
+DEMANDES_PAR_HEURE = 30
+
+_demandes: dict[str, deque[float]] = defaultdict(deque)
+_verrou_des_demandes = threading.Lock()
+_maintenant = time.monotonic
 
 _CONSIGNE = """\
 Tu aides un coach de force à retoucher la TRAME d'un bloc d'entraînement.
@@ -335,6 +345,22 @@ def _echange(precedents: list[dict[str, Any]]) -> str:
         lignes.append(f"Coach : {tour['text']}")
         lignes.append("Toi : " + (" ".join(tour.get("remarks") or []) or "(fait, rien à signaler)"))
     return "L'ÉCHANGE JUSQU'ICI (déjà appliqué à la trame ci-dessus)\n" + "\n".join(lignes) + "\n\n"
+
+
+def compter_la_demande(uid: str) -> None:
+    """Compte un échange de ce compte, avant d'appeler le modèle.
+
+    Raises:
+        ErreurMetier: `trop_de_propositions` (429), au-delà de `DEMANDES_PAR_HEURE`."""
+    maintenant = _maintenant()
+    with _verrou_des_demandes:
+        demandes = _demandes[uid]
+        while demandes and demandes[0] <= maintenant - 3600:
+            demandes.popleft()
+        if len(demandes) >= DEMANDES_PAR_HEURE:
+            raise ErreurMetier("trop_de_propositions", status.HTTP_429_TOO_MANY_REQUESTS,
+                               f"{DEMANDES_PAR_HEURE} demandes par heure au plus")
+        demandes.append(maintenant)
 
 
 def proposer(base: dict[str, Any], texte: str, vocabulaire: dict[str, list[str]],

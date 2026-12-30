@@ -85,8 +85,9 @@ export function sectionAdmin(me: Me | undefined, adminIci = false): EntreeNav[] 
 const SIGNALEMENTS: EntreeNav =
   { to: '/signalements', labelKey: 'nav.signalements', icon: HeartPulse, accent: ACCENTS.gold };
 
-/** ⚠️ LA KINÉ SEULE. Composer un modèle de bilan est un acte de praticien : le
- *  serveur le refuse au coach (`require_kine`), et la règle d'affordance du
+/** ⚠️ LA KINÉ DU CLUB SEULE. Composer un modèle de bilan est un acte de praticien :
+ *  le serveur le refuse au coach, et à qui suit un athlète d'ici sans y exercer —
+ *  d'où `composeLesBilans`, pas `isKine` (`require_kine`), et la règle d'affordance du
  *  projet veut qu'on ne propose pas un écran dont toutes les écritures seraient
  *  refusées. */
 const MODELES: EntreeNav =
@@ -104,7 +105,7 @@ const MODELES: EntreeNav =
 export function sectionKine(me: Me | undefined): EntreeNav[] {
   return [
     ...(me?.isCoach || me?.isKine ? [SIGNALEMENTS] : []),
-    ...(me?.isKine ? [MODELES] : []),
+    ...(me?.composeLesBilans ? [MODELES] : []),
     // Le kiné de la structure entretient la bibliothèque comme ses coachs
     // (FRE-247, `require_staff`). Le coach-kiné l'a déjà sous Coach.
     ...(me?.isKine && !me.isCoach ? [BIBLIOTHEQUE] : []),

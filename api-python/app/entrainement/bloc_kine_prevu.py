@@ -11,7 +11,8 @@ suppression du coach. La même pose les rend.
 
 ⚠️ LE KINÉ NE CRÉE JAMAIS DE SEMAINE : la structure est au coach.
 ⚠️ UNE SUPPRESSION DU COACH N'EMPORTE PAS CE QUI ATTEND LE KINÉ : les lignes du
-kiné d'une semaine à venir attendent la suivante (`garder_les_lignes_du_kine`).
+kiné d'une semaine à venir attendent la suivante (`garder_les_lignes_du_kine`),
+celles d'une séance passent à sa voisine (`garder_les_lignes_de_la_seance`).
 ⚠️ UN CHEMIN DE CRÉATION QUI OUBLIE D'APPELER LA POSE laisse un bloc prévu dont
 la semaine existe : `make invariants` le refuse (`bloc_kine_prevu_sans_semaine`).
 """
@@ -25,7 +26,9 @@ from typing import Any, NamedTuple
 from fastapi import status
 from sqlalchemy import text
 
+from app.entrainement import metier_training_lines as metier_lignes
 from app.entrainement import metier_training_structure as metier
+from app.entrainement.arbre_creation import repositionner
 from app.entrainement.alignement_semaine import aligner_la_semaine_1, dans_la_portee, poser_ses_lignes
 from app.entrainement.generation_semaine import generer_semaine
 from app.entrainement.schemas_training_structure import BaseContent
@@ -326,6 +329,82 @@ def garder_les_lignes_du_kine(conn, program_id: str, niveau: str, objet_id: str,
         mettre_en_attente(conn, program_id, semaine["start_date"], semaine["end_date"],
                           dans_la_portee(lue["sessions"], _REHAB), uid, geste,
                           debut_de_bloc=semaine["debut_de_bloc_kine"])
+
+
+def garder_les_lignes_de_la_seance(conn, program_id: str, seance, uid: str, geste: str) -> None:
+    """Passe à la séance voisine les lignes du kiné de celle que le coach supprime.
+    À appeler AVANT de supprimer, dans le geste annulable.
+
+    La voisine est celle qui prend son rang, sinon la dernière — la règle de
+    `_poser_dans`. Sans voisine, elles attendent la prochaine séance du coach. Une
+    semaine finie est de l'histoire : ses lignes partent avec la séance.
+
+    Raises:
+        ErreurMetier: `semaine_non_alignable` (409), quand il ne reste pas de
+            séance et qu'une semaine du kiné attend déjà à cette date."""
+    session_id, week_id = str(seance["id"]), str(seance["week_id"])
+    semaine = conn.execute(text(
+        "SELECT start_date, end_date FROM training_weeks WHERE id = CAST(:w AS uuid) "
+        "   AND (end_date IS NULL OR end_date >= :jour) "
+        "   AND EXISTS (SELECT 1 FROM training_exercises WHERE session_id = CAST(:s AS uuid) AND kind = 'rehab')"),
+        {"w": week_id, "s": session_id, "jour": aujourd_hui(conn)}).mappings().first()
+    if semaine is None:
+        return
+    voisine = conn.execute(text(
+        "SELECT v.id::text FROM training_sessions v JOIN training_sessions s ON s.week_id = v.week_id "
+        " WHERE s.id = CAST(:s AS uuid) AND v.id <> s.id "
+        " ORDER BY v.position > s.position DESC, abs(v.position - s.position) LIMIT 1"), {"s": session_id}).scalar()
+    if voisine is not None:
+        conn.execute(text(
+            "UPDATE training_exercises e SET session_id = CAST(:v AS uuid), position = t.rang "
+            "  FROM (SELECT id, row_number() OVER (ORDER BY position) - 1 "
+            "             + (SELECT count(*) FROM training_exercises WHERE session_id = CAST(:v AS uuid)) AS rang "
+            "          FROM training_exercises WHERE session_id = CAST(:s AS uuid) AND kind = 'rehab') t "
+            " WHERE e.id = t.id"), {"v": voisine, "s": session_id})
+        repositionner(conn, "training_exercises", "session_id", voisine)
+        metier_lignes.ranger_les_natures(conn, voisine)
+        metier_lignes.ranger_les_liens(conn, voisine)
+    elif semaine["start_date"] is not None and semaine["end_date"] is not None:
+        lue = metier.relire_semaine(conn, program_id, week_id)
+        mettre_en_attente(conn, program_id, semaine["start_date"], semaine["end_date"],
+                          dans_la_portee(lue["sessions"], _REHAB), uid, geste)
+
+
+# Les semaines à venir dont le geste a supprimé des lignes du kiné : chacune a mis
+# une semaine en attente. Une semaine vidée de ses séances
+# est toujours en place, une semaine supprimée n'est plus que dans la corbeille.
+_SEMAINES_MISES_EN_ATTENTE = text("""
+    SELECT count(DISTINCT s.ligne ->> 'week_id')
+      FROM corbeille s
+      JOIN corbeille e ON e.geste = s.geste AND e.table_origine = 'training_exercises'
+                      AND e.effet = 'supprimee' AND e.ligne ->> 'session_id' = s.cle ->> 'id'
+                      AND e.ligne ->> 'kind' = 'rehab'
+      LEFT JOIN corbeille g ON g.geste = s.geste AND g.table_origine = 'training_weeks'
+                           AND g.effet = 'supprimee' AND g.cle ->> 'id' = s.ligne ->> 'week_id'
+      LEFT JOIN training_weeks w ON w.id = (s.ligne ->> 'week_id')::uuid
+     WHERE s.geste = CAST(:geste AS uuid) AND s.program_id = :pid AND s.uid = :uid
+       AND s.table_origine = 'training_sessions' AND s.effet = 'supprimee'
+       AND COALESCE((g.ligne ->> 'start_date')::date, w.start_date) IS NOT NULL
+       AND COALESCE((g.ligne ->> 'end_date')::date, w.end_date) >= :jour
+""")
+
+
+def exiger_l_attente_entiere(conn, program_id: str, uid: str, geste: str) -> None:
+    """Refuse d'annuler une suppression dont les lignes du kiné sont déjà reposées.
+
+    ⚠️ La semaine reviendrait AVEC ses lignes, et l'athlète les ferait deux fois.
+    À appeler AVANT d'annuler : la corbeille dit ce que le geste a mis en attente.
+
+    Raises:
+        ErreurMetier: `annulation_impossible` (409)."""
+    mises = conn.execute(_SEMAINES_MISES_EN_ATTENTE, {"geste": geste, "pid": program_id, "uid": uid,
+                                                      "jour": aujourd_hui(conn)}).scalar()
+    attendent = conn.execute(text(
+        "SELECT count(*) FROM semaines_kine_en_attente WHERE program_id = :pid AND geste = CAST(:g AS uuid)"),
+        {"pid": program_id, "g": geste}).scalar()
+    if attendent < mises:
+        raise ErreurMetier("annulation_impossible", status.HTTP_409_CONFLICT,
+                           detail="les lignes du kiné sont déjà posées dans une autre semaine")
 
 
 def oublier_le_geste(conn, program_id: str, geste: str) -> None:

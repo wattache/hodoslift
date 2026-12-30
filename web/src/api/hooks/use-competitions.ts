@@ -4,6 +4,7 @@ import { clesDeDisponibilite, invalider } from '@/api/cles';
 import { mockAthletes, mockAvailability, mockCoachAvailability, mockCompetitions, mockResolve, mockWeightCategories } from '@/api/mock';
 import type { ParticipantEcrit, AthleteInscriptible, CoachAvailability, CoachAvailabilityPut, CoachAvailabilityStatus, CoachCompetitionAvailability, Competition, CompetitionCreate, CompetitionEcrite, CompetitionInput, CompetitionPatch, CompParticipant, WeightCategories } from '@/api/types';
 import { isFirebaseConfigured } from '@/firebase';
+import { toastSaveError } from '@/lib/save-error';
 import { useSlugCourant } from '@/api/hooks/use-structure-choisie';
 
 const isMock = !isFirebaseConfigured;
@@ -109,37 +110,49 @@ export function usePutCompetition() {
  *  lit la version APRÈS elle. */
 const fileParCompetition = new Map<string, Promise<unknown>>();
 
+/** La version de la liste qu'un écran a SOUS LES YEUX, tenue par cet écran. ⚠️ C'est
+ *  une EMPREINTE du contenu, pas un compteur : revenir à une liste déjà vue rend
+ *  une version déjà vue, et l'ordre des versions ne se déduit pas d'elles. */
+export type Lecture = { current: string | undefined };
+
 /** PATCH — partiel (nom, dates, lieu, mouvements, participants).
  *
- *  ⚠️ LA VERSION N'EST PAS À L'APPELANT (FRE-162) : elle vient de l'entrée de
- *  cache `['competitions']` qu'elle date, et y retourne à chaque succès. La faire
- *  transiter par l'écran l'obligerait à la stocker, la passer, et ne pas
- *  l'oublier — même choix que les objectifs d'athlète (`use-goals.ts`). */
+ *  ⚠️ `lecture` : LA VERSION DE CE QU'ON MODIFIE. Un écran qui garde sa propre copie
+ *  des participants la donne, et c'est elle qui part avec eux — celle du cache
+ *  peut déjà être celle d'un autre coach. Elle se lit au DÉPART de l'envoi, et
+ *  avance quand NOTRE écriture partie d'elle aboutit. */
 export function usePatchCompetition() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, patch }: { id: string; patch: CompetitionPatch }): Promise<CompetitionEcrite> => {
+    mutationFn: ({ id, patch, lecture }: { id: string; patch: CompetitionPatch; lecture?: Lecture }): Promise<CompetitionEcrite> => {
       if (isMock) return mockResolve<CompetitionEcrite>({ ok: true, written: [], version: 'mock' });
       const precedente = fileParCompetition.get(id) ?? Promise.resolve();
       const envoi = precedente.catch(() => undefined).then(async () => {
         // ⚠️ `getQueriesData`, PAS `getQueryData` : la liste est rangée par
         // structure (`['competitions', slug]`, FRE-13), et une clé exacte
         // `['competitions']` ne trouvait plus rien — « pas encore chargée ».
-        const version = qc.getQueriesData<Competition[]>({ queryKey: ['competitions'] })
+        const enCache = qc.getQueriesData<Competition[]>({ queryKey: ['competitions'] })
           .flatMap(([, liste]) => liste ?? []).find(c => c.id === id)?.version;
         // ⚠️ ÉCRIRE SANS AVOIR LU EST PRÉCISÉMENT LE GESTE QU'ON FERME.
-        if (!version) throw new ApiError(0, 'compétition pas encore chargée — recharger la page');
+        if (!enCache) throw new ApiError(0, 'compétition pas encore chargée — recharger la page');
+        const version = (patch.participants && lecture?.current) || enCache;
         const res = await api.patch<CompetitionEcrite, CompetitionPatch & { version: string }>(
           `/competitions/${id}`, toWritePayload({ ...patch, version }));
-        // La version suivante, DANS le cache, avant que la prochaine écriture de
-        // la file ne la lise.
+        if (lecture?.current === version) lecture.current = res.version;
+        // La version suivante, DANS le cache, AVEC la liste qu'elle date : l'une
+        // sans l'autre ferait passer l'ancienne liste pour la nouvelle.
         qc.setQueriesData<Competition[]>({ queryKey: ['competitions'] }, liste =>
-          liste?.map(c => c.id === id ? { ...c, version: res.version } : c));
+          liste?.map(c => c.id === id
+            ? { ...c, version: res.version, ...(patch.participants ? { participants: patch.participants as Competition['participants'] } : {}) }
+            : c));
         return res;
       });
       fileParCompetition.set(id, envoi);
       return envoi;
     },
+    // ⚠️ ICI, PAS CHEZ L'APPELANT : TanStack n'appelle plus les `onError` de
+    // `mutate` une fois l'écran quitté, et le quitter envoie la dernière saisie.
+    onError: toastSaveError,
     // ⚠️ RELIRE MÊME EN ÉCHEC, et c'est le 409 qui l'impose : la compétition a
     // bougé sous nos pieds, donc celle qu'on affiche est FAUSSE. Sans relecture,
     // le coach réessaierait sur son état périmé et récolterait le même refus.
@@ -171,7 +184,7 @@ export function useCompetitionAvailability(competitionId: string | undefined) {
 }
 
 /** Les athlètes qu'on peut inscrire à cette compétition : TOUS ceux de sa
- *  structure, pour tout coach (FRE-190). Sur un plateau, tous les coachs gèrent
+ *  structure, pour tout coach (FRE-190), et les siens d'un autre club. Sur un plateau, tous les coachs gèrent
  *  tous les inscrits — la liste ne se limite pas aux athlètes de l'appelant. */
 export function useAthletesInscriptibles(competitionId: string | undefined) {
   return useQuery<AthleteInscriptible[]>({

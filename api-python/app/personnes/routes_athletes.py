@@ -18,6 +18,7 @@ from datetime import date as date_cls, timedelta
 
 from fastapi import APIRouter, Depends, Query, status
 
+from app.socle.jour import aujourd_hui
 from app.socle.erreurs import erreurs
 from app.socle.audit import log_write
 from app.socle.auth import verify_token
@@ -109,7 +110,8 @@ def link_athlete(claims: dict = Depends(verify_token)) -> dict:
                     "motif": "fiche_deja_liee" if deja else "aucune_fiche"}
         # Stub users puis lien, DANS LA MÊME transaction (FK satisfaite, atomique).
         metier.ensure_user(session, uid=uid, email=email)
-        metier.link(session, uid=uid, athlete_uuid=row["id"])
+        if not metier.link(session, uid=uid, athlete_uuid=row["id"]):
+            return {"linked": False, "athleteId": None, "motif": "fiche_deja_liee"}
         legacy_id = row["legacy_id"]
 
     log_write(uid=uid, resource="athlete_link", doc_path=f"athletes/{legacy_id}", fields=["user_uid"])
@@ -125,7 +127,7 @@ def link_athlete(claims: dict = Depends(verify_token)) -> dict:
 # (`motif: fiche_deja_liee`) au lieu d'accuser le coach.
 
 
-@router.get("/mine", response_model=list[AthleteMine], response_model_exclude_unset=True, responses=erreurs(401))
+@router.get("/mine", response_model=list[AthleteMine], response_model_exclude_unset=True, responses=erreurs(401, 403))
 def list_my_athletes(
     claims: dict = Depends(verify_token),
     structure: str | None = Query(default=None, max_length=64,
@@ -222,7 +224,7 @@ def fermer_acces_support(athlete_id: str, claims: dict = Depends(require_admin))
     return {"ok": True, "supportJusquAu": None}
 
 
-@router.get("/suivis", response_model=list[AthletePublic], response_model_exclude_unset=True, responses=erreurs(401))
+@router.get("/suivis", response_model=list[AthletePublic], response_model_exclude_unset=True, responses=erreurs(401, 403))
 def list_athletes_suivis(
     claims: dict = Depends(verify_token),
     structure: str | None = Query(default=None, max_length=64,
@@ -244,7 +246,7 @@ def list_athletes_suivis(
     return [metier.map_common(row) for row in rows]
 
 
-@router.get("/signalements", response_model=list[Signalement], responses=erreurs(401))
+@router.get("/signalements", response_model=list[Signalement], responses=erreurs(401, 403))
 def list_signalements(jours: int = Query(default=30, ge=1, le=365),
                       structure: str | None = Query(
                           default=None, max_length=64,
@@ -260,7 +262,7 @@ def list_signalements(jours: int = Query(default=30, ge=1, le=365),
     """
     with get_session() as session:
         rows = metier.signalements(session, uid=claims["uid"], structure=structure,
-                                   depuis=date_cls.today() - timedelta(days=jours - 1))
+                                   depuis=aujourd_hui() - timedelta(days=jours - 1))
     return [{
         "athleteId": r["legacy_id"],
         "firstName": r["first_name"] or "",
@@ -389,7 +391,7 @@ def set_athlete_kine(
         # un coach apprendrait qu'un uid est kiné en visant l'athlète d'un confrère.
         if metier.athlete_du_coach(session, legacy=athlete_id, coach=uid) is None:
             raise ErreurMetier("athlete_introuvable", status.HTTP_404_NOT_FOUND, "athlète introuvable")
-        if kine_uid is not None and metier.kine_exists(session, kine=kine_uid) is None:
+        if kine_uid is not None and metier.kine_declare(session, kine=kine_uid, legacy=athlete_id) is None:
             raise ErreurMetier("pas_un_kine", 
                 status.HTTP_422_UNPROCESSABLE_CONTENT,
                 "cet utilisateur n'est pas un kiné déclaré",
@@ -406,7 +408,7 @@ def set_athlete_kine(
 
 
 @router.patch("/{athlete_id}/archive", response_model=AthleteArchiveEcrit,
-              responses=erreurs(401, 404))
+              responses=erreurs(401, 403, 404))
 def set_athlete_archive(
     athlete_id: str,
     payload: AthleteArchive,

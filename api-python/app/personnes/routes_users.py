@@ -52,7 +52,7 @@ _PROFILE_SQL = text(
 )
 
 
-@router.get("/me", response_model=MoiLu, responses=erreurs(401))
+@router.get("/me", response_model=MoiLu, responses=erreurs(401, 403))
 def get_me(claims: dict = Depends(verify_token)) -> dict:
     """Profil de l'appelant, créé au premier appel (get-or-create).
 
@@ -67,6 +67,7 @@ def get_me(claims: dict = Depends(verify_token)) -> dict:
         session.execute(_UPSERT_ME_SQL, {"uid": uid, "email": email, "name": name})
         row = session.execute(_PROFILE_SQL, {"uid": uid}).mappings().first()
 
+    structures = structures_de(uid)
     return {
         "uid": uid,
         "email": row["email"],
@@ -76,10 +77,11 @@ def get_me(claims: dict = Depends(verify_token)) -> dict:
         # `isCoach` le fait pour un coach. Dérivé de la table, jamais stocké sur
         # `users` : un booléen recopié finit par diverger du lien réel.
         "isKine": bool(row["est_kine"]),
+        "composeLesBilans": any(s["composeLesBilans"] for s in structures),
         "isAdmin": bool(row["is_admin"]),
         "athleteId": row["athlete_id"],
         "preferences": preferences_lues(row["preferences"]),
-        "structures": structures_de(uid),
+        "structures": structures,
     }
 
 
@@ -122,7 +124,7 @@ def preferences_lues(brut: dict | None) -> dict:
         return Preferences().model_dump()
 
 
-@router.patch("/me/preferences", response_model=Preferences, responses=erreurs(401))
+@router.patch("/me/preferences", response_model=Preferences, responses=erreurs(401, 403))
 def patch_my_preferences(payload: PreferencesPatch, claims: dict = Depends(verify_token)) -> dict:
     """Les réglages d'affichage de l'appelant : ce qu'il fournit se pose, le
     reste tient (brief progression, 27/09).

@@ -8,12 +8,12 @@ stricts. Un champ inconnu est une faute du client, pas une donnée à transporte
 """
 
 from uuid import UUID
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, ClassVar, Literal
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, field_validator, model_validator
+from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, field_validator, model_validator
 
 from app.entrainement.regles_par_semaine import regles_normalisees
-from app.socle.schemas_common import vide_en_none
+from app.socle.schemas_common import validate_iso_date, vide_en_none
 
 _STR_MAX = 2000
 _DATE = r"^\d{4}-\d{2}-\d{2}$"
@@ -22,7 +22,12 @@ _DATE = r"^\d{4}-\d{2}-\d{2}$"
 # Toute date des contrats de structure passe par là. ⚠️ Ne PAS écrire
 # `str | None = Field(pattern=...)` à la main : la lecture rend `''` pour une date
 # absente, et le `pattern` le refuserait.
-DateISO = Annotated[str | None, BeforeValidator(vide_en_none)]
+DateISO = Annotated[str | None, BeforeValidator(vide_en_none),
+                    AfterValidator(lambda v: None if v is None else validate_iso_date(v))]
+
+# Le nom d'un macro, d'un bloc ou d'une semaine. Vidé, il est ABSENT : l'écran
+# retombe sur « Semaine 3 », et la base refuse `''`.
+NomLibre = Annotated[str | None, BeforeValidator(vide_en_none)]
 
 
 class _Patch(BaseModel):
@@ -30,10 +35,17 @@ class _Patch(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
+    #: Les champs dont la colonne n'a pas d'absence : `null` y est une faute, là
+    #: où il vide les autres.
+    _SANS_ABSENCE: ClassVar[frozenset[str]] = frozenset()
+
     @model_validator(mode="after")
     def _refuse_le_vide(self):
         if not self.model_fields_set:
             raise ValueError("patch vide : au moins un champ doit être fourni")
+        nuls = sorted(c for c in self._SANS_ABSENCE & self.model_fields_set if getattr(self, c) is None)
+        if nuls:
+            raise ValueError(f"{', '.join(nuls)} : une valeur est attendue")
         return self
 
 
@@ -45,7 +57,7 @@ class MacroPatch(_Patch):
     donnerait un 500 `UndefinedColumn` au client qui les envoie.
     """
 
-    name: str | None = Field(default=None, max_length=_STR_MAX)
+    name: NomLibre = Field(default=None, max_length=_STR_MAX)
     trainingFrequency: int | None = Field(default=None, ge=0, le=14)
     coachNotes: str | None = Field(default=None, max_length=_STR_MAX)
 
@@ -54,11 +66,13 @@ class BlockPatch(_Patch):
     """⚠️ PAS de dates, comme le macro : la période d'un bloc se DÉDUIT de ses
     semaines (`blocs_lus`). `training_blocks` n'a plus de colonnes de dates."""
 
-    name: str | None = Field(default=None, max_length=_STR_MAX)
+    name: NomLibre = Field(default=None, max_length=_STR_MAX)
 
 
 class WeekPatch(_Patch):
-    name: str | None = Field(default=None, max_length=_STR_MAX)
+    _SANS_ABSENCE = frozenset({"hidden"})
+
+    name: NomLibre = Field(default=None, max_length=_STR_MAX)
     hidden: bool | None = None
     startDate: DateISO = Field(default=None, pattern=_DATE)
     endDate: DateISO = Field(default=None, pattern=_DATE)
@@ -67,6 +81,8 @@ class WeekPatch(_Patch):
 
 
 class SessionPatch(_Patch):
+    _SANS_ABSENCE = frozenset({"name"})
+
     # Le nom peut être VIDE, pour la même raison qu'une ligne se crée sans nom :
     # le coach efface avant de retaper, et chaque frappe part en PATCH. Un
     # `min_length=1` ferait de ce geste ordinaire un 422, donc un toast.
@@ -112,7 +128,7 @@ class WeekCreate(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    name: str | None = Field(default=None, max_length=_STR_MAX)
+    name: NomLibre = Field(default=None, max_length=_STR_MAX)
     startDate: DateISO = Field(default=None, pattern=_DATE)
     endDate: DateISO = Field(default=None, pattern=_DATE)
     hidden: bool = False
@@ -146,7 +162,7 @@ class BlockCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     id: UUID | None = None
-    name: str | None = Field(default=None, max_length=_STR_MAX)
+    name: NomLibre = Field(default=None, max_length=_STR_MAX)
     # Pas de dates : cf. `BlockPatch`.
     week: WeekCreate | None = None
     base: dict[str, Any] | None = None
@@ -166,7 +182,7 @@ class MacroCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     id: UUID | None = None
-    name: str | None = Field(default=None, max_length=_STR_MAX)
+    name: NomLibre = Field(default=None, max_length=_STR_MAX)
     trainingFrequency: int | None = Field(default=None, ge=0, le=14)
     coachNotes: str | None = Field(default=None, max_length=_STR_MAX)
     block: BlockCreate | None = None
@@ -192,11 +208,13 @@ class BaseContent(BaseModel):
 
     @field_validator("principles")
     @classmethod
-    def _regles_par_semaine(cls, principes: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        """Les règles par semaine (FRE-272), validées ici : les lignes sont des
+    def _principes_enregistrables(cls, principes: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Le tier et les règles par semaine (FRE-272), validés ici : les lignes sont des
         dictionnaires LIBRES, et l'aperçu doit refuser ce que l'enregistrement
         refuserait."""
         for principe in principes:
+            if principe.get("tier") not in (1, 2, 3):
+                raise ValueError("un principe a un tier : 1, 2 ou 3")
             if "weekRules" in principe:
                 principe["weekRules"] = regles_normalisees(principe["weekRules"]) or []
         return principes
@@ -284,6 +302,11 @@ class WeekGenerate(BaseModel):
     # porte les deux rôles annonce le domaine où il travaille.
     natures: list[Literal["training", "warmup", "rehab"]] | None = Field(
         default=None, min_length=1, max_length=3)
+    # `next-week` seulement : la dernière semaine du bloc telle que l'écran la
+    # montre. Prolonger n'est pas idempotent ; sans ce repère, deux onglets ou un
+    # envoi répété ajoutent deux semaines. `null` : l'écran n'en montre aucune.
+    # Absent : aucune vérification.
+    apresSemaine: UUID | None = None
 
 
 class BaseReplace(BaseModel):

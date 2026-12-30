@@ -21,9 +21,10 @@ from fastapi import APIRouter, Depends, status
 from app.socle.erreurs import erreurs
 from app.socle.audit import log_write
 from app.socle.authz import ProgramAccess, require_program_access
-from app.socle.db import get_session
 from app.socle.perimetre import natures_ecrites, refuser_la_nature, refuser_prescription
+from app.entrainement.ecriture import ecriture_du_programme
 from app.entrainement.prescription import (
+    BOOLEENS,
     vide_vaut_absence,
 )
 # ⚠️ TOUTES les écritures de ce fichier horodatent la séance, par la MÊME
@@ -78,6 +79,8 @@ def patch_exercise(
     fourni = {k: vide_vaut_absence(k, v)
               for k, v in payload.model_dump(exclude_unset=True).items()
               if k not in _LECTURE_SEULE}
+    # Un drapeau n'a pas d'absence en base : `null` y veut dire « non ».
+    fourni |= {drapeau: False for drapeau in BOOLEENS if fourni.get(drapeau, True) is None}
     # ⚠️ Un tableau VIDE, ou dont toutes les cases le sont, devient `NULL` : `''`
     # contre `NULL`, sur un type tableau. Une case vide au milieu garde sa place.
     # Le suivi (`_SERIES_PAR_LIFT_SQL`) marque une ligne « faite » sur
@@ -87,11 +90,10 @@ def patch_exercise(
     for tableau in metier.DERIVEES:
         if tableau in fourni and not any((v or "").strip() for v in fourni[tableau] or ()):
             fourni[tableau] = None
-    with get_session() as conn:
+    with ecriture_du_programme(program_id) as conn:
         # ⚠️ L'APPARTENANCE D'ABORD (404), le périmètre ensuite (403) (FRE-43).
         # Inversé, la différence entre les deux refus révélerait l'existence d'une
         # ligne qui ne regarde pas l'appelant.
-        metier.tenir_les_seances(conn, exercise_id)
         ligne = metier.exercice(conn, program_id, exercise_id)
         refuser_prescription(access, fourni)
         # La nature de DÉPART, celle d'ARRIVÉE si le patch la change, et celles
@@ -102,6 +104,9 @@ def patch_exercise(
             *metier.natures_du_groupe(conn, ligne["session_id"], ligne["group_id"]),
             *metier.natures_du_groupe(conn, ligne["session_id"], fourni.get("groupId")),
         ], fourni)
+        # Le corps ne portait que des champs dérivés : il n'y a rien à écrire.
+        if not fourni:
+            return {"ok": True, "written": []}
         if fourni.get("kind") == "rehab" and ligne["kind"] != "rehab":
             metier.exiger_un_bloc_du_kine(conn, ligne["session_id"])
         # AVANT de bâtir le SET : `metier.derivations` retire du patch les
@@ -168,8 +173,7 @@ def add_exercise(
     fourni = {k: vide_vaut_absence(k, v)
               for k, v in payload.model_dump(exclude_unset=True).items()
               if k not in _LECTURE_SEULE and k != "id"}
-    with get_session() as conn:
-        metier.tenir_les_seances(conn, session_id=session_id)
+    with ecriture_du_programme(program_id) as conn:
         metier.seance(conn, program_id, session_id)
         refuser_la_nature(access, [
             fourni.get("kind"),
@@ -221,8 +225,7 @@ def duplicate_exercise(
     Mode `coach`, qui inclut le kiné de l'athlète : c'est de la programmation,
     et chacun ne duplique que ses lignes (`nature_reservee`, 403).
     """
-    with get_session() as conn:
-        metier.tenir_les_seances(conn, exercise_id)
+    with ecriture_du_programme(program_id) as conn:
         ligne = metier.exercice(conn, program_id, exercise_id)
         refuser_la_nature(access, [ligne["kind"]])
         eid = metier.dupliquer_sous_son_groupe(conn, ligne, exercise_id)
@@ -246,8 +249,7 @@ def delete_exercise(
     programmation, et l'athlète ne retire pas une ligne de sa séance. Chacun ne
     supprime que ses lignes (`nature_reservee`, 403).
     """
-    with get_session() as conn:
-        metier.tenir_les_seances(conn, exercise_id)
+    with ecriture_du_programme(program_id) as conn:
         ligne = metier.exercice(conn, program_id, exercise_id)
         refuser_la_nature(access, [
             ligne["kind"], *metier.natures_du_groupe(conn, ligne["session_id"], ligne["group_id"])])
@@ -280,8 +282,7 @@ def reorder_exercises(
     Raises:
         ErreurMetier: `reordonnancement_incoherent` (422), `nature_reservee` (403).
     """
-    with get_session() as conn:
-        metier.tenir_les_seances(conn, session_id=session_id)
+    with ecriture_du_programme(program_id) as conn:
         metier.seance(conn, program_id, session_id)
         recus = payload.exerciseIds
         exiger_la_liste_complete(
@@ -323,8 +324,7 @@ def move_exercise(
         ErreurMetier: `exercice_introuvable`, `seance_introuvable` (404) ;
             `nature_reservee` (403) ; `seance_d_une_autre_semaine` (409).
     """
-    with get_session() as conn:
-        metier.tenir_les_seances(conn, exercise_id, payload.sessionId)
+    with ecriture_du_programme(program_id) as conn:
         ligne = metier.exercice(conn, program_id, exercise_id)
         # Le groupe suit la ligne : c'est lui, en entier, qui est déplacé.
         refuser_la_nature(access, [

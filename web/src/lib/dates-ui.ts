@@ -61,7 +61,3 @@ export function formatRange(startIso: string, endIso?: string): string {
     ? `${a.getUTCDate()}–${jourMois.format(b)}`
     : `${jourMois.format(a)} – ${jourMois.format(b)}`;
 }
-
-export function todayISO(): string {
-  return toISODate(new Date());
-}

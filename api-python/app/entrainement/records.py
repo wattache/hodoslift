@@ -29,6 +29,10 @@ MOUVEMENTS = MOUVEMENTS_SUIVIS
 TRACE_ARBRE = "ff_tracee(x.felt_rpe, x.felt_rpe_by_set)"
 
 
+# Le TRAVAIL (FRE-10) : ni échauffement ni rééducation. NULL = entraînement.
+TRAVAIL_ARBRE = "coalesce(x.kind, 'training') = 'training'"
+
+
 def travail_note_sans_ressenti(alias: str = "x") -> str:
     """Rend le fragment SQL « du travail NOTÉ sans aucun ressenti » (FRE-160).
 
@@ -59,7 +63,7 @@ def travail_note_sans_ressenti(alias: str = "x") -> str:
 # `LIKE '%FAIL%'` attraperait des ressentis écrits en prose, dont on ne sait pas
 # s'ils disent l'échec de la série ou un commentaire.
 _A_UN_ECHEC = """
-    EXISTS (SELECT 1 FROM unnest(coalesce(x.felt_rpe_by_set, '{}')) v
+    EXISTS (SELECT 1 FROM unnest(x.felt_rpe_by_set) v
              WHERE upper(btrim(v)) = 'FAIL')
 """
 
@@ -69,6 +73,14 @@ _A_UN_ECHEC = """
 # série 1. Avec un échec, elle compte ; sans, elle rend le prescrit arrondi —
 # ici on garde alors `x.sets` tel quel, pour le libellé.
 _SERIES_TENUES = "ff_series_tenues(x.sets, x.felt_rpe_by_set)"
+
+# Au moins une série PROUVÉE tenue. Le détail par série tranche dès qu'il porte un
+# échec ; un FAIL global sans détail ne prouve rien. Un record et un objectif
+# doivent se prouver — un tonnage, lui, décrit une séance qui a eu lieu.
+SERIE_PROUVEE = f"""
+    (CASE WHEN {_A_UN_ECHEC} THEN {_SERIES_TENUES} > 0
+          ELSE upper(coalesce(btrim(x.felt_rpe), '')) <> 'FAIL' END)
+"""
 
 _RECORDS_SQL = text(f"""
     WITH lignes AS (
@@ -205,12 +217,12 @@ _RECORDS_SQL = text(f"""
           -- Le dernier cas reste écarté faute d'information : un
           -- FAIL global sans détail peut vouloir dire « rien passé » comme
           -- « échoué à la dernière », et rien ne permet de trancher.
-          AND (
-            CASE WHEN {_A_UN_ECHEC}
-                 THEN {_SERIES_TENUES} > 0
-                 ELSE upper(coalesce(btrim(x.felt_rpe), '')) <> 'FAIL' END
-          )
+          AND {SERIE_PROUVEE}
           AND {TRACE_ARBRE}
+          -- Des secondes ne sont pas des répétitions, et un échauffement n'est pas
+          -- un record.
+          AND {TRAVAIL_ARBRE}
+          AND x.reps_unit IS DISTINCT FROM 'sec'
     )
     SELECT DISTINCT ON (mouvement, reps)
            mouvement, reps, charge, sets, variant, format, cluster_mode, tempo, rpe,

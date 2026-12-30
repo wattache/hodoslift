@@ -5,9 +5,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api/client';
 import { clesDeLArbre, clesDeriveesDuRealise, invalider } from '@/api/cles';
 import type { ObjectifsRemplaces, ObjectivesReplace } from '@/api/types';
-import { FILE_CHANGEE, envoyer, garderPourPlusTard, lireLaFile, oublier, rejouerLaFile, type CiblePatch, type Geste } from '@/lib/file-hors-ligne';
+import {
+  FILE_CHANGEE, FILE_REJOUEE, acquitter, compteCourant, envoyer, fusionner, garderPourPlusTard, lireLaFile, oublier, rejouerLaFile,
+  type CiblePatch, type FinDeRejeu, type Geste,
+} from '@/lib/file-hors-ligne';
 import { isFirebaseConfigured } from '@/firebase';
-import { jamaisParvenueAuServeur, toastSaveError } from '@/lib/save-error';
+import { aGarderPourPlusTard, jamaisParvenueAuServeur, toastSaveError } from '@/lib/save-error';
 
 /** CE QUI EST EN VOL — la file d'attente des écritures (FRE-45).
  *
@@ -68,8 +71,7 @@ const ATTENTE_ACQUITTEMENT_MS = 15_000;
  *  un toast passe, la vignette reste : c'est elle qu'on relit avant de fermer. */
 export type EtatEnregistrement = 'repos' | 'en-cours' | 'enregistre' | 'en-attente' | 'echec';
 
-/** Pourquoi un patch n'a pas d'échéance. Les deux cas existaient déjà — l'un
- *  implicitement — et les confondre coûterait cher :
+/** Pourquoi un patch n'a pas d'échéance — les confondre coûterait cher :
  *
  *  * `identite` : la ligne est neuve, son `POST` est en vol. `adopterIdentite`
  *    la libère ;
@@ -77,11 +79,14 @@ export type EtatEnregistrement = 'repos' | 'en-cours' | 'enregistre' | 'en-atten
  *    C'est le retour du réseau qui la libère, et elle doit SURVIVRE à la
  *    fermeture de l'app.
  *
+ *  * `tour` : une requête sur le MÊME objet est en l'air. Deux envois croisés
+ *    arriveraient dans l'ordre du réseau ; celui-ci part dès que l'autre rentre.
+ *
  *  ⚠️ SEULE LA SECONDE SE PERSISTE. Un identifiant provisoire ne désigne rien
  *  après un rechargement : le `POST` qui devait lui donner une identité est
  *  parti avec la page. La garder produirait un `PATCH /exercises/neuve:1` au
  *  réveil — un 404 et un toast pour une ligne qui n'a jamais existé. */
-type SansEcheance = 'identite' | 'reseau';
+type SansEcheance = 'identite' | 'reseau' | 'tour';
 
 /** ⚠️ UNE IDENTITÉ DÈS LA PREMIÈRE MILLISECONDE (FRE-86, défaut 1), ET C'EST
  *  LA VRAIE (25/09).
@@ -118,6 +123,18 @@ export function nouvelleIdentite(): string {
 
 export type Cible = CiblePatch;
 
+interface Ecriture { cible: Cible; id: string; patch: Record<string, unknown> }
+
+/** Ce qui est parti sur un objet et pas encore réglé. */
+interface Envois {
+  /** Combien de requêtes sont en l'air. */
+  enRoute: number;
+  /** Les écritures non réglées : en l'air, ou en attente d'un réessai. */
+  ouverts: Set<number>;
+  /** Pour chaque champ, la DERNIÈRE écriture qui l'a porté. */
+  champs: Map<string, number>;
+}
+
 export function usePatchsEnAttente(programId: string | null | undefined) {
   /* La mécanique, telle qu'elle vivait dans le hook —
    *
@@ -141,10 +158,12 @@ export function usePatchsEnAttente(programId: string | null | undefined) {
   }>>(new Map());
   const pendingObjectiveSaves = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
-  /** Écritures PARTIES mais pas encore acquittées, par cible. La valeur est le
-   *  numéro d'ordre de l'appel en vol : c'est lui qui dit si un réessai est
-   *  encore d'actualité ou s'il a été doublé par une frappe plus récente. */
-  const enVol = useRef<Map<string, number>>(new Map());
+  /** Écritures PARTIES mais pas encore acquittées, par cible.
+   *
+   *  ⚠️ LA PÉREMPTION SE JUGE CHAMP PAR CHAMP. Un patch ne porte que ce qui a
+   *  changé : qu'un RPE soit parti après une charge en échec ne met pas la
+   *  charge en base. Seul le même CHAMP, réécrit depuis, dispense du réessai. */
+  const enVol = useRef<Map<string, Envois>>(new Map());
   const numeroDAppel = useRef(0);
 
   /** ⚠️ CETTE FILE N'AVERTISSAIT PERSONNE (FRE-144). Elle écrit au serveur et
@@ -240,8 +259,8 @@ export function usePatchsEnAttente(programId: string | null | undefined) {
   /** Les cibles dont le patch a été ABANDONNÉ. Rien ne relit leur valeur : elles
    *  restent en échec jusqu'à ce qu'un patch sur la MÊME cible passe, ou que
    *  l'écran se recharge — une autre ligne enregistrée ne les met pas en base.
-   *  Clé de la cible → identité de l'objet, pour `oublierPatchs`. */
-  const ciblesRefusees = useRef<Map<string, string>>(new Map());
+   *  Champ par champ : réussir le RPE n'enregistre pas la charge refusée. */
+  const ciblesRefusees = useRef<Map<string, { id: string; champs: Set<string> }>>(new Map());
   const signalerEchec = useCallback(() => { echec.current = true; }, []);
   const saveFailed = useCallback((e: unknown) => { signalerEchec(); toastSaveError(e); }, [signalerEchec]);
 
@@ -315,9 +334,16 @@ export function usePatchsEnAttente(programId: string | null | undefined) {
    *  désigne plus rien après un rechargement : le `POST` censé la lui donner est
    *  parti avec la page. Le rejouer produirait un `PATCH /exercises/neuve:1` —
    *  un 404 et un toast pour une ligne qui n'a jamais existé. */
+  /** Le disque n'a rien pris (stockage plein, navigation privée). ⚠️ LE COMPTE
+   *  REDESCEND, sinon toute la suite irait vers un disque qui refuse. */
+  const disqueRefuse = useCallback((e: unknown) => {
+    surLeDisque.current = Math.max(0, surLeDisque.current - 1);
+    saveFailed(e);
+  }, [saveFailed]);
+
   const deposer = useCallback((entry: {
     cible: Cible; id: string; patch: Record<string, unknown>;
-  }) => {
+  }, uid?: string) => {
     if (isMock || !programId || estEnCreation(entry.id)) return;
     // Compté tout de suite : la sonde ne doit pas trouver le disque vide entre
     // le départ de l'écriture et sa fin.
@@ -327,8 +353,8 @@ export function usePatchsEnAttente(programId: string | null | undefined) {
     // `...entry` aurait sérialisés sans que rien ne proteste.
     void garderPourPlusTard({
       genre: 'patch', programId, cible: entry.cible, id: entry.id, patch: entry.patch,
-    });
-  }, [programId]);
+    }, [], uid).catch(disqueRefuse);
+  }, [disqueRefuse, programId]);
 
   /** Remet un patch en file, EN ATTENTE DE RÉSEAU — sans échéance ni réessai.
    *
@@ -337,46 +363,82 @@ export function usePatchsEnAttente(programId: string | null | undefined) {
    *  pas écrite, aucun instantané serveur ne doit repeindre l'écran par-dessus. */
   const remettreEnFile = useCallback((key: string, entry: {
     cible: Cible; id: string; patch: Record<string, unknown>;
-  }) => {
+  }, uid?: string) => {
     const pending = pendingPatches.current;
     const existant = pending.get(key);
     if (existant?.timer) clearTimeout(existant.timer);
     // Une frappe PLUS RÉCENTE a la priorité : on fusionne dessous, jamais dessus.
-    pending.set(key, {
-      timer: null, attente: 'reseau', cible: entry.cible, id: entry.id,
-      patch: { ...entry.patch, ...(existant?.patch ?? {}) },
-    });
-    deposer(entry);
+    // ⚠️ ET C'EST LE TOUT QUI VA SUR LE DISQUE : la frappe absorbée n'a plus
+    // d'échéance à elle, elle ne partirait jamais.
+    const patch = { ...entry.patch, ...(existant?.patch ?? {}) };
+    pending.set(key, { timer: null, attente: 'reseau', cible: entry.cible, id: entry.id, patch });
+    deposer({ ...entry, patch }, uid);
     publier();
   }, [deposer, publier]);
 
+  /** Ce qui, dans ce patch, n'a pas été réécrit depuis — ni parti, ni en file. */
+  const encoreActuels = useCallback((key: string, numero: number, patch: Record<string, unknown>) => {
+    const champs = enVol.current.get(key)?.champs;
+    const enFile = pendingPatches.current.get(key)?.patch ?? {};
+    return Object.fromEntries(Object.entries(patch).filter(([c]) => !(c in enFile) && (champs?.get(c) ?? numero) <= numero));
+  }, []);
+
   const persistPatch = useCallback((
     key: string,
-    entry: { cible: Cible; id: string; patch: Record<string, unknown> },
-    numero = ++numeroDAppel.current,
-    attempt = 0,
+    entry: Ecriture,
+    { numero = ++numeroDAppel.current, essai = 0, presse = false, uid = compteCourant() }: {
+      numero?: number; essai?: number;
+      /** Le compte qui a tapé : il a pu se déconnecter avant la réponse. */
+      uid?: string;
+      /** La page se ferme : on n'attend plus son tour. */
+      presse?: boolean;
+    } = {},
   ) => {
     if (isMock || !programId) return;
+    const pending = pendingPatches.current;
+    const attendre = (attente: SansEcheance) => {
+      pending.set(key, { ...entry, timer: null, attente, patch: { ...entry.patch, ...(pending.get(key)?.patch ?? {}) } });
+    };
     // Filet : `schedulePatch` ne programme rien pour un objet dont la création
     // vole encore, mais un appelant direct (flush au démontage, réessai)
     // pourrait encore l'y amener. Un `PATCH` sur lui rendrait 404 : la frappe
     // REPREND SA PLACE en attente, elle n'est pas jetée.
-    if (estEnCreation(entry.id)) {
-      pendingPatches.current.set(key, { ...entry, timer: null, attente: 'identite' });
+    if (estEnCreation(entry.id)) { attendre('identite'); return; }
+
+    const clore = () => {
+      const v = enVol.current.get(key);
+      v?.ouverts.delete(numero);
+      if (v && !v.ouverts.size && !v.enRoute) enVol.current.delete(key);
+    };
+    /** La frappe qui attendait son tour part — l'objet n'a plus rien en l'air. */
+    const suivante = () => {
+      const e = pending.get(key);
+      if (e?.attente !== 'tour') return;
+      pending.delete(key);
+      persistPatch(key, e);
+    };
+
+    // ⚠️ SON TOUR D'ABORD, LE DISQUE ENSUITE : l'acquittement de ce qui vole retire
+    // du disque les champs qu'il a portés — cette frappe comprise, si elle y était.
+    if (enVol.current.get(key)?.enRoute && !presse) { attendre('tour'); return; }
+    // ⚠️ LE DISQUE PORTE ENCORE DES GESTES : on passe DERRIÈRE. Partir en direct
+    // doublerait la création de cette ligne, ou une valeur plus vieille qui
+    // repartirait ensuite par-dessus celle-ci.
+    if (surLeDisque.current > 0) {
+      // Un réessai qui attend encore doit la voir : elle est plus récente que lui.
+      const champs = enVol.current.get(key)?.champs;
+      for (const champ of Object.keys(entry.patch)) champs?.set(champ, numero);
+      clore();
+      remettreEnFile(key, entry, uid);
+      void rejouerLaFile();
       return;
     }
-    const vol = enVol.current;
-    vol.set(key, numero);
-    // ⚠️ PAS DE `publier()` ICI, ET C'EST MESURÉ. Tout chemin qui arrive jusque
-    // là est passé par `schedulePatch`, qui a déjà publié ; et le passage de la
-    // file au vol se fait en un seul tour synchrone, donc la sonde ne peut pas
-    // s'intercaler pour annoncer « Enregistré » entre les deux. Un `publier()`
-    // de plus n'a fait rougir aucune spec — c'était du garde-fou décoratif.
-    // `perime` : une écriture PLUS RÉCENTE sur la même cible est partie depuis.
-    // Le debounce est de 400 ms et le premier réessai à 1 s, donc le cas est
-    // ordinaire — et sans ce test, le réessai d'un vieux patch écrasait la
-    // valeur fraîche qui, elle, était déjà passée.
-    const perime = () => vol.get(key) !== numero;
+
+    const vol = enVol.current.get(key) ?? { enRoute: 0, ouverts: new Set<number>(), champs: new Map<string, number>() };
+    enVol.current.set(key, vol);
+    vol.enRoute += 1;
+    vol.ouverts.add(numero);
+    for (const champ of Object.keys(entry.patch)) vol.champs.set(champ, numero);
     // ⚠️ CORPS NON TYPÉ, ET C'EST UNE DIVERGENCE ASSUMÉE (FRE-144). Les trois
     // cibles ont chacune leur modèle (`ExerciseLinePatch`, `SessionPatch`,
     // `WeekPatch`), mais ce qui arrive ici est un sac de clés : `updateExercise`
@@ -388,43 +450,55 @@ export function usePatchsEnAttente(programId: string | null | undefined) {
     // (l'écriture veut `null`), ou un `tier` hors de 1|2|3.
     api.patch<unknown, Record<string, unknown>>(`/programs/${programId}/${entry.cible}/${entry.id}`, entry.patch)
       .then(() => {
-        if (!perime()) vol.delete(key);
-        ciblesRefusees.current.delete(key);
-        void oublier([entry.id]);
+        vol.enRoute -= 1;
+        clore();
+        const refus = ciblesRefusees.current.get(key);
+        for (const champ of Object.keys(entry.patch)) refus?.champs.delete(champ);
+        if (refus && !refus.champs.size) ciblesRefusees.current.delete(key);
+        void acquitter({ genre: 'patch', programId, ...entry });
         perimerLesDerivees(entry.cible === 'macros' || entry.cible === 'blocks' || entry.cible === 'weeks');
+        suivante();
       })
       .catch(e => {
-        if (perime()) return;
+        vol.enRoute -= 1;
+        const reste = { ...entry, patch: encoreActuels(key, numero, entry.patch) };
+        if (!Object.keys(reste.patch).length) { clore(); suivante(); return; }
         // ⚠️ UNE ÉCRITURE QUI N'EST JAMAIS PARTIE N'EST PAS UNE ÉCRITURE REFUSÉE
         // (FRE-118), et c'est toute la différence entre garder la séance d'un
-        // athlète et la perdre. Les trois réessais couvraient un réseau qui
-        // vacille — douze secondes. Une salle en sous-sol, ce sont des heures :
-        // la file abandonnait, affichait un toast, et l'écran continuait de
-        // montrer la valeur tapée comme si elle était en base.
+        // athlète et la perdre. Les trois réessais couvrent un réseau qui
+        // vacille — douze secondes. Une salle en sous-sol, ce sont des heures.
         //
         // Sans échéance et sans réessai : c'est le RETOUR DU RÉSEAU qui la
-        // libère, et elle survit à la fermeture de l'app.
-        if (jamaisParvenueAuServeur(e)) {
-          vol.delete(key);
-          remettreEnFile(key, entry);
+        // libère, et elle survit à la fermeture de l'app. Un serveur
+        // INDISPONIBLE a droit à ses réessais, puis au même sort.
+        const epuise = essai >= WEEK_SAVE_RETRY_DELAYS.length;
+        if (jamaisParvenueAuServeur(e) || (epuise && aGarderPourPlusTard(e))) {
+          clore();
+          remettreEnFile(key, reste, uid);
           return;
         }
-        if (attempt >= WEEK_SAVE_RETRY_DELAYS.length) {
+        if (epuise) {
           // Abandon : libérer la cible, sinon `hasPendingWrites` resterait vrai
           // pour toujours et la resynchronisation ne repasserait jamais.
-          vol.delete(key);
-          ciblesRefusees.current.set(key, entry.id);
+          clore();
+          const refus = ciblesRefusees.current.get(key) ?? { id: entry.id, champs: new Set<string>() };
+          for (const champ of Object.keys(reste.patch)) refus.champs.add(champ);
+          ciblesRefusees.current.set(key, refus);
           saveFailed(e);
+          suivante();
           return;
         }
-        setTimeout(() => {
-          // Édition plus récente en file OU déjà repartie → elle écrira un état
-          // plus frais que celui qu'on tient.
-          if (pendingPatches.current.has(key) || perime()) { vol.delete(key); return; }
-          persistPatch(key, entry, numero, attempt + 1);
-        }, WEEK_SAVE_RETRY_DELAYS[attempt]);
+        const reessayer = () => {
+          // Une autre frappe de la ligne est en l'air : après elle.
+          if (vol.enRoute) { setTimeout(reessayer, SONDE_MS); return; }
+          const patch = encoreActuels(key, numero, entry.patch);
+          if (Object.keys(patch).length) persistPatch(key, { ...entry, patch }, { numero, essai: essai + 1, uid });
+          else clore();
+        };
+        setTimeout(reessayer, WEEK_SAVE_RETRY_DELAYS[essai]);
+        suivante();
       });
-  }, [programId, remettreEnFile, perimerLesDerivees, saveFailed]);
+  }, [programId, encoreActuels, remettreEnFile, perimerLesDerivees, saveFailed]);
 
   /** Programme l'écriture d'un objet. Un second appel sur la MÊME cible fusionne
    *  son patch et repousse l'échéance : taper la charge puis les reps produit un
@@ -457,31 +531,36 @@ export function usePatchsEnAttente(programId: string | null | undefined) {
    *  répond. Un envoi qui échoue à nouveau retombe simplement en file : c'est
    *  la même mécanique, et elle est idempotente. */
   useEffect(() => {
-    const reprendre = () => {
-      // ⚠️ C'EST LE DISQUE QUI REPART, PAS LA MÉMOIRE. La file porte des gestes
-      // qui n'existent qu'ici — une trame, une suppression — et leur ORDRE
-      // compte. Renvoyer les patchs d'ici en parallèle les ferait doubler, et
-      // parfois précéder ce dont ils dépendent. Ce qui attendait en mémoire
-      // n'y reste que le temps du rejeu, pour fusionner une frappe qui
-      // arriverait entre-temps.
-      void rejouerLaFile().then(async () => {
-        const encore = new Set((await lireLaFile()).filter(e => e.genre === 'patch').map(e => `${e.cible}/${e.id}`));
+    // ⚠️ C'EST LE DISQUE QUI REPART, PAS LA MÉMOIRE. La file porte des gestes
+    // qui n'existent qu'ici — une trame, une suppression — et leur ORDRE compte.
+    const reprendre = () => { void rejouerLaFile(); };
+    // Ce qui attendait en mémoire n'y reste que le temps du rejeu, pour fusionner
+    // une frappe qui arriverait entre-temps. Le rejeu a d'autres déclencheurs que
+    // cet écran : on écoute sa FIN, pas son départ.
+    const rejouee = (evenement: Event) => {
+      const { programmes, refusees } = (evenement as FinDeRejeu).detail;
+      void lireLaFile().then(file => {
+        const encore = new Set(file.filter(e => e.genre === 'patch').map(e => `${e.cible}/${e.id}`));
         const pending = pendingPatches.current;
+        let bouge = programmes.length > 0;
         for (const [key, entry] of [...pending]) {
-          if (entry.attente === 'reseau' && !encore.has(key)) pending.delete(key);
+          if (entry.attente === 'reseau' && !encore.has(key)) { pending.delete(key); bouge = true; }
         }
-      }).finally(() => {
-        // ⚠️ REPUBLIER, SINON LA VIGNETTE RESTE SUR « Gardé ». La sonde s'est
-        // ARRÊTÉE en annonçant l'attente — c'est elle qui doit repartir pour
-        // constater que la file s'est vidée. Sans ça, la frappe arrive bien en
-        // base et l'écran continue d'annoncer qu'elle attend : le contraire du
-        // rôle de cette vignette, qui existe pour dire quand on peut fermer.
+        // Un rejeu à vide n'a rien écrit : il n'annonce rien, et n'efface aucun échec.
+        if (!bouge) return;
+        // ⚠️ REPUBLIER, SINON LA VIGNETTE RESTE SUR « Gardé » : la sonde s'est
+        // arrêtée en annonçant l'attente, c'est elle qui doit constater la fin.
         publier();
+        if (refusees > 0) signalerEchec();
       });
     };
     window.addEventListener('online', reprendre);
-    return () => window.removeEventListener('online', reprendre);
-  }, [publier]);
+    window.addEventListener(FILE_REJOUEE, rejouee);
+    return () => {
+      window.removeEventListener('online', reprendre);
+      window.removeEventListener(FILE_REJOUEE, rejouee);
+    };
+  }, [publier, signalerEchec]);
 
   /** La création est RÉGLÉE : les frappes qui l'attendaient suivent son sort.
    *
@@ -523,7 +602,7 @@ export function usePatchsEnAttente(programId: string | null | undefined) {
       persistPatch(key, entry);
     }
     const limite = Date.now() + ATTENTE_ACQUITTEMENT_MS;
-    while (enVol.current.has(key) && Date.now() < limite) {
+    while ((enVol.current.has(key) || pendingPatches.current.get(key)?.attente === 'tour') && Date.now() < limite) {
       await new Promise(r => setTimeout(r, SONDE_MS));
     }
   }, [persistPatch]);
@@ -548,7 +627,7 @@ export function usePatchsEnAttente(programId: string | null | undefined) {
       pendingPatches.current.delete(key);
     }
     // Un objet détruit n'a plus rien à enregistrer : son refus ne tient plus.
-    for (const [key, id] of ciblesRefusees.current) {
+    for (const [key, { id }] of ciblesRefusees.current) {
       if (vises.has(id)) ciblesRefusees.current.delete(key);
     }
   }, []);
@@ -573,21 +652,23 @@ export function usePatchsEnAttente(programId: string | null | undefined) {
    *  d'autorisation, donc il partirait sans jeton. */
   useEffect(() => {
     const avantFermeture = (e: BeforeUnloadEvent) => {
+      // Sur le disque, tout survit à la fermeture : on ne retient personne.
+      if (!hasPendingWrites() || toutAttendLeReseau()) return;
       const pending = pendingPatches.current;
-      if (!pending.size) return;
       // ⚠️ SUR UNE COPIE : une frappe dont la création vole encore est REMISE
       // dans la file par `persistPatch`, et une `Map` parcourue en direct
       // revisite ce qu'on y remet — sans fin.
       for (const [key, entry] of [...pending]) {
+        if (entry.attente === 'reseau') continue;
         if (entry.timer) clearTimeout(entry.timer);
         pending.delete(key);
-        persistPatch(key, entry);
+        persistPatch(key, entry, { presse: true });
       }
       e.preventDefault();
     };
     window.addEventListener('beforeunload', avantFermeture);
     return () => window.removeEventListener('beforeunload', avantFermeture);
-  }, [persistPatch]);
+  }, [hasPendingWrites, persistPatch, toutAttendLeReseau]);
 
   // Flush au démontage : la dernière frappe ne doit pas se perdre.
   useEffect(() => {
@@ -632,44 +713,96 @@ export function usePatchsEnAttente(programId: string | null | undefined) {
   /** Les créations PARTIES mais pas réglées, par identité : un geste sur
    *  l'objet — le supprimer, créer dessous — attend qu'elle le soit, sinon ce
    *  serait un 404 pour un objet qui existe une seconde plus tard. */
-  const creationsEnVol = useRef<Map<string, Promise<unknown>>>(new Map());
+  const creationsEnVol = useRef<Map<string, Promise<boolean>>>(new Map());
 
-  const ecrire = useCallback(async (
+  /** Rend faux si le disque n'a pas pu le prendre : le geste est alors perdu,
+   *  et l'utilisateur vient de l'apprendre. */
+  const garderSurLeDisque = useCallback(async (geste: Geste, emporte: string[], uid?: string): Promise<boolean> => {
+    surLeDisque.current += 1;
+    const garde = await garderPourPlusTard(geste, emporte, uid).then(() => true, e => { disqueRefuse(e); return false; });
+    if (geste.genre === 'creation') libererLesFrappes(geste.id, garde ? 'gardee' : 'refusee');
+    return garde;
+  }, [disqueRefuse, libererLesFrappes]);
+
+  const envoyerOuGarder = useCallback((
+    geste: Geste, emporte: string[], surGardee?: (annulation: string) => void,
+  ): Promise<boolean> => suivreEcritureDirecte(async () => {
+    const uid = compteCourant();
+    const creations = creationsEnVol.current;
+    const [neeOuPas] = await Promise.all([geste.genre === 'creation' ? geste.parent : geste.id, ...emporte]
+      .map(id => creations.get(id)));
+    if (neeOuPas === false) {
+      // L'objet visé n'existe pas : le serveur a refusé sa création, et l'a dit.
+      if (geste.genre === 'creation') libererLesFrappes(geste.id, 'refusee');
+      return geste.genre === 'suppression';
+    }
+    // ⚠️ DERRIÈRE CE QUE LE DISQUE PORTE ENCORE — même règle que `persistPatch`.
+    if (surLeDisque.current > 0) {
+      const garde = await garderSurLeDisque(geste, emporte, uid);
+      void rejouerLaFile();
+      return garde;
+    }
+    try {
+      // ⚠️ SEULEMENT SUR LA RÉPONSE DU SERVEUR. Un geste gardé pour le retour
+      // du réseau n'a encore rien supprimé : il n'y a rien à annuler.
+      const { annulation } = await envoyer(geste);
+      if (annulation) surGardee?.(annulation);
+      void acquitter(geste);
+      // Ce que le geste a fait disparaître n'a plus rien à recevoir : ce qui
+      // le visait encore sur le disque sort — rejoué, ce ne serait qu'un 404.
+      if (emporte.length) void oublier(emporte);
+      if (geste.genre === 'creation') libererLesFrappes(geste.id, 'acquittee');
+      return true;
+    } catch (e) {
+      if (aGarderPourPlusTard(e)) return garderSurLeDisque(geste, emporte, uid);
+      saveFailed(e);
+      if (geste.genre === 'creation') libererLesFrappes(geste.id, 'refusee');
+      return false;
+    }
+  }), [garderSurLeDisque, libererLesFrappes, saveFailed, suivreEcritureDirecte]);
+
+  /** Les écritures qui REMPLACENT (trame, ordre), par objet : une en l'air, et
+   *  au plus une qui attend. Celles qui arrivent entre-temps fusionnent dans
+   *  celle qui attend — la dernière version part en dernier, et une frappe par
+   *  touche ne fait pas un envoi par touche. */
+  const remplacements = useRef<Map<string, { enCours: Promise<boolean>; suivante?: { geste: Geste; envoi: Promise<boolean> } }>>(new Map());
+
+  const ecrire = useCallback((
     geste: Geste, emporte: string[] = [], surGardee?: (annulation: string) => void,
   ): Promise<boolean> => {
-    if (isMock || !programId) return true;
-    if (geste.genre === 'creation') enCreation.add(geste.id);
-    const envoi = suivreEcritureDirecte(async () => {
-      await creationsEnVol.current.get(geste.genre === 'creation' ? geste.parent : geste.id);
-      try {
-        // ⚠️ SEULEMENT SUR LA RÉPONSE DU SERVEUR. Un geste gardé pour le retour
-        // du réseau n'a encore rien supprimé : il n'y a rien à annuler.
-        const annulation = await envoyer(geste);
-        if (annulation) surGardee?.(annulation);
-        // Ce que le geste a fait disparaître n'a plus rien à recevoir : ce qui
-        // le visait encore sur le disque sort — rejoué, ce ne serait qu'un 404.
-        if (emporte.length) void oublier(emporte);
-        if (geste.genre === 'creation') libererLesFrappes(geste.id, 'acquittee');
-        return true;
-      } catch (e) {
-        if (jamaisParvenueAuServeur(e)) {
-          surLeDisque.current += 1;
-          await garderPourPlusTard(geste, emporte);
-          if (geste.genre === 'creation') libererLesFrappes(geste.id, 'gardee');
-          return true;
-        }
-        saveFailed(e);
-        if (geste.genre === 'creation') libererLesFrappes(geste.id, 'refusee');
-        return false;
+    if (isMock || !programId) return Promise.resolve(true);
+    if (geste.genre === 'base' || geste.genre === 'ordre') {
+      const cle = `${geste.genre}/${geste.id}`;
+      const file = remplacements.current;
+      const tenir = (envoi: Promise<boolean>) => {
+        const entree = { enCours: envoi };
+        file.set(cle, entree);
+        void envoi.finally(() => { if (file.get(cle) === entree) file.delete(cle); });
+        return envoi;
+      };
+      const devant = file.get(cle);
+      if (!devant) return tenir(envoyerOuGarder(geste, emporte));
+      if (devant.suivante) {
+        devant.suivante.geste = fusionner(devant.suivante.geste, geste);
+        return devant.suivante.envoi;
       }
-    });
+      const suivante: { geste: Geste; envoi: Promise<boolean> } = {
+        geste,
+        envoi: suivreEcritureDirecte((): Promise<boolean> => devant.enCours.catch(() => false)
+          .then(() => tenir(envoyerOuGarder(suivante.geste, emporte)))),
+      };
+      devant.suivante = suivante;
+      return suivante.envoi;
+    }
+    if (geste.genre === 'creation') enCreation.add(geste.id);
+    const envoi = envoyerOuGarder(geste, emporte, surGardee);
     if (geste.genre === 'creation') {
       const { id } = geste;
-      creationsEnVol.current.set(id, envoi.catch(() => undefined));
+      creationsEnVol.current.set(id, envoi.catch(() => false));
       void envoi.finally(() => creationsEnVol.current.delete(id));
     }
     return envoi;
-  }, [libererLesFrappes, programId, saveFailed, suivreEcritureDirecte]);
+  }, [envoyerOuGarder, programId, suivreEcritureDirecte]);
 
   /** Les écritures d'objectifs PARTIES, par bloc : la suivante attend la
    *  précédente (FRE-163). */
@@ -689,6 +822,7 @@ export function usePatchsEnAttente(programId: string | null | undefined) {
     lireVersion: () => string, adopterVersion: (version: string) => void,
   ) => {
     if (isMock || !programId) return;
+    const uid = compteCourant();
     const pending = pendingObjectiveSaves.current;
     const existant = pending.get(cle);
     if (existant) clearTimeout(existant);
@@ -697,13 +831,18 @@ export function usePatchsEnAttente(programId: string | null | undefined) {
       const precedent = objectifsEnVol.current.get(cle) ?? Promise.resolve();
       const envoi = suivreEcritureDirecte(async () => {
         await precedent.catch(() => undefined);
+        const corps = { objectives, version: lireVersion() };
+        const garder = () => garderSurLeDisque({ genre: 'objectifs', programId, id: blockId, corps }, [], uid);
+        if (surLeDisque.current > 0) { await garder(); void rejouerLaFile(); return; }
         try {
           const res = await api.put<ObjectifsRemplaces, ObjectivesReplace>(
-            `/programs/${programId}/blocks/${blockId}/objectives`, { objectives, version: lireVersion() });
+            `/programs/${programId}/blocks/${blockId}/objectives`, corps);
           adopterVersion(res.version);
         } catch (e) {
+          if (aGarderPourPlusTard(e)) { await garder(); return; }
           saveFailed(e);
-        } finally {
+        }
+        {
           // ⚠️ LES OBJECTIFS SONT DE LA CHARPENTE (FRE-144). `read_structure` les
           // rend avec les macros et les blocs, et le tableau de bord les lit de
           // là — sous `['structure']`, cinq minutes de `staleTime`. Cocher un
@@ -722,7 +861,7 @@ export function usePatchsEnAttente(programId: string | null | undefined) {
       });
     }, WEEK_SAVE_DEBOUNCE_MS));
     publier();
-  }, [programId, publier, qc, saveFailed, suivreEcritureDirecte]);
+  }, [garderSurLeDisque, programId, publier, qc, saveFailed, suivreEcritureDirecte]);
 
   // ⚠️ `useMemo`, ET C'EST LE POINT QUI DÉCIDE SI CETTE EXTRACTION COÛTE OU RAPPORTE.
   // Sans lui, l'objet rendu est neuf à chaque rendu : chaque `useCallback` du hook

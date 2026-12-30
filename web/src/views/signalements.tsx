@@ -7,7 +7,8 @@ import type { TFunction } from 'i18next';
 import { usePatients, useRangerLeSuivi } from '@/api/hooks/use-pole-sante';
 import { useSignalements } from '@/api/hooks/use-signalements';
 import { useAthleteSelection } from '@/lib/athlete-selection';
-import { daysBetween, formatLong, formatShort, todayISO } from '@/lib/dates-ui';
+import { todayIso } from '@/lib/dates';
+import { daysBetween, formatLong, formatShort } from '@/lib/dates-ui';
 import { couleurDIntensite } from '@/lib/douleurs/intensite';
 import { libelleDExercice } from '@/lib/douleurs/libelles';
 import { toastSaveError } from '@/lib/save-error';
@@ -48,7 +49,7 @@ const COLONNES = 'lg:grid lg:grid-cols-[150px_48px_minmax(0,1fr)_110px_120px] lg
 
 /** « aujourd'hui », « hier », « il y a 4 jours » — la fraîcheur d'une note. */
 function ilYA(jour: string, t: TFunction): string {
-  const ecart = daysBetween(jour, todayISO());
+  const ecart = daysBetween(jour, todayIso());
   if (ecart <= 0) return t('poleSante.aujourdhui');
   return ecart === 1 ? t('poleSante.hier') : t('poleSante.ilYA', { count: ecart });
 }

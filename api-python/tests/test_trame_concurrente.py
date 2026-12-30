@@ -16,6 +16,7 @@ import time
 from sqlalchemy import text
 
 from app.entrainement import metier_training_structure as metier
+from app.entrainement.ecriture import tenir_le_programme
 from app.entrainement.schemas_training_structure import BaseContent
 
 _ATHLETE = "cccccccc-1111-1111-1111-111111111111"
@@ -53,7 +54,7 @@ def test_deux_ecritures_simultanees_de_la_trame_ne_la_doublent_pas(pg_engine):
     """La première écriture est tenue ouverte pendant que la seconde arrive ; les
     deux portent la même ligne du kiné. Il n'en reste qu'UNE.
 
-    MUTATION QUI ROUGIT : `ecrire_la_base` sans son verrou sur le bloc (deux
+    MUTATION QUI ROUGIT : `tenir_le_programme` vidée (deux
     lignes identiques dans la trame)."""
     trame = BaseContent(accessories=[{"name": _MOUVEMENT, "day": "J1", "kind": "rehab", "sets": "3"}])
     natures = frozenset({"rehab"})
@@ -69,6 +70,7 @@ def test_deux_ecritures_simultanees_de_la_trame_ne_la_doublent_pas(pg_engine):
         def ecrire(tenue_ouverte: bool) -> None:
             try:
                 with pg_engine.begin() as conn:
+                    tenir_le_programme(conn, "p-cc")
                     metier.ecrire_la_base(conn, bloc, trame, natures)
                     if tenue_ouverte:
                         premiere_a_ecrit.set()

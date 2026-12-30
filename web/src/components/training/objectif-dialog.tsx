@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import type { BlockObjective } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { todayIso } from "@/lib/dates";
 import { formatShort } from "@/lib/dates-ui";
 import { SEMAINES_PAR_DEFAUT } from "@/lib/objectif-depuis-ligne";
 import { cn } from "@/lib/utils";
@@ -193,7 +194,7 @@ export function ObjectifDialog({
             <div className="flex flex-wrap items-center gap-2 pt-1">
               {!nouveau && (
                 <button type="button" aria-pressed={!!o.atteintLe}
-                        onClick={() => poser("atteintLe", o.atteintLe ? null : new Date().toISOString().slice(0, 10))}
+                        onClick={() => poser("atteintLe", o.atteintLe ? null : todayIso())}
                         className={cn("flex h-9 items-center gap-1.5 rounded-md border px-3 text-xs transition-colors",
                           o.atteintLe ? "border-transparent bg-gold font-semibold text-gold-foreground"
                                       : "border-border text-muted-foreground hover:border-gold/40 hover:text-foreground")}>

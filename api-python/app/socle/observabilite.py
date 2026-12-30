@@ -66,36 +66,101 @@ _A_MASQUER = re.compile(
       «\s*[^»]*\s*»          # tout ce qui est mis en avant par des guillemets
     | \bgenre\s+[MF]\b       # le genre d'un participant
     | \b\d{4}-\d{2}-\d{2}\b  # une date de passage
+    | \binput_value=.*?(?=,\ input_type=|$)  # la donnée que Pydantic refuse
+    | (?<=invalid\ input\ syntax\ for\ ).*  # « … type date: "<la valeur>" »
+    | \bDETAIL:.*           # ce que Postgres recopie : « Failing row contains (…) »
     """,
-    re.VERBOSE,
+    re.VERBOSE | re.DOTALL,
 )
 
 # Les segments de chemin qui sont des identifiants. Pseudonymes, mais ils
 # désignent une personne, et une URL suffit à recouper. Remplacés par un jeton
 # STABLE pour que le regroupement de Sentry tienne : sinon chaque athlète produit
 # sa propre « erreur », et une panne unique en paraît autant qu'il y a d'athlètes.
-_SEGMENT_IDENTIFIANT = re.compile(r"/(athletes|programs|competitions|events)/[A-Za-z0-9_-]{6,}")
+_SEGMENT_IDENTIFIANT = re.compile(r"\b(athletes|programs|competitions|events|users)/[A-Za-z0-9_-]{6,}")
 
 
 def _masquer(texte: str) -> str:
     texte = _A_MASQUER.sub("«…»", texte)
-    return _SEGMENT_IDENTIFIANT.sub(r"/\1/{id}", texte)
+    return _SEGMENT_IDENTIFIANT.sub(r"\1/{id}", texte)
 
 
-def _erreur_de_base(exc) -> str | None:
-    """Le code SQLSTATE d'une erreur de base, ou `None` si ce n'en est pas une.
+def _texte_de_rechange(exc: BaseException | None) -> str | None:
+    """Ce qui part à la place du texte d'une erreur qui recopie des VALEURS, ou
+    `None` si elle n'en recopie pas.
 
     ⚠️ LE TEXTE D'UNE ERREUR POSTGRES RECOPIE LES VALEURS (FRE-258) : « invalid
     input syntax … : "<la valeur>" », « Failing row contains (<toute la
     ligne>) ». `hide_parameters` ne masque que la liste de SQLAlchemy ; ce texte,
-    lui, vient du serveur. Il ne part donc jamais : seul le code reste."""
+    lui, vient du serveur. Il ne part donc jamais : seul le code reste.
+    Pydantic fait de même avec la donnée qu'il refuse.
+
+    ⚠️ TOUTE LA CHAÎNE : Sentry envoie aussi les causes, et l'erreur qui enveloppe
+    cite souvent celle qu'elle enveloppe."""
     import psycopg
-    from sqlalchemy.exc import DBAPIError
-    if isinstance(exc, DBAPIError):
-        exc = exc.orig
-    if isinstance(exc, psycopg.Error):
-        return exc.sqlstate or "sans code"
+    from fastapi.exceptions import ValidationException
+    from pydantic import ValidationError
+    from sqlalchemy.exc import SQLAlchemyError
+    vues: set[int] = set()
+    while exc is not None and id(exc) not in vues:
+        vues.add(id(exc))
+        if isinstance(exc, (SQLAlchemyError, psycopg.Error)):
+            code = getattr(getattr(exc, "orig", None) or exc, "sqlstate", None) or "sans code"
+            return f"erreur de base de données (SQLSTATE {code}) — détail dans Cloud Logging par requestId"
+        if isinstance(exc, (ValidationError, ValidationException)):
+            return "donnée refusée à la validation — détail dans Cloud Logging par requestId"
+        exc = exc.__cause__ or exc.__context__
     return None
+
+
+def _masquer_les_textes(objet):
+    """Le même objet, tous ses textes masqués, à toute profondeur."""
+    if isinstance(objet, str):
+        return _masquer(objet)
+    if isinstance(objet, dict):
+        return {cle: _masquer_les_textes(v) for cle, v in objet.items() if not str(cle).endswith("query")}
+    if isinstance(objet, (list, tuple)):
+        return [_masquer_les_textes(v) for v in objet]
+    return objet
+
+
+# ⚠️ UNE LISTE BLANCHE : le reste d'une miette vient de `extra=`, donc de l'audit —
+# qui a écrit quoi, chez quel athlète.
+_DONNEES_D_UNE_MIETTE = {"url", "http.method", "method", "status_code", "reason"}
+
+
+def _nettoyer_le_contexte(evenement: dict) -> None:
+    """La requête, les fils d'Ariane et les données jointes — ce qu'un incident et
+    une mesure de performance ont en commun."""
+    evenement.pop("extra", None)
+    requete = evenement.get("request")
+    if isinstance(requete, dict):
+        requete.pop("query_string", None)
+        if isinstance(requete.get("url"), str):
+            requete["url"] = _masquer(requete["url"])
+    # ⚠️ Les fils d'Ariane rejouent les logs et les requêtes qui ont précédé
+    # l'erreur, donc les chemins et leurs identifiants.
+    miettes = evenement.get("breadcrumbs") or {}
+    for miette in miettes.get("values", []) if isinstance(miettes, dict) else miettes:
+        if isinstance(miette.get("message"), str):
+            miette["message"] = _masquer(miette["message"])
+        if isinstance(miette.get("data"), dict):
+            miette["data"] = _masquer_les_textes(
+                {c: v for c, v in miette["data"].items() if c in _DONNEES_D_UNE_MIETTE})
+
+
+def _nettoyer_une_mesure(evenement: dict, indice: dict) -> dict:
+    """`before_send_transaction` — une requête sur dix part mesurée, réussie ou
+    non, avec son adresse et celle de chaque appel qu'elle a fait."""
+    _nettoyer_le_contexte(evenement)
+    if isinstance(evenement.get("transaction"), str):
+        evenement["transaction"] = _masquer(evenement["transaction"])
+    trace = evenement.get("contexts", {}).get("trace")
+    for etape in [*evenement.get("spans", []), *([trace] if isinstance(trace, dict) else [])]:
+        for cle in ("description", "data"):
+            if cle in etape:
+                etape[cle] = _masquer_les_textes(etape[cle])
+    return evenement
 
 
 def _nettoyer(evenement: dict, indice: dict) -> dict | None:
@@ -115,26 +180,18 @@ def _nettoyer(evenement: dict, indice: dict) -> dict | None:
     if identifiant:
         evenement.setdefault("tags", {})["requestId"] = identifiant
 
-    for cle in ("message",):
-        if isinstance(evenement.get(cle), str):
-            evenement[cle] = _masquer(evenement[cle])
+    # ⚠️ LE MÊME TEXTE PART À TROIS ENDROITS : le message, la valeur de l'exception,
+    # et `logentry` — la ligne de log que le SDK joint, avec ses paramètres BRUTS.
+    rechange = _texte_de_rechange(exc)
+    journal = evenement.get("logentry") or {}
+    journal.pop("params", None)
+    for porteur, cles in ((evenement, ("message",)), (journal, ("message", "formatted")),
+                          *((v, ("value",)) for v in evenement.get("exception", {}).get("values", []))):
+        for cle in cles:
+            if isinstance(porteur.get(cle), str):
+                porteur[cle] = rechange or _masquer(porteur[cle])
 
-    code_sql = _erreur_de_base(exc)
-    for valeur in evenement.get("exception", {}).get("values", []):
-        if code_sql is not None:
-            valeur["value"] = f"erreur de base de données (SQLSTATE {code_sql}) — détail dans Cloud Logging par requestId"
-        elif isinstance(valeur.get("value"), str):
-            valeur["value"] = _masquer(valeur["value"])
-
-    if isinstance(evenement.get("request", {}).get("url"), str):
-        evenement["request"]["url"] = _masquer(evenement["request"]["url"])
-
-    # ⚠️ Les fils d'Ariane aussi : ils rejouent les logs et les requêtes qui ont
-    # précédé l'erreur, donc les chemins et leurs identifiants.
-    for miette in evenement.get("breadcrumbs", {}).get("values", []):
-        if isinstance(miette.get("message"), str):
-            miette["message"] = _masquer(miette["message"])
-
+    _nettoyer_le_contexte(evenement)
     return evenement
 
 
@@ -168,5 +225,6 @@ def installer() -> None:
         # incidents, et une fraction suffit à voir une route se dégrader.
         traces_sample_rate=0.1,
         before_send=_nettoyer,
+        before_send_transaction=_nettoyer_une_mesure,
     )
     logger.info("Sentry actif (environnement %s)", settings.sentry_environment)

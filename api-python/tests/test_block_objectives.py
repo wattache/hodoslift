@@ -297,3 +297,27 @@ def test_la_lecture_de_l_ARBRE_rend_la_meme_version_que_la_charpente(monde):
     arbre = c.get("/programs/p1/training", headers=_AUTH).json()["macros"]
     version_arbre = next(b["objectivesVersion"] for m in arbre for b in m["blocks"] if b["id"] == bloc)
     assert version_arbre == _version(c, bloc)
+
+
+def test_renvoyer_la_liste_DEJA_ECRITE_n_est_pas_un_conflit(monde):
+    """La réponse du premier envoi s'est perdue : le front rejoue la même liste, sur
+    la version d'avant. Rien ne diverge : le refuser accuserait quelqu'un d'autre."""
+    bloc, c = _bloc(monde), _client()
+    avant = _version(c, bloc)
+    premiere = _put(c, bloc, [_obj("SQUAT")], version=avant)
+    encore = _put(c, bloc, [_obj("SQUAT")], version=avant)
+    assert encore.status_code == 200
+    assert encore.json()["version"] == premiere.json()["version"] == _version(c, bloc)
+
+
+def test_un_bloc_cree_hors_ligne_n_a_pas_de_version_et_recoit_ses_objectifs(monde):
+    """`version: ''` = « je n'ai rien lu, le bloc est né ici ». Il ne vaut que sur
+    une liste VIDE : sinon il effacerait sans avoir lu."""
+    bloc, c = _bloc(monde), _client()
+    envoyer = lambda *noms: c.put(f"/programs/p1/blocks/{bloc}/objectives", headers=_AUTH,  # noqa: E731
+                                  json={"objectives": [_obj(n) for n in noms], "version": ""})
+    monde.execute(text("DELETE FROM block_objectives WHERE block_id = CAST(:b AS uuid)"), {"b": bloc})
+    assert envoyer("SQUAT").status_code == 200
+    refus = envoyer("DIPS")
+    assert (refus.status_code, refus.json()["code"]) == (409, "objectifs_perimes")
+    assert [ligne.exercise for ligne in _lignes(monde, bloc)] == ["SQUAT"]

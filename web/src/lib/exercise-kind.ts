@@ -1,4 +1,4 @@
-import type { Exercise, ExerciseKind } from '@/api/types';
+import type { ExerciseKind } from '@/api/types';
 
 /** La NATURE d'une ligne, en un seul endroit (FRE-10).
  *
@@ -11,7 +11,7 @@ import type { Exercise, ExerciseKind } from '@/api/types';
 /** Une ligne SANS `kind` est de l'entraînement : les 9 145 lignes d'avant le
  *  champ n'en portent pas, et elles ne seront jamais rétro-écrites. C'est le
  *  pendant exact du `IS DISTINCT FROM` côté SQL. */
-export function isTraining(ex: Pick<Exercise, 'kind'>): boolean {
+export function isTraining(ex: { kind?: ExerciseKind | null }): boolean {
   return !ex.kind || ex.kind === 'training';
 }
 

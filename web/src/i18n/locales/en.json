@@ -1484,6 +1484,10 @@
         "title": "Last block of the macrocycle",
         "hint": "A macrocycle keeps at least one block."
       },
+      "competition_trop_longue": {
+        "title": "The competition is too long",
+        "hint": "Check the year of both dates."
+      },
       "fin_avant_debut": {
         "title": "Inconsistent dates",
         "hint": "The end date comes before the start date."
@@ -1519,6 +1523,10 @@
       "pas_un_kine": {
         "title": "This account is not a physio",
         "hint": "Declare it as physio before assigning."
+      },
+      "athlete_d_un_autre_club": {
+        "title": "Athlete from another club",
+        "hint": "Only their coach can enter them with their profile. Add them as a guest, by name."
       },
       "email_non_verifie": {
         "title": "Address not verified",
@@ -1623,6 +1631,10 @@
         "title": "Week 1 can no longer follow the template",
         "hint": "It has been trained, or the block already has a following week. The template was not changed."
       },
+      "trop_de_propositions": {
+        "title": "Too many requests in a short time",
+        "hint": "Try again later, or edit the template by hand."
+      },
       "redacteur_indisponible": {
         "title": "Assisted drafting is not responding",
         "hint": "Try again in a moment, or edit the template by hand."
@@ -1630,6 +1642,10 @@
       "proposition_inapplicable": {
         "title": "The description could not be translated",
         "hint": "Rephrase it more simply, or edit the template by hand."
+      },
+      "semaine_suivante_existe": {
+        "title": "This block already has one more week",
+        "hint": "It was just added from another screen. It is showing now: check it before adding another one."
       },
       "semaine_deja_remplie": {
         "title": "This week already has sessions",
@@ -1646,6 +1662,10 @@
       "verdict_sans_charge": {
         "title": "A judged attempt carries its load",
         "hint": "Declare the attempt’s load, then judge it."
+      },
+      "note_d_un_autre": {
+        "title": "This note is by another physio",
+        "hint": "Only its author can edit or delete it. Add your own."
       },
       "kine_deja_attitre": {
         "title": "You already have a physio",
@@ -1883,6 +1903,7 @@
     }
   },
   "suiviKine": {
+    "dUnAutre": "by another physio",
     "ajouter": "Add",
     "ajouterUnAntecedent": "Add an entry",
     "annuler": "Cancel",

@@ -14,9 +14,6 @@
 # encore, on amorce le service avec l'image hello (cf. README).
 # brokkr_image_override = "us-docker.pkg.dev/cloudrun/container/hello"
 
-# Où écrire la clé du SA brokkr pour le dev local (relatif à ce dossier).
-# brokkr_key_path = "../brokkr/.secrets/brokkr-sa.json"
-
 # Vide = brokkr n'envoie rien à Sentry (l'interrupteur, sans redéployer).
 # sentry_dsn = ""
 

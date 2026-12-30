@@ -23,7 +23,7 @@ from app.socle.schemas_ecriture import KineAffecte
 router = APIRouter(tags=["pole-sante"])
 
 
-@router.get("/pole-sante/patients", response_model=list[Patient], responses=erreurs(401))
+@router.get("/pole-sante/patients", response_model=list[Patient], responses=erreurs(401, 403))
 def lister_les_patients(
     structure: str | None = Query(default=None, max_length=64,
                                   description="Borne la liste à une structure (FRE-13) ; absente = toutes"),

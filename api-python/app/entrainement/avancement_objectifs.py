@@ -26,21 +26,28 @@ import re
 
 from sqlalchemy import text
 
-from app.entrainement.records import TRACE_ARBRE
+from app.entrainement.records import SERIE_PROUVEE, TRACE_ARBRE
 from app.entrainement.regles_par_semaine import charges_prevues
 
 # Les lignes réalisées du programme, réduites à ce que l'appariement lit. Une
 # ligne sans charge lisible (`ff_charge` NULL : poids du corps écrit en lettres)
 # ne mesure rien et n'est pas lue.
+#
+# ⚠️ La charge est celle de la SÉRIE TENUE la plus lourde : `weight_done` est la
+# moyenne d'une saisie par série, et une série échouée n'atteint rien.
 _LIGNES = f"""
     SELECT w.block_id::text AS bloc, w.number AS semaine, x.name, x.variant, x.format, x.tempo, x.tier,
-           coalesce(ff_charge(nullif(btrim(x.weight_done), '')), ff_charge(x.weight)) AS charge
+           coalesce(x.kind, 'training') AS kind, top.charge_top AS charge
     FROM training_exercises x
     JOIN training_sessions s ON s.id = x.session_id
     JOIN training_weeks w ON w.id = s.week_id
+    CROSS JOIN LATERAL ff_top_serie(
+        ff_num(x.sets), NULL, coalesce(ff_charge(x.weight_done), ff_charge(x.weight)),
+        x.felt_rpe_by_set, NULL, ff_charge_by_set(x.weight_done_by_set)) top
     {{portee}}
       AND {TRACE_ARBRE}
-      AND coalesce(ff_charge(nullif(btrim(x.weight_done), '')), ff_charge(x.weight)) IS NOT NULL
+      AND {SERIE_PROUVEE}
+      AND top.charge_top IS NOT NULL
 """
 
 
@@ -52,7 +59,7 @@ _DISQUES = """(SELECT a.disques_techniques FROM training_macros mm
                JOIN programs p ON p.id = mm.program_id JOIN athletes a ON a.id = p.athlete_id
                WHERE mm.id = b.macro_id)"""
 _BASES = f"""
-    SELECT l.block_id::text AS bloc, 'principe' AS source, l.tier, l.name, l.variant, l.format,
+    SELECT l.block_id::text AS bloc, 'principe' AS source, coalesce(l.kind, 'training') AS kind, l.tier, l.name, l.variant, l.format,
            l.tempo, l.weight, l.increment, l.increment_unit, b.semaines_prevues,
            (SELECT jsonb_agg(jsonb_build_object('week', r.semaine, 'loadPercent', r.pourcentage)
                              ORDER BY r.semaine)
@@ -62,7 +69,7 @@ _BASES = f"""
     FROM training_base_principles l JOIN training_blocks b ON b.id = l.block_id
     {{portee}} AND l.name IS NOT NULL
     UNION ALL
-    SELECT l.block_id::text, 'renfo', NULL, l.name, l.variant, l.format,
+    SELECT l.block_id::text, 'renfo', coalesce(l.kind, 'training'), NULL, l.name, l.variant, l.format,
            l.tempo, l.weight, l.increment, l.increment_unit, b.semaines_prevues,
            NULL, {_DISQUES}
     FROM training_base_accessories l JOIN training_blocks b ON b.id = l.block_id
@@ -127,15 +134,19 @@ def cle_du_lien(objectif: dict) -> tuple | None:
             _cle(objectif.get("format")), _cle(objectif.get("tempo")))
 
 
-def _plan(objectif: dict, base: list[dict]) -> list[float]:
-    """Les charges prévues de S1 à la dernière semaine prévue, depuis la ligne de
-    BASE de l'objectif ; vide sans ligne, sans charge ou sans incrément en kilos."""
+def _ligne_de_base(objectif: dict, base: list[dict]) -> dict | None:
+    """La ligne de BASE à laquelle l'objectif tient, tant qu'elle est dans la trame."""
     lien = cle_du_lien(objectif)
     if lien is None:
-        return []
-    ligne = next((l for l in base if cle_du_lien({
+        return None
+    return next((l for l in base if cle_du_lien({
         "source": l["source"], "tier": l["tier"], "exercise": l["name"],
         "variant": l["variant"] or [], "format": l["format"], "tempo": l["tempo"]}) == lien), None)
+
+
+def _plan(objectif: dict, ligne: dict | None) -> list[float]:
+    """Les charges prévues de S1 à la dernière semaine prévue, depuis la ligne de
+    BASE de l'objectif ; vide sans ligne, sans charge ou sans incrément en kilos."""
     if ligne is None or (ligne["increment_unit"] or "kg") != "kg":
         return []
     depart, pas = _nombre(ligne["weight"]), _nombre(ligne["increment"])
@@ -159,6 +170,10 @@ def avancement(objectif: dict, lignes: list[dict], base: list[dict] | None = Non
 
     lie = objectif.get("source") in ("principe", "renfo")
     tier = objectif.get("tier") if objectif.get("source") == "principe" else None
+    ligne_de_base = _ligne_de_base(objectif, base or [])
+    # La nature vient de la trame : un objectif du kiné se mesure sur ses lignes, et
+    # un échauffement n'atteint pas un objectif de travail.
+    nature = (ligne_de_base or {}).get("kind") or "training"
     comparables = [
         l for l in lignes
         if lie
@@ -167,6 +182,7 @@ def avancement(objectif: dict, lignes: list[dict], base: list[dict] | None = Non
         and _cle(l["format"]) == _cle(objectif.get("format"))
         and _cle(l["tempo"]) == _cle(objectif.get("tempo"))
         and l["tier"] == tier
+        and (l.get("kind") or "training") == nature
     ]
     fait = semaine = depart = None
     if comparables:
@@ -175,7 +191,7 @@ def avancement(objectif: dict, lignes: list[dict], base: list[dict] | None = Non
         premiere = min(l["semaine"] for l in comparables)
         depart = min(float(l["charge"]) for l in comparables if l["semaine"] == premiere)
 
-    plan = _plan(objectif, base or [])
+    plan = _plan(objectif, ligne_de_base)
     faites: dict[int, float] = {}
     for l in comparables:
         faites[l["semaine"]] = max(faites.get(l["semaine"], float("-inf")), float(l["charge"]))

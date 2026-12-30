@@ -4,6 +4,7 @@ import { ApiError } from '@/api/client';
 import { mockGoals, mockResolve } from '@/api/mock';
 import type { Goal, GoalsLus, GoalsReplace } from '@/api/types';
 import { isFirebaseConfigured } from '@/firebase';
+import { toastSaveError } from '@/lib/save-error';
 
 const isMock = !isFirebaseConfigured;
 
@@ -40,6 +41,10 @@ export function useGoals(athleteId: string | null | undefined) {
 export function useReplaceGoals(athleteId: string | null | undefined) {
   const qc = useQueryClient();
   return useMutation({
+    // ⚠️ LA CLÉ TIENT L'ENVOI À SON ATHLÈTE : sans elle, changer d'athlète pendant
+    // qu'il part lui donne les options du suivant, et la liste de l'un s'écrit
+    // chez l'autre.
+    mutationKey: ['goals', 'remplacer', athleteId],
     mutationFn: (goals: Goal[]) => {
       if (isMock) return mockResolve({ ok: true, count: goals.length });
       const version = qc.getQueryData<GoalsLus>(cle(athleteId))?.version;
@@ -49,6 +54,9 @@ export function useReplaceGoals(athleteId: string | null | undefined) {
       if (!version) throw new ApiError(0, 'objectifs pas encore chargés — recharger la page');
       return api.put<unknown, GoalsReplace>(`/athletes/${athleteId}/goals`, { goals, version });
     },
+    // ⚠️ ICI, PAS CHEZ L'APPELANT : TanStack n'appelle plus les `onError` de
+    // `mutate` une fois l'écran quitté, et quitter l'écran enregistre.
+    onError: toastSaveError,
     // ⚠️ INVALIDER MÊME EN ÉCHEC, et c'est le cas du 409 qui l'impose : la
     // liste a bougé sous nos pieds, donc celle qu'on affiche est FAUSSE. Sans
     // ce refetch, l'utilisateur relirait son propre état périmé, réessaierait,

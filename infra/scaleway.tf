@@ -126,7 +126,7 @@ resource "scaleway_iam_api_key" "brokkr" {
 # ----------------------------------------------------------------------------
 # 4. LA CLÉ ATTEINT BROKKR — par Secret Manager, comme le mot de passe Neon
 #
-# Même chemin que `brokkr-db-password` (neon.tf), et c'est délibéré : brokkr
+# Même chemin que `brokkr-app-db-password` (neon.tf), et c'est délibéré : brokkr
 # reçoit déjà ses secrets par là, il n'y a aucune raison d'en inventer un second.
 # Un projet où chaque secret arrive par une voie différente est un projet où
 # personne ne sait plus lesquels existent.

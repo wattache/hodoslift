@@ -9,6 +9,7 @@ import {
   useCreerTest, usePatchModele, usePatchRubrique, usePatchTest, useSupprimerModele,
   useSupprimerRubrique, useSupprimerTest,
 } from '@/api/hooks/use-bilan-modeles';
+import { useSlugCourant } from '@/api/hooks/use-structure-choisie';
 import type { BilanModele, BilanTest } from '@/api/types';
 import { AjouterAvecMenu } from '@/components/ajouter-avec-menu';
 import { MediaDuTest } from '@/components/kine/media-du-test';
@@ -19,7 +20,8 @@ import { cn } from '@/lib/utils';
 
 /** LES MODÈLES DE BILAN — ce que la kiné compose. Spec : `brokkr/docs/bilan-kine.md`.
  *
- *  ⚠️ RÉSERVÉE À LA KINÉ. Décider quels tests cliniques existent, sous quel
+ *  ⚠️ RÉSERVÉE À LA KINÉ DU CLUB : chaque club a ses modèles, et ne voit pas ceux
+ *  des autres. Décider quels tests cliniques existent, sous quel
  *  protocole et quelle charge, est un acte de praticien : le serveur le tient
  *  (`require_kine`), et la navigation ne propose donc l'entrée qu'à elle.
  *
@@ -434,7 +436,14 @@ function Compteur({ nombre, libelle }: { nombre: number; libelle: string }) {
   );
 }
 
+/** ⚠️ Changer de club referme le modèle ouvert : sa photothèque n'est pas celle
+ *  de l'autre club. */
 export function BilanModelesView() {
+  const { slug } = useSlugCourant();
+  return <ModelesDuClub key={slug} />;
+}
+
+function ModelesDuClub() {
   const { t } = useTranslation();
   const confirm = useConfirm();
   const [ouvert, setOuvert] = useState<string | null>(null);

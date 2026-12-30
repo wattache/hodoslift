@@ -14,6 +14,7 @@ import time
 from sqlalchemy import text
 
 from app.entrainement import metier_training_lines as metier
+from app.entrainement.ecriture import tenir_le_programme
 from tests.test_trame_concurrente import _retirer, _semer
 
 
@@ -35,7 +36,7 @@ def test_deux_ecritures_simultanees_dans_un_groupe_passent_toutes_les_deux(pg_en
     """La première écrit sa ligne et reste ouverte ; la seconde arrive par l'autre
     ligne ; puis la première écrit le groupe entier.
 
-    MUTATION QUI ROUGIT : `tenir_les_seances` vidée (`DeadlockDetected`)."""
+    MUTATION QUI ROUGIT : `tenir_le_programme` vidée (`DeadlockDetected`)."""
     bloc = _semer(pg_engine)
     try:
         lignes = _un_biset(pg_engine, bloc)
@@ -45,7 +46,7 @@ def test_deux_ecritures_simultanees_dans_un_groupe_passent_toutes_les_deux(pg_en
         def ecrire(ligne_id: str, tenue_ouverte: bool) -> None:
             try:
                 with pg_engine.begin() as conn:
-                    metier.tenir_les_seances(conn, ligne_id)
+                    tenir_le_programme(conn, "p-cc")
                     ligne = metier.exercice(conn, "p-cc", ligne_id)
                     metier.ecrire_la_ligne(conn, ligne_id, {"coachNote": "vu"}, [])
                     if tenue_ouverte:

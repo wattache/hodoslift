@@ -107,7 +107,7 @@ def test_me_cree_la_ligne_au_premier_appel(auth_as, sql):
     assert r.status_code == 200
     assert r.json() == {
         "uid": "newbie", "email": "neo@x.com", "displayName": "neo",  # préfixe email
-        "isCoach": False, "isKine": False, "isAdmin": False, "athleteId": None,
+        "isCoach": False, "isKine": False, "composeLesBilans": False, "isAdmin": False, "athleteId": None,
         # Aucun réglage encore : les défauts de l'app.
         "preferences": {"progression": None, "langue": None},
         # Aucune structure : ni rôle, ni fiche, ni admin (FRE-13).
@@ -403,7 +403,7 @@ def test_list_users_non_admin_403(auth_as, sql):
 def test_me_porte_TOUS_ses_champs(auth_as, sql):
     body = auth_as(uid="u1").get("/users/me", headers=_AUTH).json()
     assert set(body) == {"uid", "email", "displayName", "isCoach", "isKine",
-                         "isAdmin", "athleteId", "structures", "preferences"}
+                         "isAdmin", "athleteId", "structures", "preferences", "composeLesBilans"}
 
 
 def test_l_annuaire_des_comptes_porte_TOUS_ses_champs(auth_as, sql):

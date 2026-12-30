@@ -114,16 +114,13 @@ exige une image existante à la création du service. On amorce avec l'image
 ```bash
 cd ../nidavellir && terraform apply \
     -var brokkr_image_override=us-docker.pkg.dev/cloudrun/container/hello
-cd ../brokkr && make build        # pousse l'image (le SA a les droits)
+cd ../brokkr && make build        # pousse l'image, avec TON compte gcloud
 cd ../brokkr && make deploy       # bascule le service dessus
 ```
 
-L'`apply` écrit aussi la clé du SA pour le dev local dans
-`../brokkr/.secrets/brokkr-sa.json` (`brokkr_key_path` pour changer le chemin).
-Rotation : `terraform taint google_service_account_key.brokkr_dev` puis `apply`.
-
-> Si `make build` renvoie un 403 juste après l'apply, c'est la propagation IAM
-> du rôle `artifactregistry.writer` (quelques dizaines de secondes) — réessayer.
+Le compte de service de brokkr ne déploie rien et n'a pas de clé : il fait
+tourner le service, c'est tout. Construire et déployer passent par le compte
+gcloud d'une personne (`GCLOUD_COMPTE`, `cloudrun.mk`).
 
 ## Médias publics du site vitrine
 

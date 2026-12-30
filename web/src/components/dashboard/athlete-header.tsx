@@ -3,7 +3,8 @@ import { CalendarClock, MapPin } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Athlete, Competition } from '@/api/types';
 import { AthleteAvatar } from '@/components/athlete-avatar';
-import { daysBetween, formatLong, todayISO } from '@/lib/dates-ui';
+import { todayIso } from '@/lib/dates';
+import { daysBetween, formatLong } from '@/lib/dates-ui';
 import { athleteInitials, nomAffiche } from '@/lib/athlete';
 
 interface Props {
@@ -15,7 +16,7 @@ interface Props {
 
 export function AthleteHeader({ athlete, nextCompetition, action }: Props) {
   const { t } = useTranslation();
-  const compDays = nextCompetition ? daysBetween(todayISO(), nextCompetition.startDate) : null;
+  const compDays = nextCompetition ? daysBetween(todayIso(), nextCompetition.startDate) : null;
 
   return (
     <header className="overflow-hidden rounded-xl border border-border/80 bg-card shadow-[0_18px_46px_rgba(0,0,0,0.18)]">

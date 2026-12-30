@@ -6,6 +6,7 @@ import {
   useBilanModelesDisponibles, useBilans, useCreerBilan, useSupprimerBilan,
 } from '@/api/hooks/use-bilans';
 import { useDouleurs, useLogsDeDouleur, useModifierDouleur, useNoterDouleur } from '@/api/hooks/use-douleurs';
+import { useMe } from '@/api/hooks/use-me';
 import {
   useCorrigerNoteKine, useCreerNoteKine, useNotesKine, useSupprimerNoteKine,
 } from '@/api/hooks/use-notes-kine';
@@ -350,9 +351,10 @@ function Bilans({ athleteId, barre }: { athleteId: string; barre: React.ReactNod
 
 /* ── Notes de suivi ── */
 
-function Notes({ athleteId, barre }: { athleteId: string; barre: React.ReactNode }) {
+export function Notes({ athleteId, barre }: { athleteId: string; barre: React.ReactNode }) {
   const confirm = useConfirm();
   const { data: notes = [] } = useNotesKine(athleteId);
+  const { data: me } = useMe();
   const creer = useCreerNoteKine(athleteId);
   const corriger = useCorrigerNoteKine(athleteId);
   const supprimer = useSupprimerNoteKine(athleteId);
@@ -379,12 +381,14 @@ function Notes({ athleteId, barre }: { athleteId: string; barre: React.ReactNode
           {notes.map(n => {
             const date = long(n.creeLe);
             // Les deux horodatages naissent à quelques microsecondes d'écart : on compare à la seconde.
+            // Une note est signée : le serveur refuse à un autre kiné de la corriger.
+            const laMienne = n.kineUid === me?.uid;
             const modifiee = Math.abs(+new Date(n.modifieLe) - +new Date(n.creeLe)) > 1000;
             return (
               <div key={n.id} className="li haut">
-                <span className="g1"><small>{date}{modifiee && `, modifiée le ${long(n.modifieLe)}`}</small><br /><span className="txt">{n.contenu}</span></span>
-                <button type="button" className="i" aria-label={`Corriger la note du ${date}`} onClick={() => setEnEdition({ id: n.id, contenu: n.contenu })}><Ic n="pen" /></button>
-                <button type="button" className="i" aria-label={`Supprimer la note du ${date}`} onClick={() => void effacer(n.id, date)}><Ic n="bin" /></button>
+                <span className="g1"><small>{date}{me && !laMienne && ", d'un autre kiné"}{modifiee && `, modifiée le ${long(n.modifieLe)}`}</small><br /><span className="txt">{n.contenu}</span></span>
+                {laMienne && <button type="button" className="i" aria-label={`Corriger la note du ${date}`} onClick={() => setEnEdition({ id: n.id, contenu: n.contenu })}><Ic n="pen" /></button>}
+                {laMienne && <button type="button" className="i" aria-label={`Supprimer la note du ${date}`} onClick={() => void effacer(n.id, date)}><Ic n="bin" /></button>}
               </div>
             );
           })}

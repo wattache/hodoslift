@@ -23,8 +23,8 @@ export function parseWeight(value: string | null | undefined): number {
   return isNaN(n) || n <= 0 ? 0 : n;
 }
 
-/** Charge qui fait foi pour tout ce qui relève du RÉALISÉ — tonnage, records,
- *  courbes de progression.
+/** Charge qui fait foi pour tout ce qui relève du RÉALISÉ, telle qu'elle a été
+ *  écrite (« 47,5 » reste « 47,5 »). Le tonnage a sa règle, `lib/tonnage`.
  *
  *  Le réel s'il a été saisi, sinon le prescrit. Le repli n'est pas une
  *  approximation : sans saisie, la séance est réputée faite comme prévue, et
@@ -34,13 +34,6 @@ export function parseWeight(value: string | null | undefined): number {
  *  ⚠️ À ne PAS utiliser pour les vues de PRÉVISION (BASE, génération de la
  *  semaine suivante, incréments) : elles raisonnent sur la consigne, et
  *  s'appuyer sur le réel y ferait dériver la programmation toute seule. */
-export function effectiveWeight(ex: Pick<ExerciseEditing, 'weight' | 'weightDone'>): number {
-  return parseWeight(ex.weightDone) || parseWeight(ex.weight);
-}
-
-/** Même règle, forme TEXTE — pour l'affichage, qui doit rendre la saisie telle
- *  qu'elle a été écrite (« 47,5 » reste « 47,5 »). Deux fonctions, une seule
- *  règle : dupliquer le repli ailleurs, c'est prendre le risque qu'il diverge. */
 export function effectiveWeightText(ex: Pick<ExerciseEditing, 'weight' | 'weightDone'>): string {
   return parseWeight(ex.weightDone) > 0 ? ex.weightDone!.trim() : (ex.weight ?? '');
 }

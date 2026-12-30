@@ -17,7 +17,7 @@ from app.socle.auth import verify_token
 from app.socle.authz import porte_un_lien
 from app.socle.db import get_session
 from app.socle.erreurs import erreurs
-from app.entrainement.records import TRACE_ARBRE
+from app.entrainement.records import TRACE_ARBRE, TRAVAIL_ARBRE
 from app.entrainement.relecture import A_RELIRE_SQL, MISE_EN_SERVICE
 from app.suivi.schemas_guichet import AthleteEnCours, Guichet
 
@@ -28,11 +28,6 @@ router = APIRouter(prefix="/guichet", tags=["guichet"])
 # compris. La route n'a ni paramètre d'athlète ni garde `require_coach` : qui ne
 # staffe personne reçoit une file VIDE en 200, pas un refus.
 _STAFF = porte_un_lien("coach", "kine")
-
-# ⚠️ Warmup et rehab sont dans la LISTE, pas dans les MESURES — le même partage
-# que `metier_tracking.py`. Un échauffement chargé déplace un poids réel, mais
-# le tonnage qu'on vient juger est celui du travail.
-_TRAVAIL = "coalesce(x.kind, 'training') = 'training'"
 
 # LE DOSSIER SÉANCE — les séances RÉALISÉES que ce lecteur n'a pas encore relues.
 #
@@ -82,17 +77,22 @@ _SEANCES_SQL = text(f"""
            mesures.rpe_ressenti, mesures.rpe_vise,
            lignes.exercices, lignes.retours
       FROM candidates c
-      -- Les trois mesures, sur le TRAVAIL seul.
+      -- Les mesures, sur le TRAVAIL seul : échauffement et rééducation sont dans
+      -- la liste, pas dans ce qu'on vient juger. ⚠️ La trace borne le FAIT, jamais le
+      -- total prescrit : une ligne non faite manque aux séries tenues, et se voit.
       JOIN LATERAL (
-          SELECT coalesce(sum(ff_series_tenues(x.sets, x.felt_rpe_by_set)), 0)::int AS series_tenues,
+          SELECT coalesce(sum(ff_series_tenues(x.sets, ff_ressentis(x.sets, x.felt_rpe, x.felt_rpe_by_set)))
+                          FILTER (WHERE {TRACE_ARBRE}), 0)::int AS series_tenues,
                  coalesce(sum(round(ff_num(x.sets))), 0)::int                      AS series_total,
                  sum(ff_tonnage(x.sets, x.reps, x.reps_done, x.reps_unit,
                                 x.weight, x.weight_done,
-                                x.felt_rpe_by_set, x.reps_done_by_set, x.weight_done_by_set)) AS tonnage_kg,
+                                ff_ressentis(x.sets, x.felt_rpe, x.felt_rpe_by_set),
+                                x.reps_done_by_set, x.weight_done_by_set))
+                     FILTER (WHERE {TRACE_ARBRE}) AS tonnage_kg,
                  avg(ff_rpe(x.felt_rpe))  AS rpe_ressenti,
-                 avg(ff_rpe(x.aimed_rpe)) AS rpe_vise
+                 avg(ff_rpe(x.aimed_rpe)) FILTER (WHERE {TRACE_ARBRE}) AS rpe_vise
             FROM training_exercises x
-           WHERE x.session_id = c.session_id AND {_TRAVAIL}
+           WHERE x.session_id = c.session_id AND {TRAVAIL_ARBRE}
       ) mesures ON true
       -- La liste, TOUTES lignes, dans l'ordre de la séance.
       JOIN LATERAL (
@@ -100,7 +100,8 @@ _SEANCES_SQL = text(f"""
                      'name', x.name,
                      'charge', coalesce(nullif(btrim(x.weight_done), ''), nullif(btrim(x.weight), '')),
                      'rpe', nullif(btrim(x.felt_rpe), ''),
-                     'seriesTenues', ff_series_tenues(x.sets, x.felt_rpe_by_set),
+                     'seriesTenues', CASE WHEN {TRACE_ARBRE} THEN ff_series_tenues(
+                         x.sets, ff_ressentis(x.sets, x.felt_rpe, x.felt_rpe_by_set)) ELSE 0 END,
                      'seriesTotal', round(ff_num(x.sets))::int
                  ) ORDER BY x.position) FILTER (WHERE btrim(coalesce(x.name, '')) <> ''), '[]'::json) AS exercices,
                  coalesce(json_agg(nullif(btrim(x.athlete_feedback), '') ORDER BY x.position)
@@ -232,7 +233,7 @@ def _nombre(v) -> float | None:
     return None if v is None else float(v)
 
 
-@router.get("", response_model=Guichet, responses=erreurs(401))
+@router.get("", response_model=Guichet, responses=erreurs(401, 403))
 def lire_le_guichet(claims: dict = Depends(verify_token)) -> dict:
     """Rend la file de travail de l'appelant, dans l'ordre où il doit la traiter.
 
@@ -338,7 +339,7 @@ _EN_COURS_SQL = text(f"""
 """)
 
 
-@router.get("/athletes", response_model=list[AthleteEnCours], responses=erreurs(401))
+@router.get("/athletes", response_model=list[AthleteEnCours], responses=erreurs(401, 403))
 def lire_les_athletes_en_cours(claims: dict = Depends(verify_token)) -> list[dict]:
     """Rend, pour chaque athlète que l'appelant suit, où il en est dans son programme."""
     with get_session() as conn:

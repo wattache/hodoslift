@@ -10,7 +10,8 @@ import { useCoachAvailability, useCompetitions } from '@/api/hooks/use-competiti
 import { useProgramStructure } from '@/api/hooks/use-structure';
 import { useAthleteSelection } from '@/lib/athlete-selection';
 import { athleteCompetitions } from '@/lib/athlete';
-import { formatShort, todayISO } from '@/lib/dates-ui';
+import { todayIso } from '@/lib/dates';
+import { formatShort } from '@/lib/dates-ui';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -124,7 +125,7 @@ export function CalendarView() {
     const ev = events.find(e => e.id === id);
     if (ev) setDraft(draftFromEvent(ev));
   };
-  const blocs = useMemo(() => lignesDeMacro(macros, todayISO()).flatMap(l => l.blocs), [macros]);
+  const blocs = useMemo(() => lignesDeMacro(macros, todayIso()).flatMap(l => l.blocs), [macros]);
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-5">
@@ -133,7 +134,7 @@ export function CalendarView() {
       <BandeauDeSituation
         macros={macros}
         evenements={evenementsDeFrise}
-        aujourdhui={todayISO()}
+        aujourdhui={todayIso()}
         onBloc={ouvrirLeBloc}
         onCompetition={id => void navigate(`/competitions/${id}`)}
         onEvenement={ouvrirLEvenement}
@@ -153,7 +154,7 @@ export function CalendarView() {
         <FriseDePeriodisation
           macros={macros}
           evenements={evenementsDeFrise}
-          aujourdhui={todayISO()}
+          aujourdhui={todayIso()}
           peutSaisir={sel.canEdit && !!athleteId}
           onSaisir={saisir}
           onCompetition={id => void navigate(`/competitions/${id}`)}
@@ -164,7 +165,7 @@ export function CalendarView() {
         <CalendrierMois
           blocs={blocs}
           evenements={evenementsDeFrise}
-          aujourdhui={todayISO()}
+          aujourdhui={todayIso()}
           peutSaisir={sel.canEdit && !!athleteId}
           onSaisir={saisir}
           onCompetition={id => void navigate(`/competitions/${id}`)}
@@ -181,7 +182,7 @@ export function CalendarView() {
 
 
 function emptyDraft(): DraftEvent {
-  const t = todayISO();
+  const t = todayIso();
   // ⚠️ PLUS « compétition » PAR DÉFAUT (16/09) : elle ne se saisit plus ici. Les
   // vacances sont le cas le plus fréquent en production — 12 événements sur 29.
   return { type: 'vacation', name: '', emoji: '🌴', startDate: t, endDate: t, canTrain: true };

@@ -931,7 +931,8 @@ INVARIANTS: list[Invariant] = [
         cle="role_dans_au_moins_une_structure",
         affirmation="un coach ou un kiné l'est dans au moins une structure — sans "
                     "cela il passe les gardes de rôle, et ne figure dans l'équipe "
-                    "d'aucune structure, où personne ne peut l'en retirer",
+                    "d'aucune structure, où personne ne peut l'en retirer. Seule exception, "
+                    "le coach qu'un athlète a choisi comme kiné",
         source="app/personnes/metier_roles.py — poser, retirer_le_coach, retirer_le_kine ; "
                "docs/migrations/2026-12-03_plusieurs_structures_par_staff.sql "
                "(`ff_premiere_structure`)",
@@ -941,7 +942,8 @@ INVARIANTS: list[Invariant] = [
             SELECT (SELECT count(*) FROM coaches c
                      WHERE NOT EXISTS (SELECT 1 FROM coachs_de_structure d WHERE d.uid = c.uid))
                  + (SELECT count(*) FROM kines k
-                     WHERE NOT EXISTS (SELECT 1 FROM kines_de_structure d WHERE d.uid = k.uid))
+                     WHERE NOT EXISTS (SELECT 1 FROM kines_de_structure d WHERE d.uid = k.uid)
+                       AND NOT EXISTS (SELECT 1 FROM coaches c WHERE c.uid = k.uid))
         """,
         exemples="""
             SELECT 'coach' AS role, c.uid FROM coaches c
@@ -949,6 +951,7 @@ INVARIANTS: list[Invariant] = [
             UNION ALL
             SELECT 'kine', k.uid FROM kines k
              WHERE NOT EXISTS (SELECT 1 FROM kines_de_structure d WHERE d.uid = k.uid)
+                       AND NOT EXISTS (SELECT 1 FROM coaches c WHERE c.uid = k.uid)
              LIMIT 20
         """,
         reparation=(

@@ -44,6 +44,11 @@ def _sans_la_cli(monkeypatch):
     monkeypatch.setattr(settings, "redacteur_par_la_cli", False)
 
 
+@pytest.fixture(autouse=True)
+def _quota_neuf():
+    redacteur._demandes.clear()
+
+
 @pytest.fixture
 def modele(monkeypatch):
     """Allume la brique et remplace le modèle par une file de tours. Rend ce qu'il a reçu."""
@@ -294,6 +299,21 @@ def test_la_route_rend_une_trame_au_contrat_et_n_ecrit_rien(monde, modele):
     assert monde["pg"].execute(text(
         "SELECT (SELECT count(*) FROM training_base_principles) + (SELECT count(*) FROM training_base_accessories)"
     )).scalar() == 0
+
+
+def test_un_coach_ne_demande_pas_sans_fin(monde, modele, monkeypatch):
+    """Chaque échange coûte. Au-delà du quota, 429 et le modèle n'est pas appelé ;
+    l'heure passée, le coach redemande. MUTATION QUI ROUGIT : `compter_la_demande`
+    retiré de la route."""
+    monkeypatch.setattr(redacteur, "DEMANDES_PAR_HEURE", 2)
+    horloge = [1000.0]
+    monkeypatch.setattr(redacteur, "_maintenant", lambda: horloge[0])
+    modele(_fin(), _fin(), _fin())
+    assert [_proposer(monde).status_code for _ in range(2)] == [200, 200]
+    r = _proposer(monde)
+    assert (r.status_code, r.json()["code"]) == (429, "trop_de_propositions")
+    horloge[0] += 3601
+    assert _proposer(monde).status_code == 200
 
 
 def test_la_route_dit_quand_la_brique_est_eteinte(monde, monkeypatch):

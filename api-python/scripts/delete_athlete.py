@@ -24,6 +24,10 @@ CE QUI SURVIT, volontairement (`ON DELETE SET NULL`) : `competition_participants
 d'une compétition passée ne se réécrivent pas parce qu'un athlète quitte le club.
 Le script le dit aussi, pour que le récapitulatif soit complet dans les deux sens.
 
+⚠️ SES VIDÉOS DE BILAN SONT HORS DE LA BASE, dans un seau, et leur chemin part avec
+la cascade : il se lit AVANT, et les fichiers s'effacent après. Ceux qui résistent
+sont nommés, et le script sort en échec.
+
 `users` n'est PAS dans la cascade (elle va d'`athletes` vers SES données, pas
 vers le compte) : `--with-user` pour supprimer aussi la ligne du compte lié.
 Firebase Auth n'est jamais touché — quelqu'un qui s'y connecterait verrait « ton
@@ -46,6 +50,8 @@ from dataclasses import dataclass, field
 
 from sqlalchemy import text
 
+from app.kine import videotheque
+from app.socle.config import settings
 from app.socle.db import get_session
 from scripts._cible import declarer_production, verifier_cible
 
@@ -127,6 +133,29 @@ def parcourir(session, table: str, ids_sql: str, params: dict,
     return branches, preserves
 
 
+_VIDEOS_SQL = text(
+    "SELECT v.chemin FROM bilan_resultat_videos v JOIN bilan_resultats r ON r.id = v.resultat_id "
+    "JOIN bilans b ON b.id = r.bilan_id WHERE b.athlete_id = :a ORDER BY v.chemin")
+
+
+def _videos(session, athlete_uuid) -> list[str]:
+    return list(session.execute(_VIDEOS_SQL, {"a": athlete_uuid}).scalars())
+
+
+def _effacer_les_videos(chemins: list[str]) -> int:
+    """Retire les fichiers du seau et rend le nombre de ceux qui restent."""
+    restees = 0
+    for chemin in chemins:
+        try:
+            videotheque.effacer(chemin)
+        except Exception as exc:  # noqa: BLE001 — un fichier qui résiste n'arrête pas les autres
+            restees += 1
+            print(f"⛔ vidéo RESTÉE dans le seau, à effacer à la main : {chemin} ({type(exc).__name__})")
+    if chemins:
+        print(f"   {len(chemins) - restees} vidéo(s) effacée(s) du seau sur {len(chemins)}.")
+    return restees
+
+
 def _afficher(branches: list[Branche]) -> int:
     total = 0
     for b in branches:
@@ -166,6 +195,12 @@ def main(argv: list[str] | None = None) -> int:
             for table, n in preserves.items():
                 print(f"    PRÉSERVÉ : {n} ligne(s) de {table} (référence → NULL, contenu gardé)")
 
+            videos = _videos(session, row["id"])
+            if videos:
+                print(f"    SUPPRIMÉ du seau : {len(videos)} vidéo(s) de bilan")
+                if args.commit and not settings.bilan_videos_bucket:
+                    sys.exit("⛔ BILAN_VIDEOS_BUCKET absent : la fiche partie, plus rien ne mènerait à ses vidéos.")
+
             user = None
             if row["user_uid"]:
                 user = session.execute(text(
@@ -187,13 +222,15 @@ def main(argv: list[str] | None = None) -> int:
 
     # UNE transaction pour tout : la cascade fait le travail, le script ne fait
     # que nommer la fiche. Tout ou rien, y compris sur plusieurs athlètes.
+    videos = []
     with get_session() as session:
         for row, total in cibles:
+            videos += _videos(session, row["id"])
             session.execute(text("DELETE FROM athletes WHERE id = :a"), {"a": row["id"]})
             if args.with_user and row["user_uid"]:
                 session.execute(text("DELETE FROM users WHERE uid = :u"), {"u": row["user_uid"]})
             print(f"✅ « {row['first_name']} {row['last_name']} » supprimé ({total} ligne(s)).")
-    return 0
+    return 1 if _effacer_les_videos(videos) else 0
 
 
 if __name__ == "__main__":

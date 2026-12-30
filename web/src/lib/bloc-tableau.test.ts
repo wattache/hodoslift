@@ -104,16 +104,15 @@ describe('le tonnage', () => {
   });
 
   it('⚠️ COMPTE CE QU’IL IGNORE, au lieu de rendre un total qui ment', () => {
-    // `sets` et `reps` sont des CHAÎNES : « 5/6 » et « AMRAP » ne se multiplient
-    // pas. Les sauter en silence afficherait 1,5 t là où il y en a davantage, et
+    // `reps` est une CHAÎNE : « 10/12 » compte pour sa borne basse, « AMRAP » ne
+    // se multiplie pas. La sauter en silence afficherait un total trop bas, et
     // rien à l'écran ne permettrait de s'en douter.
     const t = tonnageDeLaSeance(seance('Lundi', [
       ligne({ sets: '5', reps: '3', weight: '100' }),
       ligne({ sets: '3', reps: '10/12', weight: '20' }),
       ligne({ sets: '4', reps: 'AMRAP', weight: '15' }),
     ]));
-    expect(t.kg).toBe(1500);
-    expect(t.lignesIgnorees).toBe(2);
+    expect(t).toEqual({ kg: 2100, lignesComptees: 2, lignesIgnorees: 1 });
   });
 
   it('⚠️ NE COMPTE PAS LES SECONDES COMME DES RÉPÉTITIONS', () => {

@@ -1,6 +1,6 @@
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import type { QueryClient } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import {
   estPersistee, PEREMPTION_HORS_LIGNE_MS, persisterHorsLigne,
@@ -11,9 +11,19 @@ import {
  * chaud. La RÈGLE de ce qu'on persiste vit à côté, en `.ts` — ce qui la rend
  * aussi testable sans monter de composant. Ici, le branchement seul. */
 
-export function ProvisionHorsLigne(
-  { client, uid, children }: { client: QueryClient; uid: string | null; children: ReactNode },
-) {
+interface Props { client: QueryClient; uid: string | null; children: ReactNode }
+
+/** ⚠️ UN CACHE PAR COMPTE. Le fournisseur ne lit ses options qu'à son montage : sans
+ *  la `key`, se connecter sans recharger range les données de A sous le compte
+ *  d'avant, et la personne suivante les retrouve sur ce téléphone. */
+export function ProvisionHorsLigne(props: Props) {
+  return <CacheDuCompte key={props.uid ?? 'anonyme'} {...props} />;
+}
+
+function CacheDuCompte({ client, uid, children }: Props) {
+  // ⚠️ AVANT LE PREMIER RENDU DES ENFANTS, pas dans un effet : la mémoire porte
+  // encore les écrans du compte précédent, et ils s'afficheraient une fois.
+  useState(() => { client.clear(); });
   return (
     <PersistQueryClientProvider
       client={client}

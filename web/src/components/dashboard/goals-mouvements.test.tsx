@@ -35,7 +35,7 @@ const options = () =>
 
 describe('le sélecteur de mouvement d’un objectif', () => {
   it('propose ce que la BIBLIOTHÈQUE donne, et rien d’autre', () => {
-    render(<GoalsList goals={[objectif('SQUAT')]} mouvements={['SQUAT', 'DEADLIFT']}
+    render(<GoalsList athleteId="A" goals={[objectif('SQUAT')]} mouvements={['SQUAT', 'DEADLIFT']}
                       onReplace={() => {}} />);
     enEdition();
     expect(options()).toEqual(['SQUAT', 'DEADLIFT']);
@@ -46,7 +46,7 @@ describe('le sélecteur de mouvement d’un objectif', () => {
     // règle, le `<select>` s'afficherait VIDE et le premier changement de
     // n'importe quel autre champ réécrirait l'objectif en silence — le défaut du
     // type d'événement `rest`, repris à l'identique.
-    render(<GoalsList goals={[objectif('MUSCLE UP')]} mouvements={['SQUAT', 'DEADLIFT']}
+    render(<GoalsList athleteId="A" goals={[objectif('MUSCLE UP')]} mouvements={['SQUAT', 'DEADLIFT']}
                       onReplace={() => {}} />);
     enEdition();
     expect(options()).toEqual(['MUSCLE UP', 'SQUAT', 'DEADLIFT']);
@@ -65,13 +65,13 @@ describe('le bouton « Ajouter » et la bibliothèque pas encore chargée', () =
    *  Aucune spec ne couvrait `mouvements = []` : les deux existantes passent une
    *  liste pleine. */
   it('⚠️ N’OFFRE PAS le geste tant qu’aucun mouvement n’est connu', () => {
-    render(<GoalsList goals={[objectif('SQUAT')]} mouvements={[]} onReplace={() => {}} />);
+    render(<GoalsList athleteId="A" goals={[objectif('SQUAT')]} mouvements={[]} onReplace={() => {}} />);
     enEdition();
     expect(screen.queryByRole('button', { name: /Ajouter/ })).toBeNull();
   });
 
   it('l’offre dès que la bibliothèque a répondu', () => {
-    render(<GoalsList goals={[objectif('SQUAT')]} mouvements={['SQUAT']} onReplace={() => {}} />);
+    render(<GoalsList athleteId="A" goals={[objectif('SQUAT')]} mouvements={['SQUAT']} onReplace={() => {}} />);
     enEdition();
     expect(screen.getByRole('button', { name: /Ajouter/ })).toBeTruthy();
   });

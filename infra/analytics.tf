@@ -122,7 +122,6 @@ resource "google_cloud_run_v2_job" "training_analytics_refresh" {
   # doit exister avant (cf. le même piège sur le job de backup).
   depends_on = [
     google_project_service.apis,
-    google_secret_manager_secret_iam_member.brokkr_db_password,
     google_secret_manager_secret_iam_member.brokkr_app_db_password,
   ]
 }

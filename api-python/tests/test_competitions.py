@@ -525,6 +525,20 @@ def test_end_avant_start_422(auth_as, sql):
     assert _count(sql, "competitions") == 0
 
 
+def test_une_duree_invraisemblable_est_refusee(auth_as, sql):
+    """Une année mal tapée : les disponibilités se déplient jour par jour.
+    MUTATION QUI ROUGIT : la borne retirée du contrat, ou du PATCH."""
+    client = auth_as(uid="coach-1")
+    assert client.put("/competitions/c1", json=_minimal(start="2026-06-13", end="2926-06-14"),
+                      headers=_AUTH).status_code == 422
+    assert client.put("/competitions/c1", json=_minimal(start="2026-06-13", end="2062-06-14"),
+                      headers=_AUTH).status_code == 422
+    assert client.put("/competitions/c1", json=_minimal(start="2026-06-13", end="2026-06-14"),
+                      headers=_AUTH).status_code == 200
+    r = client.patch("/competitions/c1", json={"endDate": "2062-06-14", "version": _v(client)}, headers=_AUTH)
+    assert (r.status_code, r.json()["code"]) == (422, "competition_trop_longue")
+
+
 def _part_on(day):
     return {"name": "Alice", "uid": "user-alice", "competesOn": day,
             "movements": [{"name": "SQUAT", "attempts": [{"weight": 100, "result": "rep"}]}]}

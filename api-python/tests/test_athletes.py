@@ -21,6 +21,8 @@ import json
 
 import pytest
 from sqlalchemy import text
+
+from app.personnes import metier_athletes
 from tests.conftest import AUTH
 
 _AUTH = AUTH
@@ -394,6 +396,28 @@ def test_link_pas_de_hijack_si_deja_lie(auth_as, sql):
     assert r.status_code == 200
     assert r.json() == {"linked": False, "athleteId": None, "motif": "fiche_deja_liee"}
     assert _val(sql, "a1", "user_uid") == "ancien-user"   # pas de hijack
+
+
+@pytest.mark.parametrize("arrive, attendu", [
+    # Deux onglets du même compte : le second a sa fiche, il ne se la fait pas refuser.
+    ("bob", {"linked": True, "athleteId": "a1", "motif": None}),
+    ("autre", {"linked": False, "athleteId": None, "motif": "fiche_deja_liee"}),
+])
+def test_link_une_fiche_prise_ENTRE_la_lecture_et_l_ecriture(auth_as, sql, monkeypatch, arrive, attendu):
+    """MUTATION QUI ROUGIT : `LINK_SQL` sans sa condition sur `user_uid`."""
+    _seed_athlete(sql, "uuid-a1", "a1", email="bob@x.com")
+    _user(sql, arrive)
+    lire = metier_athletes.find_unlinked
+
+    def lire_puis_se_faire_doubler(session, **cles):
+        row = lire(session, **cles)
+        sql.execute(text("UPDATE athletes SET user_uid = :u WHERE legacy_id = 'a1'"), {"u": arrive})
+        return row
+
+    monkeypatch.setattr(metier_athletes, "find_unlinked", lire_puis_se_faire_doubler)
+    r = auth_as(uid="bob", email="bob@x.com", email_verified=True).post("/athletes/link", headers=_AUTH)
+    assert r.json() == attendu
+    assert _val(sql, "a1", "user_uid") == arrive
 
 
 def test_link_aucun_athlete_pour_cet_email(auth_as, sql):

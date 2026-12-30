@@ -9,6 +9,9 @@ Ce que ces specs gardent :
   4. Sans clés VAPID, rien ne part et rien ne casse.
 """
 import json
+import threading
+import time
+
 import pytest
 from fastapi.testclient import TestClient
 from pywebpush import WebPushException
@@ -240,6 +243,53 @@ def test_un_appareil_injoignable_n_empeche_pas_les_autres(monde, monkeypatch):
     assert recus == [autre["endpoint"]]
     # Muet n'est pas parti : l'abonnement reste.
     assert set(_abonnements(monde["pg"], "laura")) == {_ENDPOINT, autre["endpoint"]}
+
+
+def _abonner(pg, uid: str, n: int) -> None:
+    pg.execute(text("INSERT INTO users (uid, email) VALUES (:u, :u || '@x.fr') ON CONFLICT DO NOTHING"), {"u": uid})
+    pg.execute(text("INSERT INTO push_subscriptions (endpoint, uid, p256dh, auth, created_at) "
+                    "SELECT 'https://push.example.test/' || i, :u, 'c', 'a', now() + i * interval '1 second' "
+                    "  FROM generate_series(1, :n) i"), {"u": uid, "n": n})
+
+
+def test_des_cles_illisibles_n_empechent_pas_les_autres_appareils(pg, monkeypatch, vapid):
+    """`pywebpush` lève une `ValueError` nue sur une clé mal formée.
+    MUTATION QUI ROUGIT : ne rattraper que les erreurs de réseau et de service."""
+    recus: list[str] = []
+
+    def envoyer(**kw):
+        if kw["subscription_info"]["endpoint"].endswith("/1"):
+            raise ValueError("Incorrect padding")
+        recus.append(kw["subscription_info"]["endpoint"])
+    monkeypatch.setattr(metier_push, "_envoyer", envoyer)
+    _abonner(pg, "laura", 2)
+
+    assert metier_push.envoyer("laura", titre="t", corps="c", url="/") == 1
+    assert recus == ["https://push.example.test/2"]
+
+
+def test_l_envoi_entier_a_une_echeance_quel_que_soit_le_nombre_d_appareils(pg, monkeypatch, vapid):
+    """Le coach attend la réponse : dix appareils muets ne coûtent pas dix
+    échéances. MUTATION QUI ROUGIT : envoyer l'un après l'autre."""
+    fin = threading.Event()
+    monkeypatch.setattr(metier_push, "_envoyer", lambda **kw: fin.wait(5))
+    monkeypatch.setattr(metier_push, "_ECHEANCE_TOTALE_S", 0.3)
+    _abonner(pg, "laura", 4)
+
+    depart = time.monotonic()
+    try:
+        assert metier_push.envoyer("laura", titre="t", corps="c", url="/") == 0
+        assert time.monotonic() - depart < 2
+    finally:
+        fin.set()
+
+
+def test_on_ne_pousse_qu_aux_appareils_les_plus_recents(pg, vapid):
+    """Un compte qui accumule des abonnements ne multiplie pas les envois."""
+    _abonner(pg, "laura", metier_push._APPAREILS_MAX + 5)
+    metier_push.envoyer("laura", titre="t", corps="c", url="/")
+    touches = {e["subscription_info"]["endpoint"].rsplit("/", 1)[1] for e in vapid}
+    assert touches == {str(i) for i in range(6, metier_push._APPAREILS_MAX + 6)}
 
 
 def test_sans_cles_vapid_rien_ne_part(monde, monkeypatch):

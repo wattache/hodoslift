@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import type { NatureDeGroupe } from "@/lib/groupe";
 import { Calendar, Check, ChevronDown, ChevronUp, Columns3, Dumbbell, Pencil, Rows2, Trash2, Plus, X } from "lucide-react";
 import type { ExerciseEditing, ExerciseKind, ObjectifTechnique, SessionEditing, WeekEditing } from "@/api/types";
-import { formatLong, todayISO } from "@/lib/dates-ui";
+import { todayIso } from "@/lib/dates";
+import { formatLong } from "@/lib/dates-ui";
 import { sessionTonnage, formatKg } from "@/lib/tonnage";
 import { avancementDeLaSeance, seanceAOuvrir, seanceEstCompletee } from "@/lib/realise";
 import { lireSeanceEnCours, noterSeanceEnCours } from "@/lib/seance-en-cours";
@@ -123,7 +124,7 @@ export function WeekView({ week, sessionInitiale, mode = "athlete", allowCoachMo
   // lit les traces : recalculée à chaque rendu, noter un RPE dans la séance
   // ouverte lui donnait une trace, et l'écran sautait à la suivante sous le
   // doigt, pli compris (`chrono`, `saisie-par-frequence` le gardent).
-  const calculee = seanceAOuvrir(seancesDeLaSemaine, todayISO(), lireSeanceEnCours(week.id))?.id ?? null;
+  const calculee = seanceAOuvrir(seancesDeLaSemaine, todayIso(), lireSeanceEnCours(week.id))?.id ?? null;
   const [ouverture, setOuverture] = useState({ semaine: week.id, seance: calculee });
   // Figée seulement si elle est de CETTE semaine et y existe encore.
   const figee = ouverture.semaine === week.id && seancesDeLaSemaine.some(x => x.id === ouverture.seance)

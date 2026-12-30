@@ -56,39 +56,52 @@ EXERCISES_SQL = text(
     "GROUP BY exercise ORDER BY n DESC, exercise"
 )
 
-# L'agrégat hebdomadaire d'UN mouvement. `charge_max` est la charge EFFECTIVE —
-# réalisée si saisie, sinon prescrite (FRE-18) : « charge max » désigne ce qui a
-# été SOULEVÉ. Calculée en fenêtre, pour filtrer ensuite les lignes qui SONT au
-# max (tonnage, format et échecs du top set).
+# La série la plus lourde d'une ligne de la projection (`ff_top_serie`) : la charge
+# EFFECTIVE, réalisée si saisie, sinon prescrite (FRE-18). « Charge max » désigne
+# ce qui a été SOULEVÉ — ni la moyenne d'une saisie par série, ni une série ratée.
+_TOP_SERIE = """
+        CROSS JOIN LATERAL ff_top_serie(
+            sets, coalesce(reps_done, reps), coalesce(weight_done_kg, weight_kg),
+            felt_rpe_by_set_raw, reps_by_set, weight_by_set) top"""
+
+# La charge de la série RATÉE la plus lourde. Sans détail, celle de la ligne : la
+# saisie, sinon la consigne. ⚠️ Pas la plus lourde de la ligne : rater la série
+# allégée après avoir tenu 150 n'est pas un échec à 150.
+_CHARGE_RATEE = """CASE WHEN 'FAIL' = ANY(SELECT upper(btrim(v)) FROM unnest(felt_rpe_by_set_raw) v)
+                    THEN (SELECT max(CASE WHEN cardinality(array_remove(weight_by_set, NULL)) > 0
+                                      THEN coalesce(weight_by_set[o::int], weight_kg, weight_done_kg)
+                                      ELSE coalesce(weight_done_kg, weight_kg) END)
+                            FROM unnest(felt_rpe_by_set_raw) WITH ORDINALITY AS t(v, o)
+                           WHERE upper(btrim(v)) = 'FAIL')
+                    ELSE coalesce(weight_done_kg, weight_kg) END"""
+
+# L'agrégat hebdomadaire d'UN mouvement. La charge max est calculée en fenêtre,
+# pour filtrer ensuite les lignes qui SONT au max (tonnage, format, échecs).
 WEEKS_SQL = text(
-    """
+    f"""
     WITH base AS (
         SELECT date_trunc('week', session_date)::date AS semaine,
-               coalesce(weight_done_kg, weight_kg) AS charge_eff,
+               top.charge_top AS charge_eff, top.tonnage_top, top.format_top,
+               {_CHARGE_RATEE} AS charge_ratee,
                tonnage_kg, tonnage_prevu_kg, sets, sets_prevus, reps, reps_done, felt_rpe, aimed_rpe,
                felt_rpe_raw, reps_unit,
                macro_number, block_number, week_number, session_index,
-               max(coalesce(weight_done_kg, weight_kg))
-                   OVER (PARTITION BY date_trunc('week', session_date))
-                   AS charge_max_kg
+               max(top.charge_top) OVER (PARTITION BY date_trunc('week', session_date)) AS charge_max_kg
         -- FRE-10 : seul l'ENTRAÎNEMENT compte (tonnage, volume, charge max,
         -- records) — c'est ce que `series_de_travail` écarte.
-        FROM series_de_travail
+        FROM series_de_travail{_TOP_SERIE}
         WHERE athlete_id = :legacy AND exercise = :exercise
           AND session_date IS NOT NULL
     )
     SELECT semaine,
            max(charge_max_kg) AS charge_max_kg,
-           sum(tonnage_kg) FILTER (WHERE charge_eff = charge_max_kg) AS tonnage_at_max_kg,
+           sum(tonnage_top) FILTER (WHERE charge_eff = charge_max_kg
+                                      AND reps_unit IS DISTINCT FROM 'sec') AS tonnage_at_max_kg,
            -- Format du TOP SET (« 3×2 ») : ce qui distingue un single d'un vrai
            -- travail lourd à charge égale. Plusieurs formats à la même charge
-           -- (deux séances différentes) → « 3×2 + 1×3 ». trim_scale enlève les
-           -- décimales inutiles (3.0 → 3). Reps RÉALISÉES si saisies.
-           string_agg(
-               DISTINCT trim_scale(sets)::text || '×'
-                        || trim_scale(coalesce(reps_done, reps))::text,
-               ' + '
-           ) FILTER (WHERE charge_eff = charge_max_kg) AS top_set_format,
+           -- (deux séances différentes) → « 3×2 + 1×3 ».
+           string_agg(DISTINCT format_top, ' + ')
+               FILTER (WHERE charge_eff = charge_max_kg) AS top_set_format,
            sum(tonnage_kg) AS tonnage_total_kg,
            -- ⚠️ LE REPÈRE DU PRESCRIT (FRE-110) : le tonnage qu'aurait donné la
            -- semaine si aucune série n'avait échoué. `sets` compte les séries
@@ -121,11 +134,12 @@ WEEKS_SQL = text(
            coalesce(round(sum(sets) FILTER (WHERE felt_rpe >= 8)), 0)::int AS lourdes,
            count(DISTINCT (week_number, session_index)) AS sessions,
            -- ÉCHECS : saisis en toutes lettres dans le RPE ressenti (« FAIL »),
-           -- donc invisibles dans la moyenne numérique. Ceux qui tombent SUR la
-           -- charge max sont les plus parlants : la prescription a dépassé.
+           -- donc invisibles dans la moyenne numérique. Ceux qui tombent à la
+           -- charge max tenue, ou au-dessus, sont les plus parlants : la
+           -- prescription a dépassé.
            count(*) FILTER (WHERE upper(trim(felt_rpe_raw)) = 'FAIL') AS fails,
            count(*) FILTER (WHERE upper(trim(felt_rpe_raw)) = 'FAIL'
-                              AND charge_eff = charge_max_kg) AS fails_at_max,
+                              AND charge_ratee >= coalesce(charge_max_kg, 0)) AS fails_at_max,
            min(macro_number) AS macro_number,
            min(block_number) AS block_number
     FROM base
@@ -150,18 +164,18 @@ WEEKS_SQL = text(
 # format du top set, tonnage, séances, échecs. Même filtre de réalisé, même
 # exclusion échauffement/kiné.
 COURBES_SQL = text(
-    """
+    f"""
     WITH base AS (
         SELECT date_trunc('week', session_date)::date AS semaine,
-               (SELECT coalesce(array_agg(v ORDER BY v), '{}')
-                  FROM unnest(coalesce(variant, '{}')) v
+               (SELECT coalesce(array_agg(v ORDER BY v), '{{}}')
+                  FROM unnest(coalesce(variant, '{{}}')) v
                  WHERE btrim(v) <> '') AS variantes,
                coalesce(nullif(btrim(tempo), ''), '') AS tempo_cle,
                coalesce(nullif(btrim(format), ''), '') AS format_cle,
-               coalesce(weight_done_kg, weight_kg) AS charge_eff,
+               top.charge_top AS charge_eff, top.format_top,
                tonnage_kg, sets, reps, reps_done, felt_rpe_raw,
                week_number, session_index
-        FROM series_de_travail
+        FROM series_de_travail{_TOP_SERIE}
         WHERE athlete_id = :legacy AND exercise = :exercise
           AND session_date IS NOT NULL
     ), fenetre AS (
@@ -173,11 +187,8 @@ COURBES_SQL = text(
     SELECT variantes, tempo_cle, format_cle, semaine,
            max(series_de_la_courbe) AS series,
            max(charge_max_kg) AS charge_max_kg,
-           string_agg(
-               DISTINCT trim_scale(sets)::text || '×'
-                        || trim_scale(coalesce(reps_done, reps))::text,
-               ' + '
-           ) FILTER (WHERE charge_eff = charge_max_kg) AS top_set_format,
+           string_agg(DISTINCT format_top, ' + ')
+               FILTER (WHERE charge_eff = charge_max_kg) AS top_set_format,
            sum(tonnage_kg) AS tonnage_total_kg,
            count(DISTINCT (week_number, session_index)) AS sessions,
            count(*) FILTER (WHERE upper(trim(felt_rpe_raw)) = 'FAIL') AS fails
@@ -283,7 +294,7 @@ SERIES_PAR_LIFT_SQL = text(
     WITH lignes AS (
         SELECT coalesce(s.session_date, w.start_date) AS jour,
                e.name AS mouvement,
-               ff_series_tenues(e.sets, e.felt_rpe_by_set) AS tenues,
+               ff_series_tenues(e.sets, ff_ressentis(e.sets, e.felt_rpe, e.felt_rpe_by_set)) AS tenues,
                round(ff_num(e.sets))::int AS prescrites,
                -- La MÊME trace que les agrégats du suivi : un RPE ressenti ne
                -- peut pas exister sans que la série ait eu lieu. Ici sur les

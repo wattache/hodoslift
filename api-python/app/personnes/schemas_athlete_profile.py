@@ -12,6 +12,7 @@ from pydantic import (
     BaseModel, BeforeValidator, ConfigDict, Field, field_validator, model_validator,
 )
 
+from app.socle.jour import aujourd_hui
 from app.socle.schemas_common import vide_en_none
 
 
@@ -86,7 +87,7 @@ class AthleteProfilePatch(BaseModel):
     @field_validator("birthDate")
     @classmethod
     def _pas_dans_le_futur(cls, value):
-        if isinstance(value, date) and value > date.today():
+        if isinstance(value, date) and value > aujourd_hui():
             raise ValueError("date de naissance dans le futur")
         return value
 

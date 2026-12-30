@@ -73,7 +73,15 @@ async function authHeaders(): Promise<Record<string, string>> {
   return { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+/** Une écriture sans réponse après ce délai est tenue pour perdue : elle est
+ *  gardée et rejouée. Sans borne, une requête suspendue retient tout ce qui
+ *  attend derrière elle. Les lectures n'en ont pas : un gros bloc sur un réseau
+ *  lent finit par arriver. */
+const DELAI_ECRITURE_MS = 30_000;
+/** Une création peut fabriquer une semaine entière et prévenir l'athlète. */
+const DELAI_POST_MS = 60_000;
+
+async function request<T>(method: string, path: string, body?: unknown, delai?: number): Promise<T> {
   if (!BASE_URL) throw new ApiError(0, 'VITE_BROKKR_URL non configurée');
   let res: Response;
   try {
@@ -81,6 +89,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
       method,
       headers: await authHeaders(),
       body: body === undefined ? undefined : JSON.stringify(body),
+      ...(delai ? { signal: AbortSignal.timeout(delai) } : {}),
     });
   } catch (e) {
     // ⚠️ LA REQUÊTE N'EST JAMAIS PARTIE — le jeton n'a pas pu se rafraîchir, ou
@@ -140,8 +149,9 @@ async function upload<T>(path: string, file: File, field = 'file'): Promise<T> {
 export const api = {
   upload,
   get: <T>(path: string) => request<T>('GET', path),
-  post: <TRes, TBody = never>(path: string, body?: NoInfer<TBody>) => request<TRes>('POST', path, body),
-  put: <TRes, TBody = never>(path: string, body?: NoInfer<TBody>) => request<TRes>('PUT', path, body),
-  patch: <TRes, TBody = never>(path: string, body?: NoInfer<TBody>) => request<TRes>('PATCH', path, body),
-  delete: <T>(path: string) => request<T>('DELETE', path),
+  /** `delai: 0` : sans limite, pour ce qui dure par nature (la rédaction assistée). */
+  post: <TRes, TBody = never>(path: string, body?: NoInfer<TBody>, delai = DELAI_POST_MS) => request<TRes>('POST', path, body, delai),
+  put: <TRes, TBody = never>(path: string, body?: NoInfer<TBody>) => request<TRes>('PUT', path, body, DELAI_ECRITURE_MS),
+  patch: <TRes, TBody = never>(path: string, body?: NoInfer<TBody>) => request<TRes>('PATCH', path, body, DELAI_ECRITURE_MS),
+  delete: <T>(path: string) => request<T>('DELETE', path, undefined, DELAI_ECRITURE_MS),
 };

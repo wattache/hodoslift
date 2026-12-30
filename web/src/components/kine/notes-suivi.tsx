@@ -5,6 +5,7 @@ import { Lock, NotebookPen, Pencil, Trash2 } from 'lucide-react';
 import {
   useCorrigerNoteKine, useCreerNoteKine, useNotesKine, useSupprimerNoteKine,
 } from '@/api/hooks/use-notes-kine';
+import { useMe } from '@/api/hooks/use-me';
 import type { NoteKine } from '@/api/types';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { Button } from '@/components/ui/button';
@@ -43,6 +44,9 @@ function Ligne({ note, athleteId }: { note: NoteKine; athleteId: string }) {
   const corriger = useCorrigerNoteKine(athleteId);
   const supprimer = useSupprimerNoteKine(athleteId);
   const [edition, setEdition] = useState<string | null>(null);
+  // Une note est signée : le serveur refuse à un autre kiné de la corriger.
+  const { data: me } = useMe();
+  const laMienne = note.kineUid === me?.uid;
 
   const valider = () => {
     const v = (edition ?? '').trim();
@@ -59,6 +63,9 @@ function Ligne({ note, athleteId }: { note: NoteKine; athleteId: string }) {
       <div className="flex items-center justify-between gap-3">
         <span className="text-xs font-semibold uppercase tracking-wider text-primary">
           {date}
+          {me && !laMienne && (
+            <span className="ml-2 font-normal normal-case tracking-normal text-muted-foreground">{t('suiviKine.dUnAutre')}</span>
+          )}
           {/* ⚠️ « MODIFIÉE » NE SE DÉDUIT PAS D'UNE ÉGALITÉ DE TIMESTAMPS À LA
               MICROSECONDE : `cree_le` et `modifie_le` naissent de deux appels
               d'horloge distincts et diffèrent toujours de quelques µs. On compare
@@ -67,7 +74,7 @@ function Ligne({ note, athleteId }: { note: NoteKine; athleteId: string }) {
             <span className="ml-2 font-normal normal-case italic tracking-normal text-muted-foreground">{t('suiviKine.modifieeLe', { date: quand(note.modifieLe, i18n.language) })}</span>
           )}
         </span>
-        {edition === null && (
+        {laMienne && edition === null && (
           <span className="flex shrink-0 gap-1">
             <button
               type="button"

@@ -6,6 +6,7 @@ d'identifiable.
 
 ⚠️ `require_kine` PARTOUT, lecture comprise : composer un bilan est un acte de
 praticien. L'athlète voit l'image par son TEST, jamais par ce catalogue.
+⚠️ LA PHOTOTHÈQUE EST AU CLUB, comme les modèles qu'elle illustre.
 ⚠️ AUCUNE route de suppression : la clé Scaleway de brokkr ne porte pas
 `ObjectStorageObjectsDelete` (nidavellir/variables.tf). Retirer une photo
 demande d'élargir la permission ET d'écrire la route.
@@ -13,7 +14,7 @@ demande d'élargir la permission ET d'écrire la route.
 
 import uuid
 
-from fastapi import APIRouter, Depends, File, UploadFile, status
+from fastapi import APIRouter, Depends, File, Query, UploadFile, status
 from sqlalchemy import text
 
 from app.kine import mediatheque
@@ -21,6 +22,7 @@ from app.socle.audit import log_write
 from app.socle.authz import require_kine
 from app.socle.db import get_session
 from app.socle.erreurs import ErreurMetier, erreurs
+from app.socle.structures import structure_du_kine
 from app.kine.schemas_bilan_media import MediaDemoLu
 
 router = APIRouter(prefix="/bilan-medias-demo", tags=["bilans"])
@@ -54,15 +56,21 @@ def _format_ou_415(data: bytes) -> tuple[str, str]:
 # `kine_notes`, et le test du contrat d'erreurs réclamerait un 404 que cette
 # route ne lève jamais.
 @router.get("", response_model=list[MediaDemoLu], responses=erreurs(401, 403))
-def lister_medias(claims: dict = Depends(require_kine)) -> list:
-    """Le catalogue, du plus récent au plus ancien.
+def lister_medias(claims: dict = Depends(require_kine),
+                  structure: str | None = Query(default=None, max_length=64,
+                                                description="Un de ses clubs ; absent = tous les siens")) -> list:
+    """Le catalogue de ses clubs, du plus récent au plus ancien.
 
     C'est l'ordre dans lequel on retrouve ce qu'on vient de déposer.
     """
     with get_session() as session:
         lignes = session.execute(text(
             "SELECT id, chemin, type, legende, cree_par, cree_le "
-            "FROM bilan_medias_demo ORDER BY cree_le DESC")).mappings().all()
+            "FROM bilan_medias_demo "
+            "WHERE structure IN (SELECT structure FROM kines_de_structure WHERE uid = :uid) "
+            "AND (CAST(:structure AS text) IS NULL OR structure = :structure) "
+            "ORDER BY cree_le DESC"),
+            {"uid": claims["uid"], "structure": structure}).mappings().all()
     return [_media_lu(r) for r in lignes]
 
 
@@ -72,6 +80,8 @@ def televerser_media(
     file: UploadFile = File(...),
     legende: str | None = None,
     claims: dict = Depends(require_kine),
+    structure: str | None = Query(default=None, max_length=64,
+                                  description="Où elle se range ; absent = le premier club où l'on est kiné"),
 ) -> dict:
     """Dépose une image de démonstration dans le seau PRIVÉ.
 
@@ -83,9 +93,12 @@ def televerser_media(
     le laisserait écraser celui d'un autre test.
 
     Raises:
-        ErreurMetier: `media_trop_lourd` (413).
+        ErreurMetier: `media_trop_lourd` (413), `reserve_aux_kines` (403).
     """
     uid = claims["uid"]
+    # ⚠️ AVANT le dépôt : un refus après laisserait un fichier que rien ne désigne.
+    with get_session() as session:
+        club = structure_du_kine(session, uid, structure)
 
     # Taille contrôlée AVANT `read()` : `size` est connue dès le parsing
     # multipart, donc un envoi énorme est refusé sans être chargé en mémoire.
@@ -104,10 +117,10 @@ def televerser_media(
 
     with get_session() as session:
         ligne = session.execute(text(
-            "INSERT INTO bilan_medias_demo (chemin, type, legende, cree_par) "
-            "VALUES (:chemin, 'image', :legende, :uid) "
+            "INSERT INTO bilan_medias_demo (chemin, type, legende, cree_par, structure) "
+            "VALUES (:chemin, 'image', :legende, :uid, :club) "
             "RETURNING id, chemin, type, legende, cree_par, cree_le"),
-            {"chemin": chemin, "legende": legende, "uid": uid}).mappings().first()
+            {"chemin": chemin, "legende": legende, "uid": uid, "club": club}).mappings().first()
 
     log_write(uid=uid, resource="bilan_media_demo",
               doc_path=f"bilan-medias-demo/{ligne['id']}", fields=["chemin"])

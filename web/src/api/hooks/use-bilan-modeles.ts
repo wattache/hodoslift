@@ -6,10 +6,14 @@ import type {
   BilanRubriqueCree, BilanRubriquePatch, BilanTest, BilanTestCree, BilanTestPatch,
 } from '@/api/types';
 import { isFirebaseConfigured } from '@/firebase';
+import { useSlugCourant } from './use-structure-choisie';
 
 const isMock = !isFirebaseConfigured;
 
 /** LA COMPOSITION DES MODÈLES — réservée à la kiné (`require_kine` côté serveur).
+ *
+ *  ⚠️ UN MODÈLE EST AU CLUB : on lit et on crée dans celui qu'on regarde. Ceux
+ *  d'un autre club n'existent pas (404), le filtre ne fait que choisir l'écran.
  *
  *  ⚠️ CE QUI EST ÉDITÉ ICI NE RÉÉCRIT JAMAIS UN BILAN PASSÉ. Un bilan copie son
  *  modèle à la création : retoucher un test change les FUTURS bilans, jamais les
@@ -23,12 +27,13 @@ const cleModeles = ['bilan-modeles'] as const;
 const cleModele = (id: string | null) => ['bilan-modele', id] as const;
 
 export function useBilanModeles(actif = true) {
+  const { slug, pret } = useSlugCourant();
   return useQuery<BilanModeleAuCatalogue[]>({
-    queryKey: cleModeles,
+    queryKey: [...cleModeles, slug],
     queryFn: () => (isMock
       ? mockResolve(mockBilanModeles)
-      : api.get<BilanModeleAuCatalogue[]>('/bilan-modeles')),
-    enabled: actif,
+      : api.get<BilanModeleAuCatalogue[]>(slug ? `/bilan-modeles?structure=${slug}` : '/bilan-modeles')),
+    enabled: actif && pret,
     staleTime: 60_000,
   });
 }
@@ -64,8 +69,9 @@ function useEcritureModele<TCorps>(
 }
 
 export function useCreerModele() {
+  const { slug } = useSlugCourant();
   return useEcritureModele<BilanModeleCree>(null, corps =>
-    api.post<BilanModele, BilanModeleCree>('/bilan-modeles', corps));
+    api.post<BilanModele, BilanModeleCree>('/bilan-modeles', { ...corps, structure: slug }));
 }
 
 export function usePatchModele(modeleId: string | null) {

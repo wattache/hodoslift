@@ -4,7 +4,7 @@
 l'acte ; prévenir l'athlète est un effet. Un service de push injoignable, une
 clé absente, un endpoint mort : ça se journalise, ça ne remonte pas.
 
-⚠️ L'ENVOI EST BORNÉ (`_ECHEANCE_S`). Il part avant la réponse au coach, et
+⚠️ L'ENVOI EST BORNÉ (`_ECHEANCE_TOTALE_S`), pour tous les appareils ensemble. Il part avant la réponse au coach, et
 il y reste : hors requête, Cloud Run retire le CPU (`cpu_idle`), une tâche de
 fond n'aurait aucune garantie de partir. Sans échéance, un service de push muet
 fige « semaine suivante », et le coach qui reclique crée une seconde semaine.
@@ -15,6 +15,7 @@ nous — aucun fournisseur n'est requis.
 """
 import json
 import logging
+from concurrent.futures import ThreadPoolExecutor, wait
 
 import requests
 from pywebpush import WebPushException, webpush
@@ -28,8 +29,13 @@ logger = logging.getLogger(__name__)
 #: L'envoi lui-même, séparé pour que les tests le remplacent.
 _envoyer = webpush
 
-#: Connexion et lecture, par appareil.
+#: Connexion et lecture, par appareil. ⚠️ `requests` la compte par LECTURE : un
+#: service qui répond au goutte-à-goutte la dépasse sans fin.
 _ECHEANCE_S = 5
+#: Ce que le coach attend au plus, quel que soit le nombre d'appareils.
+_ECHEANCE_TOTALE_S = 6
+#: Les plus récents d'abord. Un compte qui en accumule ne multiplie pas les envois.
+_APPAREILS_MAX = 10
 
 _POSER_SQL = text(
     "INSERT INTO push_subscriptions (endpoint, uid, p256dh, auth) "
@@ -40,7 +46,8 @@ _POSER_SQL = text(
 )
 _RETIRER_SQL = text("DELETE FROM push_subscriptions WHERE endpoint = :endpoint AND uid = :uid")
 _MORT_SQL = text("DELETE FROM push_subscriptions WHERE endpoint = :endpoint")
-_DE_SQL = text("SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE uid = :uid ORDER BY created_at")
+_DE_SQL = text("SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE uid = :uid "
+               "ORDER BY created_at DESC LIMIT :max")
 _EST_ABONNE_SQL = text("SELECT 1 FROM push_subscriptions WHERE endpoint = :endpoint AND uid = :uid")
 _DESTINATAIRE_SQL = text(
     "SELECT a.user_uid FROM programs p JOIN athletes a ON a.id = p.athlete_id WHERE p.id = :program_id"
@@ -69,7 +76,7 @@ def est_abonne(conn, *, uid: str, endpoint: str) -> bool:
 
 
 def abonnements_de(conn, uid: str) -> list[dict]:
-    return [dict(r) for r in conn.execute(_DE_SQL, {"uid": uid}).mappings()]
+    return [dict(r) for r in conn.execute(_DE_SQL, {"uid": uid, "max": _APPAREILS_MAX}).mappings()]
 
 
 def destinataire_du_programme(conn, program_id: str) -> str | None:
@@ -88,8 +95,8 @@ def configure() -> bool:
 
 
 def envoyer(uid: str, *, titre: str, corps: str, url: str) -> int:
-    """Pousse une notification à chaque appareil abonné de `uid`. Rend le nombre
-    d'envois acceptés par les services de push.
+    """Pousse une notification aux appareils abonnés de `uid`. Rend le nombre
+    d'envois acceptés par les services de push avant l'échéance.
 
     Un endpoint que le service déclare parti (404, 410) est supprimé : il ne
     reviendra pas, et le réessayer à chaque semaine ne ferait que du bruit."""
@@ -97,31 +104,53 @@ def envoyer(uid: str, *, titre: str, corps: str, url: str) -> int:
         return 0
     with get_session() as conn:
         abonnements = abonnements_de(conn, uid)
-    envoyes = 0
-    for abo in abonnements:
-        try:
-            _envoyer(
-                subscription_info={"endpoint": abo["endpoint"], "keys": {"p256dh": abo["p256dh"], "auth": abo["auth"]}},
-                data=json.dumps({"titre": titre, "corps": corps, "url": url}, separators=(",", ":")),
-                vapid_private_key=settings.vapid_private_key,
-                vapid_claims={"sub": settings.vapid_contact},
-                ttl=24 * 3600,
-                timeout=_ECHEANCE_S,
-            )
-            envoyes += 1
-        except requests.RequestException as exc:
-            # Muet ou injoignable n'est pas parti : l'abonnement reste, les
-            # appareils suivants reçoivent quand même.
-            logger.warning("push : service injoignable — %s", exc)
-        except WebPushException as exc:
-            code = getattr(getattr(exc, "response", None), "status_code", None)
-            if code in (404, 410):
-                with get_session() as conn:
-                    conn.execute(_MORT_SQL, {"endpoint": abo["endpoint"]})
-                logger.info("push : endpoint parti (%s), abonnement retiré", code)
-            else:
-                logger.warning("push : envoi refusé (%s) — %s", code, exc)
-    return envoyes
+    if not abonnements:
+        return 0
+    contenu = json.dumps({"titre": titre, "corps": corps, "url": url}, separators=(",", ":"))
+    # ⚠️ PAS DE `with` : il attendrait les appareils muets, donc ferait attendre le coach.
+    fils = ThreadPoolExecutor(max_workers=len(abonnements), thread_name_prefix="push")
+    envois = {fils.submit(_pousser, abo, contenu): abo["endpoint"] for abo in abonnements}
+    finis, en_cours = wait(envois, timeout=_ECHEANCE_TOTALE_S)
+    fils.shutdown(wait=False, cancel_futures=True)
+    if en_cours:
+        logger.warning("push : %d appareil(s) sans réponse à l'échéance", len(en_cours))
+    issues = {envois[f]: f.result() for f in finis}
+    partis = [endpoint for endpoint, issue in issues.items() if issue == "parti"]
+    if partis:
+        with get_session() as conn:
+            for endpoint in partis:
+                conn.execute(_MORT_SQL, {"endpoint": endpoint})
+        logger.info("push : %d endpoint(s) partis, abonnements retirés", len(partis))
+    return sum(issue == "accepte" for issue in issues.values())
+
+
+def _pousser(abo: dict, contenu: str) -> str:
+    """Un envoi : `accepte`, `parti` (404, 410) ou `echec`.
+
+    ⚠️ AUCUNE EXCEPTION N'EN SORT : un appareil muet, un service qui refuse ou des
+    clés illisibles ne privent pas les autres appareils."""
+    try:
+        _envoyer(
+            subscription_info={"endpoint": abo["endpoint"], "keys": {"p256dh": abo["p256dh"], "auth": abo["auth"]}},
+            data=contenu,
+            vapid_private_key=settings.vapid_private_key,
+            vapid_claims={"sub": settings.vapid_contact},
+            ttl=24 * 3600,
+            timeout=_ECHEANCE_S,
+        )
+    except requests.RequestException as exc:
+        logger.warning("push : service injoignable — %s", type(exc).__name__)
+        return "echec"
+    except WebPushException as exc:
+        code = getattr(getattr(exc, "response", None), "status_code", None)
+        if code in (404, 410):
+            return "parti"
+        logger.warning("push : envoi refusé (%s) — %s", code, exc)
+        return "echec"
+    except Exception:  # noqa: BLE001 — des clés mal formées lèvent des types variés
+        logger.warning("push : abonnement inutilisable", exc_info=True)
+        return "echec"
+    return "accepte"
 
 
 def notifier_nouvelle_semaine(*, program_id: str, numero: int, auteur_uid: str) -> None:

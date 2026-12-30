@@ -166,5 +166,5 @@ def test_le_NOM_DU_SEAU_n_est_pas_stocké(kine):
     colonnes = {r[0] for r in kine.execute(text(
         "SELECT column_name FROM information_schema.columns "
         "WHERE table_name = 'bilan_medias_demo'")).all()}
-    assert colonnes == {"id", "chemin", "type", "legende", "cree_par", "cree_le"}, \
+    assert colonnes == {"id", "structure", "chemin", "type", "legende", "cree_par", "cree_le"}, \
         "une colonne est apparue : vérifier qu'elle ne fige pas l'hébergeur"

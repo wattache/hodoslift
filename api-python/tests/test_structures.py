@@ -63,8 +63,8 @@ def test_nico_est_coach_chez_scappulift_et_athlete_chez_french_forge(auth_as, mo
     """Le cas qui décide du modèle : deux structures, deux rôles, UN compte. Le
     front choisit une entrée ; c'est brokkr qui dit ce qu'il y est."""
     assert _me(auth_as, "nico")["structures"] == [
-        {"slug": _FF, "nom": "French Forge", "isCoach": False, "isKine": False, "athleteId": "fiche-nico", "isAdmin": False},
-        {"slug": _SC, "nom": "SCAPPULIFT", "isCoach": True, "isKine": False, "athleteId": None, "isAdmin": False},
+        {"slug": _FF, "nom": "French Forge", "isCoach": False, "isKine": False, "composeLesBilans": False, "athleteId": "fiche-nico", "isAdmin": False},
+        {"slug": _SC, "nom": "SCAPPULIFT", "isCoach": True, "isKine": False, "composeLesBilans": False, "athleteId": None, "isAdmin": False},
     ]
 
 
@@ -324,7 +324,11 @@ def test_le_meet_partage_se_lit_par_ses_participants(auth_as, monde):
                        "VALUES ('fiche-groce','Groce','gusto',NULL,'elgustolift')"))
     monde.execute(text("INSERT INTO users (uid, email) VALUES ('groce','gr@x.fr')"))
     monde.execute(text("UPDATE athletes SET user_uid = 'groce' WHERE legacy_id = 'fiche-groce'"))
-    _compet(auth_as(uid="aubin"), "xhibition", [{"name": "Groce", "uid": "groce"}])
+    # Aubin ne coache pas Groce : il l'ajoute par son nom, et l'inscription est
+    # rattachée à sa fiche comme l'a fait un coach des deux clubs.
+    _compet(auth_as(uid="aubin"), "xhibition", [{"name": "Groce"}])
+    monde.execute(text("UPDATE competition_participants SET athlete_id = "
+                       "(SELECT id FROM athletes WHERE legacy_id = 'fiche-groce') WHERE name = 'Groce'"))
     _compet(auth_as(uid="aubin"), "autre-ff")
 
     assert [c["id"] for c in auth_as(uid="gusto").get("/competitions", headers=_AUTH).json()] == ["xhibition"]
@@ -591,3 +595,49 @@ def test_la_derniere_structure_d_un_kine_ne_part_pas_tant_qu_il_suit_quelqu_un_a
     assert (r.status_code, r.json()["code"]) == (409, "kine_a_des_athletes")
     assert _ou(equipe, "kines_de_structure", "kenza") == [_SC]
     assert equipe.execute(text("SELECT kine_uid FROM athletes WHERE legacy_id = 'fiche-nico'")).scalar() == "kenza"
+
+
+# --------------------------------------------------------------------------- #
+# QUI L'ON INSCRIT : un résultat de compétition compte dans les records
+# --------------------------------------------------------------------------- #
+
+
+def _inscrire(client, cid, *uids, methode="put", **corps):
+    return getattr(client, methode)(f"/competitions/{cid}", headers=_AUTH, json={
+        **({"name": "Meet", "date": "2026-10-10", "movementNames": ["SQUAT"]} if methode == "put" else {}),
+        "participants": [{"name": u, "uid": u, "movements": []} for u in uids], **corps})
+
+
+def _inscrits(monde, cid):
+    return sorted(monde.execute(text(
+        "SELECT a.legacy_id FROM competition_participants p JOIN competitions k ON k.id = p.competition_id "
+        "JOIN athletes a ON a.id = p.athlete_id WHERE k.legacy_id = :c"), {"c": cid}).scalars())
+
+
+def test_un_coach_n_inscrit_pas_l_athlete_d_un_autre_club(auth_as, monde):
+    """MUTATION QUI ROUGIT : résoudre l'uid sur toute la table `athletes`."""
+    r = _inscrire(auth_as(uid="aubin"), "open-ff", "nico", "leo")
+    assert (r.status_code, r.json()["code"]) == (422, "athlete_d_un_autre_club")
+    assert monde.execute(text("SELECT count(*) FROM competitions")).scalar() == 0
+    # En invité, par son nom : accepté, sans lien avec sa fiche.
+    r = auth_as(uid="aubin").put("/competitions/open-ff", headers=_AUTH, json={
+        "name": "Meet", "date": "2026-10-10", "movementNames": ["SQUAT"],
+        "participants": [{"name": "Léo", "movements": []}]})
+    assert r.status_code == 200 and _inscrits(monde, "open-ff") == []
+
+
+def test_un_coach_inscrit_SON_athlete_d_un_autre_club_et_ses_collegues_le_gardent(auth_as, monde):
+    """Nico coache Léo chez SCAPPULIFT, et coache aussi chez French Forge. MUTATIONS
+    QUI ROUGISSENT : n'admettre que le club ; oublier ceux déjà inscrits."""
+    monde.execute(text("INSERT INTO coachs_de_structure VALUES ('nico', 'french-forge')"))
+    assert _inscrire(auth_as(uid="nico"), "open-ff", "leo").status_code == 200
+    proposes = [a["id"] for a in auth_as(uid="nico").get("/competitions/open-ff/athletes", headers=_AUTH).json()]
+    assert proposes == ["fiche-leo", "fiche-nico"]
+    # Aubin ne coache pas Léo : il ne lui est pas proposé, mais il reste inscrit.
+    vus = [a["id"] for a in auth_as(uid="aubin").get("/competitions/open-ff/athletes", headers=_AUTH).json()]
+    assert vus == ["fiche-nico"]
+    version = next(c["version"] for c in auth_as(uid="aubin").get("/competitions", headers=_AUTH).json())
+    r = _inscrire(auth_as(uid="aubin"), "open-ff", "leo", "nico", methode="patch", version=version)
+    assert r.status_code == 200, r.text[:300]
+    assert _inscrits(monde, "open-ff") == ["fiche-leo", "fiche-nico"]
+    assert _inscrire(auth_as(uid="aubin"), "open-ff", "leo").status_code == 200

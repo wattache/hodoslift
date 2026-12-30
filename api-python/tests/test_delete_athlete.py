@@ -126,3 +126,66 @@ def test_un_athlete_inconnu_arrete_tout_AVANT_d_ecrire(monde):
     with pytest.raises(SystemExit, match="introuvable"):
         main(["a1", "inconnu", "--commit"])
     assert _compte(monde, "athletes") == 2
+
+
+# --------------------------------------------------------------------------- #
+# LES VIDÉOS DE BILAN — hors de la base, donc hors de la cascade
+# --------------------------------------------------------------------------- #
+
+@pytest.fixture
+def seau(monde, monkeypatch):
+    """Une vidéo pour chaque athlète, et un seau qui note ce qu'on lui retire."""
+    from app.kine import videotheque
+    from app.socle.config import settings
+    monde.execute(text("INSERT INTO bilans (athlete_id, modele_nom, bilan_date) "
+                       f"VALUES ('{_AUTRE}', 'Bilan kiné', DATE '2026-08-01')"))
+    monde.execute(text("INSERT INTO bilan_resultats (bilan_id, test_libelle, mesure, bilateral) "
+                       f"SELECT id, 'Grip', 'aucune', false FROM bilans WHERE athlete_id = '{_AUTRE}'"))
+    monde.execute(text(
+        "INSERT INTO bilan_resultat_videos (resultat_id, vue, chemin, content_type, cree_par) "
+        "SELECT r.id, 'face', a.legacy_id || '.mp4', 'video/mp4', 'coach-1' FROM bilan_resultats r "
+        "JOIN bilans b ON b.id = r.bilan_id JOIN athletes a ON a.id = b.athlete_id"))
+    effaces: list[str] = []
+    monkeypatch.setattr(settings, "bilan_videos_bucket", "seau")
+    monkeypatch.setattr(videotheque, "effacer", effaces.append)
+    return effaces
+
+
+def test_ses_videos_partent_AVEC_lui_et_le_dry_run_les_compte(monde, seau, capsys):
+    """MUTATION QUI ROUGIT : ne plus effacer les chemins lus avant le `DELETE`."""
+    assert main(["a1"]) == 0
+    assert "1 vidéo" in capsys.readouterr().out and seau == []
+    assert main(["a1", "--commit"]) == 0
+    assert seau == ["a1.mp4"]
+
+
+def test_une_video_qui_RESTE_est_nommee_et_le_script_echoue(monde, seau, monkeypatch, capsys):
+    from app.kine import videotheque
+
+    def refuser(chemin):
+        raise RuntimeError("stockage injoignable")
+    monkeypatch.setattr(videotheque, "effacer", refuser)
+    assert main(["a1", "--commit"]) == 1
+    assert "a1.mp4" in capsys.readouterr().out
+    assert _compte(monde, "athletes") == 1
+
+
+def test_sans_seau_configure_rien_n_est_supprime(monde, seau, monkeypatch):
+    """La fiche partie, plus rien ne mène à ses vidéos : refuser AVANT."""
+    from app.socle.config import settings
+    monkeypatch.setattr(settings, "bilan_videos_bucket", "")
+    with pytest.raises(SystemExit, match="BILAN_VIDEOS_BUCKET"):
+        main(["a1", "--commit"])
+    assert _compte(monde, "athletes") == 2
+
+
+def test_le_controle_nomme_les_videos_sans_ligne(monde, seau, monkeypatch, capsys):
+    from app.kine import videotheque
+    from scripts.videos_orphelines import main as controler
+    monkeypatch.setattr(videotheque, "chemins_du_seau", lambda: ["a1.mp4", "a2.mp4"])
+    assert controler() == 0
+    monkeypatch.setattr(videotheque, "chemins_du_seau", lambda: ["a1.mp4", "perdue.mp4", "a2.mp4"])
+    assert controler() == 1
+    sortie = capsys.readouterr().out
+    assert "perdue.mp4" in sortie and "a1.mp4" not in sortie
+    assert seau == []

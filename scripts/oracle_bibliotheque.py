@@ -30,7 +30,7 @@ ETRANGER = {"sub": "oracle-etranger-google", "email": "etranger-oracle@french-fo
 
 def jeton(emulateur: str, compte: dict) -> str:
     corps = json.dumps({
-        "postBody": f"id_token={urllib.parse.quote(json.dumps(compte))}&providerId=google.com",
+        "postBody": f"id_token={urllib.parse.quote(json.dumps({**compte, 'email_verified': True}))}&providerId=google.com",
         "requestUri": "http://localhost",
         "returnSecureToken": True,
     }).encode()

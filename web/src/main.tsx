@@ -33,7 +33,8 @@ import { AuthProvider, useAuth } from '@/auth/auth-context';
 import { AuthCard, AuthSpinner } from '@/auth/auth-card';
 import { ProvisionHorsLigne } from '@/lib/provision-hors-ligne';
 import { mockMe } from '@/api/mock';
-import { lireLaFile, rejouerLaFile } from '@/lib/file-hors-ligne';
+import { FILE_REJOUEE, rejouerLaFile, type FinDeRejeu } from '@/lib/file-hors-ligne';
+import { surRetourDuReseau } from '@/lib/reseau';
 import { deciderIci, estUneAncienneAdresse, rapatrier } from '@/lib/rapatriement';
 import { clesDeLArbre, clesDeriveesDuRealise, invalider } from '@/api/cles';
 import { AuthGate } from '@/auth/auth-gate';
@@ -178,7 +179,7 @@ const router = enBeta ? null : createBrowserRouter([
       // HORS de l'espace athlète : il n'est scopé à personne, il les traverse.
       { path: '/signalements', element: withSuspense(<SignalementsView />) },
       // Les MODÈLES de bilan — hors espace athlète : un modèle n'appartient à
-      // personne en particulier, c'est le catalogue de la kiné.
+      // aucun athlète, c'est le catalogue des kinés du club.
       { path: '/bilan-modeles', element: withSuspense(<BilanModelesView />) },
       // LA DOCUMENTATION DU PRODUIT — hors de l'espace athlète : une règle de
       // calcul ne décrit personne, et s'y trouvait dupliquée autant de fois
@@ -245,25 +246,28 @@ function Application() {
      *  dérive de ces lignes-là — restaient ceux d'avant. Et c'est précisément
      *  l'écran où l'athlète atterrit en rouvrant son téléphone.
      *
-     *  Seulement si quelque chose est parti : `rejouerLaFile` rend le compte, et
-     *  il vaut zéro à chaque `online` sans file en attente. */
-    const rejouer = () => {
-      // ⚠️ LA CHARPENTE AUSSI, PAS SEULEMENT LE RÉALISÉ. La file porte désormais
-      // les gestes du coach — trame, renommage, suppression — et un refus au
-      // rejeu laisse l'écran avec un objet que le serveur n'a pas : relire.
-      void lireLaFile().then(file => {
-        const programmes = new Set(file.map(e => e.programId));
-        return rejouerLaFile().then(n => [n, programmes] as const);
-      }).then(async ([n, programmes]) => {
-        for (const p of programmes) invalider(queryClient, clesDeLArbre(p));
-        if (n > 0) invalider(queryClient, clesDeriveesDuRealise());
-        // Sur une ancienne adresse, la file vidée est le signal du départ (FRE-146).
-        if (await deciderIci() === 'partir') await rapatrier();
-      });
+     *  Le rejeu a plusieurs déclencheurs — le réseau, une frappe, sa propre
+     *  relance : on écoute sa FIN. */
+    const rejouer = () => { void rejouerLaFile(); };
+    const rejouee = (evenement: Event) => {
+      const { ecrites, programmes } = (evenement as FinDeRejeu).detail;
+      // ⚠️ LA CHARPENTE AUSSI, PAS SEULEMENT LE RÉALISÉ. La file porte les gestes
+      // du coach — trame, renommage, suppression — et un refus au rejeu laisse
+      // l'écran avec un objet que le serveur n'a pas : relire.
+      for (const p of programmes) invalider(queryClient, clesDeLArbre(p));
+      if (ecrites > 0) invalider(queryClient, clesDeriveesDuRealise());
+      // Sur une ancienne adresse, la file vidée est le signal du départ (FRE-146).
+      void deciderIci().then(d => { if (d === 'partir') void rapatrier(); });
     };
-    rejouer();
+    window.addEventListener(FILE_REJOUEE, rejouee);
     window.addEventListener('online', rejouer);
-    return () => window.removeEventListener('online', rejouer);
+    const desabonner = surRetourDuReseau(rejouer);
+    rejouer();
+    return () => {
+      window.removeEventListener(FILE_REJOUEE, rejouee);
+      window.removeEventListener('online', rejouer);
+      desabonner();
+    };
   }, [user]);
   /** ⚠️ ON ATTEND QUE FIREBASE AIT TRANCHÉ, ET C'EST LA MOITIÉ DU HORS-LIGNE.
    *
