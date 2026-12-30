@@ -1631,6 +1631,10 @@
         "title": "The description could not be translated",
         "hint": "Rephrase it more simply, or edit the template by hand."
       },
+      "semaine_suivante_existe": {
+        "title": "This block already has one more week",
+        "hint": "It was just added from another screen. It is showing now: check it before adding another one."
+      },
       "semaine_deja_remplie": {
         "title": "This week already has sessions",
         "hint": "To regenerate it from the base, delete it first — its sessions may hold work the athlete already recorded."

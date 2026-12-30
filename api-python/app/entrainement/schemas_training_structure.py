@@ -284,6 +284,11 @@ class WeekGenerate(BaseModel):
     # porte les deux rôles annonce le domaine où il travaille.
     natures: list[Literal["training", "warmup", "rehab"]] | None = Field(
         default=None, min_length=1, max_length=3)
+    # `next-week` seulement : la dernière semaine du bloc telle que l'écran la
+    # montre. Prolonger n'est pas idempotent ; sans ce repère, deux onglets ou un
+    # envoi répété ajoutent deux semaines. `null` : l'écran n'en montre aucune.
+    # Absent : aucune vérification.
+    apresSemaine: UUID | None = None
 
 
 class BaseReplace(BaseModel):

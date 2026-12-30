@@ -352,6 +352,9 @@ CODES: dict[str, str] = {
         "La semaine porte déjà des séances : son contenu ne se remplace pas. "
         "Pour la régénérer, il faut la supprimer explicitement."
     ),
+    "semaine_suivante_existe": (
+        "Le bloc a déjà reçu une semaine depuis sa lecture : recharger avant d'en ajouter une autre."
+    ),
     # ⚠️ Reporter la trame RÉÉCRIT les lignes de la semaine 1. Ce n'est sûr que
     # là où la semaine vaut encore ce que la trame génère : une seule semaine
     # dans le bloc (la suivante RECOPIE la précédente, pas la trame), et aucune
@@ -583,8 +586,27 @@ def installer(app) -> None:
             "status": 422,
         })
 
+    def _base_occupee(exc: Exception) -> bool:
+        """La base n'a-t-elle rien jugé de l'écriture : verrou tenu trop longtemps,
+        interblocage, connexion perdue ou refusée, plus de connexion libre ?
+
+        ⚠️ LE STATUT DÉCIDE DU SORT DE LA SAISIE : le front garde ce qu'un 503
+        refuse, et finit par abandonner ce qu'un 500 refuse. Une requête trop
+        longue (57014) reste un 500 : la rejouer prendrait le même temps."""
+        import psycopg
+        from sqlalchemy.exc import DBAPIError
+        from sqlalchemy.exc import TimeoutError as PlusDeConnexion
+        if isinstance(exc, PlusDeConnexion):
+            return True
+        cause = exc.orig if isinstance(exc, DBAPIError) else exc
+        if not isinstance(cause, psycopg.OperationalError):
+            return False
+        etat = cause.sqlstate
+        return etat is None or etat in ("55P03", "40P01", "40001") or etat[:2] in ("08", "53") or etat[:3] == "57P"
+
     def _reponse_imprevue(exc: Exception) -> JSONResponse:
-        """La réponse 500 `erreur_interne`, APRÈS avoir signalé l'exception.
+        """La réponse 500 `erreur_interne`, ou 503 `base_injoignable` quand la base
+        n'a pas pu répondre — APRÈS avoir signalé l'exception.
 
         ⚠️ Un filet attrape-tout MARQUE l'exception comme traitée : sans envoi
         explicite, Sentry ne la verrait plus — un 500 muet à la place d'un 500
@@ -604,6 +626,10 @@ def installer(app) -> None:
             sentry_sdk.capture_exception(exc)
         except ImportError:  # pragma: no cover — le paquet est une dépendance
             pass
+        if _base_occupee(exc):
+            return _json({"code": "base_injoignable",
+                          "detail": "la base de données ne répond pas — réessaie dans un instant",
+                          "status": 503})
         # ⚠️ LE DÉTAIL NE SORT PAS : un message d'exception porte parfois le
         # contenu d'une requête — un poids, une note du kiné, un fragment de SQL.
         # La trace complète reste dans les logs.

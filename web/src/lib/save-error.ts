@@ -33,7 +33,7 @@ import i18n from '@/i18n';
  *  ticket le préconise (« en commençant par ceux que le front traite déjà »). */
 export const CODES_TRADUITS = [
   'coach_encore_reference', 'kine_a_des_athletes', 'slug_deja_pris', 'slug_immuable',
-  'entree_deja_existante', 'dernier_bloc', 'semaine_deja_remplie',
+  'entree_deja_existante', 'dernier_bloc', 'semaine_deja_remplie', 'semaine_suivante_existe',
   // Le report de la trame sur la semaine 1, et la rédaction assistée : trois
   // refus dont le remède est le même — retoucher la trame à la main.
   'semaine_non_alignable', 'redacteur_indisponible', 'proposition_inapplicable',

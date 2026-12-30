@@ -137,6 +137,7 @@ def create_bilan(athlete_id: str, payload: BilanCree,
         kine = metier.kine_de_l_athlete(session, aid)
         kine_uid = uid if uid == kine else None
 
+        metier.tenir_l_athlete(session, aid)
         bilan_id = metier.bilan_vierge(session, aid, payload.modeleId)
         if bilan_id is not None:
             metier.rouvrir_un_bilan(session, bilan_id, date=payload.date,
@@ -189,7 +190,7 @@ def patch_bilan(athlete_id: str, bilan_id: UuidDeChemin, payload: BilanPatch,
     _refuser_la_part_du_kine(access, champs)
     with get_session() as session:
         aid = metier.uuid_athlete(session, athlete_id)
-        actuel = metier.bilan_ou_404(session, bilan_id, aid)
+        actuel = metier.bilan_a_ecrire(session, bilan_id, aid)
         if champs and actuel["statut"] == "finalise":
             raise ErreurMetier("bilan_deja_finalise", status.HTTP_409_CONFLICT,
                                "un bilan finalisé ne se modifie plus : en créer un nouveau")
@@ -242,7 +243,7 @@ def patch_resultat(athlete_id: str, bilan_id: UuidDeChemin,
     _refuser_la_part_du_kine(access, champs)
     with get_session() as session:
         aid = metier.uuid_athlete(session, athlete_id)
-        ligne = metier.bilan_ou_404(session, bilan_id, aid)
+        ligne = metier.bilan_a_ecrire(session, bilan_id, aid)
         if ligne["statut"] == "finalise":
             raise ErreurMetier("bilan_deja_finalise", status.HTTP_409_CONFLICT,
                                "ce bilan est finalisé : ses résultats ne changent plus")
@@ -293,7 +294,7 @@ def delete_bilan(athlete_id: str, bilan_id: UuidDeChemin,
     """
     with get_session() as session:
         aid = metier.uuid_athlete(session, athlete_id)
-        ligne = metier.bilan_ou_404(session, bilan_id, aid)
+        ligne = metier.bilan_a_ecrire(session, bilan_id, aid)
         if ligne["statut"] == "finalise":
             raise ErreurMetier("bilan_deja_finalise", status.HTTP_409_CONFLICT,
                                "un bilan finalisé ne se supprime pas")

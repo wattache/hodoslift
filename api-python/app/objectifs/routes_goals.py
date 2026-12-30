@@ -30,6 +30,11 @@ router = APIRouter(prefix="/athletes/{athlete_id}/goals", tags=["goals"])
 
 _ATHLETE_SQL = text("SELECT id FROM athletes WHERE legacy_id = :legacy")
 
+# ⚠️ La fiche est TENUE jusqu'à la fin de l'écriture : c'est ce qui met deux
+# remplacements à la file. Sans elle, tous deux passent la comparaison de version
+# avant que l'un n'ait écrit, et le second efface le premier.
+_TENIR_L_ATHLETE_SQL = text("SELECT 1 FROM athletes WHERE id = :athlete_id FOR NO KEY UPDATE")
+
 _READ_SQL = text(
     """
     SELECT g.legacy_id, g.exercise, g.sets, g.reps, g.weight, g.motivation,
@@ -141,8 +146,9 @@ def replace_goals(
     goals = payload.goals
     with get_session() as session:
         athlete_uuid = _resolve_athlete(session, access.athlete_id)
+        session.execute(_TENIR_L_ATHLETE_SQL, {"athlete_id": athlete_uuid})
 
-        # ⚠️ Relue DANS la transaction d'écriture : lue avant, elle laisserait la
+        # ⚠️ Relue APRÈS le verrou, dans la transaction d'écriture : lue avant, elle laisserait la
         # fenêtre qu'elle prétend fermer.
         actuelle = _version(session.execute(_READ_SQL, {"legacy": access.athlete_id}).all())
         if payload.version != actuelle:

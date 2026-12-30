@@ -69,44 +69,21 @@ def prochain_numero(conn, table: str, parent_col: str, parent_id) -> int:
 
 
 def inserer_avec_numero(conn, table: str, parent_col: str, parent_id, inserer):
-    """Alloue un numéro, insère, et RÉESSAIE UNE FOIS si quelqu'un a pris le même.
+    """Alloue le numéro suivant, et insère.
 
-    ⚠️ `max + 1` est une LECTURE, et deux lecteurs lisent le même maximum
-    (FRE-134) : double clic, deux onglets, rejeu de la file hors ligne. Sans
-    garde, deux semaines portent le même numéro, et le Tracking les fusionne sur
-    `(week_number, session_index)` (FRE-59).
+    ⚠️ SOUS LE VERROU DU PROGRAMME (`ecriture.py`) : `max + 1` est une LECTURE, et
+    deux lecteurs simultanés liraient le même maximum (FRE-134) — double clic, deux
+    onglets, rejeu de la file hors ligne. À la file, le second lit ce que le
+    premier a écrit, et décide d'après lui.
 
-    La contrainte `UNIQUE (parent, number)` transforme le doublon muet en erreur ;
-    ce réessai transforme l'erreur en geste réussi : le perdant relit le maximum,
-    qui a bougé.
-
-    ⚠️ Un POINT DE REPRISE (`begin_nested`), pas un `try` nu : une violation
-    abandonne la transaction Postgres entière, et emporterait tout ce que
-    l'appelant a déjà écrit.
-
-    ⚠️ UNE SEULE FOIS : deux écrivains simultanés, c'est le cas réel. La seconde
-    collision remonte en erreur, bruyamment.
+    ⚠️ PAS DE RÉESSAI SUR COLLISION. La contrainte `UNIQUE (parent, number)` reste
+    le filet, et un doublon refusé est un défaut à voir : le retenter au numéro
+    suivant ferait d'un double clic deux semaines identiques.
 
     ⚠️ La contrainte est `DEFERRABLE INITIALLY IMMEDIATE` — déférABLE pour que
     `metier_training_structure.recompacter` traverse un état à doublon, IMMEDIATE
-    pour que la violation surgisse ici et non au COMMIT, quand plus personne ne
-    peut recalculer.
-    """
-    from sqlalchemy.exc import IntegrityError
-
-    for derniere in (False, True):
-        numero = prochain_numero(conn, table, parent_col, parent_id)
-        point = conn.begin_nested()
-        try:
-            resultat = inserer(numero)
-        except IntegrityError as erreur:
-            point.rollback()
-            if derniere or "_number_unique" not in str(getattr(erreur, "orig", erreur)):
-                raise
-            continue
-        point.commit()
-        return resultat
-
+    pour que la violation surgisse ici et non au COMMIT."""
+    return inserer(prochain_numero(conn, table, parent_col, parent_id))
 
 
 def retrouver(conn, table: str, parent_col: str, parent_id, objet_id) -> str:

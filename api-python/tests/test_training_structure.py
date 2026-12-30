@@ -924,43 +924,6 @@ def test_le_RECOMPACTAGE_traverse_un_etat_a_doublon_sans_echouer(monde):
         "ORDER BY number"), {"b": bloc})] == [1, 2]
 
 
-def test_une_creation_qui_PERD_la_course_reessaie_et_passe(monde):
-    """⚠️ LE RÉESSAI, ET C'EST LUI QUI REND LA CONTRAINTE ACCEPTABLE. Sans lui, le
-    perdant d'un double clic recevrait un 500 là où il ne fait rien de mal.
-
-    On simule la course en prenant le numéro sous ses pieds : le premier appel de
-    `prochain_numero` rend N, quelqu'un insère N entre-temps, l'insertion échoue,
-    et la seconde tentative relit un maximum qui a bougé."""
-    from app.entrainement import arbre_creation
-
-    bloc = _id(monde, "bloc", "p1")
-    vrai = arbre_creation.prochain_numero
-    appels = {"n": 0}
-
-    def voleur(conn, table, parent_col, parent_id):
-        numero = vrai(conn, table, parent_col, parent_id)
-        appels["n"] += 1
-        if appels["n"] == 1 and table == "training_weeks":
-            # Le concurrent gagne la course et prend le numéro.
-            conn.execute(text(
-                "INSERT INTO training_weeks (block_id, legacy_id, number) "
-                "VALUES (CAST(:b AS uuid), 'concurrent', :n)"), {"b": parent_id, "n": numero})
-        return numero
-
-    arbre_creation.prochain_numero = voleur
-    try:
-        r = _client("coach-1").post(f"/programs/p1/blocks/{bloc}/weeks",
-                                    json={"sessions": []}, headers=_AUTH)
-    finally:
-        arbre_creation.prochain_numero = vrai
-
-    assert r.status_code == 201, r.text[:300]
-    numeros = [x[0] for x in monde.execute(text(
-        "SELECT number FROM training_weeks WHERE block_id = CAST(:b AS uuid) ORDER BY number"),
-        {"b": bloc})]
-    assert len(numeros) == len(set(numeros)), f"des doublons subsistent : {numeros}"
-
-
 # --------------------------------------------------------------------------- #
 # L'IDENTITÉ CHOISIE PAR LE CLIENT — une création REJOUABLE (25/09)
 # --------------------------------------------------------------------------- #

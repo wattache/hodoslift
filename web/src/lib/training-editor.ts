@@ -1071,9 +1071,13 @@ export function useTrainingEditor(
     // Le kiné ne crée jamais : devant le coach, sa semaine attend avec sa date.
     const chemin = `/programs/${programId}/blocks/${block.id}/next-week`;
     semaineEnVol.current = true;
-    const res = await appelStructurel(() => natures
-      ? api.post<Week | KineBlockPlanned, WeekGenerate>(chemin, { natures })
-      : api.post<Week>(chemin)).finally(() => { semaineEnVol.current = false; });
+    // Un autre onglet a pu prolonger entre-temps : brokkr compare la dernière
+    // semaine affichée ici à la sienne, et refuse au lieu d'en ajouter une de plus.
+    // `null` se dit aussi : « il n'y en avait aucune ».
+    const apresSemaine = block.weeks.at(-1)?.id ?? null;
+    const res = await appelStructurel(() => api.post<Week | KineBlockPlanned, WeekGenerate>(chemin, {
+      ...(natures ? { natures } : {}), apresSemaine,
+    })).finally(() => { semaineEnVol.current = false; });
     if (!res) return;
     if ('plannedStart' in res) {
       invalidate();

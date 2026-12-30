@@ -37,6 +37,7 @@ from app.entrainement.arbre_creation import (
 )
 from app.entrainement.generation_semaine import generer_semaine
 from app.entrainement.semaine_suivante import semaine_suivante
+from app.entrainement.ecriture import ecriture_du_programme
 from app.entrainement.avancement_objectifs import cle_du_lien
 from app.entrainement.training_tree import objectifs_du_bloc, read_block_weeks, version_des_objectifs
 from app.entrainement.schemas_training_lecture import (
@@ -72,7 +73,7 @@ _coach_seul = require_program_access("coach_seul")
 @router.patch("/macros/{macro_id}", response_model=ChampsEcrits, responses=erreurs(401, 403, 404))
 def patch_macro(program_id: str, macro_id: str, payload: MacroPatch,
                 access: ProgramAccess = Depends(_coach_seul)) -> dict:
-    with get_session() as conn:
+    with ecriture_du_programme(program_id) as conn:
         metier.verifier(conn, "macro", program_id, macro_id)
         ecrits = metier.patch(conn, "macro", macro_id, payload.model_dump(exclude_unset=True))
     log_write(uid=access.claims["uid"], resource="training_macro",
@@ -90,7 +91,7 @@ def create_macro(program_id: str, payload: MacroCreate,
     ⚠️ REJOUABLE quand le client donne les identités (`MacroCreate`) : le macro
     déjà là est retrouvé, et son bloc n'est recréé que s'il porte lui aussi une
     identité — sinon chaque rejeu ajouterait un bloc."""
-    with get_session() as conn:
+    with ecriture_du_programme(program_id) as conn:
         macro_id, existait = metier.inserer_le_macro(conn, program_id, payload)
         ids = {"macro": str(macro_id)}
         bloc = payload.block or BlockCreate()
@@ -135,7 +136,7 @@ def delete_macro(program_id: str, macro_id: str,
     Raises:
         ErreurMetier: `semaine_non_alignable` (409), quand une semaine du kiné
             attend déjà à la date d'une semaine emportée."""
-    with get_session() as conn:
+    with ecriture_du_programme(program_id) as conn:
         metier.verifier(conn, "macro", program_id, macro_id)
         # ⚠️ Compté AVANT d'effacer : le journal est le seul endroit où une
         # suppression massive reste constatable (FRE-130).
@@ -159,7 +160,7 @@ def delete_macro(program_id: str, macro_id: str,
 @router.patch("/blocks/{block_id}", response_model=ChampsEcrits, responses=erreurs(401, 403, 404))
 def patch_block(program_id: str, block_id: str, payload: BlockPatch,
                 access: ProgramAccess = Depends(_coach_seul)) -> dict:
-    with get_session() as conn:
+    with ecriture_du_programme(program_id) as conn:
         metier.verifier(conn, "bloc", program_id, block_id)
         ecrits = metier.patch(conn, "bloc", block_id, payload.model_dump(exclude_unset=True))
     log_write(uid=access.claims["uid"], resource="training_block",
@@ -170,7 +171,7 @@ def patch_block(program_id: str, block_id: str, payload: BlockPatch,
 @router.post("/macros/{macro_id}/blocks", status_code=status.HTTP_201_CREATED, response_model=ArbreCree, response_model_exclude_unset=True, responses=erreurs(401, 403, 404, 409))
 def create_block(program_id: str, macro_id: str, payload: BlockCreate,
                  access: ProgramAccess = Depends(_coach_seul)) -> dict:
-    with get_session() as conn:
+    with ecriture_du_programme(program_id) as conn:
         macro = metier.verifier(conn, "macro", program_id, macro_id)
         ids = creer_bloc(conn, macro["id"], payload)
         bloc_kine_prevu.poser_le_bloc_kine_prevu(conn, program_id)
@@ -189,7 +190,7 @@ def delete_block(program_id: str, block_id: str,
     Raises:
         ErreurMetier: `dernier_bloc` (409) ; `semaine_non_alignable` (409),
             quand une semaine du kiné attend déjà à la date d'une semaine emportée."""
-    with get_session() as conn:
+    with ecriture_du_programme(program_id) as conn:
         bloc = metier.verifier(conn, "bloc", program_id, block_id)
         restants = metier.blocs_du_macro(conn, bloc["macro_id"])
         if restants <= 1:
@@ -227,7 +228,7 @@ def replace_base(program_id: str, block_id: str, payload: BaseReplace,
         ErreurMetier: `nature_reservee` (403) ; `semaine_non_alignable` (409),
             sous `alignWeek` seulement — et la trame n'est alors pas écrite non plus."""
     base = payload.base
-    with get_session() as conn:
+    with ecriture_du_programme(program_id) as conn:
         bloc = metier.verifier(conn, "bloc", program_id, block_id)
         natures = natures_visees(access, payload.natures)
         metier.ecrire_la_base(conn, block_id, base, natures)
@@ -267,7 +268,7 @@ def replace_objectives(program_id: str, block_id: str, payload: ObjectivesReplac
     if len(liens) != len(set(liens)):
         raise ErreurMetier("objectif_en_double", status.HTTP_422_UNPROCESSABLE_CONTENT,
                            "deux objectifs tiennent à la même ligne de la BASE")
-    with get_session() as conn:
+    with ecriture_du_programme(program_id) as conn:
         metier.verifier(conn, "bloc", program_id, block_id)
         # ⚠️ La version se relit DANS la transaction d'écriture (FRE-163) : lue
         # avant, elle laisserait la fenêtre qu'elle prétend fermer.
@@ -305,7 +306,7 @@ def patch_week(program_id: str, week_id: str, payload: WeekPatch,
     L'athlète met à jour son poids et sa taille de la semaine, pas le nom ni les
     dates ni `hidden` (`app/socle/perimetre.py`)."""
     fourni = payload.model_dump(exclude_unset=True)
-    with get_session() as conn:
+    with ecriture_du_programme(program_id) as conn:
         # ⚠️ L'appartenance D'ABORD, le périmètre des champs ensuite : inversés,
         # un athlète visant l'objet d'un AUTRE programme reçoit 403 là où ce
         # module promet 404.
@@ -335,7 +336,7 @@ def patch_week(program_id: str, week_id: str, payload: WeekPatch,
 def create_week(program_id: str, block_id: str, payload: WeekCreate,
                 access: ProgramAccess = Depends(_coach_seul)) -> dict:
     """Crée une semaine ET ses séances en un appel. Route-outil, cf. ci-dessus."""
-    with get_session() as conn:
+    with ecriture_du_programme(program_id) as conn:
         bloc = metier.verifier(conn, "bloc", program_id, block_id)
         ids = creer_semaine(conn, bloc["id"], payload)
         bloc_kine_prevu.poser_le_bloc_kine_prevu(conn, program_id)
@@ -365,7 +366,7 @@ def replace_week_content(program_id: str, week_id: str, payload: WeekContentRepl
 
     Raises:
         ErreurMetier: `semaine_deja_remplie` (409)."""
-    with get_session() as conn:
+    with ecriture_du_programme(program_id) as conn:
         semaine = metier.verifier(conn, "semaine", program_id, week_id)
         deja = metier.seances_de_la_semaine(conn, semaine["id"])
         if deja:
@@ -395,7 +396,7 @@ def replace_week_content(program_id: str, week_id: str, payload: WeekContentRepl
 def marquer_relue(program_id: str, session_id: str,
                   access: ProgramAccess = Depends(_coach)) -> dict:
     """Le coach a vu cette séance : elle sort de sa file."""
-    with get_session() as conn:
+    with ecriture_du_programme(program_id) as conn:
         seance = metier.verifier(conn, "seance", program_id, session_id)
         metier.marquer_la_seance_relue(conn, seance["id"], access.claims["uid"])
     log_write(uid=access.claims["uid"], resource="training_session",
@@ -408,7 +409,7 @@ def marquer_relue(program_id: str, session_id: str,
 def retirer_la_relecture(program_id: str, session_id: str,
                          access: ProgramAccess = Depends(_coach)) -> dict:
     """La séance redevient à relire."""
-    with get_session() as conn:
+    with ecriture_du_programme(program_id) as conn:
         seance = metier.verifier(conn, "seance", program_id, session_id)
         metier.retirer_la_relecture_de(conn, seance["id"])
     log_write(uid=access.claims["uid"], resource="training_session",
@@ -568,7 +569,7 @@ def generate_week(program_id: str, block_id: str, payload: WeekGenerate | None =
     natures = natures_visees(access, payload.natures if payload else None)
     if not porte_les_seances(natures):
         return _demarrer_le_bloc_du_kine(program_id, block_id, access.claims["uid"])
-    with get_session() as conn:
+    with ecriture_du_programme(program_id) as conn:
         bloc_sql = metier.verifier(conn, "bloc", program_id, block_id)
         # La trame et les semaines par `bloc_de_l_arbre`, comme `next-week` : une
         # seule lecture du bloc, celle du contrat (FRE-231).
@@ -621,7 +622,7 @@ def _demarrer_le_bloc_du_kine(program_id: str, block_id: str, uid: str) -> dict:
     """Le kiné démarre un bloc depuis la trame enregistrée de `block_id`, à la
     semaine visée (`bloc_kine_prevu.semaine_visee`) : posé si elle existe,
     prévu sinon."""
-    with get_session() as conn:
+    with ecriture_du_programme(program_id) as conn:
         bloc_sql = metier.verifier(conn, "bloc", program_id, block_id)
         base = metier.bloc_de_l_arbre(conn, program_id, str(bloc_sql["id"]))["base"]
         visee = bloc_kine_prevu.semaine_visee(conn, program_id)
@@ -669,14 +670,24 @@ def create_next_week(program_id: str, block_id: str, payload: WeekGenerate | Non
 
     ⚠️ LE BLOC DU KINÉ ENJAMBE CEUX DU COACH : ses dernières lignes peuvent être
     dans un bloc d'avant, et la semaine qui les reçoit est celle qui les suit
-    dans le programme. Il rattrape une semaine par appel."""
-    with get_session() as conn:
+    dans le programme. Il rattrape une semaine par appel.
+
+    Raises:
+        ErreurMetier: `semaine_suivante_existe` (409), quand `apresSemaine` est
+            donné et n'est plus la dernière semaine du bloc (`null` : il n'en a aucune) ; `base_sans_dates` (409)."""
+    with ecriture_du_programme(program_id) as conn:
         bloc_sql = metier.verifier(conn, "bloc", program_id, block_id)
         natures = natures_visees(access, payload.natures if payload else None)
         bloc = metier.bloc_de_l_arbre(conn, program_id, str(bloc_sql["id"]))
         # AVANT toute écriture : un refus rendu après coup laisserait une semaine.
         metier.exiger_les_dates_de_s1(bloc.get("base") or {})
         semaines = bloc.get("weeks") or []
+        # Le kiné ne crée jamais de semaine : celle que le coach vient d'ajouter est
+        # celle qui l'attend, pas un doublon.
+        if payload and "apresSemaine" in payload.model_fields_set and porte_les_seances(natures) \
+                and (semaines[-1]["id"] if semaines else None) != (payload.apresSemaine and str(payload.apresSemaine)):
+            raise ErreurMetier("semaine_suivante_existe", status.HTTP_409_CONFLICT,
+                               "le bloc a changé depuis sa lecture : sa dernière semaine n'est plus celle-là")
         # Les semaines où chercher ce qu'on prolonge, chacune avec son bloc, dans
         # l'ordre du programme : celles de ce bloc — et, pour le kiné, celles des
         # blocs d'avant tant que le sien a pu y commencer.
@@ -771,7 +782,7 @@ def delete_week(program_id: str, week_id: str,
     Raises:
         ErreurMetier: `semaine_non_alignable` (409), quand une semaine du kiné
             attend déjà à cette date."""
-    with get_session() as conn:
+    with ecriture_du_programme(program_id) as conn:
         semaine = metier.verifier(conn, "semaine", program_id, week_id)
         # ⚠️ Compté AVANT d'effacer : le journal est le seul endroit où une
         # suppression massive reste constatable (FRE-130).
@@ -800,7 +811,7 @@ def patch_session(program_id: str, session_id: str, payload: SessionPatch,
     L'athlète saisit la FORME DU JOUR, et elle seule : renommer ou dater une
     séance reste un geste de programmation."""
     fourni = payload.model_dump(exclude_unset=True)
-    with get_session() as conn:
+    with ecriture_du_programme(program_id) as conn:
         # ⚠️ L'appartenance D'ABORD, le périmètre des champs ensuite : inversés,
         # un athlète visant l'objet d'un AUTRE programme reçoit 403 là où ce
         # module promet 404.
@@ -815,7 +826,7 @@ def patch_session(program_id: str, session_id: str, payload: SessionPatch,
 @router.post("/weeks/{week_id}/sessions", status_code=status.HTTP_201_CREATED, response_model=ObjetCree, responses=erreurs(401, 403, 404, 409))
 def create_session(program_id: str, week_id: str, payload: SessionCreate,
                    access: ProgramAccess = Depends(_coach_seul)) -> dict:
-    with get_session() as conn:
+    with ecriture_du_programme(program_id) as conn:
         semaine = metier.verifier(conn, "semaine", program_id, week_id)
         session_id = metier.ajouter_une_seance(conn, semaine["id"], payload)
         bloc_kine_prevu.poser_le_bloc_kine_prevu(conn, program_id)
@@ -827,7 +838,7 @@ def create_session(program_id: str, week_id: str, payload: SessionCreate,
 @router.delete("/sessions/{session_id}", response_model=SuppressionAnnulable, responses=erreurs(401, 403, 404))
 def delete_session(program_id: str, session_id: str,
                    access: ProgramAccess = Depends(_coach_seul)) -> dict:
-    with get_session() as conn:
+    with ecriture_du_programme(program_id) as conn:
         seance = metier.verifier(conn, "seance", program_id, session_id)
         # ⚠️ Compté AVANT d'effacer : le journal est le seul endroit où une
         # suppression massive reste constatable (FRE-130).
@@ -845,7 +856,7 @@ def delete_session(program_id: str, session_id: str,
 @router.put("/weeks/{week_id}/sessions/order", response_model=Denombrement, responses=erreurs(401, 403, 404))
 def reorder_sessions(program_id: str, week_id: str, payload: Order,
                      access: ProgramAccess = Depends(_coach_seul)) -> dict:
-    with get_session() as conn:
+    with ecriture_du_programme(program_id) as conn:
         semaine = metier.verifier(conn, "semaine", program_id, week_id)
         exiger_la_liste_complete(
             payload.ids, ids_des_enfants(conn, "training_sessions", "week_id", semaine["id"]),

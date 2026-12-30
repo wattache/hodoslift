@@ -97,7 +97,11 @@ FIND_UNLINKED_SQL = text(
 ENSURE_USER_SQL = text(
     "INSERT INTO users (uid, email) VALUES (:uid, :email) ON CONFLICT (uid) DO NOTHING"
 )
-LINK_SQL = text("UPDATE athletes SET user_uid = :uid WHERE id = :athlete_uuid")
+# ⚠️ `user_uid IS NULL` AUSSI À L'ÉCRITURE : deux comptes qui se rattachent au même
+# instant ont tous deux lu une fiche libre. Le second ne prend rien — sauf si c'est
+# le MÊME compte, dans un second onglet : la fiche est la sienne.
+LINK_SQL = text("UPDATE athletes SET user_uid = :uid WHERE id = :athlete_uuid "
+                "AND (user_uid IS NULL OR user_uid = :uid)")
 # ⚠️ LA QUESTION QUI REND LE MESSAGE HONNÊTE (FRE-76) : une fiche porte-t-elle
 # cette adresse, mais rattachée à quelqu'un d'AUTRE ? Posée seulement quand le
 # rattachement a échoué — jamais sur le chemin qui va bien.
@@ -334,7 +338,7 @@ def ensure_user(session, *, uid, email):
 
 
 def link(session, *, uid, athlete_uuid):
-    return session.execute(LINK_SQL, {"uid": uid, "athlete_uuid": athlete_uuid})
+    return session.execute(LINK_SQL, {"uid": uid, "athlete_uuid": athlete_uuid}).rowcount == 1
 
 
 def vu(session, *, aid, jour, uid):

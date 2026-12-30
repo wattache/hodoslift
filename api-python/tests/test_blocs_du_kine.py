@@ -563,3 +563,17 @@ def test_recreer_la_semaine_qui_ouvrait_un_bloc_du_kine_le_rouvre(monde, jour):
     assert _plus_semaine(monde, _COACH).status_code == 201
     assert _numeros_kine(monde) == [None, 1, 1]
     assert [n for n, _, _ in _lignes_de(monde, _semaine_de(monde, 3)["J1"])] == ["ROWING", "SQUAT", "CURL"]
+
+
+def test_le_kine_prolonge_meme_si_le_coach_a_ajoute_une_semaine_entre_temps(monde):
+    """`apresSemaine` garde contre une semaine EN DOUBLE, et le kiné n'en crée
+    jamais : la semaine neuve du coach est justement celle qui l'attend."""
+    _le_kine_arrive_en_semaine_2(monde)
+    derniere_lue = str(monde["pg"].execute(text(
+        "SELECT id FROM training_weeks WHERE block_id = CAST(:b AS uuid) ORDER BY number DESC LIMIT 1"),
+        {"b": monde["bloc"]}).scalar())
+    assert _plus_semaine(monde, _COACH).status_code == 201
+    r = client_de(_KINE).post(f"/programs/p1/blocks/{monde['bloc']}/next-week", headers=AUTH,
+                              json={"natures": ["rehab"], "apresSemaine": derniere_lue})
+    assert r.status_code == 201, r.text[:300]
+    assert r.json()["weekNumber"] == 3

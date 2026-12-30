@@ -8323,7 +8323,7 @@
           "training"
         ],
         "summary": "Create Next Week",
-        "description": "Prolonge d'une semaine les lignes de l'appelant, et rend la semaine qui les\nreçoit — ou, pour le kiné dont la semaine n'existe pas encore, sa date\n(`BlocKinePrevu`).\n\nRéalisé vidé, incréments appliqués, charges effacées là où rien ne les fait\nprogresser : le calcul vit dans `semaine_suivante.py`. Aucun 1RM n'est lu.\n\n⚠️ CHACUN PROLONGE SES LIGNES (`perimetre.natures_visees`) : la semaine qui\nsuit la dernière où il en a. Le coach la crée s'il est le premier ; le kiné\ny AJOUTE les siennes. Le coach ne recopie donc plus les exercices du kiné :\nun kiné qui ne prolonge pas les siens les arrête là.\n\n⚠️ LE KINÉ NE CRÉE JAMAIS DE SEMAINE : la structure est au coach. Sa semaine\nabsente, elle attend avec sa date (`bloc_kine_prevu.mettre_en_attente`) et\nse pose dans la semaine du coach qui commence à cette date ou après. Il\npeut prolonger encore : la suivante part de celle qui attend.\n\n⚠️ LE BLOC DU KINÉ ENJAMBE CEUX DU COACH : ses dernières lignes peuvent être\ndans un bloc d'avant, et la semaine qui les reçoit est celle qui les suit\ndans le programme. Il rattrape une semaine par appel.",
+        "description": "Prolonge d'une semaine les lignes de l'appelant, et rend la semaine qui les\nreçoit — ou, pour le kiné dont la semaine n'existe pas encore, sa date\n(`BlocKinePrevu`).\n\nRéalisé vidé, incréments appliqués, charges effacées là où rien ne les fait\nprogresser : le calcul vit dans `semaine_suivante.py`. Aucun 1RM n'est lu.\n\n⚠️ CHACUN PROLONGE SES LIGNES (`perimetre.natures_visees`) : la semaine qui\nsuit la dernière où il en a. Le coach la crée s'il est le premier ; le kiné\ny AJOUTE les siennes. Le coach ne recopie donc plus les exercices du kiné :\nun kiné qui ne prolonge pas les siens les arrête là.\n\n⚠️ LE KINÉ NE CRÉE JAMAIS DE SEMAINE : la structure est au coach. Sa semaine\nabsente, elle attend avec sa date (`bloc_kine_prevu.mettre_en_attente`) et\nse pose dans la semaine du coach qui commence à cette date ou après. Il\npeut prolonger encore : la suivante part de celle qui attend.\n\n⚠️ LE BLOC DU KINÉ ENJAMBE CEUX DU COACH : ses dernières lignes peuvent être\ndans un bloc d'avant, et la semaine qui les reçoit est celle qui les suit\ndans le programme. Il rattrape une semaine par appel.\n\nRaises:\n    ErreurMetier: `semaine_suivante_existe` (409), quand `apresSemaine` est\n        donné et n'est plus la dernière semaine du bloc (`null` : il n'en a aucune) ; `base_sans_dates` (409).",
         "operationId": "create_next_week_programs__program_id__blocks__block_id__next_week_post",
         "security": [
           {
@@ -17043,6 +17043,7 @@
               "dernier_bloc",
               "annulation_impossible",
               "semaine_deja_remplie",
+              "semaine_suivante_existe",
               "semaine_non_alignable",
               "bloc_du_kine_non_demarre",
               "base_sans_dates",
@@ -25948,6 +25949,18 @@
               }
             ],
             "title": "Natures"
+          },
+          "apresSemaine": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apressemaine"
           }
         },
         "additionalProperties": false,

@@ -446,7 +446,9 @@ describe('FRE-86 — les pertes silencieuses', () => {
     api.post.mockImplementationOnce(async () => ({ id: 'sem-1', weekNumber: 1, sessions: [] }));
     await act(async () => { await result.current.addWeek(['rehab']); });
     expect(api.post).toHaveBeenCalledWith(
-      expect.stringContaining('/blocks/bloc-1/next-week'), { natures: ['rehab'] });
+      expect.stringContaining('/blocks/bloc-1/next-week'), { natures: ['rehab'], apresSemaine: 'sem-1' });
+    // `apresSemaine` : la dernière semaine affichée, que brokkr compare à la sienne ;
+    // `null` sur un bloc qui n'en montre aucune.
     expect(result.current.macros[0].blocks[0].weeks.map(w => w.id)).toEqual(['sem-1']);
 
     await act(async () => { await result.current.addWeek(['rehab']); });

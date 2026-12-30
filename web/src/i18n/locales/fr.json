@@ -1631,6 +1631,10 @@
         "title": "La description n’a pas pu être traduite",
         "hint": "Reformule-la plus simplement, ou retouche la trame à la main."
       },
+      "semaine_suivante_existe": {
+        "title": "Le bloc a déjà une semaine de plus",
+        "hint": "Elle vient d’être ajoutée depuis un autre écran. Elle s’affiche maintenant : vérifie-la avant d’en ajouter une autre."
+      },
       "semaine_deja_remplie": {
         "title": "La semaine contient déjà des séances",
         "hint": "Pour la régénérer depuis la trame, supprime-la d’abord — ses séances portent peut-être le travail déjà réalisé."

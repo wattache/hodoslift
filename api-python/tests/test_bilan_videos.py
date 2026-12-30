@@ -439,3 +439,41 @@ def test_un_remplacement_qui_échoue_GARDE_l_ancienne_vidéo(auth_as, monde, sea
     assert seau["effaces"] == []
     relu = client.get(f"/athletes/a1/bilans/{bilan['id']}", headers=_AUTH).json()
     assert _resultat(relu)["videos"] == [arrivee]
+
+
+# --------------------------------------------------------------------------- #
+# ENTRE L'OUVERTURE DE L'ENVOI ET L'ÉCRITURE — le stockage répond en secondes
+# --------------------------------------------------------------------------- #
+
+def _pendant_l_ouverture(monkeypatch, geste) -> None:
+    """Joue `geste` une fois, pendant que le stockage ouvre l'envoi."""
+    ouvrir, restants = videotheque.ouvrir_un_envoi, [geste]
+
+    def ouvrir_puis(*args):
+        while restants:
+            restants.pop()()
+        return ouvrir(*args)
+
+    monkeypatch.setattr(videotheque, "ouvrir_un_envoi", ouvrir_puis)
+
+
+def test_finalisé_PENDANT_l_ouverture_le_bilan_garde_sa_vidéo(auth_as, monde, seau, monkeypatch):
+    client = auth_as(uid="uid-1")
+    bilan = _bilan(client, monde)
+    resultat = _resultat(bilan)
+    _annoncer(client, bilan, resultat)
+    _pendant_l_ouverture(monkeypatch, lambda: _finaliser(client, bilan))
+    r = _annoncer(client, bilan, resultat)
+    assert (r.status_code, r.json()["code"]) == (409, "bilan_deja_finalise")
+    assert [ligne["chemin"] for ligne in _lignes(monde)] == [seau["envois"][0]["chemin"]]
+    assert seau["effaces"] == []
+
+
+def test_deux_remplacements_croisés_ne_laissent_aucun_fichier_orphelin(auth_as, monde, seau, monkeypatch):
+    client = auth_as(uid="uid-1")
+    bilan = _bilan(client, monde)
+    resultat = _resultat(bilan)
+    _pendant_l_ouverture(monkeypatch, lambda: _annoncer(client, bilan, resultat))
+    assert _annoncer(client, bilan, resultat).status_code == 201
+    [garde] = [ligne["chemin"] for ligne in _lignes(monde)]
+    assert sorted(seau["effaces"] + [garde]) == sorted(e["chemin"] for e in seau["envois"])

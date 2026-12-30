@@ -75,12 +75,11 @@ def annoncer_une_video(athlete_id: str, bilan_id: UuidDeChemin,
     uid = access.claims["uid"]
     with get_session() as session:
         aid = metier.uuid_athlete(session, athlete_id)
-        _refuser_si_finalise(metier.bilan_ou_404(session, bilan_id, aid))
+        _refuser_si_finalise(metier.bilan_a_ecrire(session, bilan_id, aid))
         resultat = metier.resultat_ou_404(session, resultat_id, bilan_id)
         if payload.vue not in (resultat["vues"] or []):
             raise ErreurMetier("vue_non_demandee", status.HTTP_422_UNPROCESSABLE_CONTENT,
                                f"ce test ne demande pas de vidéo de {payload.vue}")
-        ancien = metier_videos.chemin_de_la_vue(session, resultat_id, payload.vue)
 
     # Le chemin est FABRIQUÉ ici, jamais reçu : un nom fourni par le client
     # pourrait viser n'importe quel objet du seau.
@@ -92,6 +91,10 @@ def annoncer_une_video(athlete_id: str, bilan_id: UuidDeChemin,
         _lever_indisponible(cause)
 
     with get_session() as session:
+        # ⚠️ RELU ICI : le stockage répond en secondes, et le bilan a pu être
+        # finalisé, ou l'angle repris, depuis la première lecture.
+        _refuser_si_finalise(metier.bilan_a_ecrire(session, bilan_id, aid))
+        ancien = metier_videos.chemin_de_la_vue(session, resultat_id, payload.vue)
         video = metier_videos.poser_la_video(
             session, resultat_id=resultat_id, vue=payload.vue, chemin=chemin,
             content_type=payload.contentType, uid=uid)
@@ -183,7 +186,7 @@ def retirer_une_video(athlete_id: str, bilan_id: UuidDeChemin,
     """
     with get_session() as session:
         aid = metier.uuid_athlete(session, athlete_id)
-        _refuser_si_finalise(metier.bilan_ou_404(session, bilan_id, aid))
+        _refuser_si_finalise(metier.bilan_a_ecrire(session, bilan_id, aid))
         metier.resultat_ou_404(session, resultat_id, bilan_id)
         video = metier_videos.video_ou_404(session, video_id, resultat_id)
         metier_videos.supprimer_la_video(session, video_id)

@@ -1746,6 +1746,10 @@
         "title": "Opisu nie udało się przełożyć",
         "hint": "Sformułuj go prościej albo popraw szablon ręcznie."
       },
+      "semaine_suivante_existe": {
+        "title": "Ten blok ma już kolejny tydzień",
+        "hint": "Został właśnie dodany z innego ekranu. Teraz jest widoczny: sprawdź go, zanim dodasz następny."
+      },
       "semaine_deja_remplie": {
         "title": "Ten tydzień ma już sesje",
         "hint": "Aby wygenerować go ponownie z szablonu, najpierw go usuń — jego sesje mogą zawierać pracę już zapisaną przez zawodnika."

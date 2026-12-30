@@ -109,7 +109,8 @@ def link_athlete(claims: dict = Depends(verify_token)) -> dict:
                     "motif": "fiche_deja_liee" if deja else "aucune_fiche"}
         # Stub users puis lien, DANS LA MÊME transaction (FK satisfaite, atomique).
         metier.ensure_user(session, uid=uid, email=email)
-        metier.link(session, uid=uid, athlete_uuid=row["id"])
+        if not metier.link(session, uid=uid, athlete_uuid=row["id"]):
+            return {"linked": False, "athleteId": None, "motif": "fiche_deja_liee"}
         legacy_id = row["legacy_id"]
 
     log_write(uid=uid, resource="athlete_link", doc_path=f"athletes/{legacy_id}", fields=["user_uid"])
