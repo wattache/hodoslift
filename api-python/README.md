@@ -90,9 +90,8 @@ locale travaille sur les vraies données. Pour une copie jetable, le harnais
 e2e-réel monte un bac à sable (`forge/scripts/e2e-reel.sh`, conteneur
 `ff-training` sur le port 55433).
 
-`make dev` prend la clé du SA brokkr si Terraform l'a écrite dans
-`.secrets/brokkr-sa.json` (repo `nidavellir`), sinon l'ADC gcloud. La clé est
-gitignorée ; la prod n'en utilise pas (SA attaché au service).
+`make dev` ne demande aucune identité Google : vérifier un jeton Firebase n'en
+a pas besoin (`app/socle/firebase_admin_app.py`).
 
 ## Scripts
 

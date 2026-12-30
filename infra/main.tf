@@ -17,10 +17,6 @@ terraform {
       source  = "hashicorp/google-beta"
       version = "~> 5.0"
     }
-    local = {
-      source  = "hashicorp/local"
-      version = "~> 2.0"
-    }
     # ⚠️ VERSION EXACTE, ET C'EST DÉLIBÉRÉ (FRE-151). Ajouter un provider oblige
     # à un `terraform init`, et celui-ci a fait glisser celui-ci de 0.14.0 à
     # 0.17.0 sans qu'on le demande — `~> 0.6` l'autorise. Or c'est le provider

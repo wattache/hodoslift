@@ -128,11 +128,9 @@ resource "google_secret_manager_secret_version" "db_password" {
   secret_data = neon_role.brokkr.password
 }
 
-resource "google_secret_manager_secret_iam_member" "brokkr_db_password" {
-  secret_id = google_secret_manager_secret.db_password.id
-  role      = "roles/secretmanager.secretAccessor"
-  member    = "serviceAccount:${google_service_account.brokkr.email}"
-}
+# ⚠️ LE SERVICE N'Y A PAS ACCÈS. C'est le mot de passe du PROPRIÉTAIRE de la base,
+# qui peut supprimer n'importe quelle table ; le service et le job nocturne lisent
+# celui de `brokkr_app`. Seule la sauvegarde a le sien (`backup.tf`).
 
 # --- LE RÔLE APPLICATIF (FRE-151) : son mot de passe et son secret ----------- #
 #
@@ -188,11 +186,8 @@ resource "google_secret_manager_secret_iam_member" "brokkr_app_db_password" {
   member    = "serviceAccount:${google_service_account.brokkr.email}"
 }
 
-# ⚠️ RIEN NE CONSOMME ENCORE CE SECRET, et c'est délibéré. Basculer `DB_USER` et
-# `DB_PASSWORD` du service et du job AVANT que le rôle n'existe en base mettrait
-# la production dehors au premier `apply`. La séquence est écrite en tête de
-# `sql/brokkr_app.sql` ; le câblage est le geste d'après, une fois le script joué
-# et une lecture ET une écriture éprouvées.
+# ⚠️ SUR UN ENVIRONNEMENT NEUF, le rôle doit exister en base AVANT que le service
+# ne le vise : la séquence est écrite en tête de `sql/brokkr_app.sql`.
 
 output "brokkr_app_password" {
   description = "Mot de passe du rôle applicatif — à passer à sql/brokkr_app.sql."
@@ -215,7 +210,7 @@ output "db_host_pooler" { value = neon_project.ff.database_host_pooler } # inuti
 output "db_name" { value = neon_database.app.name }
 output "db_user" { value = neon_role.brokkr.name }
 output "db_password_secret" {
-  description = "Secret GCP où brokkr lira le mot de passe."
+  description = "Secret GCP du mot de passe PROPRIÉTAIRE (migrations, sauvegarde)."
   value       = google_secret_manager_secret.db_password.secret_id
 }
 

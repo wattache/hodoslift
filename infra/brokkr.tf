@@ -41,33 +41,11 @@ resource "google_service_account" "brokkr" {
 # fausse : remettre le bloc et `terraform apply`. La panne serait immédiate et
 # totale (plus personne ne se connecte), donc impossible à manquer.
 
-# --- Identité de déploiement -------------------------------------------------
-# Compromis solo-dev assumé : le SA brokkr sert AUSSI d'identité pour `make
-# build`/`make deploy` (via sa clé), en plus d'être le runtime du service. Les
-# rôles ci-dessous lui donnent push d'image + déploiement Cloud Run.
-# Durcissement possible plus tard : déplacer ces 3 rôles vers un SA `brokkr-deployer`
-# séparé et générer SA clé à lui, en gardant le runtime brokkr sur Firestore seul.
-
-# Pousser l'image dans Artifact Registry.
-resource "google_project_iam_member" "brokkr_artifact_writer" {
-  project = var.project_id
-  role    = "roles/artifactregistry.writer"
-  member  = "serviceAccount:${google_service_account.brokkr.email}"
-}
-
-# Déployer / mettre à jour le service Cloud Run.
-resource "google_project_iam_member" "brokkr_run_admin" {
-  project = var.project_id
-  role    = "roles/run.admin"
-  member  = "serviceAccount:${google_service_account.brokkr.email}"
-}
-
-# Déployer un service qui tourne SOUS lui-même → le SA doit pouvoir actAs lui-même.
-resource "google_service_account_iam_member" "brokkr_act_as_self" {
-  service_account_id = google_service_account.brokkr.name
-  role               = "roles/iam.serviceAccountUser"
-  member             = "serviceAccount:${google_service_account.brokkr.email}"
-}
+# ⚠️ CE COMPTE NE SAIT QUE FAIRE TOURNER LE SERVICE. Déployer se fait avec le
+# compte gcloud d'une personne (`cloudrun.mk`, `GCLOUD_COMPTE`) : un serveur
+# compromis ne doit pouvoir remplacer ni son image, ni un autre service.
+# Il n'a pas de clé non plus : la production porte ce compte directement, et le
+# développement local n'en a pas besoin (`app/socle/firebase_admin_app.py`).
 
 locals {
   # Vraie image brokkr dans le dépôt Artifact Registry `french-forge-trainer`.
@@ -166,7 +144,7 @@ resource "google_cloud_run_v2_service" "brokkr" {
       }
 
       # --- Postgres (Neon) : parties non sensibles en clair, password depuis le
-      # secret `brokkr-db-password`. brokkr assemble DATABASE_URL (app/db.py). --- #
+      # secret `brokkr-app-db-password`. brokkr assemble DATABASE_URL (app/db.py). --- #
 
       # ⚠️ L'ENDPOINT DIRECT, ET PLUS LE POOLER (FRE-135, 08/09). Le pooler était
       # choisi « adapté au serverless / connexions courtes », avec pour motif écrit
@@ -381,19 +359,4 @@ resource "google_cloud_run_v2_service_iam_member" "brokkr_public" {
   name     = google_cloud_run_v2_service.brokkr.name
   role     = "roles/run.invoker"
   member   = "allUsers"
-}
-
-# Clé du SA pour le DEV LOCAL uniquement (la prod utilise le SA attaché au
-# service, sans clé). Gérée par Terraform pour tout centraliser ici.
-# Note : la clé privée transite par le state Terraform (local + gitignoré).
-resource "google_service_account_key" "brokkr_dev" {
-  service_account_id = google_service_account.brokkr.name
-}
-
-# Écrit la clé directement dans le repo brokkr (`.secrets/`, gitignoré là-bas).
-# `local_sensitive_file` ne divulgue pas le contenu dans les plans.
-resource "local_sensitive_file" "brokkr_key" {
-  content         = base64decode(google_service_account_key.brokkr_dev.private_key)
-  filename        = var.brokkr_key_path
-  file_permission = "0600"
 }

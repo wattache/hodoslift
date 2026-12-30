@@ -21,8 +21,3 @@ output "brokkr_url" {
   description = "URL publique du service Cloud Run brokkr."
   value       = google_cloud_run_v2_service.brokkr.uri
 }
-
-output "brokkr_key_path" {
-  description = "Chemin de la clé SA brokkr écrite localement pour le dev (gitignorée dans le repo brokkr)."
-  value       = local_sensitive_file.brokkr_key.filename
-}

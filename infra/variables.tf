@@ -28,12 +28,6 @@ variable "brokkr_image_override" {
   default     = ""
 }
 
-variable "brokkr_key_path" {
-  description = "Chemin où Terraform écrit la clé SA brokkr pour le dev local (relatif au dossier nidavellir). Dans le repo brokkr, gitignoré."
-  type        = string
-  default     = "../api-python/.secrets/brokkr-sa.json"
-}
-
 variable "brokkr_min_instances" {
   description = "Instances Cloud Run toujours chaudes. 1 = pas de cold start (coût : 1 instance idle 24/7, CPU throttlée hors requête). 0 = cold start possible."
   type        = number
