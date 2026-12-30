@@ -9,8 +9,8 @@ import { ATHLETE, BROKKR, KINE, arbre, colonne, jeton, jourLocal, nettoyer, patc
  *    2. « 1/3 » se compte au serveur, sur les lignes kiné vraiment notées ;
  *    3. l'athlète sans kiné attitré qui signale choisit dans une LISTE, et le
  *       choisi devient son kiné — par les deux gestes qui notent une douleur ;
- *    4. dans une structure sans kiné, la liste montre le coach, qui devient le
- *       sien sans devenir celui du club ;
+ *    4. dans une structure sans kiné, la liste montre le coach, qui le devient
+ *       pour cet athlète seul ;
  *    5. les listes sont BORNÉES : à la structure regardée, au kiné attitré, et
  *       le sélecteur d'une fiche aux kinés de sa structure.
  *
@@ -178,7 +178,7 @@ test('la note du jour sur la carte pose la même question, et « Pas maintenant 
   expect(fiche('kine_uid')).toBe('');
 });
 
-test('dans une structure sans kiné, la liste montre le coach — qui devient kiné', async ({ page }, info) => {
+test('dans une structure sans kiné, la liste montre le coach — qui devient SON kiné', async ({ page }, info) => {
   // `scappulift` n'a aucun kiné dans le bac à sable : la fiche y passe, son
   // coach avec elle.
   expect(colonne(`SELECT count(*) FROM kines_de_structure WHERE structure = 'scappulift'`)).toBe('0');
@@ -199,8 +199,7 @@ test('dans une structure sans kiné, la liste montre le coach — qui devient ki
   await feuille(page).getByRole('button', { name: 'Signaler à Coach E2E' }).click();
   await expect(feuille(page)).toHaveCount(0);
   await expect.poll(() => fiche('kine_uid')).toBe('e2e-coach');
-  // ⚠️ LE KINÉ DE CET ATHLÈTE, PAS CELUI DU CLUB : seul un admin déclare un kiné.
-  // Une structure ici le proposerait à tous, et lui ouvrirait leurs bilans.
+  // Il l'est pour cet athlète, dans aucune structure : seul un admin déclare un kiné.
   expect(colonne(`SELECT count(*) FROM kines WHERE uid = 'e2e-coach'`)).toBe('1');
   expect(colonne(`SELECT count(*) FROM kines_de_structure WHERE uid = 'e2e-coach'`)).toBe('0');
 });
