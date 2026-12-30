@@ -179,6 +179,7 @@ function arbre(exercices = [{ ...createEmptyExercise(), id: 'ex-1', name: 'PULL 
   }];
 }
 
+type Editeur = ReturnType<typeof useTrainingEditor>;
 function monter() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrapper = ({ children }: { children: ReactNode }) =>
@@ -411,6 +412,64 @@ describe('FRE-86 — les pertes silencieuses', () => {
       // Sans second argument quand aucun domaine n'est annoncé (FRE-144).
       expect.stringContaining('/blocks/bloc-1/generate-week'));
     expect(api.patch.mock.calls.filter(([url]) => url.includes('/exercises/'))).toEqual([]);
+  });
+
+  describe('ce qui lit la trame côté serveur part derrière elle (FRE-278)', () => {
+    /** Deux retouches de trame, la première encore en l'air : la seconde attend son
+     *  tour, et le geste arrive avant qu'elle soit partie.
+     *  MUTATION QUI ROUGIT : `trameArrivee` retirée du geste. */
+    const trame = (sets: string) => ({
+      ...createEmptyBlockBase(),
+      principles: [{ ...createEmptyBlockBase().principles[0], name: 'SQUAT', tier: 1, sets }],
+    }) as ReturnType<typeof createEmptyBlockBase>;
+    const GESTES = [
+      ['générer', (e: Editeur) => e.generateWeekOneFromBase(0), 'POST generate-week'],
+      ['prolonger', (e: Editeur) => e.addWeek(), 'POST next-week'],
+      ['reporter', (e: Editeur) => e.reporterLaTrame(0, trame('5'), 1), 'PUT 5 aligné'],
+    ] as const;
+
+    const jouer = async (geste: (e: Editeur) => Promise<unknown>, refusee = false) => {
+      const { result } = monter();
+      const partis: string[] = [];
+      let repondre!: () => void;
+      const premiere = new Promise<void>(r => { repondre = r; });
+      api.put.mockImplementation(async (url, corps) => {
+        if (!url.endsWith('/base')) return {};
+        const { base, alignWeek } = corps as { base: { principles: { sets: string }[] }; alignWeek?: boolean };
+        const { sets } = base.principles[0];
+        partis.push(`PUT ${sets}${alignWeek ? ' aligné' : ''}`);
+        if (sets === '3') await premiere;
+        if (sets === '4' && refusee) throw new ApiError(422, 'refus');
+        return {};
+      });
+      api.post.mockImplementation(async url => {
+        partis.push(`POST ${url.split('/').at(-1)}`);
+        return { id: 'sem-1', weekNumber: 1, sessions: [] };
+      });
+      await act(async () => {
+        void result.current.updateBlockBase(0, trame('3'));
+        void result.current.updateBlockBase(0, trame('4'));
+        void geste(result.current);
+        await vi.advanceTimersByTimeAsync(50);
+      });
+      expect(partis).toEqual(['PUT 3']);
+      await act(async () => { repondre(); await vi.advanceTimersByTimeAsync(DEBOUNCE); });
+      return partis;
+    };
+    afterEach(() => {
+      api.put.mockImplementation(async () => ({}));
+      api.post.mockImplementation(async () => ({ id: 'srv-neuf' }));
+    });
+
+    it.each(GESTES)('%s', async (_nom, geste, envoi) => {
+      expect(await jouer(geste)).toEqual(['PUT 3', 'PUT 4', envoi]);
+    });
+
+    it('la retouche refusée : rien ne se génère, et le refus se dit', async () => {
+      toastSaveError.mockClear();
+      expect(await jouer(e => e.generateWeekOneFromBase(0), true)).toEqual(['PUT 3', 'PUT 4']);
+      expect(toastSaveError).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('le kiné qui retouche la trame ne renvoie pas les objectifs automatiques', async () => {

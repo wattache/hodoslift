@@ -98,3 +98,38 @@ test('changer l’incrément dans la BASE change la semaine SUIVANTE', async ({ 
     return semaines[1]?.sessions?.[0]?.exercises?.[0]?.weight;
   }, { timeout: 10_000, message: 'la trame n’a pas été relue' }).toBe('105');
 });
+
+test('deux retouches rapides puis « Générer » : la semaine naît de la dernière', async ({ page }) => {
+  /** La seconde retouche attend son tour derrière la première (FRE-278). Générée
+   *  avant elle, la semaine naîtrait de la trame d'avant, sans aucune erreur.
+   *  FAUTE QUI ROUGIT : la génération qui n'attend pas la trame. */
+  await poserUnMacro([], { sansSemaine: true });
+  const bloc = (await arbre()).macros[0].blocks[0];
+  await poserUneBase(bloc.id, {
+    daySplit: [{ day: 'J1', tiers: { SQUAT: 1 } }],
+    selectedPrincipaux: ['SQUAT'],
+    principles: [{ name: 'SQUAT', tier: 1, variant: [], sets: '5', reps: '5', repsUnit: 'count', weight: '100' }],
+    accessories: [],
+    s1StartDate: '2026-09-07', s1EndDate: '2026-09-13',
+  });
+  // Un réseau de salle : le serveur a écrit, sa réponse tarde.
+  await page.route('**/blocks/*/base', async route => {
+    if (route.request().method() !== 'PUT') return route.continue();
+    const reponse = await route.fetch();
+    await new Promise(r => setTimeout(r, 1_500));
+    await route.fulfill({ response: reponse });
+  });
+
+  await seConnecter(page);
+  await page.goto('/training');
+  await modeCoach(page);
+  await page.getByRole('button', { name: /Éditer la BASE|Edit the block template/ }).click();
+  const premiere = page.waitForRequest(r => r.method() === 'PUT' && r.url().endsWith('/base'));
+  await page.getByLabel('Séries').first().fill('4');
+  await premiere;
+  await page.getByLabel('Séries').first().fill('6');
+  await page.getByRole('button', { name: 'Générer la semaine 1' }).click();
+
+  await expect.poll(async () =>
+    (await arbre()).macros[0].blocks[0].weeks[0]?.sessions?.[0]?.exercises?.[0]?.sets, { timeout: 15_000 }).toBe('6');
+});

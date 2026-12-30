@@ -379,7 +379,7 @@ export function useTrainingEditor(
    *  contenu d'une semaine. C'est ce qui le rend testable sans monter d'écran. */
   const {
     schedulePatch, envoyerMaintenant, oublierPatchs, hasPendingWrites,
-    planifierObjectifs, suivreEcritureDirecte, ecrire, signalerEchec, etatEnregistrement,
+    planifierObjectifs, suivreEcritureDirecte, ecrire, trameArrivee, signalerEchec, etatEnregistrement,
   } = usePatchsEnAttente(programId);
   // Un refus se dit deux fois : le toast, qui passe, et la vignette, qui reste.
   const saveFailed = useCallback((e: unknown) => { signalerEchec(); toastSaveError(e); }, [signalerEchec]);
@@ -1081,9 +1081,9 @@ export function useTrainingEditor(
     // semaine affichée ici à la sienne, et refuse au lieu d'en ajouter une de plus.
     // `null` se dit aussi : « il n'y en avait aucune ».
     const apresSemaine = block.weeks.at(-1)?.id ?? null;
-    const res = await appelStructurel(() => api.post<Week | KineBlockPlanned, WeekGenerate>(chemin, {
-      ...(natures ? { natures } : {}), apresSemaine,
-    })).finally(() => { semaineEnVol.current = false; });
+    const res = await appelStructurel(async () => await trameArrivee(block.id)
+      ? api.post<Week | KineBlockPlanned, WeekGenerate>(chemin, { ...(natures ? { natures } : {}), apresSemaine })
+      : null).finally(() => { semaineEnVol.current = false; });
     if (!res) return;
     if ('plannedStart' in res) {
       invalidate();
@@ -1095,7 +1095,7 @@ export function useTrainingEditor(
     commit(next);
     selectionRef.current.select({ macroId: macro.id, blockId: block.id, weekId: res.id });
     invalidate();
-  }, [appelStructurel, commit, invalidate, oublierPatchs, programId]);
+  }, [appelStructurel, commit, invalidate, oublierPatchs, programId, trameArrivee]);
 
   const removeMacro = useCallback(async (index: number) => {
     const macro = macrosRef.current[index];
@@ -1439,9 +1439,12 @@ export function useTrainingEditor(
     // bloc à sa date et le pose quand le coach la crée. Sinon la réponse est la
     // semaine ENTIÈRE, telle qu'elle existe.
     const chemin = `/programs/${programId}/blocks/${block.id}/generate-week`;
-    const res = await appelStructurel(() => natures
-      ? api.post<Week | KineBlockPlanned, WeekGenerate>(chemin, { natures })
-      : api.post<Week>(chemin));
+    const res = await appelStructurel(async () => {
+      if (!await trameArrivee(block.id)) return null;
+      return natures
+        ? api.post<Week | KineBlockPlanned, WeekGenerate>(chemin, { natures })
+        : api.post<Week>(chemin);
+    });
     if (!res) return;
     if ('plannedStart' in res) {
       invalidate();
@@ -1454,7 +1457,7 @@ export function useTrainingEditor(
     commit(next);
     selectionRef.current.select({ macroId: macro.id, blockId: block.id, weekId: res.id });
     invalidate();
-  }, [appelStructurel, commit, invalidate, oublierPatchs, programId]);
+  }, [appelStructurel, commit, invalidate, oublierPatchs, programId, trameArrivee]);
 
   /** REPORTER LA TRAME SUR LA SEMAINE 1 : la trame et la semaine dans la MÊME
    *  écriture (`alignWeek`). Rend `true` si brokkr l'a acceptée.
@@ -1469,8 +1472,12 @@ export function useTrainingEditor(
     const block = macro?.blocks[blockIndex];
     if (!macro || !block) return false;
 
-    const res = await appelStructurel(() => api.put<unknown, BaseReplace>(
-      `/programs/${programId}/blocks/${block.id}/base`, { base, alignWeek: true, ...(natures ? { natures } : {}) }));
+    // Refusée, la retouche d'avant n'arrête pas le report : il porte la trame ENTIÈRE.
+    const res = await appelStructurel(async () => {
+      await trameArrivee(block.id);
+      return api.put<unknown, BaseReplace>(
+        `/programs/${programId}/blocks/${block.id}/base`, { base, alignWeek: true, ...(natures ? { natures } : {}) });
+    });
     if (res === null) return false;
     // Les lignes que le report retire emportent leurs frappes en attente.
     const visee = block.weeks.find(w => w.weekNumber === numero);
@@ -1482,7 +1489,7 @@ export function useTrainingEditor(
     // La semaine a changé de forme côté serveur : on la relit, on ne la devine pas.
     invalidate();
     return true;
-  }, [appelStructurel, commit, invalidate, oublierPatchs, programId]);
+  }, [appelStructurel, commit, invalidate, oublierPatchs, programId, trameArrivee]);
 
   return {
     macros,

@@ -804,6 +804,18 @@ export function usePatchsEnAttente(programId: string | null | undefined) {
     return envoi;
   }, [envoyerOuGarder, programId, suivreEcritureDirecte]);
 
+  /** Attend que la trame de ce bloc soit ARRIVÉE. Rend faux si elle a été refusée.
+   *
+   *  ⚠️ CE QUI LIT LA TRAME CÔTÉ SERVEUR PART DERRIÈRE ELLE (FRE-278) : générer,
+   *  prolonger, reporter. Une retouche qui attend son tour derrière une autre n'est
+   *  pas encore partie, et la semaine naîtrait de la version d'avant, sans erreur. */
+  const trameArrivee = useCallback(async (blockId: string): Promise<boolean> => {
+    const devant = remplacements.current.get(`base/${blockId}`);
+    const acceptee = await (devant?.suivante?.envoi ?? devant?.enCours ?? true);
+    if (surLeDisque.current > 0) await rejouerLaFile();
+    return acceptee;
+  }, []);
+
   /** Les écritures d'objectifs PARTIES, par bloc : la suivante attend la
    *  précédente (FRE-163). */
   const objectifsEnVol = useRef<Map<string, Promise<unknown>>>(new Map());
@@ -870,7 +882,7 @@ export function usePatchsEnAttente(programId: string | null | undefined) {
   // problème au lieu de le résoudre.
   return useMemo(() => ({
     schedulePatch, envoyerMaintenant, oublierPatchs, hasPendingWrites,
-    planifierObjectifs, suivreEcritureDirecte, ecrire, signalerEchec, etatEnregistrement,
+    planifierObjectifs, suivreEcritureDirecte, ecrire, trameArrivee, signalerEchec, etatEnregistrement,
   }), [schedulePatch, envoyerMaintenant, oublierPatchs, hasPendingWrites,
-       planifierObjectifs, suivreEcritureDirecte, ecrire, signalerEchec, etatEnregistrement]);
+       planifierObjectifs, suivreEcritureDirecte, ecrire, trameArrivee, signalerEchec, etatEnregistrement]);
 }

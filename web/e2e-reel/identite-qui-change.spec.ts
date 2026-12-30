@@ -18,8 +18,8 @@ import { ATHLETE, BROKKR, COACH, IDENTITE, KINE, colonne, jeton } from './aides'
  *  Google neuve sur une adresse existante rend le compte EXISTANT, pas un
  *  second. Le 500 exigeait donc que le compte Firebase ait été SUPPRIMÉ puis
  *  recréé : Firebase oublie, brokkr se souvient. Cette variante reste épinglée
- *  par pytest, où l'on maîtrise les lignes ; ici on éprouve l'autre bout du même
- *  défaut, `''` qui collisionnait avec lui-même, et qui lui est reproductible.
+ *  par pytest, où l'on maîtrise les lignes ; ici on éprouve l'autre bout, le
+ *  compte sans adresse, qui lui est reproductible.
  */
 
 async function appel(chemin: string, compte: { sub: string; email?: string } = COACH,
@@ -98,20 +98,15 @@ test('PERSONNE ne détache plus par l’API — la route a disparu', async () =>
   expect((await profil(ATHLETE)).athleteId, 'toujours lié').toBe('e2e-athlete');
 });
 
-test('deux comptes SANS ADRESSE coexistent — l’autre bout de FRE-77', async () => {
-  /** ⚠️ LE MÊME DÉFAUT, PAR LE CÔTÉ REPRODUCTIBLE. Le routeur écrit `''` quand
-   *  le jeton ne porte pas d'adresse, et `users.email` était `UNIQUE` : deux
-   *  comptes sans email suffisaient à faire tomber `/users/me` en 500, sans
-   *  qu'aucune adresse ne soit vraiment en double. C'est `vide contre NULL`, le
-   *  défaut le plus récurrent de ce projet, arbitré par une contrainte de base.
-   *
-   *  La personne lisait « Serveur injoignable » sur la toute première route
-   *  appelée après connexion — un message qui annonce un incident passager
-   *  alors que la panne était PERMANENTE pour elle. */
+test('un compte SANS ADRESSE n’entre pas, et ne laisse aucune ligne', async () => {
+  /** Un rôle se donne à une adresse : sans adresse vérifiée, personne n'est
+   *  identifié. ⚠️ Le refus tombe AVANT l'écriture du profil — `''` rangé dans
+   *  `users.email` se prendrait pour l'absence d'adresse d'un autre. */
+  const avant = colonne(`SELECT count(*) FROM users`);
   for (const sub of ['e2e-sans-adresse-1', 'e2e-sans-adresse-2']) {
     const r = await appel('/users/me', { sub });
-    const moi = await r.json();
-    expect(r.status, `${sub} : ${JSON.stringify(moi)}`).toBe(200);
-    expect(moi.email).toBe('');
+    expect(r.status, sub).toBe(403);
+    expect((await r.json()).code).toBe('email_non_verifie');
   }
+  expect(colonne(`SELECT count(*) FROM users`)).toBe(avant);
 });
