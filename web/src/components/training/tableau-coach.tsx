@@ -722,7 +722,7 @@ export function DepliDeLaLigne({
   const { t } = useTranslation();
   const ex = session.exercises[i];
   const chrono = linked && estChronometre(natureDuGroupe);
-  const setCount = parseInt(ex.sets ?? '', 10);
+  const setCount = ex.seriesFaites ?? parseInt(ex.sets ?? '', 10);
   const parSerie = {
     reps: seriesDeLaLigne(ex.repsDoneBySet, ex.repsDone),
     charge: seriesDeLaLigne(ex.weightDoneBySet, ex.weightDone),
@@ -795,8 +795,16 @@ export function DepliDeLaLigne({
         </div>
       </div>
 
-      {(ex.restActual || aDuDetail) && (
+      {(ex.restActual || aDuDetail || ex.seriesFaites != null) && (
         <div className="mt-3 flex flex-wrap gap-4">
+          {ex.seriesFaites != null && (
+            <div>
+              <span className={LIBELLE}>{t("session.seriesFaites")}</span>
+              <p className="inline-flex items-center rounded-md border border-gold/20 bg-gold/10 px-2.5 py-1.5 font-mono tabular-nums text-gold/90">
+                {ex.seriesFaites}{ex.sets && ` ${t("session.surPrevues", { n: ex.sets })}`}
+              </p>
+            </div>
+          )}
           {ex.restActual && (
             <div>
               <span className={LIBELLE}>{t("session.reposReel")}</span>

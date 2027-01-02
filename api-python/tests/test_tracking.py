@@ -527,13 +527,21 @@ def series(pg):
             par_serie = ["8"] * sets + ["FAIL"] * (prevus - sets)
         pg.execute(text(
             "INSERT INTO training_exercises (session_id, position, name, sets, reps, "
-            "  reps_unit, kind, felt_rpe, felt_rpe_by_set) "
+            "  reps_unit, kind, felt_rpe, felt_rpe_by_set, series_faites) "
             "VALUES (:s, :pos, :ex, :prevus, '5', :unit, :kind, :rpe, "
-            "        CAST(:par_serie AS text[]))"),
+            "        CAST(:par_serie AS text[]), :faites)"),
             {"s": semaine_et_seance(jours), "pos": c.get("ei", 0), "ex": exercise,
              "prevus": str(prevus), "rpe": rpe, "par_serie": par_serie,
-             "unit": c.get("unit", "count"), "kind": c.get("kind")})
+             "unit": c.get("unit", "count"), "kind": c.get("kind"), "faites": c.get("series_faites")})
     return pg, ligne
+
+
+def test_les_series_DITES_FAITES_comptent_a_la_place_des_prescrites(series):
+    """MUTATION QUI ROUGIT : lire `e.sets` dans `tenues`."""
+    pg, ligne = series
+    ligne("SQUAT", 0, 3, 3, "8", series_faites=2)
+    [lu] = _lire(pg).values()
+    assert lu == (2, 3)
 
 
 def _lire(pg, ):

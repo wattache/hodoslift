@@ -163,6 +163,12 @@ def test_la_charge_faite_est_celle_de_la_série_tenue_la_plus_lourde(monde_seanc
                    felt_rpe="FAIL", felt_rpe_by_set=["8", "9", "FAIL"]) == [140.0]
 
 
+def test_une_série_AJOUTÉE_plus_lourde_atteint_l_objectif(monde_seance):
+    """MUTATION QUI ROUGIT : ne lire que les séries prescrites (`x.sets`)."""
+    assert _faites(monde_seance, series_faites=4, weight_done="135",
+                   weight_done_by_set=["130", "130", "130", "150"]) == [150.0]
+
+
 def test_un_échec_n_atteint_pas_un_objectif(monde_seance):
     assert _faites(monde_seance, felt_rpe="FAIL") == []
     assert _faites(monde_seance, felt_rpe="FAIL", felt_rpe_by_set=["FAIL"]) == []

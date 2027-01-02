@@ -239,7 +239,7 @@ def test_la_seance_COMPTE_le_travail_note_sans_ressenti(monde, auth_as):
     compte, avec la règle de `records.py` — pas le front, qui en ferait une
     seconde définition.
 
-    Trois lignes : notée SANS ressenti (compte), RPE seul (l'usage nominal, ne
+    Des lignes notées SANS ressenti (comptent), RPE seul (l'usage nominal, ne
     compte pas), et rien du tout (une séance non faite n'est pas un oubli)."""
     pg = monde["pg"]
     sid = pg.execute(text(
@@ -257,10 +257,14 @@ def test_la_seance_COMPTE_le_travail_note_sans_ressenti(monde, auth_as):
     pg.execute(text(
         "INSERT INTO training_exercises (session_id, position, name, sets, reps, weight_done_by_set) "
         "VALUES (:s, 6, 'DIPS', '2', '8', ARRAY['40','42'])"), {"s": sid})
+    # Et un nombre de séries faites : quelqu'un les a comptées.
+    pg.execute(text(
+        "INSERT INTO training_exercises (session_id, position, name, sets, reps, series_faites) "
+        "VALUES (:s, 7, 'DIPS', '3', '8', 2)"), {"s": sid})
     contenu = _lire(auth_as(uid="coach-1"), monde["b1"])
     [semaine] = [w for w in contenu["weeks"] if w["id"] == monde["s1"]]
     [seance] = semaine["sessions"]
-    assert seance["lignesSansRessenti"] == 3
+    assert seance["lignesSansRessenti"] == 4
     # Et l'athlète le lit aussi : c'est lui qui peut compléter.
     contenu = _lire(auth_as(uid="ath-1"), monde["b1"])
-    assert contenu["weeks"][0]["sessions"][0]["lignesSansRessenti"] == 3
+    assert contenu["weeks"][0]["sessions"][0]["lignesSansRessenti"] == 4

@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import i18n from '@/i18n';
 import {
   formatBadgeSuffix, formatReps, formatRest, formatRestActual,
-  formatRestWithActual, formatSeries, formatTimeValue, talonDuGroupe,
+  formatRestWithActual, formatSeries, formatTimeValue, talonDuGroupe, formatSeriesFaites,
 } from './format';
 
 /** ⚠️ LA LANGUE EST FIXÉE, PARCE QUE CES SPECS PARLENT DU FORMAT, PAS DES MOTS.
@@ -220,4 +220,10 @@ describe('talonDuGroupe, EMOM', () => {
   it('sans tours, pas d’heure à donner', () => {
     expect(talonDuGroupe('emom', { sets: '', clusterMode: '60' }, '', 3)).toBe('');
   });
+});
+
+/** MUTATION QUI ROUGIT : rendre `ex.sets` seul. */
+it('les séries montrent le réel quand il diffère', () => {
+  expect(formatSeriesFaites({ sets: '3', seriesFaites: null })).toBe('3');
+  expect(formatSeriesFaites({ sets: '3', seriesFaites: 2 })).toBe('3 → 2');
 });

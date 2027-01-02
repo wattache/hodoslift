@@ -105,6 +105,8 @@ class LigneDeSeance(_LigneCommune):
     #: Les tours bouclés d'un AMRAP de groupe (FRE-116). `None` hors AMRAP comme
     #: tant que rien n'est noté.
     toursRealises: int | None
+    #: Les séries réellement faites. `None` : comme prescrit.
+    seriesFaites: int | None
     athleteFeedback: str | None
     link: str | None
     # MÉCANOTRANSDUCTION (FRE-103) — le temps sous tension d'une série, en

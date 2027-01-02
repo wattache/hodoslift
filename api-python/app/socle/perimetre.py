@@ -86,7 +86,7 @@ def refuser_hors_perimetre(access: ProgramAccess, niveau: str, fourni: dict) -> 
 # défaut, et un oubli d'écriture est plus coûteux qu'un refus de trop.
 CHAMPS_REALISE = frozenset({
     "repsDone", "weightDone", "restActual", "feltRPE", "feltRPEBySet",
-    "repsDoneBySet", "weightDoneBySet", "toursRealises",
+    "repsDoneBySet", "weightDoneBySet", "toursRealises", "seriesFaites",
     "athleteFeedback",
 })
 

@@ -294,7 +294,8 @@ SERIES_PAR_LIFT_SQL = text(
     WITH lignes AS (
         SELECT coalesce(s.session_date, w.start_date) AS jour,
                e.name AS mouvement,
-               ff_series_tenues(e.sets, ff_ressentis(e.sets, e.felt_rpe, e.felt_rpe_by_set)) AS tenues,
+               ff_series_tenues(comptees.series, ff_ressentis(
+                   comptees.series, e.felt_rpe, e.felt_rpe_by_set)) AS tenues,
                round(ff_num(e.sets))::int AS prescrites,
                -- La MÊME trace que les agrégats du suivi : un RPE ressenti ne
                -- peut pas exister sans que la série ait eu lieu. Ici sur les
@@ -312,6 +313,7 @@ SERIES_PAR_LIFT_SQL = text(
                                  AND le.name = e.name AND le.competition
                                  -- la bibliothèque DE SA STRUCTURE (FRE-13)
                                  AND le.structure = e.structure
+        CROSS JOIN LATERAL (SELECT ff_series_comptees(e.sets, e.series_faites) AS series) comptees
         WHERE a.legacy_id = :legacy
           -- FRE-10 : seul l'ENTRAÎNEMENT compte. `IS DISTINCT FROM` et non
           -- `<>` : une ligne sans `kind` vaut NULL et serait exclue à tort,

@@ -79,6 +79,9 @@ class ExerciseLinePatch(BaseModel):
     # l'athlète ; aligné par brokkr sur tout le groupe. Un entier : « 6 ou 7 » se
     # dit en commentaire, pas ici.
     toursRealises: int | None = Field(default=None, ge=0, le=1000)
+    # Les séries réellement faites, quand ce n'est pas le nombre prescrit ; `null`
+    # revient au prescrit. Même borne que les tableaux par série.
+    seriesFaites: int | None = Field(default=None, ge=1, le=30)
 
     coachNote: str | None = Field(default=None, max_length=_STR_MAX)
     link: str | None = Field(default=None, max_length=_STR_MAX)

@@ -113,6 +113,7 @@ def patch_exercise(
         # scalaires que le serveur recalcule.
         derivees = metier.derivations(fourni)
         metier.ecrire_la_ligne(conn, exercise_id, fourni, derivees)
+        metier.accorder_les_series_faites(conn, exercise_id)
         # ⚠️ Ce qui appartient au GROUPE s'écrit sur tout le groupe (FRE-36). Le
         # front le propage déjà à la frappe ; la règle est ici pour tous les
         # appelants. Une valeur divergente n'est montrée par aucun écran (« ↑ » sur

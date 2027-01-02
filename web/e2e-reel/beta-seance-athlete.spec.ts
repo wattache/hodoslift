@@ -116,6 +116,24 @@ test('les tours d’un AMRAP se comptent, et ne descendent pas sous zéro', asyn
   await expect(page.getByRole('button', { name: 'Un tour de moins' })).toBeDisabled();
 });
 
+test('deux séries sur trois, faute de temps : l’exercice est fini, et une série notée ne se retire pas', async ({ page }) => {
+  await poserUnMacro(LIGNES);
+  await ouvrir(page, ATHLETE, '/training');
+  await parSerie(page);
+  await geste(() => noter(page, '8'), { [SQUAT]: { felt_rpe: [null, '8'], felt_rpe_by_set: [null, ['8']] } });
+  await geste(() => noter(page, '9'), { [SQUAT]: { felt_rpe: ['8', '8.5'], felt_rpe_by_set: [['8'], ['8', '9']] } });
+  await expect(page.getByText('Série 3 sur 3')).toBeVisible();
+  const moins = page.getByRole('button', { name: 'Une série de moins' });
+  // MUTATION QUI ROUGIT : garder ouverte la série 3, choisie à la main, une fois retirée.
+  await page.locator('.sers').getByRole('button', { name: /Série 3/ }).click();
+  await geste(() => moins.click(), { [SQUAT]: { series_faites: [null, 2] } });
+  await expect(page.getByText('Série 2 sur 2')).toBeVisible();
+  await expect(moins).toBeDisabled();
+  await expect(page.getByText('1 sur 2 faits')).toBeVisible();
+  // Revenir au nombre prévu, c'est ne rien dire.
+  await geste(() => page.getByRole('button', { name: 'Une série de plus' }).click(), { [SQUAT]: { series_faites: [2, null] } });
+});
+
 test('une saisie en cours part quand même si l’onglet se cache ou se recharge', async ({ page }) => {
   await poserUnMacro(LIGNES);
   await ouvrir(page, ATHLETE, '/training');
@@ -288,6 +306,21 @@ test('au téléphone : un seul RPE pour l’exercice, sa charge, son repos et sa
     await page.getByRole('textbox', { name: 'Ta note' }).fill('Lourd');
     await page.getByRole('button', { name: 'OK' }).click();
   }, { [SQUAT]: { athlete_feedback: [null, 'Lourd'] } });
+});
+
+test('au téléphone : un seul RPE pour deux séries sur trois, et le coach le lit', async ({ page }) => {
+  await poserUnMacro(LIGNES);
+  await ouvrir(page, ATHLETE, '/training', { telephone: true });
+  await ligneDe(page, /Squat/).click();
+  await geste(() => page.getByRole('button', { name: 'Une série de moins' }).click(), { [SQUAT]: { series_faites: [null, 2] } });
+  await expect(feuille(page).getByText('Séries faites sur 3')).toBeVisible();
+  await geste(() => noterAuTel(page, '8'), { [SQUAT]: { felt_rpe: [null, '8'] } });
+  await expect(page.getByText('1 sur 2 faits')).toBeVisible();
+  await sansEcrire(async () => {
+    await parSerieAuTel(page);
+    await expect(page.getByLabel('RPE, série 2', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('RPE, série 3', { exact: true })).toHaveCount(0);
+  });
 });
 
 for (const telephone of [true, false]) {

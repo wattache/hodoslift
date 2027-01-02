@@ -45,8 +45,12 @@ export function volumePrescrit(p: ProgressionPoint): string {
 export function lireVolume(p: ProgressionPoint): Lecture {
   const prescrit = volumePrescrit(p);
   const fait = p.repsDone.trim();
-  if (!fait || fait === p.reps.trim()) return { reel: prescrit || '—' };
-  return { reel: formatExerciseValue(fait, p.repsUnit), prescrit: prescrit || undefined, ton: 'font-semibold text-gold' };
+  const memesReps = !fait || fait === p.reps.trim();
+  if (memesReps && !p.setsDone) return { reel: prescrit || '—' };
+  const reps = formatExerciseValue(memesReps ? p.reps : fait, p.repsUnit);
+  // Le détail (« 8/6 ») compte déjà ses séries.
+  const seul = !p.setsDone || (!memesReps && !/^\d+([.,]\d+)?$/.test(fait));
+  return { reel: seul ? reps : `${p.setsDone}×${reps}`, prescrit: prescrit || undefined, ton: 'font-semibold text-gold' };
 }
 
 /** « 3×2 » ou « 3×2 → 3×1 », en une chaîne — l'écriture du tableau.
@@ -57,7 +61,7 @@ export function volumeEcrit(p: ProgressionPoint): string {
   const l = lireVolume(p);
   if (!l.prescrit) return String(l.reel);
   const fait = p.repsDone.trim();
-  const reel = /^\d+$/.test(fait) && p.sets.trim() && p.repsUnit !== 'sec' ? `${p.sets}×${fait}` : String(l.reel);
+  const reel = !p.setsDone && /^\d+$/.test(fait) && p.sets.trim() && p.repsUnit !== 'sec' ? `${p.sets}×${fait}` : String(l.reel);
   return `${l.prescrit} → ${reel}`;
 }
 

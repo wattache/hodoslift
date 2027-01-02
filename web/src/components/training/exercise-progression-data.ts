@@ -14,6 +14,8 @@ function prescrit(ex: { weight?: string | null; assistance?: string | null } | u
 export interface ProgressionPoint {
   label: string;
   sets: string;
+  /** Les séries réellement faites ; `''` : comme prescrit. */
+  setsDone: string;
   reps: string;
   repsDone: string;
   repsUnit: string;
@@ -120,6 +122,7 @@ export function buildExerciseProgressionPoints(session: SessionEditing, exercise
     return {
       label: `S${w.weekNumber}`,
       sets: ex?.sets ?? "",
+      setsDone: ex?.seriesFaites != null ? String(ex.seriesFaites) : "",
       reps: ex?.reps ?? "",
       repsDone: ex?.repsDone ?? "",
       repsUnit: ex?.repsUnit ?? "count",

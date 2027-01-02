@@ -28,7 +28,7 @@ import { addDays, AUJ, court, jourCourt, maju } from './dates';
 import { ChargesEnPourcent, CompetitionsPassees, ObjectifsDeLaSaison, RecordsPersonnels } from './force';
 import { Graphe } from './graphe';
 import { Ic } from './icones';
-import { ecartMoyen, estFaite, fr, moyenne, nomEx, rpeDeLaLigne, series, tonnes, volumeFait, volumePrevu } from './seance';
+import { ecartMoyen, estFaite, fr, moyenne, nomEx, rpeDeLaLigne, series, seriesAttendues, tonnes, volumeFait, volumePrevu } from './seance';
 import { rpeToNumber } from '@/lib/rpe';
 
 const MAX: [keyof OneRepMax, string][] = [['muscleUp', 'Muscle up'], ['pullUp', 'Pull up'], ['dip', 'Dips'], ['squat', 'Squat']];
@@ -203,7 +203,7 @@ function BlocEtSemaine({ editor, athlete, mode }: { editor: ReturnType<typeof us
                 <tr key={s.id ?? i} className={auj ? 'on' : ''} style={{ height: 66 }} onClick={() => void navigate(`/training?session=${s.id ?? ''}`)}>
                   <td><b>{s.name || `Séance ${i + 1}`}</b><br />
                     <span className={`${auj ? 'ac' : 'ter'} pt`}>{auj ? "Aujourd'hui, " : ''}{faits ? `${faits} sur ${l.length} faits` : `${l.length} exercices`}</span></td>
-                  <td className="n">{(S => { const n = S.filter(d => d.faite).length; return n ? `${n} sur ${S.length}` : <span className="ter">{S.length}</span>; })(l.flatMap(series))}</td>
+                  <td className="n">{((n, sur) => (n ? `${n} sur ${sur}` : <span className="ter">{sur}</span>))(l.flatMap(series).filter(d => d.faite).length, l.reduce((z, x) => z + seriesAttendues(x), 0))}</td>
                   <td className={`n ${vf ? '' : 'ter'}`}>{vf || vp ? tonnes(vf || vp) : <span className="ter">–</span>}</td>
                   <td className={`n ${ecartMoyen(m, v)}`}>{m !== null ? fr(Math.round(m * 10) / 10) : <span className="ter">–</span>}</td>
                   <td className="n">{s.formOfTheDay ? `${s.formOfTheDay}/5` : <span className="ter">–</span>}</td>

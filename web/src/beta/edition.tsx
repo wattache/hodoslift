@@ -29,7 +29,7 @@ import type { Editeur } from './entete';
 import { Ic } from './icones';
 import { Precisions } from './precisions';
 import {
-  demi, ditRPE, ecart, ecartMoyen, estFaite, etat, fr, kg, mmss, moyenne, nomEx, point, precisions, reps, repos, rpeDeLaLigne, series, tours, trouve, volume, type GroupeLu,
+  demi, ditRPE, ecart, ecartMoyen, estFaite, etat, fr, kg, mmss, moyenne, nomEx, point, precisions, reps, repos, rpeDeLaLigne, nbSeries, series, seriesAttendues, tours, trouve, volume, type GroupeLu,
 } from './seance';
 
 const UNITES = { kg: 'kg', reps: 'répétitions', rpe: 'de RPE', sets: 'série' } as const;
@@ -363,7 +363,7 @@ function Ligne({ editor, lib, sel, setSel, athlete, domaine, techniques, recopie
             {video && <a className="k pt" href={video} target="_blank" rel="noreferrer">Vidéo</a>}
             <button type="button" className="add" onClick={() => setFen(true)}>+ précision</button></div>
           <GestesDeLaLigne x={x} s={s} si={si} ei={ei} g={g} rangs={rangs} editor={editor} setSel={setSel} nom={nom} /></div>
-        <span className="ter coupe" title={av ? kg(av.weightDone || av.weight) : undefined}>{av ? kg(av.weightDone || av.weight) || '–' : ''}</span><span className="ter pt">{av ? `${tours(av)} × ${reps(av)}` : ''}</span><span className="ter">{rav !== null ? demi(rav) : ''}</span>
+        <span className="ter coupe" title={av ? kg(av.weightDone || av.weight) : undefined}>{av ? kg(av.weightDone || av.weight) || '–' : ''}</span><span className="ter pt">{av ? `${nbSeries(av)} × ${reps(av)}` : ''}</span><span className="ter">{rav !== null ? demi(rav) : ''}</span>
         {g.id ? <span className={`mut ${cible('sets', ei)}`} title="Réglé pour tout le groupe">{g.sets || '–'}</span>
           : <div className={`c ${cible('sets', ei)}`}><Champ colonne="sets" label={`Séries, ${nom}`} inputMode="numeric" placeholder=" " valeur={x.sets ?? ''} onValider={v => ecrire('sets', v)} />{poignee('sets', ei)}</div>}
         <div className={`c ${cible('reps', ei)}`}><Champ colonne="reps" label={`Répétitions, ${nom}`} placeholder=" " valeur={x.reps ?? ''} onValider={v => ecrire('reps', v)} />
@@ -374,7 +374,7 @@ function Ligne({ editor, lib, sel, setSel, athlete, domaine, techniques, recopie
         <div className={`c ${cible('aimedRPE', ei)}`}><select aria-label={`RPE visé, ${nom}`} className={x.aimedRPE === 'FAIL' ? 'ech' : ''} value={x.aimedRPE ?? ''} onChange={ev => ecrire('aimedRPE', ev.target.value)}>
           {[...new Set([...RPE_OPTIONS, x.aimedRPE ?? ''])].map(r => <option key={r} value={r}>{r === 'FAIL' ? 'Échec' : ditRPE(r) || '–'}</option>)}</select>{x.aimedRPE && poignee('aimedRPE', ei)}</div>
         <span className="fait">{chargeFaite(x)}</span>
-        <span className={e?.ton ?? 'ter'}>{e ? (e.texte === 'Sans RPE' ? '?' : e.texte.replace('RPE ', '')) : ''}</span><span className="mut pt">{e ? `${S.filter(d => d.faite).length} sur ${S.length}` : ''}</span>
+        <span className={e?.ton ?? 'ter'}>{e ? (e.texte === 'Sans RPE' ? '?' : e.texte.replace('RPE ', '')) : ''}</span><span className="mut pt">{e ? `${S.filter(d => d.faite).length} sur ${seriesAttendues(x)}` : ''}</span>
         <span className="ter">{ap ? kg(ap.weight) || '–' : ''}</span><span className="ter pt">{ap ? `${tours(ap)} × ${reps(ap)}` : ''}</span>
         <button type="button" className={`tog ${x.coachNote || x.athleteFeedback ? 'n' : ''}`} aria-expanded={ouverte} aria-label={`Détail de ${nomEx(x.name)}`} onClick={basculer}><Ic n="chev" /></button><i className="pf" />
       </div>
@@ -396,6 +396,9 @@ export function TableDesSeries({ x }: { x: ExerciseEditing }) {
               : <><td className="ter">À faire</td><td className="ter">–</td></>}</tr>
         );
       })}
+      {Array.from({ length: Math.max(0, tours(x) - series(x).length) }, (_, i) => (
+        <tr key={`non-${i}`}><td>{series(x).length + i + 1}</td><td className="mut">{f(x.reps ?? '', kg(x.weight))}</td><td className="ter">Pas faite</td><td className="ter">–</td></tr>
+      ))}
     </tbody></table>
   );
 }
@@ -419,7 +422,7 @@ function Progression({ editor, s, ei }: { editor: Editeur; s: SessionEditing; ei
           const fait = !!(p.rpeRaw || p.repsDone.trim() || p.kgDone !== null);
           return (
             <tr key={i} className={i === weekIndex ? 'ici' : ''}><td>{p.label}</td>
-              <td className={fait ? 'f' : 'mut'}>{p.sets || '1'} × {p.repsDone.trim() || p.reps || '–'}{p.repsUnit === 'sec' && ' s'}</td>
+              <td className={fait ? 'f' : 'mut'}>{p.setsDone || p.sets || '1'} × {p.repsDone.trim() || p.reps || '–'}{p.repsUnit === 'sec' && ' s'}</td>
               <td className={fait ? 'f' : 'mut'}>{p.kgEffective !== null ? `${fr(p.kgEffective)} kg` : p.assistance || '–'}</td>
               <td className={p.rpeRaw ? `f ${ecart(p.rpeRaw, p.aimedRpeRaw)}` : 'mut'}>{p.rpeRaw ? (p.rpe === null || /^(FAIL|Sub5)$/.test(p.rpeRaw) ? ditRPE(p.rpeRaw) : demi(p.rpe)) : ''}
                 {p.aimedRpeRaw && <span className="ter pt">{p.rpeRaw && ' '}visé {p.aimedRpeRaw === 'FAIL' ? 'échec' : ditRPE(p.aimedRpeRaw)}</span>}</td>
@@ -503,7 +506,7 @@ function Volet({ editor, sel, block }: Pick<Commun, 'editor' | 'sel'> & { block:
       {avant.length > 0 && (
         <div><h4>La dernière fois</h4>{avant.map(([n, y], i) => {
           const r = rpeDeLaLigne(y);
-          return <div key={i} className="vl"><span>{n}</span><span>{tours(y)} × {reps(y)}</span><b>{kg(y.weightDone || y.weight) ? `${kg(y.weightDone || y.weight)} kg` : '–'}</b><b className={etat(y)?.ton}>{r !== null ? demi(r) : '–'}</b></div>;
+          return <div key={i} className="vl"><span>{n}</span><span>{nbSeries(y)} × {reps(y)}</span><b>{kg(y.weightDone || y.weight) ? `${kg(y.weightDone || y.weight)} kg` : '–'}</b><b className={etat(y)?.ton}>{r !== null ? demi(r) : '–'}</b></div>;
         })}</div>
       )}
       <Courbe editor={editor} s={s} si={si} x={x} titre={`${nomSeance(s, si)}, semaine par semaine`} />

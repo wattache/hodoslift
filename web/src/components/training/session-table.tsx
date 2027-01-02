@@ -10,8 +10,8 @@ import { couleurDuRessenti, rpeDotColor, RPE_OPTIONS } from "@/lib/rpe";
 import { ExerciseProgression } from "./exercise-progression";
 import { isFreeRest } from "./rest";
 import { champsDuGroupe, formatBadgeSuffix, formatReps, formatRest, talonDuGroupe } from "./format";
-import { chaineSansLacher, rangDansLeGroupe, debutDansLEmom, estChronometre, leReposSeSaisit, libelleGroupe, natureDe, tempsDuGroupe, type NatureDeGroupe } from "@/lib/groupe";
-import { seriesDeLaLigne, seriesRenseignees } from "@/lib/par-serie";
+import { chaineSansLacher, rangDansLeGroupe, debutDansLEmom, estChronometre, leReposSeSaisit, lesSeriesSeSaisissent, libelleGroupe, natureDe, tempsDuGroupe, type NatureDeGroupe } from "@/lib/groupe";
+import { derniereSerieNotee, seriesDeLaLigne, seriesFaitesAEcrire, seriesRenseignees } from "@/lib/par-serie";
 import { parseSeconds } from "@/lib/time";
 import { badgeKind, isTraining } from "@/lib/exercise-kind";
 import { cn } from "@/lib/utils";
@@ -289,18 +289,19 @@ export function SessionTable(props: SessionTableProps) {
                   // porte sur les cinq badges de cette vue d'un coup.
                   const badgeClass = "shrink-0 font-display text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground";
                   const hasFreeRest = isFreeRest(ex.rest);
-                  const setCount = parseInt(ex.sets ?? '', 10);
+                  // Les séries qui comptent : celles que l'athlète dit avoir faites, sinon la consigne.
+                  const setCount = ex.seriesFaites ?? parseInt(ex.sets ?? '', 10);
                   // Par l'identité de la ligne, pas son rang : réordonner ou
                   // dupliquer déplaçait la série active sur une autre ligne.
                   const exerciseKey = `${session.id || session.name}:${ex.id ?? i}`;
                   const activeSet = activeSetByExercise[exerciseKey] || 0;
-                  const setPills = Number.isFinite(setCount) && setCount > 1
+                  const setPills = Number.isFinite(setCount) && setCount >= 1
                     ? Array.from({ length: setCount }, (_, idx) => idx + 1)
                     : [];
                   // RPE par série : le select édite la série ACTIVE (défaut 1).
                   // Rétrocompat : si pas de feltRPEBySet mais un feltRPE legacy,
                   // on l'affiche comme valeur de la série 1.
-                  const effectiveSet = activeSet >= 1 ? activeSet : 1;
+                  const effectiveSet = activeSet >= 1 ? Math.min(activeSet, setCount || 1) : 1;
                   const rpeBySet = (Array.isArray(ex.feltRPEBySet) && ex.feltRPEBySet.length > 0)
                     ? ex.feltRPEBySet
                     : (ex.feltRPE ? [ex.feltRPE] : []);
@@ -312,12 +313,15 @@ export function SessionTable(props: SessionTableProps) {
                   const chargeBySet = seriesDeLaLigne(ex.weightDoneBySet, ex.weightDone);
                   // Ouvert par le coach/athlète, OU d'office si la ligne porte
                   // déjà des ressentis différents d'une série à l'autre.
-                  const dejaParSerie = new Set(rpeBySet.filter(Boolean)).size > 1;
+                  // ⚠️ Ou des reps, ou une charge, par série : pli fermé, la valeur de ligne
+                  // qu'on y taperait ne serait pas lue, le tableau l'emporte (FRE-156).
+                  const dejaParSerie = new Set(rpeBySet.filter(Boolean)).size > 1
+                    || derniereSerieNotee({ ...ex, feltRPEBySet: [] }) > 0;
                   const parSerie = parSerieParExercice[exerciseKey] ?? dejaParSerie;
                   // Le pli n'a de sens qu'à partir de deux séries : sur une ligne
                   // à une série, « par série » et « la ligne » sont la même
                   // chose, et le sélecteur serait un clic pour rien.
-                  const parSerieOuvert = parSerie && setCount > 1;
+                  const parSerieOuvert = parSerie && (setCount > 1 || derniereSerieNotee(ex) > 0);
                   // ⚠️ CE QUI EST « CHOISI » SUIT CE QU'ON ÉCRIT, et doit donc
                   // se déclarer APRÈS `parSerieOuvert`. Hors du pli on note la
                   // LIGNE : c'est `feltRPE` qui apparaît sélectionné, pas la
@@ -495,6 +499,12 @@ export function SessionTable(props: SessionTableProps) {
                           </span>
                         );
                       })()}
+                      {ex.seriesFaites != null && (
+                        <span>
+                          <span className="text-muted-foreground">· </span>
+                          <span className="font-semibold text-gold">{t("session.nSeriesFaites", { count: ex.seriesFaites })}</span>
+                        </span>
+                      )}
                       {/* Méta secondaire (muted, labels discrets, valeurs vides omises) */}
                       {ex.tempo && (
                         <span>
@@ -658,7 +668,7 @@ export function SessionTable(props: SessionTableProps) {
                               ⚠️ COLLÉ À SON LIBELLÉ, plus en `ml-auto` : à 640 px
                               de lui, rien ne le rattachait au RPE qu'il
                               commande (2b). */}
-                          {athleteEdit && setCount > 1 && (
+                          {athleteEdit && (setCount > 1 || parSerieOuvert) && (
                             <button
                               type="button"
                               onClick={async () => {
@@ -850,6 +860,33 @@ export function SessionTable(props: SessionTableProps) {
                             )}
                           </div>
                         </div>
+
+                        {/* LES SÉRIES FAITES : le prévu tant qu'on n'y touche pas. Un AMRAP
+                            de groupe compte des tours, au pied du groupe. */}
+                        {athleteEdit && !(enGroupe && !lesSeriesSeSaisissent(natureDuGroupe)) && (() => {
+                          const pas = (vers: number, nom: string, signe: string) => {
+                            const v = seriesFaitesAEcrire(ex, vers);
+                            return (
+                              <button type="button" aria-label={nom} disabled={v === undefined}
+                                onClick={() => onUpdateField!(i, "seriesFaites", v ?? null)}
+                                className="flex h-9 w-9 items-center justify-center rounded-md border border-border font-mono text-base text-foreground hover:border-gold/35 disabled:text-muted-foreground">{signe}</button>
+                            );
+                          };
+                          return (
+                            <div className="mb-2 flex items-center gap-1.5">
+                              <span className="mr-auto text-sm text-foreground">
+                                {t("session.seriesFaites")}
+                                {ex.seriesFaites != null && ex.sets && (
+                                  <span className="text-muted-foreground"> {t("session.surPrevues", { n: ex.sets })}</span>
+                                )}
+                              </span>
+                              {pas((setCount || 0) - 1, t("session.serieEnMoins"), "−")}
+                              <span className={cn("w-8 text-center font-mono text-lg font-semibold", ex.seriesFaites != null ? "text-gold" : "text-muted-foreground")}
+                                    aria-label={t("session.seriesFaites")}>{setCount || "—"}</span>
+                              {pas((setCount || 0) + 1, t("session.serieEnPlus"), "+")}
+                            </div>
+                          );
+                        })()}
 
                         <div className="grid grid-cols-3 gap-2 sm:gap-3">
                           {/* ⚠️ L'ÉTIQUETTE SUIT L'UNITÉ (FRE-42). Sur un exercice

@@ -36,7 +36,7 @@ TRAVAIL_ARBRE = "coalesce(x.kind, 'training') = 'training'"
 def travail_note_sans_ressenti(alias: str = "x") -> str:
     """Rend le fragment SQL « du travail NOTÉ sans aucun ressenti » (FRE-160).
 
-    Répétitions ou charge réelles, globales ou par série, et pas de RPE : le
+    Répétitions, charge ou nombre de séries réels, et pas de RPE : le
     travail a eu lieu, il est écrit, et le suivi l'ignore parce que la trace ne
     le voit pas — un record possible qui n'apparaît pas. C'est le seul trou de
     saisie qui vaut d'être signalé.
@@ -52,6 +52,7 @@ def travail_note_sans_ressenti(alias: str = "x") -> str:
     return f"""
     ((coalesce(btrim({alias}.reps_done), '') <> ''
       OR coalesce(btrim({alias}.weight_done), '') <> ''
+      OR {alias}.series_faites IS NOT NULL
       OR cardinality(coalesce({alias}.reps_done_by_set, '{{}}')) > 0
       OR cardinality(coalesce({alias}.weight_done_by_set, '{{}}')) > 0)
      AND NOT {trace})
@@ -67,12 +68,15 @@ _A_UN_ECHEC = """
              WHERE upper(btrim(v)) = 'FAIL')
 """
 
+# Le nombre de séries à lire dans tout calcul du RÉALISÉ, à la place de `x.sets`.
+SERIES_COMPTEES = "ff_series_comptees(x.sets, x.series_faites)"
+
 # ⚠️ Les séries tenues se COMPTENT par `ff_series_tenues` — la même fonction que
 # la projection et le guichet, et la seule : elle sait qu'un athlète reprend
 # après un échec, qu'on ne compte que ce qui est NOTÉ, et que `['FAIL']` est la
 # série 1. Avec un échec, elle compte ; sans, elle rend le prescrit arrondi —
-# ici on garde alors `x.sets` tel quel, pour le libellé.
-_SERIES_TENUES = "ff_series_tenues(x.sets, x.felt_rpe_by_set)"
+# ici on garde alors le nombre tel qu'il est écrit, pour le libellé.
+_SERIES_TENUES = f"ff_series_tenues({SERIES_COMPTEES}, x.felt_rpe_by_set)"
 
 # Au moins une série PROUVÉE tenue. Le détail par série tranche dès qu'il porte un
 # échec ; un FAIL global sans détail ne prouve rien. Un record et un objectif
@@ -98,7 +102,7 @@ _RECORDS_SQL = text(f"""
             -- record étant le mouvement et les répétitions, la valeur étant la
             -- charge. C'est pour le tonnage qu'il comptera vraiment.
             CASE WHEN {_A_UN_ECHEC} THEN {_SERIES_TENUES}::text
-                 ELSE x.sets END AS sets,
+                 ELSE {SERIES_COMPTEES} END AS sets,
             x.variant, x.format, x.cluster_mode, x.tempo,
             -- Le RPE affiché dans la cellule : le ressenti s'il existe, la
             -- cible sinon — comme le faisait le front.

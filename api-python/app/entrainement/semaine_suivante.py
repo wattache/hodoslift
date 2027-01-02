@@ -119,7 +119,9 @@ def _ligne_de_la_base(ligne: dict[str, Any], base: dict[str, Any],
 def _series_tenues(ligne: dict[str, Any]) -> int | None:
     """Rend le nombre de séries réellement tenues, ou `None` si on l'ignore.
 
-    ⚠️ Seulement quand le détail couvre TOUTES les séries prescrites. Un tableau à
+    Le nombre que l'athlète a DIT avoir fait (`seriesFaites`) tranche, échecs déduits.
+
+    ⚠️ Sans lui, seulement quand le détail couvre TOUTES les séries prescrites. Un tableau à
     moitié rempli décrit une SAISIE incomplète, pas un entraînement écourté : s'en
     servir retirerait une série à l'athlète pour un oubli de case. Le repère
     « 2/4 » de l'écran (FRE-156) traite ce cas ; ici on s'abstient.
@@ -127,13 +129,12 @@ def _series_tenues(ligne: dict[str, Any]) -> int | None:
     Un FAIL ne compte pas (FRE-110), et se lit position par position — pas « tout
     ce qui précède le premier échec ».
     """
-    prescrites = _entier(ligne.get("sets"))
+    faites = ligne.get("seriesFaites")
+    attendues = faites or _entier(ligne.get("sets"))
     par_serie = [str(v or "").strip() for v in (ligne.get("feltRPEBySet") or [])]
-    if prescrites is None or len(par_serie) < prescrites:
-        return None
-    if any(not v for v in par_serie[:prescrites]):
-        return None
-    return sum(1 for v in par_serie[:prescrites] if v.upper() != "FAIL")
+    if attendues is None or len(par_serie) < attendues or any(not v for v in par_serie[:attendues]):
+        return None if any(v.upper() == "FAIL" for v in par_serie) else faites
+    return sum(1 for v in par_serie[:attendues] if v.upper() != "FAIL")
 
 
 def semaine_suivante(bloc: dict[str, Any], disques: list[float] | None = None) -> dict[str, Any]:

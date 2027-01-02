@@ -3,12 +3,13 @@ import { useState, type ReactNode } from 'react';
 import type { ExerciseEditing, SessionEditing } from '@/api/types';
 import { cleMouvement, parMouvementOuverts, useObjectifsTechniques } from '@/api/hooks/use-objectifs-techniques';
 import { videoDeLaLigne } from '@/lib/exercise';
-import { natureDe } from '@/lib/groupe';
+import { lesSeriesSeSaisissent, natureDe } from '@/lib/groupe';
+import { seriesFaitesAEcrire } from '@/lib/par-serie';
 import { parseSeconds } from '@/lib/time';
 import { Clavier } from './clavier';
 import type { Editeur } from './entete';
 import { Ic } from './icones';
-import { groupes, mmss, repos as enSecondes, reposPris } from './seance';
+import { groupes, mmss, repos as enSecondes, reposPris, series, tours } from './seance';
 
 /* Les morceaux d'une ligne de séance que l'ordinateur et le téléphone montrent tous les deux. */
 
@@ -49,6 +50,22 @@ export function ToursFaits({ x, si, ei, editor, carte }: { x: ExerciseEditing; s
       <button type="button" className="i r" aria-label="Un tour de moins" disabled={!n} onClick={() => editor.updateExercise(si, ei, 'toursRealises', n ? n - 1 : null)}><Ic n="moins" /></button>
       <span className="moy">{n ?? '–'}</span>
       <button type="button" className="i r" aria-label="Un tour de plus" onClick={() => editor.updateExercise(si, ei, 'toursRealises', (n ?? 0) + 1)}><Ic n="plus" /></button></div>
+  );
+}
+
+/** Combien de séries ont eu lieu : le prévu tant qu'on n'y touche pas. Un AMRAP de groupe compte des tours. */
+export function SeriesFaites({ x, si, ei, editor, carte }: { x: ExerciseEditing; si: number; ei: number; editor: Editeur; carte?: boolean }) {
+  if (x.groupId && !lesSeriesSeSaisissent(natureDe(x))) return null;
+  const n = series(x).length;
+  const pas = (vers: number, nom: string, ic: string) => {
+    const v = seriesFaitesAEcrire(x, vers);
+    return <button type="button" className="i r" aria-label={nom} disabled={v === undefined} onClick={() => editor.updateExercise(si, ei, 'seriesFaites', v ?? null)}><Ic n={ic} /></button>;
+  };
+  return (
+    <div className={carte ? 'card' : ''} style={{ display: 'flex', alignItems: 'center', gap: 12 }}><b style={{ marginRight: 'auto' }}>Séries faites{n !== tours(x) && <span className="mut" style={{ fontWeight: 400 }}> sur {tours(x)}</span>}</b>
+      {pas(n - 1, 'Une série de moins', 'moins')}
+      <span className="moy" aria-label="Séries faites">{n}</span>
+      {pas(n + 1, 'Une série de plus', 'plus')}</div>
   );
 }
 

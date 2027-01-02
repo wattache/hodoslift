@@ -18,7 +18,7 @@ import { Ic } from './icones';
 import { teinte } from './progression';
 import { chargeDe, corrigerSerie, ecrireSerie, ecrit, enKilos, useSaisie } from './saisie';
 import { demi, ditRPE, ECHELLE, finie, fr, kg, mmss, nomEx, reps, rpeDeLaLigne, series, type GroupeLu } from './seance';
-import { ecrireLeRepos, reposDeLaLigne, TexteDeLaLigne, Touche, ToursFaits } from './seance-pieces';
+import { ecrireLeRepos, reposDeLaLigne, SeriesFaites, TexteDeLaLigne, Touche, ToursFaits } from './seance-pieces';
 
 /** Le clavier de chiffres, sauf où la case porte déjà des lettres ou un signe : « PDC », « 8+ ». */
 const clavier = (v: string) => (/^[\d.,]*$/.test(v) ? 'decimal' as const : 'text' as const);
@@ -156,7 +156,8 @@ function SaisieAuTelephone({ x, si, ei, s, editor, athleteId, serie, suivre, res
 } & Suivi) {
   const { S, entier, choisir, aCopier } = useSaisie({ x, si, ei, editor, moi: true, rester });
   const premiere = S.findIndex(d => !d.faite);
-  const rang = serie ?? (premiere < 0 ? null : premiere);
+  // Une série retirée ne reste pas ouverte.
+  const rang = serie !== null ? Math.min(serie, S.length - 1) : premiere < 0 ? null : premiere;
   const sec = x.repsUnit === 'sec';
   const charge = (i: number) => chargeDe(S, i);
   const noter = (i: number, rpe: string) => {
@@ -209,6 +210,7 @@ function SaisieAuTelephone({ x, si, ei, s, editor, athleteId, serie, suivre, res
         </div>
       )}
       {copie && <button type="button" className="b p" onClick={copie.copier}><Ic n="cop" />{copie.nom}</button>}
+      <SeriesFaites x={x} si={si} ei={ei} editor={editor} />
       <ToursFaits x={x} si={si} ei={ei} editor={editor} />
       {touches(entier)}
     </>

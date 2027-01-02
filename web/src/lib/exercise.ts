@@ -35,7 +35,7 @@ export function createEmptyExercise(): Omit<Exercise, 'id'> {
     feltRPE: '', feltRPEBySet: [], repsDoneBySet: [], weightDoneBySet: [],
     // Les tours d'un AMRAP de groupe (FRE-116) : un nombre, donc `null` — il n'a
     // pas de champ de saisie texte où un `''` servirait.
-    toursRealises: null,
+    toursRealises: null, seriesFaites: null,
     coachNote: '', athleteFeedback: '', link: '', video: null,
     groupId: '', increment: '', incrementUnit: 'kg',
     // ⚠️ `null` PARCE QUE LE SCORE NE SE SAISIT PAS (FRE-103). La

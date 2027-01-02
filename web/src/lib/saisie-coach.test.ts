@@ -81,6 +81,13 @@ describe('ce que l’athlète a fait, résumé pour le coach', () => {
     expect(resumeDuReel({ ...ligne, weightDone: '', repsDone: '', feltRPE: '9' })).toMatchObject({ ecart: true });
   });
 
+  /** MUTATION QUI ROUGIT : lire `ex.sets` dans le résumé. */
+  it('des séries en moins se voient, et sont un écart', () => {
+    expect(resumeDuReel({ ...ligne, seriesFaites: 2, weightDone: '', repsDone: '', feltRPE: '7' })).toEqual({
+      texte: '2 × 8 · 40 kg', detail: '2 séries au lieu de 4 · RPE ressenti 7', ecart: true,
+    });
+  });
+
   it('une ligne au chrono dit ses secondes', () => {
     expect(resumeDuReel({ sets: '3', reps: '20', repsUnit: 'sec', weight: '', weightDone: '', repsDone: '20', feltRPE: '' }))
       .toMatchObject({ texte: '3 × 20 s', ecart: false });

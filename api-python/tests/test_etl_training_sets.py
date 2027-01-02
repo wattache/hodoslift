@@ -114,6 +114,17 @@ def test_le_VOLUME_EN_REPS_a_le_même_repère_que_le_tonnage(seance):
     assert (row.sets, row.sets_prevus) == (3, 4)
 
 
+def test_deux_séries_FAITES_sur_trois_ne_sont_pas_un_échec(seance):
+    """« 2 sur 3, faute de temps » : le fait baisse, le repère du prévu reste, et la
+    ligne garde son RPE.
+
+    MUTATION QUI ROUGIT : lire `e.sets` dans la colonne `sets` de la projection."""
+    row = projeter(seance, sets="3", series_faites=2, reps="5", weight="100", felt_rpe="8")
+    assert (row.sets, row.sets_prevus) == (2, 3)
+    assert (row.tonnage_kg, row.tonnage_prevu_kg) == (1000, 1500)
+    assert row.felt_rpe == 8
+
+
 def test_sans_échec_les_deux_tonnages_sont_ÉGAUX(seance):
     """⚠️ LE CONTRE-EXEMPLE, ET IL EST NÉCESSAIRE : sans lui, un `tonnage_prevu_kg`
     qui vaudrait toujours le prescrit passerait la spec précédente tout en

@@ -20,8 +20,8 @@ import type { Editeur } from './entete';
 import { Ic } from './icones';
 import { BandeauDuRepos, CarteDuRepos, ReposDansLaFeuille, useRepos } from './repos';
 import { avecKg, chargeDe, corrigerSerie, ecrireSerie, ecrit, enKilos, useSaisie } from './saisie';
-import { ditRPE, ecart, ECHELLE, etat, finie, fr, groupes, horsPlan, kg, mmss, moyenne, nomEx, precisions, reposPris, rpeDeLaLigne, series, tonnes, tours, trouve, volume, volumeFait, type GroupeLu } from './seance';
-import { CleDuRepos, ToursFaits } from './seance-pieces';
+import { ditRPE, ecart, ECHELLE, etat, finie, fr, groupes, horsPlan, kg, mmss, moyenne, nbSeries, nomEx, precisions, reposPris, rpeDeLaLigne, series, tonnes, tours, trouve, volume, volumeFait, type GroupeLu } from './seance';
+import { CleDuRepos, SeriesFaites, ToursFaits } from './seance-pieces';
 import { FeuilleDeSeance, LigneDeSeance, TitreDuGroupe } from './seance-telephone';
 import './athlete.css';
 
@@ -196,7 +196,8 @@ function Exercice({ x, si, ei, s, g, editor, moi, athleteId, serie, setSerie, su
   const { data: techniques = [] } = useObjectifsTechniques(athleteId);
   const points = parMouvementOuverts(techniques).get(cleMouvement(x.name)) ?? [];
   const premiere = S.findIndex(d => !d.faite);
-  const rang = serie ?? (premiere < 0 ? S.length - 1 : premiere);
+  // Une série retirée ne reste pas ouverte.
+  const rang = Math.min(serie ?? (premiere < 0 ? S.length : premiere), S.length - 1);
   const { block, weekIndex } = editor.selection;
   const avant = trouve(block?.weeks[weekIndex - 1], s, si, x);
   const chargeAvant = avant && kg(avant.weightDone || avant.weight);
@@ -223,6 +224,7 @@ function Exercice({ x, si, ei, s, g, editor, moi, athleteId, serie, setSerie, su
       {moi && finie(x) && <button type="button" className="va" onClick={exerciceSuivant}>{dernier ? 'Voir le bilan' : 'Exercice suivant'}</button>}
       {copie && <button type="button" className="b" onClick={copie.copier}><Ic n="cop" />{copie.nom}</button>}
       {g.nature === 'amrap' && !moi && <div className="card" style={{ display: 'flex' }}><b style={{ marginRight: 'auto' }}>Tours faits</b><span className="moy">{x.toursRealises ?? '–'}</span></div>}
+      {moi && <SeriesFaites carte x={x} si={si} ei={ei} editor={editor} />}
       {moi && <ToursFaits carte x={x} si={si} ei={ei} editor={editor} />}
       {points.length > 0 && <div className="card" style={{ padding: '14px 20px' }}><span className="ter pt">{points.length > 1 ? 'Points techniques' : 'Point technique'}</span>
         {points.map(p => <p key={p.id} style={{ whiteSpace: 'pre-line', marginTop: 4 }}>{p.texte}</p>)}</div>}
@@ -272,8 +274,8 @@ function SaisieEntiere({ x, si, ei, editor, tete, rester }: {
   return (
     <>
       <div className="card">{tete}
-        <div style={{ display: 'flex', justifyContent: 'space-between' }}><b>{tours(x)} séries</b><span className="mut">Prévu {volume(x)}</span></div>
-        <div className="gb"><span className="kg">{charge || '–'}</span>{enKilos(charge) && <span className="un" style={{ fontSize: 19 }}>kg</span>}<span className="rp">{tours(x)} × {r || '–'}{sec && ' s'}</span></div>
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}><b>{nbSeries(x)} série{nbSeries(x) > 1 ? 's' : ''}</b><span className="mut">Prévu {volume(x)}</span></div>
+        <div className="gb"><span className="kg">{charge || '–'}</span>{enKilos(charge) && <span className="un" style={{ fontSize: 19 }}>kg</span>}<span className="rp">{nbSeries(x)} × {r || '–'}{sec && ' s'}</span></div>
         <div className="dx"><button type="button" className="b" onClick={() => setTouche('kg')}>Modifier la charge</button><button type="button" className="b" onClick={() => setTouche('r')}>Modifier les {sec ? 'secondes' : 'reps'}</button></div>
       </div>
       <Ressenti x={x} rpe={x.feltRPE ?? ''} onChange={v => { editor.updateExerciseFeltRPE(si, ei, v); rester(null); }} />
@@ -321,7 +323,7 @@ function Bilan({ s }: { s: SessionEditing }) {
   const l = s.exercises;
   const m = moyenne(l.map(rpeDeLaLigne));
   const dit = (r: string, k: string) => `${r || '–'}${k && k !== '0' ? ` × ${avecKg(k)}` : ''}`;
-  const ecarts = l.filter(x => series(x).some(d => d.faite && (horsPlan(d.kg, x.weight) || horsPlan(d.reps, x.reps) || d.rpe === 'FAIL')));
+  const ecarts = l.filter(x => (x.seriesFaites != null && finie(x)) || series(x).some(d => d.faite && (horsPlan(d.kg, x.weight) || horsPlan(d.reps, x.reps) || d.rpe === 'FAIL')));
   return (
     <>
       <div className="card"><div className="ch"><h3 style={{ fontSize: 25 }}>Séance faite</h3></div>
@@ -331,7 +333,7 @@ function Bilan({ s }: { s: SessionEditing }) {
       <div className="card"><div className="ch" style={{ margin: 0 }}><h3>Écarts au plan</h3></div>
         {ecarts.length ? ecarts.map((x, i) => (
           <div key={x.id ?? i} className="li"><b className="g1">{nomEx(x.name)}</b><span className="mut">Prévu {dit((x.reps ?? '').trim(), kg(x.weight))}</span>
-            <b>Fait {[...new Set(series(x).filter(d => d.faite).map(d => (d.rpe === 'FAIL' ? 'raté' : dit(d.reps, d.kg))))].join(', ')}</b></div>
+            <b>Fait {x.seriesFaites != null && `${x.seriesFaites} série${x.seriesFaites > 1 ? 's' : ''} sur ${tours(x)}, `}{[...new Set(series(x).filter(d => d.faite).map(d => (d.rpe === 'FAIL' ? 'raté' : dit(d.reps, d.kg))))].join(', ')}</b></div>
         )) : <p className="mut">Aucun, tu as suivi le plan.</p>}
         <p className="ter pt" style={{ marginTop: 10 }}>Touche un exercice pour corriger une série</p></div>
     </>

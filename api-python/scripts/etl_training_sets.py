@@ -122,7 +122,10 @@ WITH prescription AS (
         -- déménagement est le sujet : la LECTURE VIVANTE du suivi la calcule
         -- désormais elle aussi. Deux appelants, une définition — la recopier
         -- ici, c'est deux définitions d'une même notion qui divergeront.
-        ff_series_tenues(e.sets, ff_ressentis(e.sets, e.felt_rpe, e.felt_rpe_by_set)) AS sets,
+        -- Les séries DITES FAITES (`series_faites`) remplacent les prescrites ici et
+        -- dans le tonnage ; `sets_prevus` et `tonnage_prevu_kg` gardent la consigne.
+        ff_series_tenues(comptees.series, ff_ressentis(
+            comptees.series, e.felt_rpe, e.felt_rpe_by_set)) AS sets,
         -- ⚠️ LES SÉRIES PRESCRITES, GARDÉES — et gardées EN COLONNE, pas
         -- seulement comme calcul intermédiaire. Sans elles, une semaine où
         -- l'athlète a échoué ressemble à une semaine où il n'est pas venu.
@@ -164,14 +167,14 @@ WITH prescription AS (
         -- (somme de produits, `0` contre NULL, isométrie) vivent dans la
         -- fonction, `docs/postgres-schema.sql`. `test_etl_training_sets.py`
         -- tient toujours les résultats — c'est lui qui prouve que rien n'a bougé.
-        ff_tonnage(e.sets, e.reps, e.reps_done, e.reps_unit, e.weight, e.weight_done,
-                   ff_ressentis(e.sets, e.felt_rpe, e.felt_rpe_by_set),
+        ff_tonnage(comptees.series, e.reps, e.reps_done, e.reps_unit, e.weight, e.weight_done,
+                   ff_ressentis(comptees.series, e.felt_rpe, e.felt_rpe_by_set),
                    e.reps_done_by_set, e.weight_done_by_set) AS tonnage_kg,
         -- ⚠️ LE REPÈRE, PAS LA MESURE (FRE-110) : le même calcul sans aucun ressenti,
         -- donc toutes les séries prescrites tenues. Une séance ratée tombe à zéro ;
         -- sans repère, la courbe se lit « il n'est pas venu » alors qu'il était là
         -- sous une barre trop lourde. Égal à `tonnage_kg` partout où rien n'a
-        -- échoué — d'où la MÊME fonction : c'est l'écart qui se dessine.
+        -- échoué ni manqué — d'où la MÊME fonction : c'est l'écart qui se dessine.
         ff_tonnage(e.sets, e.reps, e.reps_done, e.reps_unit, e.weight, e.weight_done,
                    NULL, e.reps_done_by_set, e.weight_done_by_set) AS tonnage_prevu_kg
     FROM training_exercises e
@@ -181,6 +184,7 @@ WITH prescription AS (
     JOIN training_macros    m ON m.id = b.macro_id
     JOIN programs           p ON p.id = m.program_id
     JOIN athletes           a ON a.id = p.athlete_id
+    CROSS JOIN LATERAL (SELECT ff_series_comptees(e.sets, e.series_faites) AS series) comptees
     -- L'éditeur laisse des lignes vierges ; le chargement en masse les écarte
     -- déjà côté serveur, la projection applique la même règle.
     WHERE btrim(e.name) <> ''

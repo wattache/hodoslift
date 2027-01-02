@@ -17,7 +17,7 @@ from app.socle.auth import verify_token
 from app.socle.authz import porte_un_lien
 from app.socle.db import get_session
 from app.socle.erreurs import erreurs
-from app.entrainement.records import TRACE_ARBRE, TRAVAIL_ARBRE
+from app.entrainement.records import SERIES_COMPTEES, TRACE_ARBRE, TRAVAIL_ARBRE
 from app.entrainement.relecture import A_RELIRE_SQL, MISE_EN_SERVICE
 from app.suivi.schemas_guichet import AthleteEnCours, Guichet
 
@@ -81,12 +81,12 @@ _SEANCES_SQL = text(f"""
       -- la liste, pas dans ce qu'on vient juger. ⚠️ La trace borne le FAIT, jamais le
       -- total prescrit : une ligne non faite manque aux séries tenues, et se voit.
       JOIN LATERAL (
-          SELECT coalesce(sum(ff_series_tenues(x.sets, ff_ressentis(x.sets, x.felt_rpe, x.felt_rpe_by_set)))
+          SELECT coalesce(sum(ff_series_tenues({SERIES_COMPTEES}, ff_ressentis({SERIES_COMPTEES}, x.felt_rpe, x.felt_rpe_by_set)))
                           FILTER (WHERE {TRACE_ARBRE}), 0)::int AS series_tenues,
                  coalesce(sum(round(ff_num(x.sets))), 0)::int                      AS series_total,
-                 sum(ff_tonnage(x.sets, x.reps, x.reps_done, x.reps_unit,
+                 sum(ff_tonnage({SERIES_COMPTEES}, x.reps, x.reps_done, x.reps_unit,
                                 x.weight, x.weight_done,
-                                ff_ressentis(x.sets, x.felt_rpe, x.felt_rpe_by_set),
+                                ff_ressentis({SERIES_COMPTEES}, x.felt_rpe, x.felt_rpe_by_set),
                                 x.reps_done_by_set, x.weight_done_by_set))
                      FILTER (WHERE {TRACE_ARBRE}) AS tonnage_kg,
                  avg(ff_rpe(x.felt_rpe))  AS rpe_ressenti,
@@ -101,7 +101,7 @@ _SEANCES_SQL = text(f"""
                      'charge', coalesce(nullif(btrim(x.weight_done), ''), nullif(btrim(x.weight), '')),
                      'rpe', nullif(btrim(x.felt_rpe), ''),
                      'seriesTenues', CASE WHEN {TRACE_ARBRE} THEN ff_series_tenues(
-                         x.sets, ff_ressentis(x.sets, x.felt_rpe, x.felt_rpe_by_set)) ELSE 0 END,
+                         {SERIES_COMPTEES}, ff_ressentis({SERIES_COMPTEES}, x.felt_rpe, x.felt_rpe_by_set)) ELSE 0 END,
                      'seriesTotal', round(ff_num(x.sets))::int
                  ) ORDER BY x.position) FILTER (WHERE btrim(coalesce(x.name, '')) <> ''), '[]'::json) AS exercices,
                  coalesce(json_agg(nullif(btrim(x.athlete_feedback), '') ORDER BY x.position)

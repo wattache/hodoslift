@@ -117,7 +117,7 @@ export async function renderExerciseImage(input: ExerciseShareInput): Promise<Bl
   const chartBottom = chartTop + clamp(120, bottom - chartTop - reservedBelow, 300);
   const yRpe = chartBottom + 34;
 
-  row(i18n.t('share.series'), ySeries, valueSize, 400, p => p.sets || '—', () => C.fg);
+  row(i18n.t('share.series'), ySeries, valueSize, 400, p => p.setsDone || p.sets || '—', () => C.fg);
   row('REPS', yReps, valueSize, 400,
       p => (p.repsDone && p.repsDone !== p.reps ? p.repsDone : p.reps) || '—', () => C.fg);
   row(i18n.t('share.charge'), yCharge, chargeSize, 700,
@@ -201,7 +201,7 @@ export async function renderExerciseVignette(input: ExerciseShareInput): Promise
   const petit = clamp(22, colW * 0.24, 30);
 
   const repsDe = (p: ProgressionPoint) => (p.repsDone && p.repsDone !== p.reps ? p.repsDone : p.reps);
-  const formats = points.map(p => [p.sets, repsDe(p)].filter(Boolean).join('×'));
+  const formats = points.map(p => [p.setsDone || p.sets, repsDe(p)].filter(Boolean).join('×'));
   // Une semaine pas encore écrite n'a pas de format : elle ne compte pas.
   const ecrits = formats.filter(Boolean);
   const formatCommun = ecrits.length > 0 && ecrits.every(f => f === ecrits[0]) ? ecrits[0] : '';

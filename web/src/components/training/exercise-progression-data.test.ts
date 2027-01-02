@@ -12,7 +12,7 @@ import { rpeToNumber } from "@/lib/rpe";
  *  `{ cible: true, depassements: 0 }`. */
 
 const point = (aimedRPE: string, feltRPE: string): ProgressionPoint => ({
-  label: "S1", sets: "", reps: "", repsDone: "", repsUnit: "count",
+  label: "S1", sets: "", setsDone: "", reps: "", repsDone: "", repsUnit: "count",
   kg: null, kgDone: null, kgEffective: null, assistance: "",
   rest: "", restActual: "", variante: "", tempo: "",
   rpe: rpeToNumber(feltRPE), rpeRaw: feltRPE, aimedRpeRaw: aimedRPE, feedback: "", formatEcrit: "",

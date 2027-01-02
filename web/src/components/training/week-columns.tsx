@@ -6,7 +6,7 @@ import { rpeDotColor } from "@/lib/rpe";
 import { afficherVariantes } from "@/lib/variantes";
 import { chargeEtAssistance } from "@/lib/weight";
 import { EtiquetteElastique } from "./etiquette-elastique";
-import { champsDuGroupe, formatBadgeSuffix, formatReps, formatRestWithActual } from "./format";
+import { champsDuGroupe, formatBadgeSuffix, formatReps, formatRestWithActual, formatSeriesFaites } from "./format";
 
 /** L'APERÇU, LES JOURS CÔTE À CÔTE : la semaine d'un seul regard, une colonne par séance.
  *
@@ -111,7 +111,7 @@ function Ligne({ exercise: ex, dansUnGroupe = false, descente = false, sansLache
         {variantes && <span className="text-muted-foreground"> ·{'\u00a0'}{casseDePhrase(variantes)}</span>}
       </div>
       <div className="mt-1 flex flex-wrap items-baseline gap-x-2.5 font-mono text-sm font-medium tabular-nums">
-        <span>{dansUnGroupe ? reps : `${ex.sets || "—"} × ${reps}`}</span>
+        <span>{dansUnGroupe ? reps : `${formatSeriesFaites(ex)} × ${reps}`}</span>
         {charge && <span className="text-gold">{charge}</span>}
         {elastique && <span className="text-gold"><EtiquetteElastique {...elastique} /></span>}
         <span className="ml-auto flex flex-wrap items-baseline justify-end gap-x-2 text-[12.5px] text-muted-foreground">

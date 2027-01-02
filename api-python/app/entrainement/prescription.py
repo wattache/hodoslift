@@ -47,7 +47,7 @@ def realise_vide() -> dict[str, Any]:
     listes seraient partagées entre toutes les lignes qui la reçoivent."""
     return {
         "repsDone": None, "weightDone": None, "restActual": None, "feltRPE": None,
-        "athleteFeedback": None, "toursRealises": None,
+        "athleteFeedback": None, "toursRealises": None, "seriesFaites": None,
         "feltRPEBySet": [], "repsDoneBySet": [], "weightDoneBySet": [],
     }
 
@@ -280,6 +280,7 @@ COLONNES_LIGNE = {
     "weightDone": "weight_done", "restActual": "rest_actual", "feltRPE": "felt_rpe",
     "feltRPEBySet": "felt_rpe_by_set", "repsDoneBySet": "reps_done_by_set",
     "weightDoneBySet": "weight_done_by_set", "toursRealises": "tours_realises",
+    "seriesFaites": "series_faites",
     "athleteFeedback": "athlete_feedback",
     "coachNote": "coach_note", "link": "link", "groupId": "group_id",
     "groupKind": "group_kind", "unbroken": "unbroken",

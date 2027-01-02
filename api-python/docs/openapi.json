@@ -18163,6 +18163,19 @@
             ],
             "title": "Toursrealises"
           },
+          "seriesFaites": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 30.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seriesfaites"
+          },
           "coachNote": {
             "anyOf": [
               {
@@ -18632,6 +18645,19 @@
               }
             ],
             "title": "Toursrealises"
+          },
+          "seriesFaites": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 30.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seriesfaites"
           },
           "coachNote": {
             "anyOf": [
@@ -19863,6 +19889,17 @@
             ],
             "title": "Toursrealises"
           },
+          "seriesFaites": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seriesfaites"
+          },
           "athleteFeedback": {
             "anyOf": [
               {
@@ -19943,6 +19980,7 @@
           "repsDoneBySet",
           "weightDoneBySet",
           "toursRealises",
+          "seriesFaites",
           "athleteFeedback",
           "link",
           "mechano",

@@ -521,6 +521,24 @@ def test_les_séries_ignorent_un_détail_INCOMPLET():
     assert _lignes(sortie)[0]["sets"] == "5"
 
 
+@pytest.mark.parametrize("fait, attendu", [
+    ({"feltRPE": "8"}, "3"),
+    ({"feltRPEBySet": ["8", "8"]}, "3"),
+    ({"feltRPEBySet": ["8", "FAIL"]}, "2"),
+], ids=["au_global", "par_serie", "dont_une_ratee"])
+def test_les_SÉRIES_partent_de_celles_que_l_athlète_dit_FAITES(fait, attendu):
+    """2 faites sur 3, incrément d'une série : la suivante en demande 3, et n'hérite
+    pas du nombre fait.
+
+    MUTATION QUI ROUGIT : ne pas lire `seriesFaites` dans `_series_tenues`."""
+    sortie = semaine_suivante(bloc(
+        [semaine([seance([ligne(name="EXO", sets="3", seriesFaites=2, **fait,
+                                increment="1", incrementUnit="sets")])])]))
+    [suivante] = _lignes(sortie)
+    assert suivante["sets"] == attendu
+    assert suivante["seriesFaites"] is None
+
+
 def test_le_RPE_part_de_la_CONSIGNE_et_JAMAIS_du_ressenti():
     """⚠️ LE SEUL QUI NE SUIT PAS LE RÉALISÉ, et c'est délibéré (William, 09/09).
     Le ressenti n'est pas un plan : partir de lui prescrirait 9,5 à qui a

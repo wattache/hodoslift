@@ -14,7 +14,7 @@ import type { ProgressionPoint } from './exercise-progression-data';
  *  ligne, le prescrit en gris devant le réel. */
 
 const point = (i: number, p: Partial<ProgressionPoint> = {}): ProgressionPoint => ({
-  label: `S${i + 1}`, sets: '1', reps: '10', repsDone: '', repsUnit: 'count',
+  label: `S${i + 1}`, sets: '1', setsDone: '', reps: '10', repsDone: '', repsUnit: 'count',
   kg: 7.5 + i * 2.5, kgDone: null, kgEffective: 7.5 + i * 2.5, assistance: '',
   rest: '', restActual: '', variante: '', tempo: '', rpe: 6 + i, rpeRaw: String(6 + i),
   aimedRpeRaw: '', feedback: '', formatEcrit: '', ...p,

@@ -62,9 +62,9 @@ def _ligne(monde, semaine, **c):
     monde["pg"].execute(text(
         "INSERT INTO training_exercises (session_id, position, name, sets, reps, weight, "
         "reps_done, weight_done, felt_rpe, felt_rpe_by_set, aimed_rpe, variant, format, "
-        "reps_done_by_set, weight_done_by_set, tempo) "
+        "reps_done_by_set, weight_done_by_set, tempo, series_faites) "
         "VALUES (:s, 0, :nom, :sets, :reps, :poids, :rd, :pd, :rpe, :rps, :cible, :var, :fmt, "
-        "        :rds, :pds, :tempo)"),
+        "        :rds, :pds, :tempo, :faites)"),
         {"s": seance, "nom": c.get("name", "SQUAT"), "sets": c.get("sets", "3"),
          "reps": c.get("reps", "3"), "poids": c.get("weight", "100"),
          "rd": c.get("reps_done"), "pd": c.get("weight_done"),
@@ -76,7 +76,7 @@ def _ligne(monde, semaine, **c):
          # records ne soit en cause. Une absence s'écrit comme une absence.
          "fmt": c.get("format") or None,
          "rds": c.get("reps_done_by_set"), "pds": c.get("weight_done_by_set"),
-         "tempo": c.get("tempo")})
+         "tempo": c.get("tempo"), "faites": c.get("series_faites")})
 
 
 def _records(monde):
@@ -197,6 +197,12 @@ def test_un_ÉCHEC_EN_FIN_DE_SÉRIE_garde_LES_SÉRIES_TENUES(monde):
     record = _records(monde)[("DIPS", 4)]
     assert record["weight"] == 90
     assert record["sets"] == "3", "trois séries tenues avant l'échec, pas quatre"
+
+
+def test_le_record_dit_les_séries_FAITES(monde):
+    """MUTATION QUI ROUGIT : rendre `x.sets` dans le libellé."""
+    _ligne(monde, _semaine(monde), name="DIPS", sets="4", reps="4", weight="90", series_faites=2)
+    assert _records(monde)[("DIPS", 4)]["sets"] == "2"
 
 
 def test_QUE_DES_ÉCHECS_ne_garde_rien(monde):

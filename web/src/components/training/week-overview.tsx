@@ -7,7 +7,7 @@ import { afficherVariantes } from "@/lib/variantes";
 import { nomsDesChamps } from "@/lib/resume-de-l-ecart";
 import { rpeDotColor } from "@/lib/rpe";
 import { cn } from "@/lib/utils";
-import { champsDuGroupe, formatBadgeSuffix, formatReps, formatRestWithActual } from "./format";
+import { champsDuGroupe, formatBadgeSuffix, formatReps, formatRestWithActual, formatSeriesFaites } from "./format";
 import { chargeEtAssistance } from "@/lib/weight";
 import { EtiquetteElastique } from "@/components/training/etiquette-elastique";
 
@@ -280,7 +280,7 @@ export function LignesEnApercu({ exercises, marques, retirees }: {
                   exercice — les répéter sur la seconde ligne se lit comme
                   deux prescriptions indépendantes. */}
               <span className="text-right font-mono text-[13px] leading-6">
-                {inGroup ? repsLabel : `${exercise.sets || "—"} × ${repsLabel}`}
+                {inGroup ? repsLabel : `${formatSeriesFaites(exercise)} × ${repsLabel}`}
               </span>
 
               {/* LA CHARGE — le chiffre qu'on vient chercher. Seule

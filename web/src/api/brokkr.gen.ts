@@ -5073,6 +5073,8 @@ export interface components {
             athleteFeedback?: string | null;
             /** Toursrealises */
             toursRealises?: number | null;
+            /** Seriesfaites */
+            seriesFaites?: number | null;
             /** Coachnote */
             coachNote?: string | null;
             /** Link */
@@ -5154,6 +5156,8 @@ export interface components {
             athleteFeedback?: string | null;
             /** Toursrealises */
             toursRealises?: number | null;
+            /** Seriesfaites */
+            seriesFaites?: number | null;
             /** Coachnote */
             coachNote?: string | null;
             /** Link */
@@ -5597,6 +5601,8 @@ export interface components {
             weightDoneBySet: string[];
             /** Toursrealises */
             toursRealises: number | null;
+            /** Seriesfaites */
+            seriesFaites: number | null;
             /** Athletefeedback */
             athleteFeedback: string | null;
             /** Link */

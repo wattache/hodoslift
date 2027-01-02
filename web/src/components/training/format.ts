@@ -53,6 +53,12 @@ export function formatReps(reps: string | null | undefined, repsUnit: string | n
   return value;
 }
 
+/** Les séries, avec le RÉALISÉ quand il diffère — « 3 → 2 », comme `formatReps`. */
+export function formatSeriesFaites(ex: Pick<ExerciseEditing, "sets" | "seriesFaites">): string {
+  const prevu = ex.sets || "—";
+  return ex.seriesFaites != null ? `${prevu} → ${ex.seriesFaites}` : prevu;
+}
+
 export function formatRest(rest: string | null | undefined): string {
   if (isFreeRest(rest)) return i18n.t("session.reposLibre");
   const seconds = parseSeconds(rest);

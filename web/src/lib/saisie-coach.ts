@@ -96,7 +96,7 @@ export interface ResumeDuReel {
  *  encore fait ». Le réel s'écarte quand une répétition ou une charge saisie
  *  diffère de la consigne ; un RPE ressenti au-dessus du visé est un écart aussi. */
 export function resumeDuReel(ex: Partial<Pick<ExerciseEditing,
-  'sets' | 'reps' | 'repsUnit' | 'weight' | 'weightDone' | 'repsDone' | 'repsDoneBySet' | 'weightDoneBySet' | 'feltRPE' | 'aimedRPE'>>): ResumeDuReel | null {
+  'sets' | 'seriesFaites' | 'reps' | 'repsUnit' | 'weight' | 'weightDone' | 'repsDone' | 'repsDoneBySet' | 'weightDoneBySet' | 'feltRPE' | 'aimedRPE'>>): ResumeDuReel | null {
   const repsFaites = (ex.repsDone ?? '').trim();
   const chargeFaite = (ex.weightDone ?? '').trim();
   const rpe = (ex.feltRPE ?? '').trim();
@@ -106,12 +106,16 @@ export function resumeDuReel(ex: Partial<Pick<ExerciseEditing,
   const charge = chargeFaite || (ex.weight ?? '').trim();
   const unite = ex.repsUnit === 'sec' ? ' s' : '';
   const morceaux = [
-    [(ex.sets ?? '').trim() || '—', reps ? `${reps}${unite}` : '—'].join(' × '),
+    [String(ex.seriesFaites ?? (ex.sets ?? '').trim()) || '—', reps ? `${reps}${unite}` : '—'].join(' × '),
     charge ? `${charge} kg` : null,
   ].filter(Boolean) as string[];
 
   const details: string[] = [];
   let ecart = false;
+  if (ex.seriesFaites != null) {
+    ecart = true;
+    details.push(i18n.t('session.seriesAuLieuDe', { count: ex.seriesFaites, prevu: (ex.sets ?? '').trim() || '—' }));
+  }
   const chargeVoulue = parseWeight(ex.weight);
   const chargeVue = parseWeight(ex.weightDone);
   if (chargeVue && chargeVoulue && chargeVue !== chargeVoulue) {

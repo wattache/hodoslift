@@ -5,7 +5,7 @@ import { isTraining } from "@/lib/exercise-kind";
 /** Ce que le calcul lit d'une ligne, qu'elle vienne de l'arbre, de l'éditeur ou
  *  du tableau de bloc. */
 type LignePesee = {
-  sets?: string | null; reps?: string | null; repsUnit?: string | null; weight?: string | null;
+  sets?: string | null; seriesFaites?: number | null; reps?: string | null; repsUnit?: string | null; weight?: string | null;
   repsDone?: string | null; weightDone?: string | null; feltRPE?: string | null;
   feltRPEBySet?: string[] | null; repsDoneBySet?: string[] | null; weightDoneBySet?: string[] | null;
 };
@@ -19,10 +19,11 @@ function nombre(v: string | null | undefined): number | null {
 const estEchec = (v: string | null | undefined) => (v ?? '').trim().toUpperCase() === 'FAIL';
 
 /** Les séries TENUES, par position (`ff_ressentis`, `ff_positions_tenues`). Sans
- *  échec, toutes les séries prescrites ; dès qu'un échec est noté par série,
+ *  échec, toutes les séries que l'athlète dit avoir faites, à défaut les
+ *  prescrites (`ff_series_comptees`) ; dès qu'un échec est noté par série,
  *  seules les cases remplies hors échec. */
 function positionsTenues(x: LignePesee): number[] | null {
-  const sets = nombre(x.sets);
+  const sets = x.seriesFaites ?? nombre(x.sets);
   const saisi = x.feltRPEBySet ?? [];
   const detail = saisi.length === 0 && sets === 1 && estEchec(x.feltRPE) ? ['FAIL'] : saisi;
   if (detail.some(estEchec)) return detail.flatMap((v, i) => ((v ?? '').trim() && !estEchec(v) ? [i] : []));

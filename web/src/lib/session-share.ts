@@ -26,7 +26,7 @@ const MAX_ROWS = 12;
 /** Notation de programmation, telle qu'un coach l'écrit : « 3×5 @ 85 KG ».
  *  Vrai signe multiplié, espaces autour du `@`. */
 function schemeOf(ex: ExerciseEditing): string {
-  const sets = (ex.sets ?? '').trim();
+  const sets = ex.seriesFaites != null ? String(ex.seriesFaites) : (ex.sets ?? '').trim();
   const reps = (ex.reps ?? '').trim();
   const unit = ex.repsUnit === 'sec' ? 'S' : '';
   const volume = sets && reps ? `${sets}×${reps}${unit}` : reps ? `${reps}${unit}` : sets ? `${sets}×` : '';

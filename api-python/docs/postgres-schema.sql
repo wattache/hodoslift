@@ -1825,6 +1825,11 @@ CREATE TABLE training_exercises (
     -- au GROUPE : brokkr l'aligne sur tous ses membres. Le tour entamé n'a pas de
     -- case (William, 16/09 : « tant pis »). `>= 0` : zéro tour est un résultat.
     tours_realises integer CHECK (tours_realises >= 0),
+    -- Les séries RÉELLEMENT faites quand ce n'est pas le nombre prescrit : « 2 sur 3,
+    -- faute de temps ». `NULL` : comme prescrit. Ni un échec (`FAIL` dit une série
+    -- tentée), ni une trace (`ff_tracee`) : sans ressenti, la ligne n'est pas faite.
+    -- `>= 1` : zéro série, c'est une ligne sans ressenti.
+    series_faites integer CHECK (series_faites >= 1),
     -- ⚠️ `NULL` ET JAMAIS `''` — une seule façon de dire « rien » (FRE-137).
     -- La base portait les deux encodages de la même absence, et le `''`
     -- REMPLAÇAIT le `NULL` ligne après ligne : la contrainte rend le retour
@@ -2222,6 +2227,14 @@ CREATE OR REPLACE FUNCTION ff_tracee(felt_rpe text, felt_rpe_by_set text[]) RETU
 LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
     SELECT coalesce(btrim(felt_rpe), '') <> ''
         OR cardinality(coalesce(felt_rpe_by_set, '{}')) > 0
+$$;
+
+-- LES SÉRIES QUI COMPTENT : celles que l'athlète dit avoir faites, sinon les
+-- prescrites. Se passe à la place de `sets` à tout calcul du RÉALISÉ ; un repère de
+-- PRÉVU garde `sets`.
+CREATE OR REPLACE FUNCTION ff_series_comptees(sets text, series_faites integer) RETURNS text
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+    SELECT coalesce(series_faites::text, sets)
 $$;
 
 CREATE OR REPLACE FUNCTION ff_series_tenues(sets text, felt_rpe_by_set text[])

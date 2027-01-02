@@ -18,7 +18,7 @@ import { ecartsDeCharge, trajectoireEnMots } from './socle';
  *  et RPE 9 au lieu de 8 en S3. */
 
 const point = (label: string, p: Partial<ProgressionPoint> = {}): ProgressionPoint => ({
-  label, sets: '3', reps: '2', repsDone: '', repsUnit: 'count',
+  label, sets: '3', setsDone: '', reps: '2', repsDone: '', repsUnit: 'count',
   kg: null, kgDone: null, kgEffective: null, assistance: '',
   rest: '', restActual: '', variante: '', tempo: '', rpe: null, rpeRaw: '', aimedRpeRaw: '8', feedback: '', formatEcrit: '', ...p,
 });

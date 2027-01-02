@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { moyenneDesSeries, seriesDeLaLigne, seriesRenseignees } from '@/lib/par-serie';
+import { derniereSerieNotee, moyenneDesSeries, seriesDeLaLigne, seriesFaitesAEcrire, seriesRenseignees } from '@/lib/par-serie';
 
 /** LA MOYENNE D'UN RÉALISÉ PAR SÉRIE — répétitions et charge (06/09).
  *
@@ -122,5 +122,25 @@ describe('seriesRenseignees — le compteur du mode par série (FRE-156)', () =>
   it('tout rempli : le compteur est plein', () => {
     expect(seriesRenseignees([['8', '8', '8'], ['100', '100', '100']], 3))
       .toEqual({ notees: 3, attendues: 3 });
+  });
+});
+
+describe('seriesFaitesAEcrire — « 2 sur 3, faute de temps »', () => {
+  it('écrit le nombre, et `null` quand c’est celui de la consigne', () => {
+    expect(seriesFaitesAEcrire({ sets: '3' }, 2)).toBe(2);
+    expect(seriesFaitesAEcrire({ sets: '3' }, 4)).toBe(4);
+    expect(seriesFaitesAEcrire({ sets: '3' }, 3)).toBeNull();
+    // Une fourchette n'est pas un nombre : la dire suivie choisirait laquelle des bornes.
+    expect(seriesFaitesAEcrire({ sets: '3-4' }, 4)).toBe(4);
+  });
+
+  /** MUTATION QUI ROUGIT : borner à 1 sans regarder les séries notées. */
+  it('ne descend ni sous une série notée, ni sous une', () => {
+    const x = { sets: '3', feltRPEBySet: ['8', ''], weightDoneBySet: ['100', '105', ''] };
+    expect(derniereSerieNotee(x)).toBe(2);
+    expect(seriesFaitesAEcrire(x, 2)).toBe(2);
+    expect(seriesFaitesAEcrire(x, 1)).toBeUndefined();
+    expect(seriesFaitesAEcrire({ sets: '3' }, 0)).toBeUndefined();
+    expect(seriesFaitesAEcrire({ sets: '3' }, 31)).toBeUndefined();
   });
 });

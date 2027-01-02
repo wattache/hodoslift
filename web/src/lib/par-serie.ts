@@ -105,3 +105,24 @@ export function seriesRenseignees(
   }
   return { notees, attendues: nbSeries };
 }
+
+/** Le rang de la dernière série qui porte une valeur ; 0 sans détail. */
+export function derniereSerieNotee(x: LigneEnSeries): number {
+  return Math.max(0, ...[x.feltRPEBySet, x.repsDoneBySet, x.weightDoneBySet]
+    .flatMap(t => (t ?? []).map((v, i) => ((v ?? '').trim() ? i + 1 : 0))));
+}
+
+type LigneEnSeries = {
+  sets?: string | null; feltRPEBySet?: readonly string[] | null;
+  repsDoneBySet?: readonly string[] | null; weightDoneBySet?: readonly string[] | null;
+};
+
+/** Ce qui s'écrit dans `seriesFaites` pour `n` séries : le nombre, ou `null` quand
+ *  c'est celui de la consigne. `undefined` : le geste n'est pas proposé.
+ *
+ *  ⚠️ UNE SÉRIE NOTÉE A EU LIEU : on ne descend pas en dessous, brokkr la
+ *  remonterait (`accorder_les_series_faites`). Les bornes sont celles du contrat. */
+export function seriesFaitesAEcrire(x: LigneEnSeries, n: number): number | null | undefined {
+  if (n < Math.max(1, derniereSerieNotee(x)) || n > 30) return undefined;
+  return (x.sets ?? '').trim() === String(n) ? null : n;
+}

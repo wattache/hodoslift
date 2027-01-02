@@ -615,6 +615,51 @@ def test_des_tours_NEGATIFS_sont_refuses(monde):
     assert r.status_code == 422
 
 
+def _series_faites(monde, cible: str) -> int | None:
+    return monde.execute(text("SELECT series_faites FROM training_exercises WHERE id = CAST(:e AS uuid)"),
+                         {"e": cible}).scalar()
+
+
+def test_l_athlete_dit_combien_de_SERIES_il_a_faites(monde):
+    """« 2 sur 3, faute de temps » : du RÉALISÉ. La consigne ne bouge pas, l'autre
+    ligne du bi-set non plus, et `null` revient au prescrit.
+
+    MUTATION QUI ROUGIT : retirer `seriesFaites` de `CHAMPS_REALISE`."""
+    cible = _un_exercice(monde, "prog-1", "CURL BICEPS")
+    prescrites = monde.execute(text("SELECT sets FROM training_exercises WHERE id = CAST(:e AS uuid)"),
+                               {"e": cible}).scalar()
+    client = _client("athlete-1")
+    assert client.patch(f"/programs/prog-1/exercises/{cible}", json={"seriesFaites": 2}).status_code == 200
+    arbre = client.get("/programs/prog-1/training").json()
+    lue = {e["id"]: e for m in arbre["macros"] for b in m["blocks"] for w in b["weeks"]
+           for s in (w.get("sessions") or []) for e in s["exercises"]}
+    assert (lue[cible]["seriesFaites"], lue[cible]["sets"]) == (2, prescrites)
+    assert _series_faites(monde, _un_exercice(monde, "prog-1", "EXTENSION TRICEPS")) is None
+
+    client.patch(f"/programs/prog-1/exercises/{cible}", json={"seriesFaites": None})
+    assert _series_faites(monde, cible) is None
+
+
+@pytest.mark.parametrize("nombre", [0, -1, 31])
+def test_un_nombre_de_series_IMPOSSIBLE_est_refuse(monde, nombre):
+    cible = _un_exercice(monde, "prog-1", "CURL BICEPS")
+    assert _client("athlete-1").patch(f"/programs/prog-1/exercises/{cible}",
+                                      json={"seriesFaites": nombre}).status_code == 422
+
+
+def test_une_serie_NOTEE_a_eu_lieu(monde):
+    """Le nombre dit ne descend pas sous la dernière série notée, quel que soit
+    l'ordre des deux écritures ; une case vide en queue ne note rien.
+
+    MUTATION QUI ROUGIT : ne pas appeler `accorder_les_series_faites`."""
+    cible = _un_exercice(monde, "prog-1", "CURL BICEPS")
+    ecrire = lambda corps: _client("athlete-1").patch(f"/programs/prog-1/exercises/{cible}", json=corps)  # noqa: E731
+    ecrire({"seriesFaites": 1, "feltRPEBySet": ["8", "8", ""]})
+    assert _series_faites(monde, cible) == 2
+    ecrire({"weightDoneBySet": ["10", "10", "12"]})
+    assert _series_faites(monde, cible) == 3
+
+
 # --------------------------------------------------------------------------- #
 # LE RÔLE COMBINÉ, PAR LA ROUTE (FRE-142)
 #

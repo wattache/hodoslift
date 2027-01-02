@@ -68,7 +68,7 @@ def test_le_realise_est_celui_du_contrat_de_lecture():
     lue = set(LigneDeSeance.model_fields)
     assert CHAMPS_REALISES <= lue
     attendus = {"repsDone", "weightDone", "restActual", "feltRPE", "feltRPEBySet",
-                "repsDoneBySet", "weightDoneBySet", "toursRealises", "athleteFeedback"}
+                "repsDoneBySet", "weightDoneBySet", "toursRealises", "seriesFaites", "athleteFeedback"}
     assert CHAMPS_REALISES == attendus
 
 

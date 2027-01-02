@@ -135,7 +135,7 @@ function Ligne({ x, lettre, onClick }: { x: ExerciseEditing; lettre: string; onC
   const S = series(x);
   // Ce qui a été fait, quand toutes les séries se valent ; sinon le prévu, et le détail à l'ouverture.
   const charge = faite && S.every(s => s.kg === S[0].kg) ? S[0].kg : null;
-  const lu = charge !== null ? { ...x, weight: charge } : x;
+  const lu = { ...x, ...(charge !== null && { weight: charge }), ...(faite && x.seriesFaites != null && { sets: String(x.seriesFaites) }) };
   return (
     <button type="button" className={`ci ${faite ? 'ok' : ''}`} onClick={onClick} disabled={!onClick} style={onClick ? undefined : { cursor: 'default' }}>
       <span>{lettre && <span className="lt">{lettre}</span>}<b>{nomEx(x.name) || 'Exercice à choisir'}</b></span>

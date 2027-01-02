@@ -24,6 +24,12 @@
     {"dit": "des secondes ne se multiplient pas", "ligne": {"sets": "3", "reps": "60", "repsUnit": "sec", "weight": "40"}, "attendu": null},
     {"dit": "sans charge, pas de tonnage", "ligne": {"sets": "3", "reps": "9"}, "attendu": null},
     {"dit": "au poids du corps, pas de tonnage", "ligne": {"sets": "3", "reps": "9", "weight": "PDC"}, "attendu": null},
-    {"dit": "zéro kilo est une charge", "ligne": {"sets": "3", "reps": "9", "weight": "0"}, "attendu": 0}
+    {"dit": "zéro kilo est une charge", "ligne": {"sets": "3", "reps": "9", "weight": "0"}, "attendu": 0},
+    {"dit": "deux séries faites sur trois : deux comptent", "ligne": {"sets": "3", "seriesFaites": 2, "reps": "5", "weight": "100", "feltRPE": "8"}, "attendu": 1000},
+    {"dit": "deux faites sur trois, notées par série", "ligne": {"sets": "3", "seriesFaites": 2, "reps": "5", "weight": "100", "weightDone": "105", "feltRPE": "8", "feltRPEBySet": ["8", "8"], "weightDoneBySet": ["100", "110"]}, "attendu": 1050},
+    {"dit": "deux faites sur trois, dont une ratée", "ligne": {"sets": "3", "seriesFaites": 2, "reps": "5", "weight": "100", "feltRPE": "FAIL", "feltRPEBySet": ["8", "FAIL"]}, "attendu": 500},
+    {"dit": "une seule faite, échouée en global : on sait laquelle", "ligne": {"sets": "3", "seriesFaites": 1, "reps": "5", "weight": "100", "feltRPE": "FAIL"}, "attendu": 0},
+    {"dit": "une série de plus que prévu compte", "ligne": {"sets": "3", "seriesFaites": 4, "reps": "5", "weight": "100", "feltRPE": "8"}, "attendu": 2000},
+    {"dit": "des séries faites sans consigne de séries", "ligne": {"seriesFaites": 2, "reps": "5", "weight": "100", "feltRPE": "8"}, "attendu": 1000}
   ]
 }

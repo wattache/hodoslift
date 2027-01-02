@@ -296,6 +296,8 @@ def test_l_arbre_porte_TOUS_ses_champs_a_TOUS_ses_niveaux(monde):
         "repsDoneBySet", "weightDoneBySet",
         # Les tours bouclés d'un AMRAP de groupe (FRE-116).
         "toursRealises",
+        # Les séries réellement faites, quand ce n'est pas le nombre prescrit.
+        "seriesFaites",
         "athleteFeedback", "coachNote",
         "link", "groupId", "groupKind", "increment", "incrementUnit",
         # Sans lâcher jusqu'à la ligne suivante du groupe (FRE-116).

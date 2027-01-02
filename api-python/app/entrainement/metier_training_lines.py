@@ -79,6 +79,26 @@ def derivations(fourni: dict) -> list[str]:
     return frags
 
 
+def accorder_les_series_faites(conn, exercise_id: str) -> None:
+    """Remonte `series_faites` jusqu'à la dernière série notée.
+
+    ⚠️ Une série notée a eu lieu. Les écrans ne proposent pas de descendre en
+    dessous ; deux appareils, ou une file hors-ligne rejouée, le peuvent.
+    """
+    conn.execute(
+        text("""
+            UPDATE training_exercises e SET series_faites = n.rang
+              FROM (SELECT x.id, max(t.rang)::int AS rang
+                      FROM training_exercises x,
+                           unnest(x.felt_rpe_by_set, x.reps_done_by_set, x.weight_done_by_set)
+                           WITH ORDINALITY AS t(rpe, reps, charge, rang)
+                     WHERE x.id = CAST(:eid AS uuid) AND btrim(concat(t.rpe, t.reps, t.charge)) <> ''
+                     GROUP BY x.id) n
+             WHERE e.id = n.id AND e.series_faites < n.rang"""),
+        {"eid": exercise_id},
+    )
+
+
 def _uuid_ou_404(valeur: str, quoi: str) -> str:
     """Rend `valeur` si c'est un uuid : un id mal formé est INTROUVABLE, pas un 500.
 

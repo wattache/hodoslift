@@ -26,7 +26,7 @@ import re
 
 from sqlalchemy import text
 
-from app.entrainement.records import SERIE_PROUVEE, TRACE_ARBRE
+from app.entrainement.records import SERIE_PROUVEE, SERIES_COMPTEES, TRACE_ARBRE
 from app.entrainement.regles_par_semaine import charges_prevues
 
 # Les lignes réalisées du programme, réduites à ce que l'appariement lit. Une
@@ -42,7 +42,7 @@ _LIGNES = f"""
     JOIN training_sessions s ON s.id = x.session_id
     JOIN training_weeks w ON w.id = s.week_id
     CROSS JOIN LATERAL ff_top_serie(
-        ff_num(x.sets), NULL, coalesce(ff_charge(x.weight_done), ff_charge(x.weight)),
+        ff_num({SERIES_COMPTEES}), NULL, coalesce(ff_charge(x.weight_done), ff_charge(x.weight)),
         x.felt_rpe_by_set, NULL, ff_charge_by_set(x.weight_done_by_set)) top
     {{portee}}
       AND {TRACE_ARBRE}

@@ -2,6 +2,7 @@ import type { ExerciseEditing, SessionEditing, WeekEditing } from '@/api/types';
 import { formatEcrit } from '@/components/training/format';
 import type { Groupe } from '@/lib/groupe';
 import { grouperExercices, libelleGroupe, estChronometre } from '@/lib/groupe';
+import { derniereSerieNotee } from '@/lib/par-serie';
 import { ligneEstFaite } from '@/lib/realise';
 import { isTraining } from '@/lib/exercise-kind';
 import { ecartDesRessentis, rpeToNumber } from '@/lib/rpe';
@@ -28,6 +29,9 @@ export function tours(x: Pick<ExerciseEditing, 'sets'>): number {
   return Math.min(20, Math.max(1, nums.length ? Math.max(...nums) : 1));
 }
 
+/** Les séries qui comptent : celles que l'athlète dit avoir faites, sinon les prévues. */
+export const nbSeries = (x: Pick<ExerciseEditing, 'sets' | 'seriesFaites'>) => x.seriesFaites ?? tours(x);
+
 export interface SerieLue {
   reps: string; kg: string; rpe: string;
   /** Le ressenti, et rien d'autre : la même règle que `ligneEstFaite`, série par série. */
@@ -40,7 +44,7 @@ export interface SerieLue {
  *  Une valeur unique sur la ligne vaut pour toutes ses séries ; dès qu'un détail
  *  existe, une série sans valeur a été faite comme prévu. */
 export function series(x: ExerciseEditing): SerieLue[] {
-  const n = Math.max(tours(x), x.feltRPEBySet.length, x.repsDoneBySet.length, x.weightDoneBySet.length);
+  const n = Math.max(nbSeries(x), derniereSerieNotee(x));
   const lit = (detail: string[], seul: string | null, i: number) =>
     detail.some(v => txt(v)) ? txt(detail[i]) : txt(seul);
   return Array.from({ length: n }, (_, i) => {
@@ -50,6 +54,8 @@ export function series(x: ExerciseEditing): SerieLue[] {
     return { reps: r || txt(x.reps), kg: kg(k || x.weight), rpe, faite: rpe !== '', kgEcrit: k !== '', repsEcrites: r !== '' };
   });
 }
+/** « n sur … », lu par le coach : le nombre prévu, même quand l'athlète en a fait moins. */
+export const seriesAttendues = (x: ExerciseEditing) => (x.seriesFaites != null ? tours(x) : series(x).length);
 
 export type Ecart = '' | 'green' | 'hot' | 'red';
 const TON = { echec: 'red', depasse: 'hot', tenu: 'green', 'sans-cible': '' } as const;

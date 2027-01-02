@@ -527,6 +527,21 @@ def test_la_liste_ne_montre_que_les_athletes_suivis(monde):
     assert _en_cours("autre-coach") == []
 
 
+def test_les_series_FAITES_en_moins_se_voient_dans_la_file(monde):
+    """Trois séries de squat faites sur cinq : deux de moins au compte et au tonnage,
+    le total prescrit reste.
+    MUTATION QUI ROUGIT : lire `x.sets` dans les mesures."""
+    avant = _seances("coach-1")[0]
+    monde.execute(text("UPDATE training_exercises SET series_faites = 3 WHERE id = CAST(:e AS uuid)"),
+                  {"e": _exercice_id(monde, "SQUAT")})
+    [apres] = _seances("coach-1")
+    assert apres["seriesTotal"] == avant["seriesTotal"]
+    assert apres["seriesTenues"] == avant["seriesTenues"] - 2
+    assert apres["tonnageKg"] == avant["tonnageKg"] - 2 * 5 * 100
+    [squat] = [x for x in apres["exercices"] if x["name"] == "SQUAT" and x["seriesTenues"]]
+    assert (squat["seriesTenues"], squat["seriesTotal"]) == (3, 5)
+
+
 def test_seul_ce_qui_est_FAIT_compte_dans_les_mesures(monde):
     """Une ligne de plus, prescrite et jamais notée : elle entre dans le TOTAL
     prévu, pas dans ce qui a été tenu ni soulevé.
